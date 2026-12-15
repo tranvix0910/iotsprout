@@ -26,6 +26,8 @@ A servo has three wires:
 
 The motor gets its power from V+, not from the signal pin. The signal pin only carries a message, so it needs very little current.
 
+The signal wire is labelled PWM, but this is not the `analogWrite` brightness signal from lesson 4. A servo needs its own kind of pulse, which you will make with a library in the next step. That library works on any digital pin, not only the `~` pins.
+
 On a real board, a small servo like the SG90 can run from the 5V pin. A bigger servo draws more current than the board can give, which can make the board restart. Give it its own power supply, and join that supply's GND to the board's GND.
 
 What you should see: the arm does not move yet.
@@ -79,9 +81,11 @@ delay(1000);
 
 The delays give the motor time to get there: a real servo needs about 0.1 s for every 60°.
 
-What you should see: the arm sweeps from 0° to 90° to 180°, once a second, then jumps back to 0°.
+Angles outside 0–180 are cut off at the ends: `arm.write(200)` acts like `arm.write(180)`.
 
-**Hint:** Angles outside 0–180 are cut off at the ends. `arm.write(200)` acts like `arm.write(180)`.
+What you should see: the arm moves to 0°, 90° and 180°, staying one second at each, then jumps back to 0°.
+
+**Hint:** If the arm hardly moves or shakes in place, check that every `arm.write` has a `delay(1000)` after it. Without the waits the arm gets a new angle before it can reach the last one.
 
 ## Quiz
 

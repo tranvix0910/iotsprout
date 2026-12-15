@@ -44,9 +44,11 @@ Try it in `loop()`:
 analogWrite(LED, 50);
 ```
 
+Why 255? The board stores the value in one **byte**. A byte is made of 8 **bits**, and a bit is a single 0 or 1. The largest number 8 bits can hold is 255.
+
 What you should see: the LED glows dimly. Try 10, 128 and 255, and compare.
 
-**Hint:** Why 255? The board stores the value in one **byte**, a number made of 8 bits. The largest number one byte can hold is 255.
+**Hint:** If every value gives the same full brightness, the LED is probably not on a `~` pin. Check that the wire goes to pin 9.
 
 ## Step 3: Fade up and down
 
@@ -63,7 +65,7 @@ for (int brightness = 255; brightness >= 0; brightness -= 5) {
 }
 ```
 
-The first loop counts up 0, 5, 10 … 255. `brightness += 5` means "add 5 to brightness". The second loop counts down with `-= 5`. Each value is shown for 10 ms, so one fade takes about half a second: 52 steps × 10 ms.
+The first loop counts up 0, 5, 10 … 255. `brightness <= 255` means "brightness is less than or equal to 255", so 255 itself is included. `brightness += 5` means "add 5 to brightness". The second loop counts down with `-= 5` ("take 5 away"), and keeps going while `brightness >= 0`, "greater than or equal to 0". Each value is shown for 10 ms, so one fade takes about half a second: 52 steps × 10 ms.
 
 What you should see: the LED smoothly gets brighter, then dimmer, like breathing.
 

@@ -55,22 +55,24 @@ What you should see: the green LED is on.
 
 ## Step 3: Write the crossing sequence
 
-A **function** is a named block of code you can run with one line. You already use functions like `digitalWrite`. Now write your own. Below `loop()`, add:
+A **function** is a named block of code you can run with one line. You already use functions like `digitalWrite`. Now write your own. Below `loop()`, start it like this:
 
 ```cpp
 void letPeopleCross() {
+  // Get ready: green off, yellow on, for 1 second
   digitalWrite(GREEN, LOW);
   digitalWrite(YELLOW, HIGH);
   delay(1000);
-  digitalWrite(YELLOW, LOW);
-  digitalWrite(RED, HIGH);
-  delay(3000);
-  digitalWrite(RED, LOW);
-  digitalWrite(GREEN, HIGH);
+
+  // People cross: your turn
+
+  // Back to "Cars drive": your turn
 }
 ```
 
-`void` means the function gives no value back. Each light that turns on must also turn off at the right moment, or two lights end up on at once.
+`void` means the function gives no value back. The code between `{ }` runs from top to bottom when the function is called.
+
+Finish the function yourself, using the state table. For "People cross", turn yellow off, turn red on and wait 3 seconds. Then go back to "Cars drive": red off, green on. Each light that turns on must also turn off at the right moment, or two lights end up on at once.
 
 In `loop()`, run it when the button is pressed:
 
@@ -84,7 +86,7 @@ What you should see: green. Press the button: yellow for one second, red for thr
 
 When you check your work, the checker presses the button and looks at the lights at fixed moments, so keep the times from the state table: 1 second of yellow, 3 seconds of red.
 
-**Hint:** If green and yellow are on together, you forgot `digitalWrite(GREEN, LOW);` at the start of the function. Walk through the state table line by line and check every LED.
+**Hint:** Walk through the state table one row at a time. For each row, write one `digitalWrite` for every LED that changes, then one `delay` for how long the row lasts. If two lights are on together, one `LOW` is missing.
 
 ## Step 4: Ideas to go further
 

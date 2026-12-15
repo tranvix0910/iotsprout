@@ -31,7 +31,7 @@ Build this loop:
 2. Wire the other end of the resistor to the LED's **anode (A)**.
 3. Wire the LED's **cathode (C)** to a **GND** pin on the board.
 
-**Why the resistor?** **Current** is how much electricity flows, measured in milliamps (mA). An LED has almost no resistance of its own, so on its own it would let far too much current through and burn out. It could also damage the pin. A **resistor** limits the current. Its size is measured in ohms (Ω). A red LED uses about 2 V, so the resistor gets the other 3 V: 3 V ÷ 220 Ω ≈ 14 mA, which is bright and safe. It does not matter which side of the LED the resistor is on, as long as it is in the loop.
+**Why the resistor?** **Current** is how much electricity flows, measured in milliamps (mA). An LED has almost no resistance of its own, so on its own it would let far too much current through and burn out. It could also damage the pin. A **resistor** limits the current. Its size is measured in ohms (Ω). A red LED uses about 2 V, so the resistor gets the other 3 V: current = voltage ÷ resistance (this rule is called **Ohm's law**), so 3 V ÷ 220 Ω ≈ 0.014 A, or 14 mA. That is bright and safe. It does not matter which side of the LED the resistor is on, as long as it is in the loop.
 
 **GND** (ground) is the 0 V side of the board. Every circuit needs a path back to GND, because electricity only flows in a closed loop.
 
@@ -103,5 +103,5 @@ What you should see: run the simulation. The LED blinks once a second.
     - The LED is brighter
     - Pin 13 stays an input, so digitalWrite cannot light the LED
   answer: 2
-  explanation: Pins start as inputs. On an input, digitalWrite only switches on a weak internal resistor, which gives far too little current to light the LED properly.
+  explanation: Pins start as inputs. An input pin cannot send out enough current to light the LED properly, so it stays dark or glows very faintly.
 ```

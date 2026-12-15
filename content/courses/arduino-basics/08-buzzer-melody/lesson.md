@@ -75,7 +75,7 @@ What you should see: "Twinkle, Twinkle, Little Star", then a pause, then again.
 
 When you check your work, the checker listens at fixed moments, so keep these exact numbers: 300 ms per note, `delay(400)` after each note, and `delay(1000)` at the end.
 
-**Hint:** If you only hear one long note, the `delay(400)` is missing: each `tone()` replaces the one before it at once. If the notes blur together with no gaps, give `tone()` its third value, the duration.
+**Hint:** If you only hear one short note each time round, the `delay(400)` is missing: each `tone()` replaces the one before it at once, so only the last note is heard. If the notes blur together with no gaps, give `tone()` its third value, the duration.
 
 ## Quiz
 

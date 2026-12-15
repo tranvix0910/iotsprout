@@ -27,7 +27,7 @@ The sensor is a small board with a **photoresistor** on it, also called an LDR (
 
 (kΩ means kilo-ohm, 1000 Ω.)
 
-The board connects the photoresistor in series with a fixed 10 kΩ resistor, between 5 V and GND. That is a **voltage divider**, just like the potentiometer: the voltage in the middle depends on how the two resistances compare. Here, more light lowers the photoresistor's resistance, so the middle point, pin **AO**, rises toward 5 V. Less light lets it fall toward 0 V.
+The board connects the photoresistor **in series** with a fixed 10 kΩ resistor, between 5 V and GND. In series means one after the other, so the same current flows through both. That is a **voltage divider**, just like the potentiometer: the voltage in the middle depends on how the two resistances compare. Here, more light lowers the photoresistor's resistance, so the middle point, pin **AO**, rises toward 5 V. Less light lets it fall toward 0 V.
 
 1. Wire **VCC** to **5V**.
 2. Wire **GND** to **GND**.
@@ -89,7 +89,7 @@ What you should see: slide the light down. The LED turns on. Slide it back up. T
     - It goes up
     - It stays the same
   answer: 0
-  explanation: More light lets more current through, so the resistance drops.
+  explanation: Light frees up charges inside the photoresistor's material, so it conducts better and its resistance drops.
 - question: Why does the sensor board pair the photoresistor with a fixed 10 kΩ resistor?
   options:
     - To protect the photoresistor from sunlight

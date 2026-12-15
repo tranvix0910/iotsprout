@@ -1,5 +1,6 @@
 import asyncio
 import base64
+import json
 import stat
 import sys
 import time
@@ -56,6 +57,7 @@ def test_compile_ok(client, tmp_path, monkeypatch):
         "ok": True,
         "hex": FAKE_HEX,
         "bin": None,
+        "flash": None,
         "log": "compiled\n",
         "errors": [],
         "cached": False,
@@ -165,3 +167,57 @@ def test_compile_error_is_structured(client, tmp_path, monkeypatch):
     monkeypatch.setattr(main, "ARDUINO_CLI", str(script))
     [err] = client.post("/compile", json={"code": "x"}).json()["errors"]
     assert (err["line"], err["column"], err["message"]) == (2, 3, "oops")
+
+
+def fake_esp32_cli(tmp_path: Path) -> str:
+    """Writes a merged flash image and records the argv and sketch folder it was given."""
+    script = tmp_path / "fake-esp32-cli"
+    script.write_text(
+        f"#!{sys.executable}\n"
+        "import sys, pathlib, json\n"
+        "out = pathlib.Path(sys.argv[sys.argv.index('--output-dir') + 1])\n"
+        "out.mkdir(parents=True, exist_ok=True)\n"
+        "(out / 'sketch.ino.merged.bin').write_bytes(b'\\xe9app\\xff' + b'\\xff' * 100)\n"
+        "sketch = pathlib.Path(sys.argv[-1])\n"
+        f"pathlib.Path({str(tmp_path / 'call.json')!r}).write_text(json.dumps("
+        "{'argv': sys.argv[1:], 'files': sorted(p.name for p in sketch.iterdir())}))\n"
+    )
+    script.chmod(script.stat().st_mode | stat.S_IEXEC)
+    return str(script)
+
+
+def test_esp32_returns_trimmed_flash_image_and_adds_harness(client, tmp_path, monkeypatch):
+    monkeypatch.setattr(main, "ARDUINO_CLI", fake_esp32_cli(tmp_path))
+    monkeypatch.setattr(main, "ALLOWED_BOARDS", {"esp32:esp32:esp32"})
+    body = client.post("/compile", json={"code": "x", "board": "esp32:esp32:esp32"}).json()
+    assert body["ok"] and body["hex"] is None
+    assert base64.b64decode(body["flash"]) == b"\xe9app"
+    call = json.loads((tmp_path / "call.json").read_text())
+    assert call["files"] == ["iotsprout_sim.cpp", "sketch.ino"]
+    assert "compiler.c.elf.extra_flags=" + main.ESP32_LINK_FLAGS in call["argv"]
+    assert "-Wl,--wrap=analogWrite" in main.ESP32_LINK_FLAGS
+
+
+def test_board_list_comes_from_the_image(client):
+    # the default (AVR) image must reject ESP32 boards; the ESP32 image allows them
+    assert "esp32:esp32:esp32" not in main.ALLOWED_BOARDS
+    r = client.post("/compile", json={"code": "x", "board": "esp32:esp32:esp32"})
+    assert r.status_code == 400
+
+
+def test_allowed_boards_env_is_space_separated(monkeypatch):
+    # board options contain commas, so the list is split on whitespace
+    import importlib
+
+    monkeypatch.setenv(
+        "ALLOWED_BOARDS", "esp32:esp32:esp32 ATTinyCore:avr:attinyx5:chip=85,clock=16pll"
+    )
+    try:
+        reloaded = importlib.reload(main)
+        assert reloaded.ALLOWED_BOARDS == {
+            "esp32:esp32:esp32",
+            "ATTinyCore:avr:attinyx5:chip=85,clock=16pll",
+        }
+    finally:
+        monkeypatch.delenv("ALLOWED_BOARDS")
+        importlib.reload(main)

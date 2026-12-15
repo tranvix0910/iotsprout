@@ -76,3 +76,10 @@ export {
 } from "./rp2040/PicoRunner";
 export { NETWORK_MODULE_ADDRESS, NetworkModule, type NetworkTransport } from "./net/NetworkModule";
 export { bridgeMqtt, type MqttClientLike } from "./net/mqttBridge";
+export {
+  Esp32Client,
+  type Esp32Board,
+  type Esp32Events,
+  type Esp32Pin,
+  type SocketLike,
+} from "./esp32/Esp32Client";

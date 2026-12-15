@@ -1,0 +1,15 @@
+[project]
+name = "iotsprout-esp32-sim"
+version = "0.0.0"
+requires-python = ">=3.12"
+dependencies = ["fastapi>=0.115", "uvicorn[standard]>=0.30"]
+
+[dependency-groups]
+dev = ["pytest>=8", "httpx>=0.27", "ruff>=0.6", "websockets>=13"]
+
+[tool.ruff]
+line-length = 100
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+markers = ["integration: needs a running esp32-sim container (ESP32_SIM_URL) and compiler (ESP32_COMPILER_URL)"]

@@ -7,7 +7,9 @@ capped CPU/RAM and a read-only root filesystem (see docker-compose.yml).
 
 import asyncio
 import base64
+import hashlib
 import os
+import shutil
 import subprocess
 import tempfile
 from functools import cache
@@ -26,14 +28,25 @@ TIMEOUT_S = float(os.environ.get("COMPILE_TIMEOUT_S", "30"))
 # over 30 s on a 1-CPU CI runner). Later compiles reuse the build cache and take about 1 s.
 PICO_TIMEOUT_S = float(os.environ.get("PICO_COMPILE_TIMEOUT_S", "90"))
 MAX_SKETCH_BYTES = 64 * 1024
-ALLOWED_BOARDS = {
+DEFAULT_BOARDS = [
     "arduino:avr:uno",
     "arduino:avr:nano",
     "arduino:avr:mega",
     # Franzininho: ATtiny85 at 16 MHz from its PLL, as the board ships.
     "ATTinyCore:avr:attinyx5:chip=85,clock=16pll",
     "rp2040:rp2040:rpipico",
-}
+]
+# Each compiler image sets the boards its cores support (the ESP32 image is separate, see
+# Dockerfile.esp32). Space-separated: board options use commas ("chip=85,clock=16pll").
+ALLOWED_BOARDS = set(os.environ.get("ALLOWED_BOARDS", "").split() or DEFAULT_BOARDS)
+ESP32_BOARDS = {"esp32:esp32:esp32", "esp32:esp32:esp32s3", "esp32:esp32:esp32c3"}
+
+# ESP32 sketches get the simulation harness, which reports pin activity on UART1. The
+# functions the core does not mark weak are swapped in with the linker's --wrap.
+SIM_HARNESS = Path(__file__).parent / "shims" / "iotsprout_sim.cpp"
+WRAPPED = ["analogWrite", "ledcAttach", "ledcAttachChannel", "ledcWrite"]
+WRAPPED += ["_Z4tonehjm", "_Z6noToneh"]  # tone(uint8_t, unsigned, unsigned long), noTone
+ESP32_LINK_FLAGS = " ".join(f"-Wl,--wrap={name}" for name in WRAPPED)
 
 # Set TRUST_PROXY_HEADER=x-forwarded-for only when a trusted proxy in front sets it;
 # otherwise clients could spoof it to dodge the rate limit.
@@ -58,6 +71,10 @@ class CompileResponse(BaseModel):
     hex: str | None = None
     # Raw flash image for boards without a HEX output (Pico): base64, loaded at 0x10000000.
     bin: str | None = None
+    # ESP32 only: base64 of the merged flash image (bootloader, partition table, app at
+    # their flash offsets), with the trailing 0xFF padding removed. Pad it back with 0xFF
+    # to the flash size (4 MB) before giving it to QEMU.
+    flash: str | None = None
     log: str
     errors: list[CompileError] = []
     cached: bool = False
@@ -73,7 +90,8 @@ def toolchain_version() -> str:
         cores = subprocess.run(
             [ARDUINO_CLI, "core", "list"], check=False, capture_output=True, text=True, timeout=10
         ).stdout
-        return out + cores
+        harness = hashlib.sha256(SIM_HARNESS.read_bytes()).hexdigest()
+        return out + cores + harness
     except (OSError, subprocess.TimeoutExpired):
         return "unknown"
 
@@ -122,6 +140,11 @@ async def run_compile(req: CompileRequest) -> CompileResponse:
         out_dir = Path(tmp) / "out"
         sketch_dir.mkdir()
         (sketch_dir / "sketch.ino").write_text(req.code, encoding="utf-8")
+        esp32 = req.board in ESP32_BOARDS
+        extra: list[str] = []
+        if esp32:
+            shutil.copy(SIM_HARNESS, sketch_dir / SIM_HARNESS.name)
+            extra = ["--build-property", f"compiler.c.elf.extra_flags={ESP32_LINK_FLAGS}"]
 
         # argv list, never a shell: user input only ever reaches the .ino file
         proc = await asyncio.create_subprocess_exec(
@@ -130,6 +153,7 @@ async def run_compile(req: CompileRequest) -> CompileResponse:
             "--no-color",
             "--fqbn",
             req.board,
+            *extra,
             "--output-dir",
             str(out_dir),
             str(sketch_dir),
@@ -144,6 +168,12 @@ async def run_compile(req: CompileRequest) -> CompileResponse:
             return CompileResponse(ok=False, log=f"Compile timed out after {timeout_s:.0f}s")
 
         log = out.decode(errors="replace").replace(tmp, "")
+        if esp32:
+            image = out_dir / "sketch.ino.merged.bin"
+            if proc.returncode != 0 or not image.exists():
+                return CompileResponse(ok=False, log=log, errors=parse_errors(log))
+            flash = base64.b64encode(image.read_bytes().rstrip(b"\xff")).decode()
+            return CompileResponse(ok=True, flash=flash, log=log)
         hex_file = out_dir / "sketch.ino.hex"
         bin_file = out_dir / "sketch.ino.bin"
         if proc.returncode != 0:

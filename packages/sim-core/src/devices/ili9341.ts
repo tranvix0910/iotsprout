@@ -95,7 +95,8 @@ export class Ili9341 {
     return { r: (r << 3) | (r >> 2), g: (g << 2) | (g >> 4), b: (b << 3) | (b >> 2) };
   }
 
-  // Frame memory keeps its contents through hardware and software reset (datasheet reset table).
+  // Software reset leaves frame memory unchanged; after a hardware reset it is undefined, so
+  // keeping the old contents is a fair stand-in (datasheet reset table).
   private reset(): void {
     this.displayOn = false;
     this.sleeping = true;

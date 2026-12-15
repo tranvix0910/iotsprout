@@ -10,6 +10,7 @@ import {
   servo,
   slideSwitch,
 } from "./basic";
+import { dht22, hcSr04, lcd1602, neopixel, ssd1306 } from "./devices";
 import type { PartDef } from "./types";
 
 export const PARTS: Record<string, PartDef> = Object.fromEntries(
@@ -24,6 +25,11 @@ export const PARTS: Record<string, PartDef> = Object.fromEntries(
     rgbLed,
     slideSwitch,
     photoresistor,
+    lcd1602,
+    ssd1306,
+    dht22,
+    neopixel,
+    hcSr04,
   ].map((d) => [d.type, d]),
 );
 

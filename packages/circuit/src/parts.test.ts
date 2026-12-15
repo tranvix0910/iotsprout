@@ -2,11 +2,15 @@ import { describe, expect, it } from "vitest";
 import { PARTS, ldrRatio, partDef, unoSimPin } from "./parts";
 
 describe("part definitions", () => {
-  it("covers the ten beginner parts", () => {
+  it("covers the beginner parts and the Phase 10 devices", () => {
     expect(Object.keys(PARTS).sort()).toEqual([
       "arduino-uno",
       "buzzer",
+      "dht22",
+      "hc-sr04",
+      "lcd1602-i2c",
       "led",
+      "neopixel",
       "photoresistor",
       "potentiometer",
       "pushbutton",
@@ -14,6 +18,7 @@ describe("part definitions", () => {
       "rgb-led",
       "servo",
       "slide-switch",
+      "ssd1306",
     ]);
   });
 

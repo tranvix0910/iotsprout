@@ -41,7 +41,8 @@ export class SoundSensor {
     return this.hz;
   }
   set frequency(v: number) {
-    this.hz = Math.max(1, v);
+    // Bounded to the audio band: DOUT schedules two events per period.
+    this.hz = Math.min(20_000, Math.max(1, v));
     this.reschedule();
   }
 

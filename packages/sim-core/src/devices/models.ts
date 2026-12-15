@@ -1,5 +1,5 @@
 import type { AvrRunner } from "../avr/AvrRunner";
-import { ARDUINO_PINS, type ArduinoPin } from "../avr/pins";
+import { ARDUINO_PINS, type ArduinoPin, adcChannelOf } from "../avr/pins";
 import { FlameSensor } from "./flameSensor";
 import { HeartBeatSensor } from "./heartBeat";
 import { Hx711 } from "./hx711";
@@ -26,6 +26,11 @@ const boardPin = (b: ModelBinding, name: string): ArduinoPin | undefined => {
   const p = b.pins[name];
   return ARDUINO_PINS.includes(p as ArduinoPin) ? (p as ArduinoPin) : undefined;
 };
+/** A board pin with an ADC channel (A0–A5); an analog output wired elsewhere is left unread. */
+const analogPin = (b: ModelBinding, name: string): ArduinoPin | undefined => {
+  const p = boardPin(b, name);
+  return p && adcChannelOf(p) !== undefined ? p : undefined;
+};
 const num = (v: unknown, fallback: number) =>
   typeof v === "number" && Number.isFinite(v) ? v : fallback;
 const defined = (...pins: (ArduinoPin | undefined)[]) =>
@@ -34,7 +39,7 @@ const defined = (...pins: (ArduinoPin | undefined)[]) =>
 /** Device model factories by the `model` name a part definition gives. */
 export const DEVICE_MODELS: Record<string, Factory> = {
   "analog-sensor-module": (runner, b) => {
-    const pins = { aout: boardPin(b, "AOUT"), dout: boardPin(b, "DOUT") };
+    const pins = { aout: analogPin(b, "AOUT"), dout: boardPin(b, "DOUT") };
     // shortcut: only the flame module is handled here; the gas module (with `ppm`) shares this
     // model name and its MQ-2 curve comes from the gas-sensor batch.
     if (b.props.ppm !== undefined) return { device: {} };
@@ -43,14 +48,14 @@ export const DEVICE_MODELS: Record<string, Factory> = {
     return { device, drives: defined(pins.dout) };
   },
   "sound-sensor": (runner, b) => {
-    const pins = { aout: boardPin(b, "AOUT"), dout: boardPin(b, "DOUT") };
+    const pins = { aout: analogPin(b, "AOUT"), dout: boardPin(b, "DOUT") };
     const device = new SoundSensor(runner, pins, num(b.props.threshold, 3));
     device.frequency = num(b.props.frequency, 1000);
     device.level = num(b.props.level, 0);
     return { device, drives: defined(pins.dout) };
   },
   "heart-beat": (runner, b) => {
-    const out = boardPin(b, "OUT");
+    const out = analogPin(b, "OUT");
     if (!out) return { device: {} };
     const device = new HeartBeatSensor(runner, out);
     device.bpm = num(b.props.bpm, device.bpm);

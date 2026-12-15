@@ -38,8 +38,9 @@ export class HeartBeatSensor {
   volts(): number {
     // Integrate phase so changing bpm mid-run does not jump the waveform.
     const now = this.runner.cpu.cycles;
-    this.phase = (this.phase + ((now - this.lastCycles) / CLOCK_HZ) * (this.bpm / 60)) % 1;
+    const bpm = Math.min(300, Math.max(0, this.bpm));
+    this.phase = (this.phase + ((now - this.lastCycles) / CLOCK_HZ) * (bpm / 60)) % 1;
     this.lastCycles = now;
-    return Math.min(5, BASELINE + this.amplitude * pulseShape(this.phase));
+    return Math.min(5, BASELINE + Math.max(0, this.amplitude) * pulseShape(this.phase));
   }
 }

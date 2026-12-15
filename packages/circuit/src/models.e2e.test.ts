@@ -145,6 +145,22 @@ describe("device models found through the part's model field", () => {
     expect((devices.hb as HeartBeatSensor).bpm).toBe(90);
   });
 
+  it("an analog output wired to a digital-only pin is left unread instead of throwing", () => {
+    const runner = fixture("sensor_module");
+    const lines = serial(runner);
+    const project = circuit(
+      [
+        { id: "f", type: "flame-sensor", props: { flame: 0.8 } },
+        { id: "mic", type: "big-sound-sensor" },
+        { id: "hb", type: "heart-beat-sensor" },
+      ],
+      ["uno:7 f:AOUT", "uno:2 f:DOUT", "uno:8 mic:AOUT", "uno:9 hb:OUT"],
+    );
+    expect(() => attachAll(runner, project)).not.toThrow();
+    runner.runFor(120);
+    expect(lines().at(-1)!.endsWith(" 0")).toBe(true); // DOUT still works
+  });
+
   it("unwired parts attach without driving anything", () => {
     const runner = fixture("analog_read");
     const project = circuit(

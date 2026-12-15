@@ -13,3 +13,10 @@ export { Scheduler, type SchedulerOptions, type Steppable } from "./runtime/Sche
 export { SimulationHost } from "./runtime/SimulationHost";
 export { SimulatorClient, type SimulatorEvents } from "./runtime/SimulatorClient";
 export type { FromWorker, ToWorker } from "./runtime/protocol";
+export {
+  Esp32Client,
+  type Esp32Board,
+  type Esp32Events,
+  type Esp32Pin,
+  type SocketLike,
+} from "./esp32/Esp32Client";

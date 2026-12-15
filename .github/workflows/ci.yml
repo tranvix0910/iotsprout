@@ -198,3 +198,17 @@ jobs:
           docker logs mqtt; exit 1
       - name: TLS handshake succeeds with the configured certificate
         run: echo | openssl s_client -connect 127.0.0.1:8883 -CAfile cert.pem -verify_return_error
+
+  # content/legal/third-party-notices.md is generated; fail when a dependency or the compiler's
+  # library list changed without regenerating it (run "pnpm notices").
+  third-party-notices:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm check:notices

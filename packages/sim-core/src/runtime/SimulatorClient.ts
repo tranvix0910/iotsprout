@@ -1,0 +1,73 @@
+import type { ArduinoPin } from "../avr/pins";
+import type { FromWorker, ToWorker } from "./protocol";
+
+export interface SimulatorEvents {
+  onPins?(changes: { pin: ArduinoPin; high: boolean; ms: number }[]): void;
+  onSerial?(text: string): void;
+  onStatus?(status: { running: boolean; simulatedMs: number; speed: number }): void;
+  onError?(message: string): void;
+}
+
+/** Page-side handle to a simulation running in a Web Worker. */
+export class SimulatorClient {
+  private ready: Promise<void> | undefined;
+
+  constructor(
+    private readonly worker: Pick<Worker, "postMessage" | "terminate" | "addEventListener">,
+    private readonly events: SimulatorEvents = {},
+  ) {
+    worker.addEventListener("message", (e: MessageEvent<FromWorker>) => this.receive(e.data));
+  }
+
+  /** Default worker, bundled by Vite/Next from this package. */
+  static create(events?: SimulatorEvents): SimulatorClient {
+    return new SimulatorClient(
+      new Worker(new URL("./worker.ts", import.meta.url), { type: "module" }),
+      events,
+    );
+  }
+
+  private resolveLoad: (() => void) | undefined;
+  private rejectLoad: ((e: Error) => void) | undefined;
+
+  load(hex: string): Promise<void> {
+    this.ready = new Promise((resolve, reject) => {
+      this.resolveLoad = resolve;
+      this.rejectLoad = reject;
+    });
+    this.send({ type: "load", hex });
+    return this.ready;
+  }
+
+  pause = () => this.send({ type: "pause" });
+  resume = () => this.send({ type: "resume" });
+  reset = () => this.send({ type: "reset" });
+  setPin = (pin: ArduinoPin, high: boolean) => this.send({ type: "setPin", pin, high });
+  releasePin = (pin: ArduinoPin) => this.send({ type: "releasePin", pin });
+  setAnalog = (pin: ArduinoPin, volts: number) => this.send({ type: "setAnalog", pin, volts });
+  writeSerial = (text: string) => this.send({ type: "serialIn", text });
+
+  dispose(): void {
+    this.worker.terminate();
+  }
+
+  private send(msg: ToWorker): void {
+    this.worker.postMessage(msg);
+  }
+
+  private receive(msg: FromWorker): void {
+    switch (msg.type) {
+      case "loaded":
+        return this.resolveLoad?.();
+      case "error":
+        this.rejectLoad?.(new Error(msg.message));
+        return this.events.onError?.(msg.message);
+      case "pins":
+        return this.events.onPins?.(msg.changes);
+      case "serial":
+        return this.events.onSerial?.(msg.text);
+      case "status":
+        return this.events.onStatus?.(msg);
+    }
+  }
+}

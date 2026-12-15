@@ -95,51 +95,62 @@ Rules that apply to every task:
 
 - [x] **T2.1 AvrRunner core**: ports B/C/D, Timer0, `onPinChange`, HEX loader. Size: M
 
-- [ ] **T2.2 Arduino pin map**
+- [x] **T2.2 Arduino pin map**
   - Files: `src/avr/pins.ts`
   - Done when: `pinOf("D13")` returns `{port: "B", bit: 5}` for all of D0–D13 and A0–A5, and `onArduinoPin("D13", fn)` works; table-driven test. Size: S
+  - Result: `pinOf`, `arduinoPinAt`, `adcChannelOf` in `src/avr/pins.ts`; `onArduinoPin`, `readPin`, `setPin`, `releasePin` on AvrRunner.
 
-- [ ] **T2.3 Real firmware fixtures** (blink done; `src/avr/blink.fixture.test.ts` checks 100 ms ±2 ms timing)
+- [x] **T2.3 Real firmware fixtures**
   - Files: `test/fixtures/*.ino` and the matching compiled `*.hex` (from T1.1), `scripts/build-fixtures.sh`
   - Depends on: T1.1
   - Done when: fixtures exist for blink, button, serial-hello, analog-read, pwm-fade, servo, tone. Size: S
+  - Result: 11 sketches in `test/fixtures/` (blink, button, serial_hello, serial_echo, analog_read, pwm_levels, servo, tone, i2c_write, spi_transfer, busy_loop), compiled by `scripts/build-fixtures.sh` through the compiler service.
 
-- [ ] **T2.4 Serial (USART) output and input**
+- [x] **T2.4 Serial (USART) output and input**
   - Files: `src/avr/serial.ts`
   - Depends on: T2.3
   - Done when: running `serial-hello.hex` emits `"Hello, IoTSprout!\n"` through `onSerial`; `writeSerial("x")` is read back by an echo sketch. Size: S
+  - Result: `onSerial`, `writeSerial` (paced at the sketch's baud rate).
 
-- [ ] **T2.5 Digital input**
+- [x] **T2.5 Digital input**
   - Files: `src/avr/AvrRunner.ts`
   - Done when: `setPin("D2", high)` is seen by `digitalRead` in `button.hex`, and `INPUT_PULLUP` reads high when nothing is connected. Size: S
+  - Result: avr8js leaves floating pins LOW, so AvrRunner applies the internal pull-up to any pin not driven from outside.
 
-- [ ] **T2.6 Timer1 and Timer2**
+- [x] **T2.6 Timer1 and Timer2**
   - Done when: `pwm-fade.hex` produces a changing duty cycle on D9; `servo.hex` produces a 50 Hz pulse of 1–2 ms on D9; `tone.hex` produces the requested frequency ±1% on D8. Size: M
+  - Result: Servo: 50 Hz, 1.47 ms pulse for `write(90)`. Tone: 440 Hz within 1%.
 
-- [ ] **T2.7 ADC (analogRead)**
+- [x] **T2.7 ADC (analogRead)**
   - Files: `src/avr/adc.ts`
   - Done when: `setAnalog("A0", 2.5)` makes `analog-read.hex` print `512 ± 2` over Serial. Size: S
+  - Result: `setAnalog(pin, volts)`; result delivered after the real conversion time. 0, 1.1, 2.5, 5 V and a changing input tested.
 
-- [ ] **T2.8 PWM duty-cycle meter**
+- [x] **T2.8 PWM duty-cycle meter**
   - Files: `src/avr/pwm.ts`
   - Done when: `getDuty("D9")` matches the `analogWrite` value ±1% for 0, 64, 128, 255. Size: S
+  - Result: `measureDuty`, `getDuty`, `resetDuty`. Within 1% for 0, 64, 128, 255 on D9 (Timer1), D3 (Timer2) and D6 (Timer0).
 
-- [ ] **T2.9 Real-time scheduler**
+- [x] **T2.9 Real-time scheduler**
   - Files: `src/runtime/Scheduler.ts`
   - Done when: simulated time tracks wall-clock time within 5% in a browser, the tab stays responsive (under 16 ms of work per frame), and `pause`, `resume`, `reset` work. Size: M
+  - Result: `src/runtime/Scheduler.ts`: 1 ms slices, 12 ms work budget per frame, 50 ms catch-up cap, reports `speed`.
 
-- [ ] **T2.10 Run in a Web Worker**
+- [x] **T2.10 Run in a Web Worker**
   - Files: `src/runtime/worker.ts`, `src/runtime/SimulatorClient.ts`
   - Depends on: T2.9
   - Done when: the CPU runs off the main thread, pin and serial events arrive over `postMessage`, and a CPU-heavy sketch does not freeze the UI. Size: M
+  - Result: `SimulatorClient` (page) ↔ `worker.ts` ↔ `SimulationHost`. Measured in Chrome over 2 s: Blink and a never-sleeping busy loop both ran at speed 1.00, the page kept 60 fps with no frame gap over 9 ms.
 
-- [ ] **T2.11 I2C bus and device interface**
+- [x] **T2.11 I2C bus and device interface**
   - Files: `src/avr/i2c.ts`, `src/devices/I2CDevice.ts`
   - Done when: a fake I2C device sees the address and bytes written by a `Wire.h` sketch. Size: M
+  - Result: `addI2CDevice(address, {connect, write, read, stop})`; unknown addresses are NACKed. Tested with `Wire` write and `requestFrom`.
 
-- [ ] **T2.12 SPI bus**
+- [x] **T2.12 SPI bus**
   - Files: `src/avr/spi.ts`
   - Done when: bytes sent with `SPI.transfer` reach a test device in order. Size: S
+  - Result: `setSPIDevice(byte => reply)`. Tested with three `SPI.transfer` calls.
 
 ---
 

@@ -16,3 +16,7 @@ The device sketches (`lcd_i2c`, `oled`, `dht22`, `neopixel`, `hcsr04`) use the l
 
 The catalog sketches (`seven_segment`, `ntc`, `keypad`) drive catalog parts through the circuit
 resolver in `packages/circuit/src/catalog.e2e.test.ts`; `keypad` uses the Keypad library.
+
+The catalog model sketches (`stepper`, `led_ring`, `rotary_dialer`, `pir`, `gas_sensor`) drive
+the models in `src/devices/` (stepper, NeoPixel ring, rotary dialer, PIR, MQ-2); `stepper` uses
+the Stepper library and `led_ring` uses Adafruit NeoPixel.

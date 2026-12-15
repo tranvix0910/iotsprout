@@ -18,3 +18,13 @@ export { HcSr04, echoMicros } from "./devices/hcsr04";
 export { LCD_I2C_ADDRESS, Lcd1602 } from "./devices/lcd1602";
 export { SSD1306_I2C_ADDRESS, Ssd1306 } from "./devices/ssd1306";
 export { Ws2812Strip, type Rgb } from "./devices/ws2812";
+export { AnalogSensorModule, GasSensor, mq2Volts } from "./devices/analogSensor";
+export { PirSensor } from "./devices/pir";
+export { DIAL_BREAK_MS, DIAL_MAKE_MS, RotaryDialer } from "./devices/rotaryDialer";
+export { BiaxialStepper, StepperMotor, type StepperPins } from "./devices/stepper";
+export {
+  DEVICE_MODELS,
+  type DeviceFactory,
+  type ModelPins,
+  type ModelProps,
+} from "./devices/registry";

@@ -35,7 +35,8 @@ export class Ws2812Strip {
       }
       this.byte = (this.byte << 1) | (now - this.risenAt > ONE_THRESHOLD ? 1 : 0);
       if (++this.bits === 8) {
-        this.incoming.push(this.byte);
+        // Bytes past the last LED leave the strip, so a pin that never idles cannot grow this.
+        if (this.incoming.length < this.pixels.length * 3) this.incoming.push(this.byte);
         this.bits = 0;
         this.byte = 0;
       }

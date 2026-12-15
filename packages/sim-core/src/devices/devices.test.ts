@@ -143,6 +143,22 @@ describe("WS2812 NeoPixel strip (Adafruit_NeoPixel)", () => {
   });
 });
 
+describe("WS2812 decoding without a reset gap", () => {
+  it("keeps only one frame of bytes while the pin toggles without pause", () => {
+    const runner = runFixture("blink");
+    const strip = new Ws2812Strip(runner, "D6", 2);
+    const internal = strip as unknown as { incoming: number[] };
+    // Drive D6 as an output and toggle it with no clock events running, so no latch happens.
+    const { DDR, PORT: portd } = runner.ports.D.portConfig;
+    runner.cpu.writeData(DDR, 0x40);
+    for (let i = 0; i < 2000; i++) {
+      runner.cpu.writeData(portd, i % 2 ? 0x40 : 0);
+      runner.cpu.cycles += 4;
+    }
+    expect(internal.incoming.length).toBeLessThanOrEqual(6);
+  });
+});
+
 describe("HC-SR04 ultrasonic sensor (pulseIn)", () => {
   const readings = (distance: number) => {
     const runner = runFixture("hcsr04");

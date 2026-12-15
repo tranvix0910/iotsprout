@@ -168,4 +168,19 @@ describe("Franzininho (ATtiny85, ATTinyCore)", () => {
     expect(tiny.isOutput("PB1")).toBe(true);
     expect(tiny.isOutput("PB3")).toBe(false);
   });
+
+  it("USI two-wire mode drives SDA, and the ADC honours the 2.56 V reference", () => {
+    const usi = new Attiny85Runner(
+      readFileSync(
+        new URL("../../test/fixtures/attiny85/tiny_usi_adc.hex", import.meta.url),
+        "utf8",
+      ),
+    );
+    usi.setAnalog("PB2", 1);
+    usi.runFor(50);
+    expect(usi.readPin("PB0")).toBe(true);
+    expect(usi.readPin("PB4")).toBe(true); // 1 V of 2.56 V reads about 400, not 205
+    usi.runFor(100);
+    expect(usi.readPin("PB0")).toBe(false);
+  });
 });

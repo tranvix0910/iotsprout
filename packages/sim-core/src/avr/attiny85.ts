@@ -134,7 +134,8 @@ export class Attiny85Runner {
     this.port = new AVRIOPort(this.cpu, portB);
     new AVRTimer(this.cpu, timer0);
     new ATtinyTimer1(this.cpu, attinyTimer1Config);
-    new AVRUSI(this.cpu, this.port, portB.PORT, 0, 2); // DI/SDA = PB0, SCK/SCL = PB2
+    // avr8js takes the PIN address and derives PORT as PIN + 2. DI/SDA = PB0, SCK/SCL = PB2.
+    new AVRUSI(this.cpu, this.port, portB.PIN, 0, 2);
     // The PLL locks at once; the core waits for PLOCK before switching Timer1 to it.
     this.cpu.readHooks[PLLCSR] = () => (this.cpu.data[PLLCSR] ?? 0) | PLOCK;
 
@@ -146,7 +147,7 @@ export class Attiny85Runner {
           : input.type === ADCMuxInputType.Constant
             ? input.voltage
             : 0;
-      const ref = this.adc.referenceVoltage;
+      const ref = this.referenceVolts();
       const value = Math.min(1023, Math.max(0, Math.round((volts / ref) * 1023)));
       this.cpu.addClockEvent(() => this.adc.completeADCRead(value), this.adc.sampleCycles);
     };
@@ -205,6 +206,23 @@ export class Attiny85Runner {
     while (this.cpu.cycles < end) {
       avrInstruction(this.cpu);
       this.cpu.tick();
+    }
+  }
+
+  /**
+   * ADC reference from ADMUX (datasheet table 17-3). avr8js looks for REFS2 at bit 3, but the
+   * ATtiny85 has REFS2 at bit 4 and MUX3 at bit 3, so the reference is decoded here.
+   */
+  private referenceVolts(): number {
+    const admux = this.cpu.data[adc.ADMUX] ?? 0;
+    const refs = ((admux >> 6) & 0x03) | ((admux & 0x10) >> 2);
+    switch (adc.adcReferences[refs]) {
+      case ADCReference.Internal1V1:
+        return 1.1;
+      case ADCReference.Internal2V56:
+        return 2.56;
+      default:
+        return VCC; // VCC, AREF (PB0, taken as tied to VCC) and the reserved code
     }
   }
 

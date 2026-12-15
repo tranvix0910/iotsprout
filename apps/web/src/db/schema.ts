@@ -89,7 +89,7 @@ export const projects = pgTable(
   (t) => [index("projects_owner_idx").on(t.ownerId, t.updatedAt)],
 );
 
-/** Lesson progress per user (filled in by Phase 7 lessons). */
+/** Lesson progress per user. `lessonId` is "<course>/<lesson>". */
 export const progress = pgTable(
   "progress",
   {
@@ -98,6 +98,10 @@ export const progress = pgTable(
       .references(() => users.id, { onDelete: "cascade" }),
     lessonId: text("lesson_id").notNull(),
     status: text("status", { enum: ["started", "completed"] }).notNull(),
+    /** Numbers of the finished steps, sorted. */
+    steps: jsonb("steps").$type<number[]>().notNull().default([]),
+    /** The step the learner was last on. */
+    currentStep: integer("current_step").notNull().default(1),
     updatedAt: timestamp("updated_at", { mode: "date" }).notNull().defaultNow(),
   },
   (t) => [primaryKey({ columns: [t.userId, t.lessonId] })],

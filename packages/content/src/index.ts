@@ -4,12 +4,17 @@
  */
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { Checkpoints, PARTS, Project } from "@iotsprout/circuit";
 import { parse as parseYaml } from "yaml";
 import { z } from "zod";
 
-export const COURSES_DIR = new URL("../../../content/courses/", import.meta.url).pathname;
+// A path, not `new URL("...", import.meta.url)`, which bundlers treat as an asset import.
+export const COURSES_DIR = join(
+  dirname(fileURLToPath(import.meta.url)),
+  "../../../content/courses",
+);
 
 const Slug = z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "use lowercase words joined by -");
 const Level = z.enum(["beginner", "intermediate", "advanced"]);
@@ -203,6 +208,7 @@ export function loadCourse(slug: string, root = COURSES_DIR) {
 
 /** Folder names of every course. */
 export const courseSlugs = (root = COURSES_DIR) =>
-  readdirSync(root, { withFileTypes: true })
+  // Bundlers would otherwise trace the whole repo; apps include content/courses themselves.
+  readdirSync(/* turbopackIgnore: true */ root, { withFileTypes: true })
     .filter((d) => d.isDirectory())
     .map((d) => d.name);

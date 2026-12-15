@@ -34,3 +34,33 @@ jobs:
       - run: uv sync --locked
       - run: uv run ruff check . && uv run ruff format --check .
       - run: uv run pytest -q
+
+  # Builds the real image and compiles sketches through the same sandbox as production:
+  # an internal network with no route out, reached only through the socat gateway.
+  compiler-integration:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: docker build -t iotsprout-compiler services/compiler
+      - name: Start sandboxed compiler
+        run: |
+          docker network create --internal sandbox
+          docker network create edge
+          docker run -d --name compiler --network sandbox --network-alias compiler \
+            --read-only --tmpfs /tmp:size=256m --cap-drop ALL \
+            --security-opt no-new-privileges:true --pids-limit 128 --memory 1g --cpus 1 \
+            -e RATE_LIMIT_PER_MIN=100 iotsprout-compiler
+          docker run -d --name gateway --network edge -p 127.0.0.1:8010:8000 \
+            --read-only --cap-drop ALL \
+            alpine/socat:1.8.0.3 TCP-LISTEN:8000,fork,reuseaddr TCP:compiler:8000
+          docker network connect sandbox gateway
+          for i in $(seq 1 30); do curl -sf http://127.0.0.1:8010/health && exit 0; sleep 1; done
+          docker logs compiler; exit 1
+      - name: Container has no outbound network
+        run: |
+          ! docker exec compiler python -c "import socket; socket.create_connection(('1.1.1.1', 443), timeout=3)"
+      - working-directory: services/compiler
+        run: uv sync --locked && uv run pytest -m integration -v
+        env:
+          COMPILER_URL: http://127.0.0.1:8010

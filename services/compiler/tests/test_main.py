@@ -1,11 +1,15 @@
+import asyncio
 import stat
 import sys
+import time
 from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
 
 from app import main
+from app.cache import LRUCache
+from app.limits import ConcurrencyLimiter, RateLimiter
 
 FAKE_HEX = ":00000001FF\n"
 
@@ -28,7 +32,12 @@ def fake_cli(tmp_path: Path, exit_code: int, sleep: float = 0) -> str:
 
 
 @pytest.fixture
-def client():
+def client(monkeypatch):
+    # fresh limits and cache per test; module-level state would leak between tests
+    monkeypatch.setattr(main, "results", LRUCache(100))
+    monkeypatch.setattr(main, "rate_limiter", RateLimiter(limit=100, window_s=60))
+    monkeypatch.setattr(main, "compile_slots", ConcurrencyLimiter(2, queue_timeout_s=1))
+    monkeypatch.setattr(main, "toolchain_version", lambda: "test")
     return TestClient(main.app)
 
 
@@ -36,7 +45,13 @@ def test_compile_ok(client, tmp_path, monkeypatch):
     monkeypatch.setattr(main, "ARDUINO_CLI", fake_cli(tmp_path, 0))
     r = client.post("/compile", json={"code": "void setup(){} void loop(){}"})
     assert r.status_code == 200
-    assert r.json() == {"ok": True, "hex": FAKE_HEX, "log": "compiled\n"}
+    assert r.json() == {
+        "ok": True,
+        "hex": FAKE_HEX,
+        "log": "compiled\n",
+        "errors": [],
+        "cached": False,
+    }
 
 
 def test_compile_error_returns_log(client, tmp_path, monkeypatch):
@@ -60,3 +75,56 @@ def test_rejects_unknown_board(client):
 def test_rejects_oversized_sketch(client):
     r = client.post("/compile", json={"code": "x" * (main.MAX_SKETCH_BYTES + 1)})
     assert r.status_code == 422
+
+
+def test_identical_request_is_served_from_cache(client, tmp_path, monkeypatch):
+    monkeypatch.setattr(main, "ARDUINO_CLI", fake_cli(tmp_path, 0, sleep=0.3))
+    body = {"code": "void setup(){} void loop(){}"}
+    assert client.post("/compile", json=body).json()["cached"] is False
+    t0 = time.perf_counter()
+    second = client.post("/compile", json=body).json()
+    assert second["cached"] is True and second["hex"] == FAKE_HEX
+    assert time.perf_counter() - t0 < 0.05
+
+
+def test_timeouts_are_not_cached(client, tmp_path, monkeypatch):
+    monkeypatch.setattr(main, "ARDUINO_CLI", fake_cli(tmp_path, 0, sleep=5))
+    monkeypatch.setattr(main, "TIMEOUT_S", 0.3)
+    client.post("/compile", json={"code": "x"})
+    assert len(main.results) == 0
+
+
+def test_rate_limit_returns_429(client, tmp_path, monkeypatch):
+    monkeypatch.setattr(main, "ARDUINO_CLI", fake_cli(tmp_path, 0))
+    monkeypatch.setattr(main, "rate_limiter", RateLimiter(limit=10, window_s=60))
+    codes = [client.post("/compile", json={"code": f"// {i}"}).status_code for i in range(11)]
+    assert codes == [200] * 10 + [429]
+
+
+def test_cache_hits_do_not_count_against_rate_limit(client, tmp_path, monkeypatch):
+    monkeypatch.setattr(main, "ARDUINO_CLI", fake_cli(tmp_path, 0))
+    monkeypatch.setattr(main, "rate_limiter", RateLimiter(limit=1, window_s=60))
+    codes = [client.post("/compile", json={"code": "same"}).status_code for _ in range(5)]
+    assert codes == [200] * 5
+
+
+def test_busy_compiler_returns_503(client, tmp_path, monkeypatch):
+    monkeypatch.setattr(main, "ARDUINO_CLI", fake_cli(tmp_path, 0))
+    slots = ConcurrencyLimiter(1, queue_timeout_s=0.05)
+    asyncio.run(slots.acquire())  # occupy the only slot
+    monkeypatch.setattr(main, "compile_slots", slots)
+    assert client.post("/compile", json={"code": "x"}).status_code == 503
+
+
+def test_compile_error_is_structured(client, tmp_path, monkeypatch):
+    script = tmp_path / "gcc-error"
+    script.write_text(
+        f"#!{sys.executable}\n"
+        "import sys\n"
+        "print('/tmp/x/sketch/sketch.ino:2:3: error: oops')\n"
+        "sys.exit(1)\n"
+    )
+    script.chmod(script.stat().st_mode | stat.S_IEXEC)
+    monkeypatch.setattr(main, "ARDUINO_CLI", str(script))
+    [err] = client.post("/compile", json={"code": "x"}).json()["errors"]
+    assert (err["line"], err["column"], err["message"]) == (2, 3, "oops")

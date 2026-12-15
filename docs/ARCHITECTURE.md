@@ -22,6 +22,18 @@ Later phases
    states (LED lit, buzzer on) for the canvas, and feeds button levels and analog voltages back
    to the simulator.
 
+## Circuit canvas (`apps/web/src/features/canvas`)
+
+- `store.ts`: a zustand store holding the `Project` from `packages/circuit`, the selection, and
+  undo/redo history (capped at 200 steps; one drag is one step).
+- `Canvas.tsx`: pan, zoom and grid; parts drawn by `PartView.tsx` with `@wokwi/elements` web
+  components at the sizes in `packages/circuit/src/parts`; wires drawn in SVG from pin positions
+  in `geometry.ts`, so a wire always ends on the drawn pin.
+- `live.ts` + `useSimulation.ts`: the worker posts pin batches and pin modes; `PinTracker`
+  turns them into `BoardState`, `resolve()` gives part states, and input changes (buttons,
+  knobs) go back to the worker. Servo angle comes from the pulse width, buzzer pitch from the
+  toggle period (played with Web Audio).
+
 ## Module boundaries
 
 - `sim-core` has no React or DOM dependency and is fully testable in Node.

@@ -1,0 +1,122 @@
+import { describe, expect, it } from "vitest";
+import { createCanvasStore, nextId } from "./store";
+
+const setup = () => {
+  const store = createCanvasStore();
+  return { store, s: () => store.getState() };
+};
+
+describe("canvas store", () => {
+  it("places parts with their default props and unique ids", () => {
+    const { s } = setup();
+    const a = s().addPart("led", 100, 100);
+    const b = s().addPart("led", 200, 100);
+    expect([a, b]).toEqual(["led1", "led2"]);
+    expect(s().project.parts.find((p) => p.id === a)?.props).toEqual({ color: "red" });
+    expect(s().selection).toEqual({ kind: "part", id: b });
+  });
+
+  it("undoes and redoes place, move, rotate, delete and wire actions", () => {
+    const { s } = setup();
+    const snapshots = [s().project];
+    const led = s().addPart("led", 100, 100);
+    snapshots.push(s().project);
+    s().movePart(led, 120, 140);
+    snapshots.push(s().project);
+    s().rotatePart(led);
+    snapshots.push(s().project);
+    s().addWire({ part: "uno", pin: "13" }, { part: led, pin: "A" });
+    snapshots.push(s().project);
+    s().deletePart(led);
+    snapshots.push(s().project);
+    expect(s().project.wires).toEqual([]); // deleting a part removes its wires
+
+    for (let i = snapshots.length - 2; i >= 0; i--) {
+      s().undo();
+      expect(s().project).toBe(snapshots[i]);
+    }
+    s().undo(); // nothing left: no-op
+    expect(s().project).toBe(snapshots[0]);
+    for (let i = 1; i < snapshots.length; i++) {
+      s().redo();
+      expect(s().project).toBe(snapshots[i]);
+    }
+  });
+
+  it("records one undo step per drag gesture", () => {
+    const { s } = setup();
+    const led = s().addPart("led", 0, 0);
+    for (let x = 10; x <= 50; x += 10) s().movePart(led, x, 0, "drag1");
+    s().undo();
+    expect(s().project.parts.find((p) => p.id === led)).toMatchObject({ x: 0, y: 0 });
+  });
+
+  it("clears redo after a new edit and drops a selection that undo removed", () => {
+    const { s } = setup();
+    const led = s().addPart("led", 0, 0);
+    s().undo();
+    expect(s().selection).toBeNull();
+    s().redo();
+    expect(s().project.parts.some((p) => p.id === led)).toBe(true);
+    s().undo();
+    s().addPart("resistor", 0, 0);
+    expect(s().future).toEqual([]);
+  });
+
+  it("rejects duplicate and self wires and edits wire colour", () => {
+    const { s } = setup();
+    const led = s().addPart("led", 0, 0);
+    const w = s().addWire({ part: "uno", pin: "13" }, { part: led, pin: "A" });
+    expect(w).toBe("w1");
+    expect(s().addWire({ part: led, pin: "A" }, { part: "uno", pin: "13" })).toBeUndefined();
+    expect(s().addWire({ part: led, pin: "A" }, { part: led, pin: "A" })).toBeUndefined();
+    s().setWireColor(w!, "red");
+    expect(s().project.wires[0]?.color).toBe("red");
+    s().deleteSelection();
+    expect(s().project.wires).toEqual([]);
+    s().undo();
+    s().undo();
+    expect(s().project.wires[0]?.color).toBe("green");
+  });
+
+  it("saves prop edits, and live input skips history", () => {
+    const { s } = setup();
+    const r = s().addPart("resistor", 0, 0);
+    s().setProp(r, "resistance", 330);
+    s().setProp(r, "resistance", 1000); // same field: merged into one step
+    expect(s().project.parts.find((p) => p.id === r)?.props.resistance).toBe(1000);
+    const before = s().past.length;
+    s().setProp(r, "pressed", true, { history: false });
+    expect(s().past.length).toBe(before);
+    s().undo();
+    expect(s().project.parts.find((p) => p.id === r)?.props.resistance).toBe(220);
+  });
+
+  it("records nothing for a click that does not move the part", () => {
+    const { s } = setup();
+    const led = s().addPart("led", 10, 10);
+    const before = s().past.length;
+    s().movePart(led, 10, 10, "click");
+    s().setProp(led, "color", "red");
+    expect(s().past.length).toBe(before);
+  });
+
+  it("never deletes the board", () => {
+    const { s } = setup();
+    s().select({ kind: "part", id: "uno" });
+    s().deleteSelection();
+    expect(s().project.parts.map((p) => p.id)).toEqual(["uno"]);
+    expect(s().past).toEqual([]);
+  });
+
+  it("caps the history", () => {
+    const { s } = setup();
+    const led = s().addPart("led", 0, 0);
+    for (let i = 0; i < 300; i++) s().movePart(led, i, 0);
+    expect(s().past.length).toBe(200);
+  });
+
+  it("nextId picks the smallest free number", () => {
+    expect(nextId("led", ["led1", "led3"])).toBe("led2");
+  });
+});

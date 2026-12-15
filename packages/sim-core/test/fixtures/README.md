@@ -16,3 +16,9 @@ The device sketches (`lcd_i2c`, `oled`, `dht22`, `neopixel`, `hcsr04`) use the l
 
 The catalog sketches (`seven_segment`, `ntc`, `keypad`) drive catalog parts through the circuit
 resolver in `packages/circuit/src/catalog.e2e.test.ts`; `keypad` uses the Keypad library.
+
+The catalog model sketches (`sevseg_cc`, `sevseg_ca`, `lcd_parallel`, `lcd2004_parallel`,
+`lcd2004_i2c`, `ili9341`, `neopixel_matrix`, `rotary_encoder`) drive the models in
+`src/devices/` (see `catalog.test.ts`) and, through `modelBindings`, the circuit-side glue in
+`packages/circuit/src/models.e2e.test.ts`. They use SevSeg, LiquidCrystal, LiquidCrystal I2C,
+Adafruit ILI9341 and Adafruit NeoPixel.

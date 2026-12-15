@@ -1,0 +1,122 @@
+import type { AvrRunner } from "../avr/AvrRunner";
+import { ARDUINO_PINS, type ArduinoPin } from "../avr/pins";
+import { Ili9341 } from "./ili9341";
+import { LCD_I2C_ADDRESS, Lcd2004I2c } from "./lcd1602";
+import { LcdParallel, type LcdParallelPins } from "./lcdParallel";
+import { RotaryEncoder } from "./rotaryEncoder";
+import { SevenSegmentMux, type PinSource } from "./sevenSegment";
+import { Ws2812Strip } from "./ws2812";
+
+/** What a part is wired to and set to, as the circuit package reports it. */
+export interface ModelBinding {
+  /** Each part pin's board pin ("D2", "A0"), "high"/"low" for supply/ground, or absent. */
+  pins: Record<string, string | undefined>;
+  props: Record<string, string | number | boolean>;
+}
+
+export interface ModelInstance {
+  /** The device object: read its outputs and set its inputs. */
+  device: object;
+  /** Board pins the device drives with setPin; pin glue must not release them. */
+  drives?: ArduinoPin[];
+}
+
+type Factory = (runner: AvrRunner, binding: ModelBinding) => ModelInstance;
+
+const source = (b: ModelBinding, name: string): PinSource | undefined => {
+  const p = b.pins[name];
+  if (p === "high" || p === "low") return p;
+  return ARDUINO_PINS.includes(p as ArduinoPin) ? (p as ArduinoPin) : undefined;
+};
+const boardPin = (b: ModelBinding, name: string): ArduinoPin | undefined => {
+  const p = source(b, name);
+  return p === "high" || p === "low" ? undefined : p;
+};
+const num = (v: unknown, fallback: number) =>
+  typeof v === "number" && Number.isFinite(v) ? v : fallback;
+
+function lcdParallel(cols: number, rows: number): Factory {
+  return (runner, b) => {
+    const rs = boardPin(b, "RS");
+    const e = boardPin(b, "E");
+    const [d4, d5, d6, d7] = ["D4", "D5", "D6", "D7"].map((n) => boardPin(b, n));
+    if (!rs || !e || !d4 || !d5 || !d6 || !d7)
+      return { device: new LcdParallelUnwired(cols, rows) };
+    const pins: LcdParallelPins = { rs, e, d4, d5, d6, d7, rw: boardPin(b, "RW") };
+    const [d0, d1, d2, d3] = ["D0", "D1", "D2", "D3"].map((n) => boardPin(b, n));
+    // 8-bit mode needs all of D0–D3; with any missing the sketch must be using 4-bit mode.
+    if (d0 && d1 && d2 && d3) Object.assign(pins, { d0, d1, d2, d3 });
+    return { device: new LcdParallel(runner, pins, cols, rows) };
+  };
+}
+
+/** A parallel LCD whose control or data pins are not all wired: it stays blank. */
+class LcdParallelUnwired {
+  constructor(
+    readonly cols: number,
+    readonly rows: number,
+  ) {}
+  text(): string[] {
+    return Array.from({ length: this.rows }, () => " ".repeat(this.cols));
+  }
+}
+
+/**
+ * Device models by the name in a part definition's `model` field. Each factory attaches the
+ * device to the runner (pins, I2C address or SPI bus) from the part's wiring and props.
+ */
+export const DEVICE_MODELS: Record<string, Factory> = {
+  "seven-segment-mux": (runner, b) => {
+    const segments = Object.fromEntries(
+      ["A", "B", "C", "D", "E", "F", "G", "DP"].map((s) => [s, source(b, s)]),
+    );
+    const digits = Array.from({ length: num(b.props.digits, 4) }, (_, i) =>
+      source(b, `DIG${i + 1}`),
+    );
+    const common = b.props.common === "anode" ? "anode" : "cathode";
+    const colon = { cln: source(b, "CLN"), com: source(b, "COM") };
+    return { device: new SevenSegmentMux(runner, { segments, digits, colon }, common) };
+  },
+  "lcd1602-parallel": lcdParallel(16, 2),
+  "lcd2004-parallel": lcdParallel(20, 4),
+  "lcd2004-i2c": (runner, b) => {
+    const lcd = new Lcd2004I2c();
+    runner.addI2CDevice(num(b.props.address, LCD_I2C_ADDRESS), lcd);
+    return { device: lcd };
+  },
+  ili9341: (runner, b) => {
+    const tft = new Ili9341(runner, {
+      cs: source(b, "CS"),
+      dc: source(b, "D/C"),
+      rst: source(b, "RST"),
+    });
+    // The AVR has one hardware SPI bus (MOSI D11, SCK D13); only wired displays listen.
+    if (boardPin(b, "MOSI") === "D11" && boardPin(b, "SCK") === "D13")
+      runner.setSPIDevice(tft.transfer);
+    return { device: tft };
+  },
+  ws2812: (runner, b) => {
+    const din = boardPin(b, "DIN");
+    const count =
+      b.props.pixels !== undefined
+        ? num(b.props.pixels, 16)
+        : num(b.props.rows, 8) * num(b.props.cols, 8);
+    // An unwired strip still gets a device so the canvas can draw it dark.
+    if (!din)
+      return { device: { pixels: Array.from({ length: count }, () => ({ r: 0, g: 0, b: 0 })) } };
+    return { device: new Ws2812Strip(runner, din, count) };
+  },
+  "rotary-encoder": (runner, b) => {
+    const encoder = new RotaryEncoder(runner, boardPin(b, "CLK"), boardPin(b, "DT"));
+    return { device: encoder, drives: encoder.drives };
+  },
+};
+
+/** Attach the model a part definition names, or undefined if sim-core has none by that name. */
+export function attachModel(
+  runner: AvrRunner,
+  model: string,
+  binding: ModelBinding,
+): ModelInstance | undefined {
+  return DEVICE_MODELS[model]?.(runner, binding);
+}

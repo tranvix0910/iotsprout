@@ -18,3 +18,20 @@ export { HcSr04, echoMicros } from "./devices/hcsr04";
 export { LCD_I2C_ADDRESS, Lcd1602 } from "./devices/lcd1602";
 export { SSD1306_I2C_ADDRESS, Ssd1306 } from "./devices/ssd1306";
 export { Ws2812Strip, type Rgb } from "./devices/ws2812";
+export { Hd44780 } from "./devices/hd44780";
+export { Lcd2004I2c } from "./devices/lcd1602";
+export { LcdParallel, type LcdParallelPins } from "./devices/lcdParallel";
+export {
+  SevenSegmentMux,
+  drivenLevel,
+  type PinSource,
+  type SevenSegmentPins,
+} from "./devices/sevenSegment";
+export { ILI9341_HEIGHT, ILI9341_WIDTH, Ili9341, type Ili9341Pins } from "./devices/ili9341";
+export { RotaryEncoder } from "./devices/rotaryEncoder";
+export {
+  DEVICE_MODELS,
+  attachModel,
+  type ModelBinding,
+  type ModelInstance,
+} from "./devices/models";

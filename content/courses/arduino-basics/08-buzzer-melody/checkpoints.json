@@ -1,0 +1,95 @@
+{
+  "runMs": 3400,
+  "rules": [
+    {
+      "type": "partConnected",
+      "part": "buzzer",
+      "pin": "2",
+      "toNet": "uno:8",
+      "label": "The buzzer's + pin goes to pin 8"
+    },
+    {
+      "type": "partConnected",
+      "part": "buzzer",
+      "pin": "1",
+      "toNet": "GND",
+      "label": "The buzzer's - pin goes to GND"
+    },
+    {
+      "type": "pinToggles",
+      "pin": "D8",
+      "minTimes": 100,
+      "withinMs": 250,
+      "label": "Pin 8 vibrates fast enough to make a sound"
+    },
+    {
+      "type": "partState",
+      "part": "buzzer",
+      "active": true,
+      "label": "The buzzer plays"
+    },
+    {
+      "type": "pinToggles",
+      "pin": "D8",
+      "minTimes": 1200,
+      "withinMs": 3000,
+      "label": "All seven notes play, one after another"
+    },
+    {
+      "type": "pinStateAfter",
+      "pin": "D8",
+      "high": false,
+      "afterMs": 350,
+      "label": "There is a quiet gap after the first note"
+    },
+    {
+      "type": "pinStateAfter",
+      "pin": "D8",
+      "high": false,
+      "afterMs": 750,
+      "label": "There is a quiet gap after the second note"
+    },
+    {
+      "type": "pinStateAfter",
+      "pin": "D8",
+      "high": false,
+      "afterMs": 1150,
+      "label": "There is a quiet gap after the third note"
+    },
+    {
+      "type": "pinStateAfter",
+      "pin": "D8",
+      "high": false,
+      "afterMs": 2900,
+      "label": "The buzzer is quiet during the rest (2900 ms)"
+    },
+    {
+      "type": "pinStateAfter",
+      "pin": "D8",
+      "high": false,
+      "afterMs": 3000,
+      "label": "The buzzer is quiet during the rest (3000 ms)"
+    },
+    {
+      "type": "pinStateAfter",
+      "pin": "D8",
+      "high": false,
+      "afterMs": 3100,
+      "label": "The buzzer is quiet during the rest (3100 ms)"
+    },
+    {
+      "type": "pinStateAfter",
+      "pin": "D8",
+      "high": false,
+      "afterMs": 3200,
+      "label": "The buzzer is quiet during the rest (3200 ms)"
+    },
+    {
+      "type": "pinStateAfter",
+      "pin": "D8",
+      "high": false,
+      "afterMs": 3300,
+      "label": "The buzzer is quiet during the rest (3300 ms)"
+    }
+  ]
+}

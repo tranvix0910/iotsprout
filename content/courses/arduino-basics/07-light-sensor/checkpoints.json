@@ -1,0 +1,69 @@
+{
+  "runMs": 1500,
+  "inputs": [
+    {
+      "atMs": 500,
+      "part": "ldr",
+      "props": {
+        "lux": 1
+      }
+    },
+    {
+      "atMs": 1000,
+      "part": "ldr",
+      "props": {
+        "lux": 500
+      }
+    }
+  ],
+  "rules": [
+    {
+      "type": "partConnected",
+      "part": "ldr",
+      "pin": "AO",
+      "toNet": "uno:A0",
+      "label": "The sensor's AO pin goes to A0"
+    },
+    {
+      "type": "partConnected",
+      "part": "ldr",
+      "pin": "VCC",
+      "toNet": "uno:5V",
+      "label": "The sensor's VCC pin goes to 5V"
+    },
+    {
+      "type": "partConnected",
+      "part": "ldr",
+      "pin": "GND",
+      "toNet": "GND",
+      "label": "The sensor's GND pin goes to GND"
+    },
+    {
+      "type": "serialContains",
+      "text": "Light: ",
+      "withinMs": 200,
+      "label": "The light level is printed"
+    },
+    {
+      "type": "partState",
+      "part": "led1",
+      "lit": false,
+      "afterMs": 400,
+      "label": "The LED is off in a bright room"
+    },
+    {
+      "type": "partState",
+      "part": "led1",
+      "lit": true,
+      "afterMs": 900,
+      "label": "The LED turns on when it gets dark"
+    },
+    {
+      "type": "partState",
+      "part": "led1",
+      "lit": false,
+      "afterMs": 1400,
+      "label": "The LED turns off when the light comes back"
+    }
+  ]
+}

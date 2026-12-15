@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "board": "arduino-uno",
+  "parts": [
+    {
+      "id": "uno",
+      "type": "arduino-uno",
+      "x": 60,
+      "y": 260,
+      "rotation": 0,
+      "props": {}
+    }
+  ],
+  "wires": [],
+  "code": "// Serial monitor: the board sends text to your computer.\n\nint count = 0;\n\nvoid setup() {\n  Serial.begin(9600);                // start talking at 9600 bits per second\n  Serial.println(\"Hello, IoTSprout!\");\n}\n\nvoid loop() {\n  Serial.print(\"Count: \");           // print: no new line after it\n  Serial.println(count);             // println: new line after it\n  count = count + 1;                 // one more than before\n  delay(1000);\n}\n"
+}

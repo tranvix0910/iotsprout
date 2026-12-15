@@ -1,0 +1,45 @@
+{
+  "about": "The buzzer's - pin is not wired to GND, so no current flows through it.",
+  "expect": "fail",
+  "failing": ["The buzzer's - pin goes to GND", "The buzzer plays"],
+  "reasonIncludes": ["Check your wires"],
+  "warnings": ["no-ground"],
+  "project": {
+    "version": 1,
+    "board": "arduino-uno",
+    "parts": [
+      {
+        "id": "uno",
+        "type": "arduino-uno",
+        "x": 60,
+        "y": 260,
+        "rotation": 0,
+        "props": {}
+      },
+      {
+        "id": "buzzer",
+        "type": "buzzer",
+        "x": 260,
+        "y": 90,
+        "rotation": 0,
+        "props": {}
+      }
+    ],
+    "wires": [
+      {
+        "id": "w1",
+        "from": {
+          "part": "buzzer",
+          "pin": "2"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "8"
+        },
+        "color": "green",
+        "points": []
+      }
+    ],
+    "code": "// Melody: play \"Twinkle, Twinkle, Little Star\" on a buzzer.\n\nconst int BUZZER = 8;\n\n// Note frequencies in hertz (vibrations per second)\nconst int NOTE_C4 = 262;\nconst int NOTE_G4 = 392;\nconst int NOTE_A4 = 440;\n\nint melody[] = {NOTE_C4, NOTE_C4, NOTE_G4, NOTE_G4, NOTE_A4, NOTE_A4, NOTE_G4};\nint notes = 7;\n\nvoid setup() {\n  pinMode(BUZZER, OUTPUT);\n}\n\nvoid loop() {\n  for (int i = 0; i < notes; i++) {\n    tone(BUZZER, melody[i], 300);   // play this note for 300 ms\n    delay(400);                     // wait for it to end, plus a short gap\n  }\n  delay(1000);                      // rest before playing it again\n}\n"
+  }
+}

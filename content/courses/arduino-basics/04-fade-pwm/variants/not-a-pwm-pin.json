@@ -1,0 +1,85 @@
+{
+  "about": "The LED is on pin 8, which has no ~ mark. analogWrite on pin 8 can only switch it fully on or off.",
+  "expect": "fail",
+  "failing": [
+    "The LED goes to pin ~9 through the resistor",
+    "Pin 9 switches on and off very fast (PWM)"
+  ],
+  "reasonIncludes": ["Check your wires"],
+  "project": {
+    "version": 1,
+    "board": "arduino-uno",
+    "parts": [
+      {
+        "id": "uno",
+        "type": "arduino-uno",
+        "x": 60,
+        "y": 260,
+        "rotation": 0,
+        "props": {}
+      },
+      {
+        "id": "r1",
+        "type": "resistor",
+        "x": 190,
+        "y": 175,
+        "rotation": 0,
+        "props": {
+          "resistance": 220
+        }
+      },
+      {
+        "id": "led1",
+        "type": "led",
+        "x": 210,
+        "y": 80,
+        "rotation": 0,
+        "props": {
+          "color": "red"
+        }
+      }
+    ],
+    "wires": [
+      {
+        "id": "w1",
+        "from": {
+          "part": "uno",
+          "pin": "8"
+        },
+        "to": {
+          "part": "r1",
+          "pin": "1"
+        },
+        "color": "green",
+        "points": []
+      },
+      {
+        "id": "w2",
+        "from": {
+          "part": "r1",
+          "pin": "2"
+        },
+        "to": {
+          "part": "led1",
+          "pin": "A"
+        },
+        "color": "green",
+        "points": []
+      },
+      {
+        "id": "w3",
+        "from": {
+          "part": "led1",
+          "pin": "C"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "GND.1"
+        },
+        "color": "black",
+        "points": []
+      }
+    ],
+    "code": "// Fade: the LED on pin 9 slowly gets brighter, then dimmer.\n\nconst int LED = 8;   // pins marked ~ on the board can do PWM\n\nvoid setup() {\n  pinMode(LED, OUTPUT);\n}\n\nvoid loop() {\n  // Brighter: 0, 5, 10 ... 255\n  for (int brightness = 0; brightness <= 255; brightness += 5) {\n    analogWrite(LED, brightness);\n    delay(10);\n  }\n  // Dimmer: 255, 250, 245 ... 0\n  for (int brightness = 255; brightness >= 0; brightness -= 5) {\n    analogWrite(LED, brightness);\n    delay(10);\n  }\n}\n"
+  }
+}

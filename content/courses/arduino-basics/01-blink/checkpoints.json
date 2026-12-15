@@ -1,0 +1,54 @@
+{
+  "runMs": 2500,
+  "rules": [
+    {
+      "type": "partConnected",
+      "part": "led1",
+      "pin": "A",
+      "toNet": "uno:13",
+      "label": "The LED's long leg (anode) goes to pin 13 through the resistor"
+    },
+    {
+      "type": "partConnected",
+      "part": "led1",
+      "pin": "C",
+      "toNet": "GND",
+      "label": "The LED's short leg (cathode) goes to GND"
+    },
+    {
+      "type": "pinStateAfter",
+      "pin": "D13",
+      "high": true,
+      "afterMs": 250,
+      "label": "Pin 13 is HIGH in the first half second"
+    },
+    {
+      "type": "pinStateAfter",
+      "pin": "D13",
+      "high": false,
+      "afterMs": 750,
+      "label": "Pin 13 is LOW in the second half second"
+    },
+    {
+      "type": "pinToggles",
+      "pin": "D13",
+      "minTimes": 4,
+      "withinMs": 2100,
+      "label": "Pin 13 keeps blinking"
+    },
+    {
+      "type": "partState",
+      "part": "led1",
+      "lit": true,
+      "afterMs": 1250,
+      "label": "The LED is on"
+    },
+    {
+      "type": "partState",
+      "part": "led1",
+      "lit": false,
+      "afterMs": 1750,
+      "label": "The LED is off"
+    }
+  ]
+}

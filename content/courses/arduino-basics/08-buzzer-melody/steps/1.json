@@ -1,0 +1,19 @@
+{
+  "runMs": 10,
+  "rules": [
+    {
+      "type": "partConnected",
+      "part": "buzzer",
+      "pin": "2",
+      "toNet": "uno:8",
+      "label": "The buzzer's + pin goes to pin 8"
+    },
+    {
+      "type": "partConnected",
+      "part": "buzzer",
+      "pin": "1",
+      "toNet": "GND",
+      "label": "The buzzer's - pin goes to GND"
+    }
+  ]
+}

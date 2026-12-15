@@ -1,0 +1,56 @@
+{
+  "runMs": 800,
+  "inputs": [
+    {
+      "atMs": 300,
+      "part": "btn",
+      "props": {
+        "pressed": true
+      }
+    },
+    {
+      "atMs": 600,
+      "part": "btn",
+      "props": {
+        "pressed": false
+      }
+    }
+  ],
+  "rules": [
+    {
+      "type": "partConnected",
+      "part": "led1",
+      "pin": "A",
+      "toNet": "uno:13",
+      "label": "The LED goes to pin 13 through the resistor"
+    },
+    {
+      "type": "partConnected",
+      "part": "led1",
+      "pin": "C",
+      "toNet": "GND",
+      "label": "The LED goes to GND"
+    },
+    {
+      "type": "partState",
+      "part": "led1",
+      "lit": false,
+      "afterMs": 200,
+      "label": "The LED is off before the button is pressed"
+    },
+    {
+      "type": "partState",
+      "part": "led1",
+      "lit": true,
+      "afterMs": 450,
+      "label": "The LED is on while the button is pressed"
+    },
+    {
+      "type": "partState",
+      "part": "led1",
+      "lit": false,
+      "afterMs": 750,
+      "label": "The LED is off again after the button is released"
+    }
+  ]
+}

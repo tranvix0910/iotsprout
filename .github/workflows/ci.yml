@@ -84,6 +84,16 @@ jobs:
         run: uv sync --locked && uv run pytest -m integration -v
         env:
           COMPILER_URL: http://127.0.0.1:8010
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Arduino Basics solutions compile and pass their checkpoints
+        run: pnpm --filter @iotsprout/content exec vitest run src/courses.test.ts -t "live compiler"
+        env:
+          COMPILER_URL: http://127.0.0.1:8010
 
   # The playground run loop against the real, sandboxed compiler: the 8 starter examples
   # compile and behave, and the browser tests that press Run (skipped in web-e2e) pass.

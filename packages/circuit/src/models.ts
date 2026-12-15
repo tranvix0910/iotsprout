@@ -1,6 +1,12 @@
 import { type Netlist, pinKey } from "./netlist";
 import { partDef, unoSimPin, unoSupply } from "./parts";
-import { conductiveNetlist, directNetlist } from "./resolve";
+import {
+  type BoardState,
+  type PartState,
+  conductiveNetlist,
+  directNetlist,
+  resolve,
+} from "./resolve";
 import type { Part, Project } from "./schema";
 
 /** A part run by a sim-core device model, with each of its pins traced to the board. */
@@ -54,4 +60,37 @@ function boardNets(project: Project, net: Netlist): Map<number, string> {
     }
   }
   return found;
+}
+
+/**
+ * Models that live in the circuit itself because their output is a change of the circuit (a
+ * relay's coil moves its contacts). Each maps the part's resolved state to the props it sets.
+ */
+export const CIRCUIT_MODELS: Record<string, (state: PartState | undefined) => Part["props"]> = {
+  relay: (state) => ({ energized: state?.active === true }),
+};
+
+/**
+ * resolve(), then feed circuit models back (relay coil → contacts) until nothing changes, so a
+ * relay can switch a circuit that drives another relay. Returns the settled project and result.
+ */
+export function resolveWithModels(project: Project, board: BoardState, maxPasses = 8) {
+  let current = project;
+  let res = resolve(current, board);
+  for (let pass = 0; pass < maxPasses; pass++) {
+    let changed = false;
+    const parts = current.parts.map((part) => {
+      const model = partDef(part.type).model;
+      const feedback = model && CIRCUIT_MODELS[model];
+      if (!feedback) return part;
+      const props = feedback(res.parts[part.id]);
+      if (Object.entries(props).every(([k, v]) => part.props[k] === v)) return part;
+      changed = true;
+      return { ...part, props: { ...part.props, ...props } };
+    });
+    if (!changed) break;
+    current = { ...current, parts };
+    res = resolve(current, board);
+  }
+  return { project: current, resolution: res };
 }

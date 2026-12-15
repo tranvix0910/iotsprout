@@ -26,3 +26,7 @@ Adafruit ILI9341 and Adafruit NeoPixel.
 Batch 1 catalog sketches: `ir_receiver` (IRremote), `ds1307` (RTClib), `microsd` (SdFat) drive
 the models in `src/devices/catalog1.test.ts`. `attiny85/` holds Franzininho sketches built for
 `ATTinyCore:avr:attinyx5:chip=85,clock=16pll` and run with `Attiny85Runner`.
+
+Batch 2 catalog sketches (`stepper`, `led_ring`, `rotary_dialer`, `pir`, `gas_sensor`) drive
+the models in `src/devices/` (stepper, NeoPixel ring, rotary dialer, PIR, MQ-2); `stepper` uses
+the Stepper library and `led_ring` uses Adafruit NeoPixel.

@@ -22,4 +22,4 @@ export {
   describeCheckpoint,
   parseCheckpoints,
 } from "./checkpoints";
-export { modelBindings, type ModelBinding } from "./models";
+export { CIRCUIT_MODELS, modelBindings, resolveWithModels, type ModelBinding } from "./models";

@@ -1,13 +1,17 @@
 import type { AvrRunner, SPIDevice } from "../avr/AvrRunner";
-import { ARDUINO_PINS, type ArduinoPin } from "../avr/pins";
+import { ARDUINO_PINS, type ArduinoPin, adcChannelOf } from "../avr/pins";
+import { AnalogSensorModule, GasSensor } from "./analogSensor";
 import { DS1307_I2C_ADDRESS, Ds1307 } from "./ds1307";
 import { Ili9341 } from "./ili9341";
 import { IrReceiver, IrRemote } from "./ir";
 import { LCD_I2C_ADDRESS, Lcd2004I2c } from "./lcd1602";
 import { LcdParallel, type LcdParallelPins } from "./lcdParallel";
 import { MicroSd } from "./microsd";
+import { PirSensor } from "./pir";
+import { RotaryDialer } from "./rotaryDialer";
 import { RotaryEncoder } from "./rotaryEncoder";
 import { SevenSegmentMux, type PinSource } from "./sevenSegment";
+import { BiaxialStepper, StepperMotor, type StepperPins } from "./stepper";
 import { Ws2812Strip } from "./ws2812";
 
 /** What a part is wired to and set to, as the circuit package reports it. */
@@ -57,6 +61,15 @@ function joinSpi(runner: AvrRunner, device: SPIDevice): void {
   }
   bus.push(device);
 }
+
+const stepperPins = (b: ModelBinding, suffix = ""): StepperPins => ({
+  aPlus: boardPin(b, `A${suffix}+`),
+  aMinus: boardPin(b, `A${suffix}-`),
+  bPlus: boardPin(b, `B${suffix}+`),
+  bMinus: boardPin(b, `B${suffix}-`),
+});
+const defined = (...pins: (ArduinoPin | undefined)[]) =>
+  pins.filter((p): p is ArduinoPin => p !== undefined);
 
 /** ds1307 `initTime`: "now", or anything Date parses (e.g. "2026-12-31T23:59:58"). */
 function startTime(value: unknown): Date {
@@ -153,6 +166,39 @@ export const DEVICE_MODELS: Record<string, Factory> = {
     if (boardPin(b, "DI") === "D11" && boardPin(b, "DO") === "D12" && boardPin(b, "SCK") === "D13")
       joinSpi(runner, sd.transfer);
     return { device: sd };
+  },
+  stepper: (runner, b) => ({ device: new StepperMotor(runner, stepperPins(b)) }),
+  "biaxial-stepper": (runner, b) => ({
+    device: new BiaxialStepper(runner, stepperPins(b, "1"), stepperPins(b, "2")),
+  }),
+  "rotary-dialer": (runner, b) => {
+    const dial = boardPin(b, "DIAL");
+    const pulse = boardPin(b, "PULSE");
+    return { device: new RotaryDialer(runner, dial, pulse), drives: defined(dial, pulse) };
+  },
+  pir: (runner, b) => {
+    const out = boardPin(b, "OUT");
+    const pir = new PirSensor(runner, out);
+    pir.delayTime = num(b.props.delayTime, pir.delayTime);
+    pir.inhibitTime = num(b.props.inhibitTime, pir.inhibitTime);
+    if (typeof b.props.retrigger === "boolean") pir.retrigger = b.props.retrigger;
+    return { device: pir, drives: defined(out) };
+  },
+  "analog-sensor-module": (runner, b) => {
+    const aout = boardPin(b, "AOUT");
+    const dout = boardPin(b, "DOUT");
+    // An AOUT on a digital-only pin is driven as a logic level; on A0–A5 it is an analog input.
+    const drives = defined(aout && adcChannelOf(aout) === undefined ? aout : undefined, dout);
+    if (b.props.ppm !== undefined) {
+      const gas = new GasSensor(runner, aout, dout);
+      gas.threshold = num(b.props.threshold, gas.threshold);
+      gas.ppm = num(b.props.ppm, gas.ppm);
+      return { device: gas, drives };
+    }
+    const module = new AnalogSensorModule(runner, aout, dout);
+    module.threshold = num(b.props.threshold, module.threshold);
+    module.volts = num(b.props.volts, 0);
+    return { device: module, drives };
   },
   "rotary-encoder": (runner, b) => {
     const encoder = new RotaryEncoder(runner, boardPin(b, "CLK"), boardPin(b, "DT"));

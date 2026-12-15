@@ -46,3 +46,7 @@ export {
   TINY_PINS,
   type TinyPin,
 } from "./avr/attiny85";
+export { AnalogSensorModule, GasSensor, mq2Volts } from "./devices/analogSensor";
+export { PirSensor } from "./devices/pir";
+export { DIAL_BREAK_MS, DIAL_MAKE_MS, RotaryDialer } from "./devices/rotaryDialer";
+export { BiaxialStepper, StepperMotor, type StepperPins } from "./devices/stepper";

@@ -14,6 +14,8 @@ export class SimulationHost {
   private scheduler: Scheduler | undefined;
   private pins: { pin: ArduinoPin; high: boolean; ms: number }[] = [];
   private serial = "";
+  private modes = "";
+  private lastPost = -Infinity;
 
   constructor(
     private readonly post: (msg: FromWorker) => void,
@@ -63,6 +65,10 @@ export class SimulationHost {
     runner.onArduinoPin((pin, high) => this.pins.push({ pin, high, ms: runner.millis }));
     runner.onSerial((t) => (this.serial += t));
     this.runner = runner;
+    this.pins = [];
+    this.serial = "";
+    this.modes = "";
+    this.lastPost = -Infinity;
     const flushing = { runFor: (ms: number) => (runner.runFor(ms), this.flush()) };
     if (this.scheduler) this.scheduler.reset(flushing);
     else {
@@ -72,7 +78,20 @@ export class SimulationHost {
   }
 
   private flush(): void {
-    if (this.pins.length) this.post({ type: "pins", changes: this.pins.splice(0) });
+    const runner = this.runner;
+    if (!runner) return;
+    const modes = runner.pinModes();
+    const key = JSON.stringify(modes);
+    if (key !== this.modes) {
+      this.modes = key;
+      this.post({ type: "modes", ...modes });
+    }
+    // Post at least every 50 simulated ms so the page sees time pass while pins are quiet.
+    const ms = runner.millis;
+    if (this.pins.length || ms - this.lastPost >= 50) {
+      this.post({ type: "pins", changes: this.pins.splice(0), ms });
+      this.lastPost = ms;
+    }
     if (this.serial) {
       this.post({ type: "serial", text: this.serial });
       this.serial = "";

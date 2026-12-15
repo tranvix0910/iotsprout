@@ -194,33 +194,41 @@ Rules that apply to every task:
 
 ## Phase 4: Circuit canvas (`apps/web`)
 
-- [ ] **T4.1 Canvas: pan, zoom, grid** ([#31](https://github.com/tranvix0910/iotsprout/issues/31))
+- [x] **T4.1 Canvas: pan, zoom, grid** ([#31](https://github.com/tranvix0910/iotsprout/issues/31))
   - Files: `apps/web/src/features/canvas/Canvas.tsx`
   - Done when: mouse wheel zooms around the cursor, drag pans, the grid scales; a Playwright test covers it. Size: M
+  - Result: `Canvas.tsx` pans by dragging the grid, zooms with the wheel around the cursor (25–400 %, plus buttons and +/−/0 keys), and the two-level grid scales with the zoom. Playwright `e2e/canvas.spec.ts` checks the point under the cursor stays fixed, the grid size changes and panning moves parts by the drag distance; `geometry.test.ts` unit-tests `zoomAt`.
 
-- [ ] **T4.2 Render parts with @wokwi/elements** ([#32](https://github.com/tranvix0910/iotsprout/issues/32))
+- [x] **T4.2 Render parts with @wokwi/elements** ([#32](https://github.com/tranvix0910/iotsprout/issues/32))
   - Files: `apps/web/src/features/canvas/PartView.tsx`
   - Depends on: T3.2
   - Done when: every part from T3.2 renders and its pin positions line up with the drawing (checked visually). Size: M
+  - Result: `PartView.tsx` draws all 10 parts with @wokwi/elements 1.9.2 at the sizes in `packages/circuit/src/parts`. Checked in the browser: every pin marker was compared with the element's own `pinInfo` for all parts, at 0° and 90°, max offset 0.46 px. The Uno's extra element pins (IOREF, RESET, second A4/A5) are not in the circuit model and get no marker.
 
-- [ ] **T4.3 Parts palette and drag-to-place** ([#33](https://github.com/tranvix0910/iotsprout/issues/33))
+- [x] **T4.3 Parts palette and drag-to-place** ([#33](https://github.com/tranvix0910/iotsprout/issues/33))
   - Done when: dragging a part from the sidebar places it on the grid; parts can be moved, rotated (R) and deleted (Delete). Size: M
+  - Result: `Palette.tsx` sidebar; dragging a part onto the canvas places it snapped to the 10 px grid (Enter/click also adds one). Parts move by dragging (snapped), rotate with R and delete with Delete/Backspace; the board cannot be deleted. Covered by Playwright `canvas.spec.ts`.
 
-- [ ] **T4.4 Wiring** ([#34](https://github.com/tranvix0910/iotsprout/issues/34))
+- [x] **T4.4 Wiring** ([#34](https://github.com/tranvix0910/iotsprout/issues/34))
   - Done when: clicking pin to pin creates a wire, wires bend at corners, a wire can be selected, recolored and deleted, and the circuit model updates. Size: L
+  - Result: clicking a pin starts a wire (dashed preview follows the cursor), clicks on the grid add bend points, clicking a second pin finishes it; wires are drawn with right-angle corners (`orthogonal()` in `geometry.ts`). Wires can be selected (click or Tab), recolored and deleted in the properties panel or with Delete, and `checkCircuit()` warnings update from the new wiring. Unit tests in `store.test.ts`/`geometry.test.ts`, browser test in `canvas.spec.ts`.
 
-- [ ] **T4.5 Undo and redo** ([#35](https://github.com/tranvix0910/iotsprout/issues/35))
+- [x] **T4.5 Undo and redo** ([#35](https://github.com/tranvix0910/iotsprout/issues/35))
   - Done when: Ctrl/Cmd+Z and Shift+Z work for place, move, rotate, delete and wire actions; unit-tested store. Size: S
+  - Result: zustand store `store.ts` with undo/redo history (200 steps, one drag = one step, prop edits on the same field merge). Ctrl/Cmd+Z undoes, Ctrl/Cmd+Shift+Z (or Ctrl+Y) redoes for place, move, rotate, delete and wire actions. `store.test.ts` covers each action; `canvas.spec.ts` checks the keys in the browser.
 
-- [ ] **T4.6 Part properties panel** ([#36](https://github.com/tranvix0910/iotsprout/issues/36))
+- [x] **T4.6 Part properties panel** ([#36](https://github.com/tranvix0910/iotsprout/issues/36))
   - Done when: selecting a part shows its editable props (resistor value, LED color); changes are saved in the project. Size: S
+  - Result: `PropertiesPanel.tsx` shows the selected part's props (resistor value, LED and button color, potentiometer position, photoresistor light, slide switch position) and the selected wire's color. Changes go through the store into the project and can be undone. Browser test in `canvas.spec.ts`, unit test in `store.test.ts`.
 
-- [ ] **T4.7 Live part state while running** ([#37](https://github.com/tranvix0910/iotsprout/issues/37))
+- [x] **T4.7 Live part state while running** ([#37](https://github.com/tranvix0910/iotsprout/issues/37))
   - Depends on: T3.4, T2.10
   - Done when: during a run, LEDs light, servos rotate and buzzers sound from simulator events; buttons and potentiometers on the canvas drive inputs. Size: M
+  - Result: `useSimulation.ts` runs firmware in sim-core's Web Worker; the worker now also reports pin modes and the simulated time (sim-core `pinModes()`, `modes` message, tested). `live.ts` turns pin batches into `resolve()` input: LEDs light, the servo angle follows the pulse width, the buzzer sounds at the toggle frequency (Web Audio), and canvas buttons, knobs and switches drive the board inputs. `checkCircuit()` warnings show next to the canvas. `/playground` has built-in Blink, Button, Servo, Buzzer and Potentiometer examples using sim-core fixture HEX files. `live.test.ts` runs the real fixtures through `SimulationHost`; `canvas.spec.ts` checks each example in the browser; also checked by hand in a production build.
 
-- [ ] **T4.8 [review] Canvas accessibility and touch** ([#38](https://github.com/tranvix0910/iotsprout/issues/38))
+- [x] **T4.8 [review] Canvas accessibility and touch** ([#38](https://github.com/tranvix0910/iotsprout/issues/38))
   - Done when: parts can be selected and moved with the keyboard, and pan/zoom works on a tablet. Size: M
+  - Result: the canvas, parts and wires are keyboard focusable (Tab), focus selects, arrows move a part by one grid step (Shift: 5), R rotates, Delete removes, Esc cancels a wire, +/−/0 zoom; instructions are in an `aria-describedby` hint. Touch: one finger pans or drags a part, two fingers pinch-zoom. Playwright runs `e2e/touch.spec.ts` on a Galaxy Tab S9 profile (touch events through CDP) and the keyboard test in `canvas.spec.ts`. Not tested on a physical tablet.
 
 ---
 

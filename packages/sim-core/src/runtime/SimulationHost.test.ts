@@ -32,7 +32,9 @@ describe("SimulationHost", () => {
     const d13 = changes.filter((c) => c.pin === "D13");
     expect(sent[0]).toEqual({ type: "loaded" });
     expect(d13.length).toBeGreaterThanOrEqual(5);
-    expect(sent.filter((m) => m.type === "pins").length).toBeLessThan(d13.length + 1);
+    expect(sent.filter((m) => m.type === "pins" && m.changes.length).length).toBeLessThan(
+      d13.length + 1,
+    );
   });
 
   it("round-trips serial input and output", () => {
@@ -57,6 +59,24 @@ describe("SimulationHost", () => {
     frames(5);
     const text = sent.map((m) => (m.type === "serial" ? m.text : "")).join("");
     expect(text).toBe("Hello, IoTSprout!\r\n".repeat(2));
+  });
+
+  it("reports pin modes when the sketch calls pinMode", () => {
+    const { h, sent, frames } = host();
+    h.handle({ type: "load", hex: hex("button") });
+    frames(2);
+    const modes = sent.filter((m) => m.type === "modes");
+    expect(modes).toHaveLength(1);
+    expect(modes[0]).toMatchObject({ outputs: ["D13"], pullups: ["D2"] });
+  });
+
+  it("posts the simulated time even when no pin changes", () => {
+    const { h, sent, frames } = host();
+    h.handle({ type: "load", hex: hex("serial_hello") });
+    frames(20);
+    const times = sent.flatMap((m) => (m.type === "pins" && !m.changes.length ? [m.ms] : []));
+    expect(times.length).toBeGreaterThanOrEqual(3);
+    expect(times.at(-1)).toBeGreaterThan(100);
   });
 
   it("reports errors instead of throwing", () => {

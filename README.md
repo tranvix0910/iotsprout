@@ -10,6 +10,7 @@ Learn IoT step by step: wire a circuit, write the code, and run an Arduino simul
 | ------------------- | -------------------------------------------------- |
 | `apps/web`          | Website (Next.js 16, Tailwind 4)                   |
 | `packages/sim-core` | In-browser simulation engine (avr8js)              |
+| `packages/circuit`  | Circuit model: parts, netlist, resolver, checks    |
 | `services/compiler` | Arduino sketch compile API (FastAPI + arduino-cli) |
 | `brand`             | Icon and color palette                             |
 | `docs`              | Architecture and the implementation plan           |
@@ -20,7 +21,7 @@ Requirements: Node 24+, pnpm, uv, Docker.
 
 ```bash
 pnpm install
-pnpm dev                      # http://localhost:3000
+pnpm dev                      # http://localhost:3000, circuit canvas at /playground
 docker compose up --build     # compiler at http://localhost:8010
 ```
 
@@ -29,6 +30,13 @@ Checks to run before every commit (the pre-commit hook runs Prettier and Ruff on
 ```bash
 pnpm format:check && pnpm check:licenses && pnpm lint && pnpm typecheck && pnpm test
 (cd services/compiler && uv run ruff check . && uv run pytest -q)
+```
+
+Browser tests (Playwright) start their own dev server on port 3150 (`E2E_PORT` changes it):
+
+```bash
+pnpm --filter @iotsprout/web exec playwright install chromium   # once
+pnpm --filter @iotsprout/web test:e2e
 ```
 
 `pnpm format` fixes formatting. Git hooks are installed by `pnpm install` (lefthook).

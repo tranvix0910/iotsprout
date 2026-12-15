@@ -1,0 +1,30 @@
+{
+  "name": "@iotsprout/mqtt",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "start": "node src/main.ts",
+    "build": "tsc --noEmit",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "aedes": "^2.1.0",
+    "ws": "^8.23.2"
+  },
+  "devDependencies": {
+    "@iotsprout/config": "workspace:*",
+    "@iotsprout/sim-core": "workspace:*",
+    "@types/node": "^22.20.8",
+    "@types/ws": "^8.18.2",
+    "eslint": "^10.17.0",
+    "mqtt": "^5.18.0",
+    "typescript": "^5.9.3",
+    "vitest": "^4.1.12"
+  }
+}

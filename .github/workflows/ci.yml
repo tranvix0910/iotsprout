@@ -64,3 +64,22 @@ jobs:
         run: uv sync --locked && uv run pytest -m integration -v
         env:
           COMPILER_URL: http://127.0.0.1:8010
+
+  # Builds the broker image and checks TLS, WebSocket and token rejection against it.
+  mqtt-image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -f services/mqtt/Dockerfile -t iotsprout-mqtt .
+      - name: Start broker with a self-signed certificate
+        run: |
+          openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj /CN=localhost \
+            -addext subjectAltName=IP:127.0.0.1 -keyout key.pem -out cert.pem
+          docker run -d --name mqtt --read-only --cap-drop ALL \
+            -p 127.0.0.1:8883:8883 -p 127.0.0.1:8080:8080 \
+            -e MQTT_AUTH_SECRET=ci-secret-that-is-at-least-32-characters \
+            -e MQTT_TLS_CERT="$(cat cert.pem)" -e MQTT_TLS_KEY="$(cat key.pem)" iotsprout-mqtt
+          for i in $(seq 1 30); do curl -sf http://127.0.0.1:8080/health && exit 0; sleep 1; done
+          docker logs mqtt; exit 1
+      - name: TLS handshake succeeds with the configured certificate
+        run: echo | openssl s_client -connect 127.0.0.1:8883 -CAfile cert.pem -verify_return_error

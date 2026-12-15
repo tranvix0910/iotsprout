@@ -6,13 +6,14 @@ Learn IoT step by step: wire a circuit, write the code, and run an Arduino simul
 
 ## Repository layout
 
-| Path                | Contents                                           |
-| ------------------- | -------------------------------------------------- |
-| `apps/web`          | Website (Next.js 16, Tailwind 4)                   |
-| `packages/sim-core` | In-browser simulation engine (avr8js)              |
-| `services/compiler` | Arduino sketch compile API (FastAPI + arduino-cli) |
-| `brand`             | Icon and color palette                             |
-| `docs`              | Architecture and the implementation plan           |
+| Path                | Contents                                             |
+| ------------------- | ---------------------------------------------------- |
+| `apps/web`          | Website (Next.js 16, Tailwind 4)                     |
+| `packages/sim-core` | In-browser simulation engine (avr8js)                |
+| `services/compiler` | Arduino sketch compile API (FastAPI + arduino-cli)   |
+| `services/mqtt`     | MQTT broker for IoT lessons (Aedes, TLS + WebSocket) |
+| `brand`             | Icon and color palette                               |
+| `docs`              | Architecture and the implementation plan             |
 
 ## Running locally
 

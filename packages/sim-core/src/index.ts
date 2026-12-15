@@ -13,3 +13,5 @@ export { Scheduler, type SchedulerOptions, type Steppable } from "./runtime/Sche
 export { SimulationHost } from "./runtime/SimulationHost";
 export { SimulatorClient, type SimulatorEvents } from "./runtime/SimulatorClient";
 export type { FromWorker, ToWorker } from "./runtime/protocol";
+export { NETWORK_MODULE_ADDRESS, NetworkModule, type NetworkTransport } from "./net/NetworkModule";
+export { bridgeMqtt, type MqttClientLike } from "./net/mqttBridge";

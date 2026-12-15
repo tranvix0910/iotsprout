@@ -1,7 +1,10 @@
 packages:
   - apps/*
   - packages/*
+  - services/mqtt
 allowBuilds:
   lefthook: true
   sharp: false
   unrs-resolver: false
+minimumReleaseAgeExclude:
+  - mqtt@5.18.0

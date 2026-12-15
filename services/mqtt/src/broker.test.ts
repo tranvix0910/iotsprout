@@ -184,8 +184,15 @@ describe("sessions are scoped to the user", () => {
     const bob = await as("bob", persistent("shared-id"));
     expect(await nextMessage(bob, 500)).toBeNull();
     // Alice still gets her queued message when she comes back.
-    const back = await as("alice", persistent("shared-id"));
-    expect(await nextMessage(back, 1000)).toEqual({ topic: "u/alice/secret", payload: "queued" });
+    // Listen before connecting: the queued message can arrive in the same packet as CONNACK.
+    const back = mqtt.connect(urls.tcp, {
+      username: "token",
+      password: token("alice"),
+      reconnectPeriod: 0,
+      ...persistent("shared-id"),
+    });
+    open.push(back);
+    expect(await nextMessage(back, 3000)).toEqual({ topic: "u/alice/secret", payload: "queued" });
   });
 
   it("does not let another user kick a live client off by reusing its client id", async () => {

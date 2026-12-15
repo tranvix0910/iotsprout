@@ -70,6 +70,104 @@ export const ARDUINO_LIBRARIES = {
     texts: ["Adafruit-BusIO.txt"],
     dependencyOf: "Adafruit SSD1306",
   },
+  Keypad: {
+    license: "LGPL-2.1",
+    copyright: "Mark Stanley, Alexander Brevig (header of src/Keypad.cpp)",
+    source: "https://github.com/Chris--A/Keypad",
+    // The library ships a GPL-3.0 LICENSE file, but every source file says LGPL-2.1; both
+    // texts travel so the notice matches what is in the image.
+    texts: ["LGPL-2.1.txt", "GPL-3.0.txt"],
+  },
+  SevSeg: {
+    license: "MIT",
+    copyright: "Copyright (c) 2020 Dean Reading",
+    source: "https://github.com/DeanIsMe/SevSeg",
+    texts: ["SevSeg.txt"],
+  },
+  LiquidCrystal: {
+    license: "LGPL-2.1-or-later",
+    copyright:
+      "Copyright (C) 2006-2008 Hans-Christoph Steiner; Copyright (c) 2010 Arduino LLC (README.adoc)",
+    source: "https://github.com/arduino-libraries/LiquidCrystal",
+    texts: ["LGPL-2.1.txt"],
+  },
+  "Adafruit ILI9341": {
+    license: "MIT",
+    copyright: "Limor Fried/Ladyada for Adafruit Industries (README.md; no license file)",
+    source: "https://github.com/adafruit/Adafruit_ILI9341",
+    texts: [],
+  },
+  "Adafruit STMPE610": {
+    license: "MIT",
+    copyright: "Copyright (c) 2018 Adafruit Industries",
+    source: "https://github.com/adafruit/Adafruit_STMPE610",
+    texts: ["Adafruit-STMPE610.txt"],
+    dependencyOf: "Adafruit ILI9341",
+  },
+  "Adafruit TouchScreen": {
+    license: "BSD-3-Clause",
+    copyright: "Copyright (c) 2019 Limor Fried for Adafruit Industries",
+    source: "https://github.com/adafruit/Adafruit_TouchScreen",
+    texts: ["Adafruit-TouchScreen.txt"],
+    dependencyOf: "Adafruit ILI9341",
+  },
+  "Adafruit TSC2007": {
+    license: "BSD-3-Clause",
+    copyright: "Copyright (c) 2022 Limor Fried (Adafruit Industries)",
+    source: "https://github.com/adafruit/Adafruit_TSC2007",
+    texts: ["Adafruit-TSC2007.txt"],
+    dependencyOf: "Adafruit ILI9341",
+  },
+  "Adafruit SH110X": {
+    license: "BSD-3-Clause",
+    copyright: "Copyright (c) 2012, Adafruit Industries",
+    source: "https://github.com/adafruit/Adafruit_SH110X",
+    texts: ["Adafruit-SH110X.txt"],
+    dependencyOf: "Adafruit TSC2007",
+  },
+  IRremote: {
+    license: "MIT",
+    copyright:
+      "(c) Copyright 2009 Ken Shirriff; (c) Copyright 2016 Rafi Khan; (c) Copyright 2020-2022 Armin Joachimsmeyer et al.",
+    source: "https://github.com/Arduino-IRremote/Arduino-IRremote",
+    texts: ["IRremote.txt"],
+  },
+  RTClib: {
+    license: "MIT",
+    copyright: "Copyright (c) 2019 Adafruit Industries",
+    source: "https://github.com/adafruit/RTClib",
+    texts: ["RTClib.txt"],
+  },
+  SdFat: {
+    license: "MIT",
+    copyright: "Copyright (c) 2011..2020 Bill Greiman",
+    source: "https://github.com/greiman/SdFat",
+    texts: ["SdFat.txt"],
+  },
+  Stepper: {
+    license: "LGPL-2.1-or-later",
+    copyright: "Tom Igoe, Sebastian Gassner, David Mellis and others (header of src/Stepper.cpp)",
+    source: "https://github.com/arduino-libraries/Stepper",
+    texts: ["LGPL-2.1.txt"],
+  },
+  "Adafruit MPU6050": {
+    license: "BSD-3-Clause",
+    copyright: "Copyright (c) 2019 Bryan Siepert for Adafruit Industries",
+    source: "https://github.com/adafruit/Adafruit_MPU6050",
+    texts: ["Adafruit-MPU6050.txt"],
+  },
+  HX711: {
+    license: "MIT",
+    copyright: "Copyright (c) 2019-2026 Rob Tillaart; Copyright (c) 2018 Bogdan Necula",
+    source: "https://github.com/RobTillaart/HX711",
+    texts: ["HX711.txt"],
+  },
+  "PulseSensor Playground": {
+    license: "MIT",
+    copyright: "Copyright (c) 2015-2024 World Famous Electroncs LLC, Brooklyn, New York.",
+    source: "https://github.com/WorldFamousElectronics/PulseSensorPlayground",
+    texts: ["PulseSensor-Playground.txt"],
+  },
 };
 
 export const ARDUINO_CORES = {
@@ -94,6 +192,39 @@ export const ARDUINO_CORES = {
         copyright: "Copyright (C) 2017 Free Software Foundation, Inc.",
         source: "https://gcc.gnu.org",
         // The GCC Runtime Library Exception puts no conditions on firmware that links libgcc.
+        texts: [],
+      },
+    ],
+  },
+  "ATTinyCore:avr": {
+    name: "ATTinyCore (ATtiny85 for the Franzininho board)",
+    license: "LGPL-2.1",
+    copyright:
+      "Spence Konde and contributors; based on Arduino core code by David A. Mellis and others",
+    source: "https://github.com/SpenceKonde/ATTinyCore",
+    texts: ["LGPL-2.1.txt"],
+    // It compiles with the arduino:avr toolchain (avr-gcc, avr-libc) listed above.
+    toolchain: [],
+  },
+  "rp2040:rp2040": {
+    name: "Arduino-Pico core for the Raspberry Pi Pico",
+    license: "LGPL-2.1",
+    copyright: "Copyright (c) 2021 Earle F. Philhower, III and contributors",
+    source: "https://github.com/earlephilhower/arduino-pico",
+    texts: ["LGPL-2.1.txt"],
+    toolchain: [
+      {
+        name: "Raspberry Pi Pico SDK (linked into firmware)",
+        license: "BSD-3-Clause",
+        copyright: "Copyright 2020 (c) 2020 Raspberry Pi (Trading) Ltd.",
+        source: "https://github.com/raspberrypi/pico-sdk",
+        texts: ["pico-sdk.txt"],
+      },
+      {
+        name: "arm-none-eabi gcc, libgcc and newlib (pico-quick-toolchain)",
+        license: "GPL-3.0-or-later WITH GCC-exception-3.1; newlib: BSD-style",
+        copyright: "Free Software Foundation, Inc.; Red Hat, Inc. and newlib contributors",
+        source: "https://github.com/earlephilhower/pico-quick-toolchain",
         texts: [],
       },
     ],

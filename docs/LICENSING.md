@@ -64,6 +64,24 @@ A `.hex` file from `POST /compile` is statically linked: it is one file that con
 
 The three dependency libraries are installed automatically by arduino-cli and are **not pinned** (the image has BusIO 1.17.4, GFX 2.0.1, Unified Sensor 1.2.0 today).
 
+Libraries, cores and board toolchains added by the catalog and board tracks (checked in the image the same way; the full list with license texts is in `content/legal/third-party-notices.md`):
+
+| Part inside the firmware                                  | License                                                   | When it is included                  |
+| --------------------------------------------------------- | --------------------------------------------------------- | ------------------------------------ |
+| Keypad 3.1.1                                              | LGPL-2.1 (every source header); ships a GPL-3.0 `LICENSE` | `#include <Keypad.h>`                |
+| SevSeg 3.7.0, IRremote 4.7.1, RTClib 2.1.4, SdFat 2.3.0   | MIT                                                       | When included                        |
+| HX711 0.7.0, PulseSensor Playground 2.5.0                 | MIT                                                       | When included                        |
+| LiquidCrystal 1.0.7, Stepper 1.1.3                        | LGPL-2.1-or-later                                         | When included                        |
+| Adafruit ILI9341 1.7.1                                    | MIT (README; no license file)                             | `#include <Adafruit_ILI9341.h>`      |
+| Adafruit STMPE610, TouchScreen, TSC2007, SH110X (ILI9341) | MIT, BSD-3-Clause, BSD-3-Clause, BSD-3-Clause             | Only if the sketch uses their header |
+| Adafruit MPU6050 2.2.9                                    | BSD-3-Clause                                              | `#include <Adafruit_MPU6050.h>`      |
+| ATTinyCore 1.5.2 (Franzininho)                            | LGPL-2.1                                                  | Every ATtiny85 sketch                |
+| Arduino-Pico 6.5.0 core (Raspberry Pi Pico)               | LGPL-2.1                                                  | Every Pico sketch                    |
+| Raspberry Pi Pico SDK (bundled with Arduino-Pico)         | BSD-3-Clause                                              | Every Pico sketch                    |
+| arm-none-eabi libgcc and newlib (Pico toolchain)          | GPL-3.0 with Runtime Library Exception; newlib BSD-style  | Every Pico sketch                    |
+
+The Keypad library's `LICENSE` file is the GPL-3.0 text, while every one of its source files says LGPL-2.1. The notices page carries both texts. **Open question:** confirm with the authors or replace Keypad before relying on the LGPL reading in a commercial setting.
+
 ### What the LGPL means here, in plain words
 
 The LGPL lets anyone use a library inside their own program, including a closed one, on one main condition: the person who receives the program must be able to replace the LGPL library with a changed version and rebuild. For a single statically linked firmware file, that means giving the recipient either the program's source code or its object files, so they can relink. The recipient must also get the license text and a notice that the library is used. The notices page carries the full LGPL-2.1, LGPL-3.0 and GPL-3.0 texts (LGPL-3.0 is written as extra permissions on top of GPL-3.0, so both are needed), copied from the files in the compiler image into `scripts/notices/`.

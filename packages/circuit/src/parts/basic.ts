@@ -7,6 +7,7 @@ export const led: PartDef = {
   type: "led",
   element: "wokwi-led",
   label: "LED",
+  group: "output",
   width: 40,
   height: 50,
   pins: [
@@ -21,6 +22,7 @@ export const resistor: PartDef = {
   type: "resistor",
   element: "wokwi-resistor",
   label: "Resistor",
+  group: "output",
   width: 59.13,
   height: 11.34,
   pins: [
@@ -36,6 +38,7 @@ export const pushbutton: PartDef = {
   type: "pushbutton",
   element: "wokwi-pushbutton",
   label: "Push button",
+  group: "input",
   width: 67.28,
   height: 45.35,
   pins: [
@@ -57,6 +60,7 @@ export const slideSwitch: PartDef = {
   type: "slide-switch",
   element: "wokwi-slide-switch",
   label: "Slide switch",
+  group: "input",
   width: 32.13,
   height: 34.89,
   pins: [
@@ -75,6 +79,7 @@ export const potentiometer: PartDef = {
   type: "potentiometer",
   element: "wokwi-potentiometer",
   label: "Potentiometer",
+  group: "input",
   width: 75.59,
   height: 75.59,
   pins: [
@@ -103,6 +108,7 @@ export const photoresistor: PartDef = {
   type: "photoresistor",
   element: "wokwi-photoresistor-sensor",
   label: "Photoresistor",
+  group: "sensors",
   width: 173.67,
   height: 61.48,
   pins: [
@@ -136,6 +142,7 @@ export const buzzer: PartDef = {
   type: "buzzer",
   element: "wokwi-buzzer",
   label: "Buzzer",
+  group: "output",
   width: 64.25,
   height: 75.59,
   pins: [
@@ -149,6 +156,7 @@ export const servo: PartDef = {
   type: "servo",
   element: "wokwi-servo",
   label: "Servo",
+  group: "motors",
   width: 170.08,
   height: 119.55,
   pins: [
@@ -164,6 +172,7 @@ export const rgbLed: PartDef = {
   type: "rgb-led",
   element: "wokwi-rgb-led",
   label: "RGB LED",
+  group: "output",
   width: 42.13,
   height: 72.58,
   pins: [

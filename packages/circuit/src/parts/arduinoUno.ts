@@ -12,6 +12,7 @@ export const arduinoUno: PartDef = {
   type: "arduino-uno",
   element: "wokwi-arduino-uno",
   label: "Arduino Uno",
+  group: "boards",
   width: 274.32,
   height: 201.6,
   pins: [

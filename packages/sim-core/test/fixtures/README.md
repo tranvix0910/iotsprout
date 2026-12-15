@@ -13,3 +13,6 @@ Commit the `.ino` and `.hex` together.
 
 The device sketches (`lcd_i2c`, `oled`, `dht22`, `neopixel`, `hcsr04`) use the libraries in
 `services/compiler/libraries.txt` and drive the models in `src/devices/`.
+
+The catalog sketches (`seven_segment`, `ntc`, `keypad`) drive catalog parts through the circuit
+resolver in `packages/circuit/src/catalog.e2e.test.ts`; `keypad` uses the Keypad library.

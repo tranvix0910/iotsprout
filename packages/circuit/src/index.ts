@@ -1,6 +1,6 @@
 export { Part, PinRef, Project, Wire, parseProject, serializeProject } from "./schema";
-export { PARTS, ldrOhms, ldrRatio, partDef, unoSimPin, unoSupply } from "./parts";
-export type { Behavior, PartDef, PinDef, PinKind } from "./parts";
+export { PARTS, ldrOhms, ldrRatio, ntcRatio, partDef, unoSimPin, unoSupply } from "./parts";
+export type { Behavior, PartDef, PartGroup, PinDef, PinKind } from "./parts";
 export { buildNetlist, parsePinKey, pinKey, type Net, type Netlist, type PinKey } from "./netlist";
 export {
   conductiveNetlist,

@@ -27,14 +27,24 @@ export type Behavior =
   /** A load that only needs a signal and ground, e.g. a buzzer or servo. */
   | { kind: "load"; signal: string; ground: string };
 
+/** Palette section the editor lists the part under. */
+export type PartGroup =
+  "output" | "input" | "sensors" | "displays" | "motors" | "communication" | "power" | "boards";
+
 export interface PartDef {
   type: string;
   /** Tag of the @wokwi/elements web component that draws it. */
   element: string;
   label: string;
+  group: PartGroup;
   width: number;
   height: number;
   pins: PinDef[];
   behaviors: Behavior[];
   defaults?: Part["props"];
+  /**
+   * Name of the sim-core device model that runs this part, for parts whose behaviour the
+   * resolver cannot express (buses, timed protocols, motors). Absent when behaviors suffice.
+   */
+  model?: string;
 }

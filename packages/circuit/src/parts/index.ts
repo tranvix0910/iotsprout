@@ -10,6 +10,7 @@ import {
   servo,
   slideSwitch,
 } from "./basic";
+import { CATALOG } from "./catalog";
 import { dht22, hcSr04, lcd1602, neopixel, ssd1306 } from "./devices";
 import type { PartDef } from "./types";
 
@@ -30,6 +31,7 @@ export const PARTS: Record<string, PartDef> = Object.fromEntries(
     dht22,
     neopixel,
     hcSr04,
+    ...CATALOG,
   ].map((d) => [d.type, d]),
 );
 
@@ -41,4 +43,5 @@ export function partDef(type: string): PartDef {
 
 export { unoSimPin, unoSupply } from "./arduinoUno";
 export { ldrOhms, ldrRatio } from "./basic";
-export type { Behavior, PartDef, PinDef, PinKind } from "./types";
+export { ntcRatio } from "./catalog";
+export type { Behavior, PartDef, PartGroup, PinDef, PinKind } from "./types";

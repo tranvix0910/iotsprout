@@ -11,6 +11,10 @@ export type ModelPins = Record<string, ArduinoPin | undefined>;
 export type ModelProps = Record<string, string | number | boolean>;
 export type DeviceFactory = (runner: AvrRunner, pins: ModelPins, props: ModelProps) => unknown;
 
+// Pixel counts come from project files, which may be shared; cap them so a bad file cannot
+// allocate an unbounded array.
+export const MAX_PIXELS = 4096;
+
 const num = (v: unknown, fallback: number) =>
   typeof v === "number" && Number.isFinite(v) ? v : fallback;
 
@@ -22,7 +26,8 @@ const num = (v: unknown, fallback: number) =>
 export const DEVICE_MODELS: Record<string, DeviceFactory> = {
   ws2812: (runner, pins, props) => {
     const din = pins.DIN;
-    const count = num(props.pixels, num(props.rows, 1) * num(props.cols, 1));
+    const wanted = num(props.pixels, num(props.rows, 1) * num(props.cols, 1));
+    const count = Math.min(MAX_PIXELS, Math.max(0, Math.floor(wanted)));
     return din ? new Ws2812Strip(runner, din, count) : undefined;
   },
   stepper: (runner, pins) =>

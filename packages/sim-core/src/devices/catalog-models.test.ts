@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { collectSerial, runFixture } from "../avr/fixture";
 import { AnalogSensorModule, GasSensor, mq2Volts } from "./analogSensor";
 import { PirSensor } from "./pir";
-import { DEVICE_MODELS } from "./registry";
+import { DEVICE_MODELS, MAX_PIXELS } from "./registry";
 import { RotaryDialer } from "./rotaryDialer";
 import { BiaxialStepper, StepperMotor } from "./stepper";
 import type { Ws2812Strip } from "./ws2812";
@@ -192,6 +192,17 @@ describe("MQ-2 gas sensor module", () => {
     m.volts = 9;
     expect(m.volts).toBe(5);
   });
+
+  it("AOUT wired to a digital pin reads as a logic level instead of throwing", () => {
+    const runner = runFixture("pir");
+    const out = collectSerial(runner);
+    const m = DEVICE_MODELS["analog-sensor-module"]!(runner, { AOUT: "D2" }, { volts: 4 });
+    runner.runFor(50);
+    expect(out()).toMatch(/^H /);
+    (m as AnalogSensorModule).volts = 1;
+    runner.runFor(50);
+    expect(out()).toMatch(/\r\nL /);
+  });
 });
 
 describe("device model registry", () => {
@@ -219,5 +230,7 @@ describe("device model registry", () => {
     );
     expect(gas).toBeInstanceOf(GasSensor);
     expect(DEVICE_MODELS.ws2812!(runner, {}, {})).toBeUndefined();
+    const huge = DEVICE_MODELS.ws2812!(runner, { DIN: "D2" }, { pixels: 1e9 }) as Ws2812Strip;
+    expect(huge.pixels).toHaveLength(MAX_PIXELS);
   });
 });

@@ -102,7 +102,10 @@ export function isCopyrightLine(line) {
   if (!s || s.length > 200) return false;
   if (/copyright\s+(notice|holder|owner|license|statement|and\b|\[|\{)/i.test(s)) return false;
   if (/\b(holders?|owner) and contributors\b/i.test(s)) return false;
-  return /^(copyright\b|\(c\)\s|©)/i.test(s) || /^.{0,40}©\s*\S/.test(s);
+  // Apache-2.0 section 4 has a list item "(c) You must retain ..."; it is not a holder.
+  if (/^\(c\)\s+you\b/i.test(s)) return false;
+  // Case-sensitive so prose like "copyright in it." and a bare "Copyright" heading are skipped.
+  return /^(Copyright|COPYRIGHT)\s+\S|^\([cC]\)\s|^©/.test(s) || /^.{0,40}©\s*\S/.test(s);
 }
 
 export const copyrightLines = (text) => [
@@ -377,6 +380,9 @@ if (import.meta.main) {
     const current = existsSync(file) ? readFileSync(file, "utf8") : "";
     if (current !== next) {
       console.error(`${OUTPUT} is out of date. Run "pnpm notices" and commit the result.`);
+      const [was, now] = [current.split("\n"), next.split("\n")];
+      const line = now.findIndex((l, i) => l !== was[i]);
+      console.error(`First difference at line ${line + 1}:\n- ${was[line]}\n+ ${now[line]}`);
       process.exit(1);
     }
     console.log(`${OUTPUT} is up to date.`);

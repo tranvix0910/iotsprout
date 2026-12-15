@@ -116,7 +116,7 @@ Learners can only `#include` libraries installed in the compiler image, because 
 
 ## 6. Simulator and parts
 
-`docs/ARCHITECTURE.md` and T9.8 name `avr8js`, `rp2040js` and `@wokwi/elements` (all MIT, checked on GitHub) as the simulator's building blocks. Today only `avr8js` 0.21.1 is a dependency, and it appears on the notices page with its copyright line ("Copyright (c) 2019-2025 Uri Shaked"). `rp2040js` and `@wokwi/elements` will appear on the page automatically when they are added to a `package.json`.
+`docs/ARCHITECTURE.md` and T9.8 name `avr8js`, `rp2040js` and `@wokwi/elements` (all MIT, checked on GitHub) as the simulator's building blocks. Today `avr8js` 0.21.1 and `@wokwi/elements` 1.9.2 are dependencies, and both appear on the notices page with their copyright lines ("Copyright (c) 2019-2025 Uri Shaked" and "Copyright (c) 2020 Uri Shaked"). `rp2040js` will appear automatically when it is added to a `package.json`.
 
 ## Checklist for the owner before launch
 

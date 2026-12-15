@@ -41,6 +41,10 @@ test("copyrightLines finds holders and skips license boilerplate", () => {
     ["Copyright 2019 A", "(c) B", "MIT License & © C"],
   );
   assert.deepEqual(copyrightLines("   Copyright [yyyy] [name of copyright owner]"), []);
+  assert.deepEqual(
+    copyrightLines("(c) You must retain, in the Source form\n## Copyright\ncopyright in it."),
+    [],
+  );
 });
 
 test("licenseBody drops copyright lines so identical licenses share one text", () => {

@@ -2,12 +2,21 @@
 import { partDef, type Part } from "@iotsprout/circuit";
 import { useEffect, useRef } from "react";
 
-/** Element properties that show a part's saved settings. Live state is merged on top. */
+/**
+ * Element properties that show a part's saved settings, with live outputs off. Live state is
+ * merged on top; listing the off values here resets the drawing when a run stops.
+ */
 export function elementProps(part: Part): Record<string, unknown> {
   const p = part.props;
   switch (part.type) {
     case "led":
-      return { color: p.color ?? "red" };
+      return { color: p.color ?? "red", value: false };
+    case "rgb-led":
+      return { ledRed: 0, ledGreen: 0, ledBlue: 0 };
+    case "buzzer":
+      return { hasSignal: false };
+    case "arduino-uno":
+      return { led13: false };
     case "resistor":
       return { value: String(p.resistance ?? 220) };
     case "pushbutton":

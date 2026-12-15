@@ -160,7 +160,9 @@ test("running Blink blinks the LED; warnings show next to the canvas", async ({ 
   await page.locator('[data-pin="uno:13"]').click();
   await page.locator('[data-pin="led1:A"]').click();
   await expect(page.getByTestId("warnings")).toContainText("has no resistor");
+  await expect(led).toHaveJSProperty("value", true, { timeout: 3000 });
   await page.getByRole("button", { name: "Stop" }).click();
+  await expect(led).toHaveJSProperty("value", false); // the drawing resets when the run stops
   expect(errors).toEqual([]);
 });
 
@@ -193,7 +195,10 @@ test("the servo turns and the buzzer sounds while running", async ({ page }) => 
   await page.getByRole("button", { name: "Stop" }).click();
   await page.getByLabel("Example").selectOption("tone");
   await page.getByRole("button", { name: "Run" }).click();
-  await expect(page.locator('[data-part="bz1"] wokwi-buzzer')).toHaveJSProperty("hasSignal", true);
+  const buzzer = page.locator('[data-part="bz1"] wokwi-buzzer');
+  await expect(buzzer).toHaveJSProperty("hasSignal", true);
+  await page.getByRole("button", { name: "Stop" }).click();
+  await expect(buzzer).toHaveJSProperty("hasSignal", false);
 });
 
 test("the potentiometer feeds analogRead", async ({ page }) => {

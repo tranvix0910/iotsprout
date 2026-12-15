@@ -55,7 +55,7 @@ export class AvrRunner {
   private readonly spi: AVRSPI;
   private listeners: PinListener[] = [];
   private serialListeners: SerialListener[] = [];
-  private analog = new Map<number, number>();
+  private analog = new Map<number, number | (() => number)>();
   private meters = new Map<string, DutyMeter>();
   private spiDevice: SPIDevice = () => 0xff;
   /** Pins driven from outside (buttons, sensors). Others float. */
@@ -75,8 +75,9 @@ export class AvrRunner {
 
     this.adc = new AVRADC(this.cpu, adcConfig);
     this.adc.onADCRead = (input) => {
-      const volts =
+      const source =
         input.type === ADCMuxInputType.SingleEnded ? (this.analog.get(input.channel) ?? 0) : 0;
+      const volts = typeof source === "function" ? source() : source;
       const value = Math.round((volts / VCC) * 1023);
       // A real conversion takes 13 ADC clocks; deliver it after that delay.
       this.cpu.addClockEvent(
@@ -173,8 +174,8 @@ export class AvrRunner {
     }
   }
 
-  /** Voltage (0–5 V) seen by analogRead on A0–A5. */
-  setAnalog(pin: ArduinoPin, volts: number): void {
+  /** Voltage (0–5 V) seen by analogRead on A0–A5. A function is sampled at each conversion. */
+  setAnalog(pin: ArduinoPin, volts: number | (() => number)): void {
     const channel = adcChannelOf(pin);
     if (channel === undefined) throw new Error(`${pin} is not an analog pin`);
     this.analog.set(channel, volts);

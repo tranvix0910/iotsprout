@@ -2,15 +2,20 @@ import type { AvrRunner, SPIDevice } from "../avr/AvrRunner";
 import { ARDUINO_PINS, type ArduinoPin, adcChannelOf } from "../avr/pins";
 import { AnalogSensorModule, GasSensor } from "./analogSensor";
 import { DS1307_I2C_ADDRESS, Ds1307 } from "./ds1307";
+import { FlameSensor } from "./flameSensor";
+import { HeartBeatSensor } from "./heartBeat";
+import { Hx711 } from "./hx711";
 import { Ili9341 } from "./ili9341";
 import { IrReceiver, IrRemote } from "./ir";
 import { LCD_I2C_ADDRESS, Lcd2004I2c } from "./lcd1602";
 import { LcdParallel, type LcdParallelPins } from "./lcdParallel";
 import { MicroSd } from "./microsd";
+import { MPU6050_I2C_ADDRESS, Mpu6050 } from "./mpu6050";
 import { PirSensor } from "./pir";
 import { RotaryDialer } from "./rotaryDialer";
 import { RotaryEncoder } from "./rotaryEncoder";
 import { SevenSegmentMux, type PinSource } from "./sevenSegment";
+import { SoundSensor } from "./soundSensor";
 import { BiaxialStepper, StepperMotor, type StepperPins } from "./stepper";
 import { Ws2812Strip } from "./ws2812";
 
@@ -62,6 +67,11 @@ function joinSpi(runner: AvrRunner, device: SPIDevice): void {
   bus.push(device);
 }
 
+/** A board pin with an ADC channel (A0–A5); an analog output wired elsewhere is left unread. */
+const analogPin = (b: ModelBinding, name: string): ArduinoPin | undefined => {
+  const p = boardPin(b, name);
+  return p && adcChannelOf(p) !== undefined ? p : undefined;
+};
 const stepperPins = (b: ModelBinding, suffix = ""): StepperPins => ({
   aPlus: boardPin(b, `A${suffix}+`),
   aMinus: boardPin(b, `A${suffix}-`),
@@ -184,9 +194,20 @@ export const DEVICE_MODELS: Record<string, Factory> = {
     if (typeof b.props.retrigger === "boolean") pir.retrigger = b.props.retrigger;
     return { device: pir, drives: defined(out) };
   },
+  // One model name for the LM393 breakouts: `ppm` makes it an MQ-2 gas sensor, `volts` a
+  // generic module with a settable AOUT, and otherwise it is the flame sensor (AOUT falls with IR).
   "analog-sensor-module": (runner, b) => {
-    const aout = boardPin(b, "AOUT");
     const dout = boardPin(b, "DOUT");
+    if (b.props.ppm === undefined && b.props.volts === undefined) {
+      const device = new FlameSensor(
+        runner,
+        { aout: analogPin(b, "AOUT"), dout },
+        num(b.props.threshold, 2.5),
+      );
+      device.flame = num(b.props.flame, 0);
+      return { device, drives: defined(dout) };
+    }
+    const aout = boardPin(b, "AOUT");
     // An AOUT on a digital-only pin is driven as a logic level; on A0–A5 it is an analog input.
     const drives = defined(aout && adcChannelOf(aout) === undefined ? aout : undefined, dout);
     if (b.props.ppm !== undefined) {
@@ -199,6 +220,49 @@ export const DEVICE_MODELS: Record<string, Factory> = {
     module.threshold = num(b.props.threshold, module.threshold);
     module.volts = num(b.props.volts, 0);
     return { device: module, drives };
+  },
+  "sound-sensor": (runner, b) => {
+    const pins = { aout: analogPin(b, "AOUT"), dout: boardPin(b, "DOUT") };
+    const device = new SoundSensor(runner, pins, num(b.props.threshold, 3));
+    device.frequency = num(b.props.frequency, 1000);
+    device.level = num(b.props.level, 0);
+    return { device, drives: defined(pins.dout) };
+  },
+  "heart-beat": (runner, b) => {
+    const out = analogPin(b, "OUT");
+    if (!out) return { device: {} };
+    const device = new HeartBeatSensor(runner, out);
+    device.bpm = num(b.props.bpm, device.bpm);
+    device.amplitude = num(b.props.amplitude, device.amplitude);
+    return { device };
+  },
+  mpu6050: (runner, b) => {
+    const device = new Mpu6050();
+    for (const k of [
+      "accelX",
+      "accelY",
+      "accelZ",
+      "rotationX",
+      "rotationY",
+      "rotationZ",
+      "temperature",
+    ] as const)
+      device[k] = num(b.props[k], device[k]);
+    // The module pulls AD0 low; tied high the address becomes 0x69. Needs SDA/SCL on A4/A5.
+    const address = MPU6050_I2C_ADDRESS | (b.pins.AD0 === "high" ? 1 : 0);
+    if (b.pins.SDA === "A4" && b.pins.SCL === "A5") runner.addI2CDevice(address, device);
+    return { device };
+  },
+  hx711: (runner, b) => {
+    const dt = boardPin(b, "DT");
+    const sck = boardPin(b, "SCK");
+    if (!dt || !sck) return { device: {} };
+    const device = new Hx711(runner, dt, sck);
+    // shortcut: "gauge" (a bare strain gauge) is treated like the 50 kg cell, as its rated
+    // output is not specified; add a capacity prop if a lesson needs it.
+    device.capacity = b.props.type === "5kg" ? 5 : 50;
+    device.load = num(b.props.load, 0);
+    return { device, drives: [dt] };
   },
   "rotary-encoder": (runner, b) => {
     const encoder = new RotaryEncoder(runner, boardPin(b, "CLK"), boardPin(b, "DT"));

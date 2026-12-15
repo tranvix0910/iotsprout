@@ -30,6 +30,11 @@ export {
 } from "./devices/sevenSegment";
 export { ILI9341_HEIGHT, ILI9341_WIDTH, Ili9341, type Ili9341Pins } from "./devices/ili9341";
 export { RotaryEncoder } from "./devices/rotaryEncoder";
+export { FlameSensor } from "./devices/flameSensor";
+export { HeartBeatSensor, pulseShape } from "./devices/heartBeat";
+export { Hx711, hx711CountsPerKg } from "./devices/hx711";
+export { MPU6050_I2C_ADDRESS, Mpu6050 } from "./devices/mpu6050";
+export { SoundSensor } from "./devices/soundSensor";
 export {
   DEVICE_MODELS,
   attachModel,

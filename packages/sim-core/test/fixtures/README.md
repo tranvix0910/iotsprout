@@ -30,3 +30,7 @@ the models in `src/devices/catalog1.test.ts`. `attiny85/` holds Franzininho sket
 Batch 2 catalog sketches (`stepper`, `led_ring`, `rotary_dialer`, `pir`, `gas_sensor`) drive
 the models in `src/devices/` (stepper, NeoPixel ring, rotary dialer, PIR, MQ-2); `stepper` uses
 the Stepper library and `led_ring` uses Adafruit NeoPixel.
+
+Batch 4 sensor sketches drive the models in `src/devices/sensors.test.ts`: `mpu6050` (Adafruit
+MPU6050), `hx711` (HX711 by Rob Tillaart), `heartbeat` (PulseSensor Playground), and the plain
+`sensor_module` (flame) and `sound` sketches.

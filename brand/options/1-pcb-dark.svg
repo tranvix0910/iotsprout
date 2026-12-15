@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="t">
+  <title id="t">IoTSprout</title>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0E3B2C"/>
+      <stop offset="1" stop-color="#062019"/>
+    </linearGradient>
+    <linearGradient id="leaf" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0" stop-color="#4ADE80"/>
+      <stop offset="1" stop-color="#BEF264"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+
+  <!-- roots drawn as PCB traces ending in pads -->
+  <g fill="none" stroke="#34D399" stroke-width="14" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M256 392 V420 L206 470"/>
+    <path d="M256 392 V420 L306 470"/>
+    <path d="M256 392 H170 L130 432"/>
+    <path d="M256 392 H342 L382 432"/>
+  </g>
+  <g fill="#062019" stroke="#34D399" stroke-width="10">
+    <circle cx="130" cy="432" r="15"/>
+    <circle cx="382" cy="432" r="15"/>
+  </g>
+
+  <!-- stem -->
+  <!-- solid stroke: a bounding-box gradient renders nothing on a zero-width line -->
+  <path d="M256 392 V232" stroke="#4ADE80" stroke-width="24" stroke-linecap="round"/>
+
+  <!-- leaves -->
+  <path d="M256 262 C256 180 204 138 122 138 C122 222 172 262 256 262 Z" fill="url(#leaf)"/>
+  <path d="M256 222 C256 132 318 84 404 84 C404 176 344 222 256 222 Z" fill="url(#leaf)"/>
+  <g fill="none" stroke="#0E3B2C" stroke-width="8" stroke-linecap="round" opacity=".55">
+    <path d="M250 254 L160 172"/>
+    <path d="M262 214 L362 122"/>
+  </g>
+
+  <!-- solder pad at the base -->
+  <circle cx="256" cy="392" r="26" fill="#BEF264"/>
+  <circle cx="256" cy="392" r="10" fill="#062019"/>
+</svg>

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><title>IoTSprout</title>
+  <rect width="512" height="512" rx="112" fill="#DCFCE7"/>
+  <g stroke="#15803D" stroke-width="22" stroke-linecap="round" fill="none"><path d="M256 404 H150"/><path d="M256 404 H362"/></g>
+  <g fill="#15803D"><circle cx="146" cy="404" r="20"/><circle cx="366" cy="404" r="20"/></g>
+  <path d="M256 404 V250" stroke="#15803D" stroke-width="36" stroke-linecap="round"/>
+  <path d="M256 292 C256 200 200 160 116 160 C116 252 172 292 256 292 Z" fill="#16A34A"/>
+  <path d="M256 252 C256 150 322 108 406 108 C406 210 344 252 256 252 Z" fill="#22C55E"/>
+  <circle cx="256" cy="404" r="34" fill="#15803D"/><circle cx="256" cy="404" r="12" fill="#DCFCE7"/>
+</svg>

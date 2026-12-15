@@ -1,0 +1,388 @@
+# IoTSprout implementation plan
+
+## How to read this file
+
+Each task has:
+
+- **Files**: where the work goes.
+- **Depends on**: tasks that must be done first.
+- **Done when**: a check anyone (or an agent) can run to prove the task is finished.
+- **Size**: S ≤ half a day, M ≈ 1–2 days, L ≈ 3–5 days, for one developer.
+- `[review]`: a person must check the result (UI, security, accuracy). An automated loop must stop here.
+
+Rules that apply to every task:
+
+1. `pnpm lint && pnpm typecheck && pnpm test` and the compiler checks pass before a task is marked done.
+2. New logic ships with tests. A task without an automated check must be marked `[review]`.
+3. Never copy code from any AGPL/GPL project. Read only official docs of the libraries in use.
+4. One task per commit, message `T<id>: <summary>`.
+
+## Milestones
+
+| Milestone | Phases | What a user can do | Estimate |
+|---|---|---|---|
+| M1 Playground | 0–5 | Build an Uno circuit, write code, run it, see Serial output | 6–8 weeks |
+| M2 Learning platform | 6–8 | Sign up, follow step-by-step lessons, save progress | 5–7 weeks |
+| M3 Launch | 9 | Use the public site at iotsprout.com | 2–3 weeks |
+| M4 IoT and more boards | 10–11 | Pico boards, MQTT projects, live dashboards | 6–8 weeks |
+
+---
+
+## Phase 0: Repository skeleton
+
+- [x] **T0.1 Monorepo skeleton**
+  - Files: root config, `apps/web`, `packages/sim-core`, `services/compiler`, `.github/workflows/ci.yml`
+  - Done when: lint, typecheck, test and build pass locally. Size: M
+
+- [ ] **T0.2 Push to GitHub and get CI green**
+  - Files: none (repository settings)
+  - Depends on: T0.1
+  - Done when: a GitHub repo exists, both CI jobs pass on `main`, branch protection requires CI. Size: S
+
+- [ ] **T0.3 Shared TypeScript and ESLint config**
+  - Files: `packages/config/` (`tsconfig.base.json`, `eslint.config.mjs`), used by `apps/web` and `packages/*`
+  - Depends on: T0.1
+  - Done when: `sim-core` runs real ESLint (not just `tsc`) and all packages extend the base tsconfig. Size: S
+
+- [ ] **T0.4 Prettier and pre-commit hook**
+  - Files: `.prettierrc`, `lefthook.yml` (or husky + lint-staged)
+  - Done when: committing a badly formatted file is blocked; CI runs `prettier --check`. Size: S
+
+- [ ] **T0.5 License check in CI**
+  - Files: `.github/workflows/ci.yml`, `scripts/check-licenses.mjs`
+  - Done when: CI fails if any production dependency is licensed GPL, AGPL, LGPL or SSPL. Size: S
+
+---
+
+## Phase 1: Compiler service
+
+- [x] **T1.1 [review] Real compile in Docker**
+  - Files: `services/compiler/Dockerfile`, `docker-compose.yml`
+  - Result: arduino-cli 1.6.0 with `arduino:avr` 1.8.8. Blink compiles in about 0.4 s (922 bytes). A syntax error returns `ok: false` with the GCC message and line number. The compiler sits only on an internal network; a socat gateway publishes it on `127.0.0.1:8010`. Verified from inside the container: no outbound connections, read-only root filesystem, non-root user, all capabilities dropped.
+  - Follow-up: the person reviewing should rerun `docker compose up --build` on their own machine; it was verified here with equivalent `docker run` commands because the Compose plugin is not installed.
+
+- [ ] **T1.2 Integration test against real arduino-cli**
+  - Files: `services/compiler/tests/test_integration.py`, CI job using the Docker image
+  - Depends on: T1.1
+  - Done when: CI compiles `blink.ino` and a sketch with a syntax error, and asserts the error message names the right line. Size: S
+
+- [ ] **T1.3 Readable compiler errors**
+  - Files: `services/compiler/app/errors.py`
+  - Done when: the response includes `errors: [{line, column, message}]` parsed from GCC output; tested with 3 sample error logs. Size: S
+
+- [ ] **T1.4 Compile cache**
+  - Files: `services/compiler/app/cache.py`
+  - Done when: an identical `(code, board, core version)` request returns from cache in under 50 ms; the cache is size-capped (LRU). Size: S
+
+- [ ] **T1.5 Rate limit and concurrency cap**
+  - Files: `services/compiler/app/limits.py`
+  - Done when: more than 10 requests a minute from one client returns 429; no more than N compiles run at once (others queue or get 503). Size: S
+
+- [ ] **T1.6 Library allow-list**
+  - Files: `services/compiler/Dockerfile`, `services/compiler/libraries.txt`
+  - Done when: common libraries (Servo, LiquidCrystal_I2C, DHT sensor library, Adafruit NeoPixel, Adafruit SSD1306) are pre-installed at build time, and a test sketch using each one compiles. Size: S
+
+---
+
+## Phase 2: AVR simulation engine (`packages/sim-core`)
+
+- [x] **T2.1 AvrRunner core**: ports B/C/D, Timer0, `onPinChange`, HEX loader. Size: M
+
+- [ ] **T2.2 Arduino pin map**
+  - Files: `src/avr/pins.ts`
+  - Done when: `pinOf("D13")` returns `{port: "B", bit: 5}` for all of D0–D13 and A0–A5, and `onArduinoPin("D13", fn)` works; table-driven test. Size: S
+
+- [ ] **T2.3 Real firmware fixtures** (blink done; `src/avr/blink.fixture.test.ts` checks 100 ms ±2 ms timing)
+  - Files: `test/fixtures/*.ino` and the matching compiled `*.hex` (from T1.1), `scripts/build-fixtures.sh`
+  - Depends on: T1.1
+  - Done when: fixtures exist for blink, button, serial-hello, analog-read, pwm-fade, servo, tone. Size: S
+
+- [ ] **T2.4 Serial (USART) output and input**
+  - Files: `src/avr/serial.ts`
+  - Depends on: T2.3
+  - Done when: running `serial-hello.hex` emits `"Hello, IoTSprout!\n"` through `onSerial`; `writeSerial("x")` is read back by an echo sketch. Size: S
+
+- [ ] **T2.5 Digital input**
+  - Files: `src/avr/AvrRunner.ts`
+  - Done when: `setPin("D2", high)` is seen by `digitalRead` in `button.hex`, and `INPUT_PULLUP` reads high when nothing is connected. Size: S
+
+- [ ] **T2.6 Timer1 and Timer2**
+  - Done when: `pwm-fade.hex` produces a changing duty cycle on D9; `servo.hex` produces a 50 Hz pulse of 1–2 ms on D9; `tone.hex` produces the requested frequency ±1% on D8. Size: M
+
+- [ ] **T2.7 ADC (analogRead)**
+  - Files: `src/avr/adc.ts`
+  - Done when: `setAnalog("A0", 2.5)` makes `analog-read.hex` print `512 ± 2` over Serial. Size: S
+
+- [ ] **T2.8 PWM duty-cycle meter**
+  - Files: `src/avr/pwm.ts`
+  - Done when: `getDuty("D9")` matches the `analogWrite` value ±1% for 0, 64, 128, 255. Size: S
+
+- [ ] **T2.9 Real-time scheduler**
+  - Files: `src/runtime/Scheduler.ts`
+  - Done when: simulated time tracks wall-clock time within 5% in a browser, the tab stays responsive (under 16 ms of work per frame), and `pause`, `resume`, `reset` work. Size: M
+
+- [ ] **T2.10 Run in a Web Worker**
+  - Files: `src/runtime/worker.ts`, `src/runtime/SimulatorClient.ts`
+  - Depends on: T2.9
+  - Done when: the CPU runs off the main thread, pin and serial events arrive over `postMessage`, and a CPU-heavy sketch does not freeze the UI. Size: M
+
+- [ ] **T2.11 I2C bus and device interface**
+  - Files: `src/avr/i2c.ts`, `src/devices/I2CDevice.ts`
+  - Done when: a fake I2C device sees the address and bytes written by a `Wire.h` sketch. Size: M
+
+- [ ] **T2.12 SPI bus**
+  - Files: `src/avr/spi.ts`
+  - Done when: bytes sent with `SPI.transfer` reach a test device in order. Size: S
+
+---
+
+## Phase 3: Circuit model (`packages/circuit`, new package)
+
+- [ ] **T3.1 Circuit data model and schema**
+  - Files: `packages/circuit/src/schema.ts` (zod)
+  - Done when: a project (`board`, `parts[]`, `wires[]`, `code`) round-trips through JSON with schema validation; versioned format with `version: 1`. Size: S
+
+- [ ] **T3.2 Part definitions**
+  - Files: `packages/circuit/src/parts/*.ts`
+  - Done when: Uno, LED, resistor, push button, potentiometer, buzzer, servo, RGB LED, slide switch and photoresistor each declare their pins (name, type, position). Size: M
+
+- [ ] **T3.3 Netlist builder**
+  - Files: `packages/circuit/src/netlist.ts`
+  - Depends on: T3.1
+  - Done when: wires are merged into nets with union-find; tests cover chains, branches and unconnected pins. Size: S
+
+- [ ] **T3.4 Digital signal resolver**
+  - Files: `packages/circuit/src/resolve.ts`
+  - Depends on: T3.3, T2.5
+  - Done when: an LED lights only when its anode net is driven HIGH and its cathode reaches GND (directly or through a resistor); a button connects two nets while pressed. Size: M
+
+- [ ] **T3.5 Circuit validation warnings**
+  - Files: `packages/circuit/src/checks.ts`
+  - Done when: it warns about an LED without a resistor, a pin driven HIGH shorted to GND, and a part with no ground; each has a test. Size: S
+
+- [ ] **T3.6 [review] Analog approximation**
+  - Done when: potentiometer and photoresistor voltage dividers produce the expected `analogRead` value ±2%; documented as a simplification, not full SPICE. Size: M
+
+---
+
+## Phase 4: Circuit canvas (`apps/web`)
+
+- [ ] **T4.1 Canvas: pan, zoom, grid**
+  - Files: `apps/web/src/features/canvas/Canvas.tsx`
+  - Done when: mouse wheel zooms around the cursor, drag pans, the grid scales; a Playwright test covers it. Size: M
+
+- [ ] **T4.2 Render parts with @wokwi/elements**
+  - Files: `apps/web/src/features/canvas/PartView.tsx`
+  - Depends on: T3.2
+  - Done when: every part from T3.2 renders and its pin positions line up with the drawing (checked visually). Size: M
+
+- [ ] **T4.3 Parts palette and drag-to-place**
+  - Done when: dragging a part from the sidebar places it on the grid; parts can be moved, rotated (R) and deleted (Delete). Size: M
+
+- [ ] **T4.4 Wiring**
+  - Done when: clicking pin to pin creates a wire, wires bend at corners, a wire can be selected, recolored and deleted, and the circuit model updates. Size: L
+
+- [ ] **T4.5 Undo and redo**
+  - Done when: Ctrl/Cmd+Z and Shift+Z work for place, move, rotate, delete and wire actions; unit-tested store. Size: S
+
+- [ ] **T4.6 Part properties panel**
+  - Done when: selecting a part shows its editable props (resistor value, LED color); changes are saved in the project. Size: S
+
+- [ ] **T4.7 Live part state while running**
+  - Depends on: T3.4, T2.10
+  - Done when: during a run, LEDs light, servos rotate and buzzers sound from simulator events; buttons and potentiometers on the canvas drive inputs. Size: M
+
+- [ ] **T4.8 [review] Canvas accessibility and touch**
+  - Done when: parts can be selected and moved with the keyboard, and pan/zoom works on a tablet. Size: M
+
+---
+
+## Phase 5: Editor and run loop
+
+- [ ] **T5.1 Code editor**
+  - Files: `apps/web/src/features/editor/CodeEditor.tsx`
+  - Done when: Monaco with Arduino C++ highlighting and an Arduino API autocomplete list loads lazily (not in the first page bundle). Size: S
+
+- [ ] **T5.2 Run and stop**
+  - Depends on: T1.1, T2.10, T5.1
+  - Done when: Run compiles, loads and starts the simulation; Stop resets it; the button shows compiling/running/error states. Size: M
+
+- [ ] **T5.3 Inline compiler errors**
+  - Depends on: T1.3
+  - Done when: errors appear as red squiggles on the right line in the editor and in a problems list. Size: S
+
+- [ ] **T5.4 Serial monitor**
+  - Depends on: T2.4
+  - Done when: output streams live, auto-scrolls, can be cleared, and the user can send input; handles 10,000 lines without lag. Size: S
+
+- [ ] **T5.5 Serial plotter**
+  - Done when: lines of comma-separated numbers are drawn as live line charts. Size: M
+
+- [ ] **T5.6 [review] Playground page end to end**
+  - Files: `apps/web/src/app/playground/page.tsx`
+  - Done when: a new visitor can place an Uno, an LED and a resistor, write Blink, press Run, and see the LED blink; a Playwright test covers this flow. Size: S
+
+- [ ] **T5.7 Starter examples**
+  - Done when: 8 examples (Blink, Button, Fade, Serial, Potentiometer, Servo, Buzzer melody, Traffic light) load from a menu and run correctly. Size: M
+
+**Milestone M1 reached here.**
+
+---
+
+## Phase 6: Accounts and projects
+
+- [ ] **T6.1 Database and ORM**
+  - Files: `apps/web/src/db/schema.ts` (Drizzle), `docker-compose.yml` (PostgreSQL), migrations
+  - Done when: `pnpm db:migrate` creates the schema locally and in CI; tables `users`, `projects`, `progress`, `submissions`. Size: S
+
+- [ ] **T6.2 [review] Authentication**
+  - Files: `apps/web/src/auth.ts` (Auth.js)
+  - Done when: sign-in with GitHub, Google and email magic link works; sessions are httpOnly cookies; protected routes redirect to sign-in. Size: M
+
+- [ ] **T6.3 Save and load projects**
+  - Depends on: T3.1, T6.1
+  - Done when: signed-in users can save, rename, list and delete projects; a user can never read another user's private project (tested). Size: M
+
+- [ ] **T6.4 Autosave and offline draft**
+  - Done when: unsaved work survives a page reload (localStorage) and syncs on the next save. Size: S
+
+- [ ] **T6.5 Share and fork**
+  - Done when: a project can be made public with a link; anyone can open it read-only and fork it into their account. Size: M
+
+- [ ] **T6.6 Import and export**
+  - Done when: a project downloads as a `.sprout.json` file and imports back with schema validation. Size: S
+
+---
+
+## Phase 7: Lessons and courses
+
+- [ ] **T7.1 Content model**
+  - Files: `content/courses/<course>/<lesson>.mdx`, `apps/web/src/content/loader.ts`
+  - Done when: courses, modules, lessons and steps are read from MDX with frontmatter validated by zod; a broken file fails the build. Size: M
+
+- [ ] **T7.2 Course catalog and course page**
+  - Done when: `/courses` lists courses with level and duration; `/courses/[slug]` shows modules and lessons; pages are statically rendered. Size: M
+
+- [ ] **T7.3 Lesson player**
+  - Done when: steps on the left, playground on the right, Next/Back between steps, and each step can load a starting project. Size: L
+
+- [ ] **T7.4 MDX components**
+  - Done when: `<Simulator project="..."/>`, `<Code/>`, `<Callout/>`, `<Quiz/>`, `<PartList/>` and `<WiringImage/>` work inside lessons. Size: M
+
+- [ ] **T7.5 Progress tracking**
+  - Depends on: T6.1, T7.3
+  - Done when: finished steps are saved; course pages show percent complete; "continue where you left off" works. Size: S
+
+- [ ] **T7.6 Hints and solutions**
+  - Done when: each step can reveal a hint and then a full solution that loads into the playground. Size: S
+
+---
+
+## Phase 8: Checkpoints and auto-grading
+
+- [ ] **T8.1 Checkpoint rule format**
+  - Files: `packages/circuit/src/checkpoints.ts`
+  - Done when: rules such as `serialContains`, `pinToggles {pin, minTimes, withinMs}`, `partConnected {part, pin, toNet}` and `pinStateAfter` are defined in lesson frontmatter and validated. Size: S
+
+- [ ] **T8.2 Checkpoint runner**
+  - Depends on: T8.1, T2.10
+  - Done when: a headless run of the learner's project evaluates the rules and returns pass/fail with a reason; tested against correct and incorrect solutions. Size: M
+
+- [ ] **T8.3 Checkpoint UI**
+  - Done when: a "Check my work" button runs the checks, shows what passed and what failed, and unlocks the next step on success. Size: S
+
+- [ ] **T8.4 Quiz grading**
+  - Done when: single and multiple choice quizzes are scored and the result is stored with progress. Size: S
+
+- [ ] **T8.5 Course completion certificate**
+  - Done when: finishing every step of a course produces a shareable certificate page with a unique ID. Size: S
+
+**Milestone M2 reached here.**
+
+---
+
+## Phase 9: Launch
+
+- [ ] **T9.1 Landing page**
+  - Done when: hero, live mini demo, course list and call to action; Lighthouse performance ≥ 90 on mobile. Size: M
+
+- [ ] **T9.2 First course content: "Arduino Basics" (10 lessons)**
+  - Lessons: Blink, Digital output, Push button, Fade with PWM, Serial monitor, Potentiometer, Light sensor, Buzzer melody, Servo, Final project traffic light.
+  - Done when: every lesson has steps, a starting project, a checkpoint and a solution, and passes its own checkpoint test in CI. Size: L (content-heavy)
+
+- [ ] **T9.3 SEO and social**
+  - Done when: per-page titles and descriptions, sitemap, robots.txt and Open Graph images exist. Size: S
+
+- [ ] **T9.4 Analytics and error tracking**
+  - Done when: privacy-friendly analytics (e.g. Plausible) and Sentry are on for web and compiler. Size: S
+
+- [ ] **T9.5 [review] Infrastructure**
+  - Done when: the web app runs on Vercel or a container host; the compiler runs on a container service with autoscaling and no outbound network; PostgreSQL is managed with daily backups; `iotsprout.com` serves over HTTPS. Size: M
+
+- [ ] **T9.6 Deploy pipeline**
+  - Done when: every pull request gets a preview deployment, merging to `main` deploys production, and migrations run before the new version starts. Size: S
+
+- [ ] **T9.7 [review] Security review**
+  - Done when: a checklist is completed for the compiler sandbox, auth, project access control, rate limits, security headers (CSP) and secrets handling. Size: M
+
+- [ ] **T9.8 Legal pages**
+  - Done when: privacy policy, terms of use and third-party license notices (MIT attributions for avr8js, rp2040js, @wokwi/elements) are published. Size: S
+
+**Milestone M3 reached here.**
+
+---
+
+## Phase 10: More hardware
+
+- [ ] **T10.1 I2C LCD 16x2**
+  - Depends on: T2.11
+  - Done when: `LiquidCrystal_I2C` text appears on the canvas LCD. Size: M
+
+- [ ] **T10.2 SSD1306 OLED**
+  - Done when: an Adafruit_SSD1306 sketch draws text and shapes on the canvas display. Size: M
+
+- [ ] **T10.3 DHT22 temperature and humidity sensor**
+  - Done when: the sensor's values are adjustable on the canvas and read correctly by the DHT library. Size: M
+
+- [ ] **T10.4 NeoPixel (WS2812) strip**
+  - Done when: colors set by Adafruit_NeoPixel show on the canvas strip. Size: M
+
+- [ ] **T10.5 HC-SR04 ultrasonic sensor**
+  - Done when: the distance set on the canvas produces the matching echo pulse width. Size: S
+
+- [ ] **T10.6 Raspberry Pi Pico (RP2040)**
+  - Files: `packages/sim-core/src/rp2040/`
+  - Done when: an Arduino-Pico Blink and Serial sketch runs with rp2040js, and the compiler supports the `rp2040:rp2040:rpipico` board. Size: L
+
+- [ ] **T10.7 Arduino Nano and Mega boards**
+  - Done when: both boards appear in the palette with correct pin maps and run the starter examples. Size: M
+
+---
+
+## Phase 11: IoT cloud
+
+- [ ] **T11.1 [review] MQTT broker**
+  - Done when: an EMQX or Mosquitto broker runs with TLS; each user gets credentials that only allow their own topic prefix `u/<userId>/#`. Size: M
+
+- [ ] **T11.2 Simulated network bridge**
+  - Done when: a simulated sketch can publish and subscribe through a bridge in the web app (simulated WiFi + MQTT API), without real sockets in the emulator. Size: L
+
+- [ ] **T11.3 Device dashboard**
+  - Done when: a user can add gauges, charts and switches bound to their topics and see live data over WebSocket. Size: L
+
+- [ ] **T11.4 Real hardware connection guide**
+  - Done when: a lesson shows how to connect a physical ESP32 to the same broker with the user's credentials. Size: S
+
+- [ ] **T11.5 Second course: "IoT with MQTT" and a capstone project**
+  - Project: smart garden (soil moisture, pump relay, MQTT, dashboard, alerts).
+  - Done when: lessons and the project pass their checkpoints in CI. Size: L
+
+---
+
+## Backlog (not planned yet)
+
+- ESP32 simulation (needs a QEMU-based backend service; large effort).
+- Breadboard view in addition to the schematic-style canvas.
+- Classroom mode: teachers create classes, assign lessons, view student progress.
+- Comments and Q&A under each lesson.
+- Paid courses and payments.

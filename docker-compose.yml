@@ -1,0 +1,32 @@
+services:
+  # Sketches are untrusted code. The compiler sits only on an internal network, so it has
+  # no route to the internet; the gateway is the one thing that can reach it.
+  compiler:
+    build: ./services/compiler
+    networks:
+      sandbox:
+        aliases: [compiler]
+    read_only: true
+    tmpfs: ["/tmp:size=256m"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 128
+    mem_limit: 1g
+    cpus: 1.0
+
+  # Forwards host port 8010 to the compiler. Ports published on an internal network are
+  # not reachable from the host, which is why this hop exists.
+  compiler-gateway:
+    image: alpine/socat:1.8.0.3
+    command: TCP-LISTEN:8000,fork,reuseaddr TCP:compiler:8000
+    ports: ["127.0.0.1:8010:8000"]
+    networks: [sandbox, edge]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    depends_on: [compiler]
+
+networks:
+  sandbox:
+    internal: true
+  edge: {}

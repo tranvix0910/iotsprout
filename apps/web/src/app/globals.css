@@ -1,0 +1,17 @@
+@import "tailwindcss";
+
+/* IoTSprout brand palette, taken from brand/icon.svg */
+@theme {
+  --color-ink: #1c1917;
+  --color-sprout: #fbbf24;
+  --color-sprout-deep: #f59e0b;
+  --color-signal: #fde68a;
+  --color-stone: #57534e;
+  --font-sans: var(--font-sans-family);
+  --font-mono: var(--font-mono-family);
+}
+
+body {
+  background: var(--color-ink);
+  color: #fafaf9;
+}

@@ -53,7 +53,8 @@ function simulate(hex: string, getProject: () => Project) {
 const project = (id: string) => structuredClone(exampleById(id)!.project);
 const sim = (id: string, p = project(id)) => simulate(hexes.get(id)!, () => p);
 
-describe.skipIf(!URL_)("starter examples compile and run", () => {
+// Each test simulates several seconds of the board, which takes longer than that on slow CI.
+describe.skipIf(!URL_)("starter examples compile and run", { timeout: 60_000 }, () => {
   beforeAll(async () => {
     await Promise.all(
       EXAMPLES.map(async (e) => {

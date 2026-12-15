@@ -10,3 +10,6 @@ scripts/build-fixtures.sh
 ```
 
 Commit the `.ino` and `.hex` together.
+
+The device sketches (`lcd_i2c`, `oled`, `dht22`, `neopixel`, `hcsr04`) use the libraries in
+`services/compiler/libraries.txt` and drive the models in `src/devices/`.

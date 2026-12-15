@@ -22,6 +22,9 @@ from app.limits import ConcurrencyLimiter, RateLimiter
 
 ARDUINO_CLI = os.environ.get("ARDUINO_CLI", "arduino-cli")
 TIMEOUT_S = float(os.environ.get("COMPILE_TIMEOUT_S", "30"))
+# The Pico core is large: the first compile in a fresh container builds it (about 10 s locally,
+# over 30 s on a 1-CPU CI runner). Later compiles reuse the build cache and take about 1 s.
+PICO_TIMEOUT_S = float(os.environ.get("PICO_COMPILE_TIMEOUT_S", "90"))
 MAX_SKETCH_BYTES = 64 * 1024
 ALLOWED_BOARDS = {
     "arduino:avr:uno",
@@ -111,6 +114,7 @@ async def compile_sketch(req: CompileRequest, request: Request) -> CompileRespon
 
 
 async def run_compile(req: CompileRequest) -> CompileResponse:
+    timeout_s = PICO_TIMEOUT_S if req.board.startswith("rp2040:") else TIMEOUT_S
     with tempfile.TemporaryDirectory(prefix="sketch-") as tmp:
         sketch_dir = Path(tmp) / "sketch"
         out_dir = Path(tmp) / "out"
@@ -131,11 +135,11 @@ async def run_compile(req: CompileRequest) -> CompileResponse:
             stderr=asyncio.subprocess.STDOUT,
         )
         try:
-            out, _ = await asyncio.wait_for(proc.communicate(), TIMEOUT_S)
+            out, _ = await asyncio.wait_for(proc.communicate(), timeout_s)
         except TimeoutError:
             proc.kill()
             await proc.wait()
-            return CompileResponse(ok=False, log=f"Compile timed out after {TIMEOUT_S:.0f}s")
+            return CompileResponse(ok=False, log=f"Compile timed out after {timeout_s:.0f}s")
 
         log = out.decode(errors="replace").replace(tmp, "")
         hex_file = out_dir / "sketch.ino.hex"

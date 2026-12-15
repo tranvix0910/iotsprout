@@ -110,6 +110,16 @@ def test_identical_request_is_served_from_cache(client, tmp_path, monkeypatch):
     assert time.perf_counter() - t0 < 0.05
 
 
+def test_pico_gets_its_own_timeout(client, tmp_path, monkeypatch):
+    monkeypatch.setattr(main, "ARDUINO_CLI", fake_cli(tmp_path, 0, sleep=0.6, output="bin"))
+    monkeypatch.setattr(main, "TIMEOUT_S", 0.3)
+    monkeypatch.setattr(main, "PICO_TIMEOUT_S", 5)
+    pico = client.post("/compile", json={"code": "x", "board": "rp2040:rp2040:rpipico"}).json()
+    assert pico["ok"] is True
+    uno = client.post("/compile", json={"code": "x"}).json()
+    assert uno["ok"] is False and "timed out after 0s" in uno["log"]
+
+
 def test_timeouts_are_not_cached(client, tmp_path, monkeypatch):
     monkeypatch.setattr(main, "ARDUINO_CLI", fake_cli(tmp_path, 0, sleep=5))
     monkeypatch.setattr(main, "TIMEOUT_S", 0.3)

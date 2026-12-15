@@ -3,6 +3,13 @@ services:
   # no route to the internet; the gateway is the one thing that can reach it.
   compiler:
     build: ./services/compiler
+    environment:
+      RATE_LIMIT_PER_MIN: "10" # compiles per client per minute (cache hits are free)
+      MAX_CONCURRENT_COMPILES: "2" # extra requests wait up to QUEUE_TIMEOUT_S, then get 503
+      QUEUE_TIMEOUT_S: "10"
+      CACHE_ENTRIES: "500"
+      # The gateway hides client IPs; set this only when a trusted proxy sets the header.
+      # TRUST_PROXY_HEADER: x-forwarded-for
     networks:
       sandbox:
         aliases: [compiler]

@@ -62,26 +62,32 @@ Rules that apply to every task:
   - Result: arduino-cli 1.6.0 with `arduino:avr` 1.8.8. Blink compiles in about 0.4 s (922 bytes). A syntax error returns `ok: false` with the GCC message and line number. The compiler sits only on an internal network; a socat gateway publishes it on `127.0.0.1:8010`. Verified from inside the container: no outbound connections, read-only root filesystem, non-root user, all capabilities dropped.
   - Follow-up: the person reviewing should rerun `docker compose up --build` on their own machine; it was verified here with equivalent `docker run` commands because the Compose plugin is not installed.
 
-- [ ] **T1.2 Integration test against real arduino-cli**
+- [x] **T1.2 Integration test against real arduino-cli**
   - Files: `services/compiler/tests/test_integration.py`, CI job using the Docker image
   - Depends on: T1.1
   - Done when: CI compiles `blink.ino` and a sketch with a syntax error, and asserts the error message names the right line. Size: S
+  - Result: `tests/test_integration.py` (Blink, syntax error at line 2:3, one sketch per library, Nano and Mega, cache). CI job `compiler-integration` builds the image, starts it in the same sandbox as production, checks it has no outbound network, then runs the tests.
 
-- [ ] **T1.3 Readable compiler errors**
+- [x] **T1.3 Readable compiler errors**
   - Files: `services/compiler/app/errors.py`
   - Done when: the response includes `errors: [{line, column, message}]` parsed from GCC output; tested with 3 sample error logs. Size: S
+  - Result: `errors: [{file, line, column, severity, message}]`; notes are dropped and `fatal error` is reported as `error`. Tested with undeclared identifier, missing semicolon plus warning, and missing header.
 
-- [ ] **T1.4 Compile cache**
+- [x] **T1.4 Compile cache**
   - Files: `services/compiler/app/cache.py`
   - Done when: an identical `(code, board, core version)` request returns from cache in under 50 ms; the cache is size-capped (LRU). Size: S
+  - Result: key is SHA-256 of (arduino-cli version + installed cores, board, code). Measured on the real container: 380 ms compile, 2 ms cache hit. Timeouts are not cached. Default 500 entries (`CACHE_ENTRIES`).
 
-- [ ] **T1.5 Rate limit and concurrency cap**
+- [x] **T1.5 Rate limit and concurrency cap**
   - Files: `services/compiler/app/limits.py`
   - Done when: more than 10 requests a minute from one client returns 429; no more than N compiles run at once (others queue or get 503). Size: S
+  - Result: 10 compiles per client per minute (sliding window), cache hits do not count. 2 compiles at once; others wait up to 10 s, then 503. Verified on the real container: 10 × 200, then 429. Note: behind the socat gateway every request has the gateway's IP, so the limit is effectively global until a proxy sets `X-Forwarded-For` and `TRUST_PROXY_HEADER` is enabled (T9.5).
 
-- [ ] **T1.6 Library allow-list**
+- [x] **T1.6 Library allow-list**
   - Files: `services/compiler/Dockerfile`, `services/compiler/libraries.txt`
   - Done when: common libraries (Servo, LiquidCrystal_I2C, DHT sensor library, Adafruit NeoPixel, Adafruit SSD1306) are pre-installed at build time, and a test sketch using each one compiles. Size: S
+  - Result: pinned in `libraries.txt`; dependencies BusIO, GFX and Unified Sensor come in automatically. Image is 221 MB.
+  - License note: Servo (LGPL-2.1) and Adafruit NeoPixel (LGPL-3.0) are linked into the learner's firmware, not into IoTSprout's code, so the npm license check does not apply. LiquidCrystal I2C publishes no license file. Review both before launch (T9.8).
 
 ---
 

@@ -6,18 +6,34 @@ capped CPU/RAM and a read-only root filesystem (see docker-compose.yml).
 
 import asyncio
 import os
+import subprocess
 import tempfile
+from functools import cache
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from pydantic import BaseModel, Field
+
+from app.cache import LRUCache, cache_key
+from app.errors import CompileError, parse_errors
+from app.limits import ConcurrencyLimiter, RateLimiter
 
 ARDUINO_CLI = os.environ.get("ARDUINO_CLI", "arduino-cli")
 TIMEOUT_S = float(os.environ.get("COMPILE_TIMEOUT_S", "30"))
 MAX_SKETCH_BYTES = 64 * 1024
 ALLOWED_BOARDS = {"arduino:avr:uno", "arduino:avr:nano", "arduino:avr:mega"}
 
+# Set TRUST_PROXY_HEADER=x-forwarded-for only when a trusted proxy in front sets it;
+# otherwise clients could spoof it to dodge the rate limit.
+TRUST_PROXY_HEADER = os.environ.get("TRUST_PROXY_HEADER", "").lower()
+
 app = FastAPI(title="IoTSprout compiler")
+results: LRUCache["CompileResponse"] = LRUCache(int(os.environ.get("CACHE_ENTRIES", "500")))
+rate_limiter = RateLimiter(int(os.environ.get("RATE_LIMIT_PER_MIN", "10")), window_s=60)
+compile_slots = ConcurrencyLimiter(
+    int(os.environ.get("MAX_CONCURRENT_COMPILES", "2")),
+    queue_timeout_s=float(os.environ.get("QUEUE_TIMEOUT_S", "10")),
+)
 
 
 class CompileRequest(BaseModel):
@@ -29,6 +45,31 @@ class CompileResponse(BaseModel):
     ok: bool
     hex: str | None = None
     log: str
+    errors: list[CompileError] = []
+    cached: bool = False
+
+
+@cache
+def toolchain_version() -> str:
+    """arduino-cli and installed cores, so a toolchain upgrade invalidates the cache."""
+    try:
+        out = subprocess.run(
+            [ARDUINO_CLI, "version"], check=False, capture_output=True, text=True, timeout=10
+        ).stdout
+        cores = subprocess.run(
+            [ARDUINO_CLI, "core", "list"], check=False, capture_output=True, text=True, timeout=10
+        ).stdout
+        return out + cores
+    except (OSError, subprocess.TimeoutExpired):
+        return "unknown"
+
+
+def client_id(request: Request) -> str:
+    if TRUST_PROXY_HEADER:
+        forwarded = request.headers.get(TRUST_PROXY_HEADER, "")
+        if forwarded:
+            return forwarded.split(",")[0].strip()
+    return request.client.host if request.client else "unknown"
 
 
 @app.get("/health")
@@ -37,10 +78,30 @@ def health() -> dict[str, str]:
 
 
 @app.post("/compile", response_model=CompileResponse)
-async def compile_sketch(req: CompileRequest) -> CompileResponse:
+async def compile_sketch(req: CompileRequest, request: Request) -> CompileResponse:
     if req.board not in ALLOWED_BOARDS:
         raise HTTPException(400, f"Unsupported board: {req.board}")
 
+    key = cache_key(req.code, req.board, toolchain_version())
+    if hit := results.get(key):
+        return hit.model_copy(update={"cached": True})
+
+    # Cache hits are free, so only real compiles count against the limit.
+    if not rate_limiter.allow(client_id(request)):
+        raise HTTPException(429, "Too many compiles. Wait a minute and try again.")
+    if not await compile_slots.acquire():
+        raise HTTPException(503, "The compiler is busy. Try again in a few seconds.")
+    try:
+        result = await run_compile(req)
+    finally:
+        compile_slots.release()
+
+    if not result.log.startswith("Compile timed out"):
+        results.put(key, result)
+    return result
+
+
+async def run_compile(req: CompileRequest) -> CompileResponse:
     with tempfile.TemporaryDirectory(prefix="sketch-") as tmp:
         sketch_dir = Path(tmp) / "sketch"
         out_dir = Path(tmp) / "out"
@@ -70,5 +131,5 @@ async def compile_sketch(req: CompileRequest) -> CompileResponse:
         log = out.decode(errors="replace").replace(tmp, "")
         hex_file = out_dir / "sketch.ino.hex"
         if proc.returncode != 0 or not hex_file.exists():
-            return CompileResponse(ok=False, log=log)
+            return CompileResponse(ok=False, log=log, errors=parse_errors(log))
         return CompileResponse(ok=True, hex=hex_file.read_text(), log=log)

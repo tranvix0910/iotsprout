@@ -10,6 +10,10 @@ RUN useradd -m compiler
 USER compiler
 # Cores are installed at build time; the running container has no network.
 RUN arduino-cli core update-index && arduino-cli core install arduino:avr
+COPY --chown=compiler libraries.txt /tmp/libraries.txt
+RUN arduino-cli lib update-index \
+ && grep -v -E '^\s*(#|$)' /tmp/libraries.txt | tr '\n' '\0' | xargs -0 arduino-cli lib install \
+ && arduino-cli lib list
 
 WORKDIR /srv
 COPY --chown=compiler pyproject.toml ./

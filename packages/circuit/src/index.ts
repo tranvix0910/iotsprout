@@ -13,3 +13,4 @@ export {
   type Resolution,
 } from "./resolve";
 export { checkCircuit, type CircuitWarning, type WarningCode } from "./checks";
+export { modelBindings, type ModelBinding } from "./models";

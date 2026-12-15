@@ -16,3 +16,7 @@ The device sketches (`lcd_i2c`, `oled`, `dht22`, `neopixel`, `hcsr04`) use the l
 
 The catalog sketches (`seven_segment`, `ntc`, `keypad`) drive catalog parts through the circuit
 resolver in `packages/circuit/src/catalog.e2e.test.ts`; `keypad` uses the Keypad library.
+
+The sensor sketches drive the models in `src/devices/sensors.test.ts`: `mpu6050` (Adafruit
+MPU6050), `hx711` (HX711 by Rob Tillaart), `heartbeat` (PulseSensor Playground), and the plain
+`sensor_module` (flame) and `sound` sketches.

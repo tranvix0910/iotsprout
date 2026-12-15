@@ -18,3 +18,14 @@ export { HcSr04, echoMicros } from "./devices/hcsr04";
 export { LCD_I2C_ADDRESS, Lcd1602 } from "./devices/lcd1602";
 export { SSD1306_I2C_ADDRESS, Ssd1306 } from "./devices/ssd1306";
 export { Ws2812Strip, type Rgb } from "./devices/ws2812";
+export { FlameSensor } from "./devices/flameSensor";
+export { HeartBeatSensor, pulseShape } from "./devices/heartBeat";
+export { Hx711, hx711CountsPerKg } from "./devices/hx711";
+export { MPU6050_I2C_ADDRESS, Mpu6050 } from "./devices/mpu6050";
+export { SoundSensor } from "./devices/soundSensor";
+export {
+  DEVICE_MODELS,
+  attachModel,
+  type ModelBinding,
+  type ModelInstance,
+} from "./devices/models";

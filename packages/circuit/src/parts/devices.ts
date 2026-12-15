@@ -9,6 +9,7 @@ export const lcd1602: PartDef = {
   type: "lcd1602-i2c",
   element: "wokwi-lcd1602",
   label: "LCD 16x2 (I2C)",
+  group: "displays",
   width: 302.36,
   height: 136.06,
   pins: [
@@ -26,6 +27,7 @@ export const ssd1306: PartDef = {
   type: "ssd1306",
   element: "wokwi-ssd1306",
   label: "OLED 128x64 (SSD1306)",
+  group: "displays",
   width: 150,
   height: 116,
   pins: [
@@ -47,6 +49,7 @@ export const dht22: PartDef = {
   type: "dht22",
   element: "wokwi-dht22",
   label: "DHT22 sensor",
+  group: "sensors",
   width: 57.07,
   height: 116.73,
   pins: [
@@ -64,6 +67,7 @@ export const neopixel: PartDef = {
   type: "neopixel",
   element: "wokwi-neopixel",
   label: "NeoPixel (WS2812)",
+  group: "output",
   width: 21.4,
   height: 18.89,
   pins: [
@@ -80,6 +84,7 @@ export const hcSr04: PartDef = {
   type: "hc-sr04",
   element: "wokwi-hc-sr04",
   label: "Ultrasonic sensor (HC-SR04)",
+  group: "sensors",
   width: 170.08,
   height: 94.48,
   pins: [

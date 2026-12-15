@@ -142,6 +142,12 @@ export class AvrRunner<Pin extends string = ArduinoPin> {
     return { port: def.port, bit: def.bit };
   }
 
+  // Nano A6/A7 have no digital input buffer, so a level wired to them only matters to analogRead.
+  private analogOnly(pin: Pin): boolean {
+    const def = this.board.pins[pin] as AvrPinDef | undefined;
+    return def !== undefined && def.port === undefined;
+  }
+
   private port(name: AvrPortName): AVRIOPort {
     return this.ports[name]!;
   }
@@ -172,6 +178,7 @@ export class AvrRunner<Pin extends string = ArduinoPin> {
 
   /** Drive an input pin from outside, e.g. a button. Ignored while the sketch drives it. */
   setPin(pin: Pin, high: boolean): void {
+    if (this.analogOnly(pin)) return;
     const { port, bit } = this.portBit(pin);
     this.external.set(`${port}${bit}`, high);
     this.port(port).setPin(bit, high);
@@ -179,6 +186,7 @@ export class AvrRunner<Pin extends string = ArduinoPin> {
 
   /** Stop driving a pin from outside; it floats again (high if its pull-up is on). */
   releasePin(pin: Pin): void {
+    if (this.analogOnly(pin)) return;
     const { port, bit } = this.portBit(pin);
     this.external.delete(`${port}${bit}`);
     this.applyPullUps(port);

@@ -99,6 +99,10 @@ describe("Arduino Nano", () => {
     expect(Math.abs(a6! - 256)).toBeLessThanOrEqual(1);
     expect(a7).toBe(1023);
     expect(() => runner.readPin("A7")).toThrow(/analog-only/);
+    // A button wired to A6 makes resolve() report a digital level; it must not crash the run.
+    expect(() => runner.setPin("A6", true)).not.toThrow();
+    expect(() => runner.releasePin("A6")).not.toThrow();
+    expect(() => runner.setPin("D20" as never, true)).toThrow(/Unknown/);
   });
 
   it("plays tone() on D8 at 440 Hz", () => {

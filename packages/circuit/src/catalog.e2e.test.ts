@@ -133,6 +133,29 @@ describe("catalog parts with real firmware", () => {
     expect(d13WithD2Wiring(wiring(true))).toBe(false);
   });
 
+  it("an upright tilt switch does not turn off an LED elsewhere in the circuit", () => {
+    for (const tilted of [false, true]) {
+      const project = circuit(
+        [
+          { id: "t", type: "tilt-switch", props: { tilted } },
+          { id: "r", type: "resistor" },
+          { id: "led", type: "led" },
+        ],
+        [
+          "uno:5V t:VCC",
+          "t:GND uno:GND.1",
+          "t:OUT uno:2",
+          "uno:13 r:1",
+          "r:2 led:A",
+          "led:C uno:GND.2",
+        ],
+      );
+      const res = resolve(project, { outputs: { D13: true } });
+      expect(res.parts.led?.lit).toBe(true);
+      expect(res.inputs.D2).toBe(tilted);
+    }
+  });
+
   it("joystick SEL is active low and the rotary encoder button too", () => {
     for (const type of ["analog-joystick", "rotary-encoder"]) {
       const wiring = (pressed: boolean) =>

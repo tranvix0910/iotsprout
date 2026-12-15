@@ -12,8 +12,10 @@ export function ntcRatio(celsius: number, beta: number): number {
 // Pin positions and sizes measured in Chrome from @wokwi/elements 1.9.2 (el.pinInfo and the
 // element's main <svg>, mm converted to CSS px at 96 dpi).
 
-/** Ball tilt switch module (SW-520D style). The ball closes OUT to GND while upright; a 10 kΩ
- * pull-up to VCC makes OUT read HIGH when `tilted`. */
+/** Ball tilt switch module (SW-520D style). The ball closes OUT to GND while upright; the module's
+ * pull-up makes OUT read HIGH when `tilted`. The pull-up is a switched link, not a 10 kΩ resistor:
+ * a resistor from VCC to a grounded OUT would join 5V and GND in the conductive netlist and turn
+ * off every LED in the circuit. */
 export const tiltSwitch: PartDef = {
   type: "tilt-switch",
   element: "wokwi-tilt-switch",
@@ -28,7 +30,7 @@ export const tiltSwitch: PartDef = {
   ],
   behaviors: [
     { kind: "link", a: "OUT", b: "GND", closed: (p) => p.props.tilted !== true },
-    { kind: "link", a: "VCC", b: "OUT", ohms: () => 10_000 },
+    { kind: "link", a: "VCC", b: "OUT", closed: (p) => p.props.tilted === true },
   ],
   defaults: { tilted: false },
 };

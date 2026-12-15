@@ -27,7 +27,7 @@ docker compose up --build     # compiler at http://localhost:8010
 Checks to run before every commit (the pre-commit hook runs Prettier and Ruff on staged files):
 
 ```bash
-pnpm format:check && pnpm licenses && pnpm lint && pnpm typecheck && pnpm test
+pnpm format:check && pnpm check:licenses && pnpm lint && pnpm typecheck && pnpm test
 (cd services/compiler && uv run ruff check . && uv run pytest -q)
 ```
 

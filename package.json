@@ -14,8 +14,8 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "prepare": "lefthook install",
-    "licenses": "node scripts/check-licenses.mjs",
-    "test:scripts": "node --test \"scripts/*.test.mjs\""
+    "test:scripts": "node --test \"scripts/*.test.mjs\"",
+    "check:licenses": "node scripts/check-licenses.mjs"
   },
   "devDependencies": {
     "lefthook": "^1.13.6",

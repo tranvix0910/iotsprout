@@ -13,6 +13,9 @@ export function SiteHeader({ title }: { title?: string }) {
       </Link>
       {title && <h1 className="text-sm text-stone-300">{title}</h1>}
       <nav aria-label="Account" className="ml-auto flex items-center gap-3 text-sm">
+        <Link href="/courses" className="text-stone-300 hover:text-stone-100">
+          Courses
+        </Link>
         <Link href="/playground" className="text-stone-300 hover:text-stone-100">
           Playground
         </Link>

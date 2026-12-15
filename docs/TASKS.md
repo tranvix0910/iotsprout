@@ -304,25 +304,31 @@ Rules that apply to every task:
 
 ## Phase 7: Lessons and courses
 
-- [ ] **T7.1 Content model** ([#52](https://github.com/tranvix0910/iotsprout/issues/52))
+- [x] **T7.1 Content model** ([#52](https://github.com/tranvix0910/iotsprout/issues/52))
   - Files: `content/courses/<course>/<lesson>.mdx`, `apps/web/src/content/loader.ts`
   - Done when: courses, modules, lessons and steps are read from MDX with frontmatter validated by zod; a broken file fails the build. Size: M
+  - Result: the site reads the format-neutral layout from PR #102 (`content/courses/<course>/course.json` plus `<NN-lesson>/lesson.md`, start/solution/checkpoints JSON) through `packages/content`'s zod-validated loaders instead of MDX; `apps/web/src/features/lessons/catalog.ts` adds lesson ids and splits each step's hint. Markdown is rendered with react-markdown + remark-gfm, raw HTML skipped and unsafe URLs dropped (`Markdown.test.ts`). A broken file fails `next build` (checked by hand with a bad `order:`) and `catalog.test.ts` proves broken frontmatter, sections, projects, JSON and lesson lists throw.
 
-- [ ] **T7.2 Course catalog and course page** ([#53](https://github.com/tranvix0910/iotsprout/issues/53))
+- [x] **T7.2 Course catalog and course page** ([#53](https://github.com/tranvix0910/iotsprout/issues/53))
   - Done when: `/courses` lists courses with level and duration; `/courses/[slug]` shows modules and lessons; pages are statically rendered. Size: M
+  - Result: `/courses` lists each course with level, lesson count and duration; `/courses/[course]` shows its lessons in order with steps and minutes. Both, and every lesson page, are prerendered from `generateStaticParams` (partial prerender: only the account menu and progress stream in). The content has one course of ten lessons and no modules, so the course page lists lessons directly.
 
-- [ ] **T7.3 Lesson player** ([#54](https://github.com/tranvix0910/iotsprout/issues/54))
+- [x] **T7.3 Lesson player** ([#54](https://github.com/tranvix0910/iotsprout/issues/54))
   - Done when: steps on the left, playground on the right, Next/Back between steps, and each step can load a starting project. Size: L
+  - Result: `/courses/[course]/[lesson]` puts the intro, goals, part list and one step at a time on the left and the full playground (canvas, editor, Run, serial) on the right, with step dots, Next/Back and `?step=N` links. The playground was split into a reusable `Workbench` for this. The lesson opens its `start.json`, and the learner's work is kept as a per-lesson draft in the browser, so it survives step changes and reloads; "Load the starting project" resets it. Every step of a lesson shares the start project, as the content defines. Per-step checks wait for Phase 8.
 
 - [ ] **T7.4 MDX components** ([#55](https://github.com/tranvix0910/iotsprout/issues/55))
   - Done when: `<Simulator project="..."/>`, `<Code/>`, `<Callout/>`, `<Quiz/>`, `<PartList/>` and `<WiringImage/>` work inside lessons. Size: M
+  - Status: not done as MDX components, because the content is Markdown (PR #102) and must not be rewritten. What exists: code blocks, tables, bold terms and blockquote callouts render from Markdown; the part list is built from the lesson's `parts`; the quiz is an interactive `<Quiz/>` with explanations; the playground is always beside the lesson. Missing: an inline `<Simulator project="..."/>` and `<WiringImage/>`; adding them needs a content syntax decision by the owner.
 
-- [ ] **T7.5 Progress tracking** ([#56](https://github.com/tranvix0910/iotsprout/issues/56))
+- [x] **T7.5 Progress tracking** ([#56](https://github.com/tranvix0910/iotsprout/issues/56))
   - Depends on: T6.1, T7.3
   - Done when: finished steps are saved; course pages show percent complete; "continue where you left off" works. Size: S
+  - Result: Next marks a step done (Finish on the last step). Signed in, progress goes to the `progress` table (new `steps` and `current_step` columns, migration `0001_lesson_progress.sql`) through `GET/PUT /api/progress`, which validates the body, the lesson id and step numbers against the content and only ever adds finished steps; signed out it goes to localStorage and moves into the account at the next sign-in. Course pages show percent complete and a "Continue" link to the last step, or the next unfinished lesson. Tested in `progress.test.ts`, `handlers.test.ts` (with a real PostgreSQL) and `e2e/lessons.spec.ts` (signed out and signed in).
 
-- [ ] **T7.6 Hints and solutions** ([#57](https://github.com/tranvix0910/iotsprout/issues/57))
+- [x] **T7.6 Hints and solutions** ([#57](https://github.com/tranvix0910/iotsprout/issues/57))
   - Done when: each step can reveal a hint and then a full solution that loads into the playground. Size: S
+  - Result: each step hides its `**Hint:**` paragraph behind "Show a hint"; after it, "Load the solution" replaces the playground with the lesson's `solution.json` (after a confirm). The browser test loads the solution and, with the compiler, runs it and sees the LED blink.
 
 ---
 

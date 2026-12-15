@@ -1,6 +1,6 @@
 "use client";
 import { checkCircuit, type Part, type Project } from "@iotsprout/circuit";
-import { useMemo, useRef, useState } from "react";
+import { useImperativeHandle, useMemo, useRef, useState, type ReactNode, type Ref } from "react";
 import { useStore } from "zustand";
 import { CodeEditor, type CodeEditorHandle } from "../editor/CodeEditor";
 import { compileSketch } from "../editor/compile";
@@ -16,7 +16,7 @@ import { useWokwiElements } from "./elements";
 import { Palette } from "./Palette";
 import type { PartInput } from "./PartView";
 import { PropertiesPanel } from "./PropertiesPanel";
-import { createCanvasStore, emptyProject } from "./store";
+import { createCanvasStore, emptyProject, type CanvasStore } from "./store";
 import { useSimulation } from "./useSimulation";
 
 const NEW_SKETCH = `void setup() {
@@ -30,15 +30,105 @@ void loop() {
 
 type Tab = "serial" | "plotter" | "problems";
 
-/** Circuit canvas, code editor and serial tools. Run compiles the sketch and simulates it. */
+/** The playground: a saved or example project in the workbench. */
 export default function Playground() {
-  const ready = useWokwiElements();
   const [exampleId, setExampleId] = useState(EXAMPLES[0]!.id);
   const example = exampleById(exampleId);
   const [store] = useState(() => createCanvasStore(structuredClone(EXAMPLES[0]!.project)));
-  const project = useStore(store, (s) => s.project);
   // Code is kept apart from the canvas store so circuit undo never reverts code edits.
   const [code, setCode] = useState(EXAMPLES[0]!.project.code);
+  const bench = useRef<WorkbenchHandle>(null);
+
+  /** Puts a project into the canvas and editor, resetting the run state. */
+  const open = (next: Project) => {
+    bench.current?.reset();
+    store.getState().load(structuredClone(next));
+    setCode(next.code);
+  };
+  const session = useProjectSession({
+    store,
+    code,
+    initialName: EXAMPLES[0]!.title,
+    open(next) {
+      setExampleId("");
+      open(next);
+    },
+  });
+
+  const pick = (id: string) => {
+    const next = id === "new" ? { ...emptyProject(), code: NEW_SKETCH } : exampleById(id)?.project;
+    if (!next) return;
+    if (session.dirty && !window.confirm("Replace your unsaved changes with this example?")) return;
+    session.detach(next, id === "new" ? "Untitled project" : exampleById(id)!.title);
+    setExampleId(id);
+  };
+
+  return (
+    <Workbench
+      ref={bench}
+      store={store}
+      code={code}
+      onCode={setCode}
+      header={
+        <ProjectBar session={session} current={() => ({ ...store.getState().project, code })} />
+      }
+      toolbar={
+        <>
+          <label htmlFor="example" className="text-stone-300">
+            Example
+          </label>
+          <select
+            id="example"
+            value={exampleId}
+            onChange={(e) => pick(e.target.value)}
+            className="rounded-md border border-stone-600 bg-stone-900 px-2 py-1 text-stone-100"
+          >
+            {exampleId === "" && <option value="">Choose an example…</option>}
+            {EXAMPLES.map((e) => (
+              <option key={e.id} value={e.id}>
+                {e.title}
+              </option>
+            ))}
+            <option value="new">New sketch (empty board)</option>
+          </select>
+        </>
+      }
+      info={example && <span className="text-stone-400">{example.summary}</span>}
+    />
+  );
+}
+
+export interface WorkbenchHandle {
+  /** Stops the simulation and clears compiler output and serial, before a new project opens. */
+  reset(): void;
+}
+
+/**
+ * Circuit canvas, code editor and serial tools for the project in `store` and `code`.
+ * Run compiles the sketch and simulates it.
+ */
+export function Workbench({
+  store,
+  code,
+  onCode,
+  header,
+  toolbar,
+  info,
+  ref,
+}: {
+  store: CanvasStore;
+  code: string;
+  onCode(code: string): void;
+  /** Shown above the run bar. */
+  header?: ReactNode;
+  /** Shown before the Run button. */
+  toolbar?: ReactNode;
+  /** Shown after the run state. */
+  info?: ReactNode;
+  ref?: Ref<WorkbenchHandle>;
+}) {
+  const ready = useWokwiElements();
+  const project = useStore(store, (s) => s.project);
   const [compiling, setCompiling] = useState(false);
   const [problems, setProblems] = useState<CompileProblem[]>([]);
   const [compileError, setCompileError] = useState<string>();
@@ -115,33 +205,15 @@ export default function Playground() {
     await sim.start(result.hex);
   };
 
-  /** Puts a project into the canvas and editor, resetting the run state. */
-  const open = (next: Project) => {
-    stop();
-    setProblems([]);
-    setCompileError(undefined);
-    setCompileLog("");
-    clearSerial();
-    store.getState().load(structuredClone(next));
-    setCode(next.code);
-  };
-  const session = useProjectSession({
-    store,
-    code,
-    initialName: EXAMPLES[0]!.title,
-    open(next) {
-      setExampleId("");
-      open(next);
+  useImperativeHandle(ref, () => ({
+    reset() {
+      stop();
+      setProblems([]);
+      setCompileError(undefined);
+      setCompileLog("");
+      clearSerial();
     },
-  });
-
-  const pick = (id: string) => {
-    const next = id === "new" ? { ...emptyProject(), code: NEW_SKETCH } : exampleById(id)?.project;
-    if (!next) return;
-    if (session.dirty && !window.confirm("Replace your unsaved changes with this example?")) return;
-    session.detach(next, id === "new" ? "Untitled project" : exampleById(id)!.title);
-    setExampleId(id);
-  };
+  }));
 
   const state = compiling
     ? "compiling"
@@ -188,25 +260,9 @@ export default function Playground() {
       </aside>
 
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-        <ProjectBar session={session} current={() => ({ ...store.getState().project, code })} />
+        {header}
         <div className="flex flex-wrap items-center gap-3 border-b border-stone-800 px-4 py-2 text-sm">
-          <label htmlFor="example" className="text-stone-300">
-            Example
-          </label>
-          <select
-            id="example"
-            value={exampleId}
-            onChange={(e) => pick(e.target.value)}
-            className="rounded-md border border-stone-600 bg-stone-900 px-2 py-1 text-stone-100"
-          >
-            {exampleId === "" && <option value="">Choose an example…</option>}
-            {EXAMPLES.map((e) => (
-              <option key={e.id} value={e.id}>
-                {e.title}
-              </option>
-            ))}
-            <option value="new">New sketch (empty board)</option>
-          </select>
+          {toolbar}
           {busy ? (
             <button type="button" onClick={stop} className={buttonClass}>
               Stop
@@ -240,7 +296,7 @@ export default function Playground() {
                       ? `Error: ${sim.error}`
                       : "Stopped"}
           </span>
-          {example && <span className="text-stone-400">{example.summary}</span>}
+          {info}
         </div>
 
         <div className="flex min-h-0 flex-1 flex-col xl:flex-row">
@@ -262,7 +318,7 @@ export default function Playground() {
             className="flex min-h-0 shrink-0 flex-col border-t border-stone-800 xl:w-[44%] xl:border-t-0 xl:border-l"
           >
             <div className="h-[45vh] min-h-0 xl:h-auto xl:flex-[3]">
-              <CodeEditor value={code} onChange={setCode} problems={problems} ref={editor} />
+              <CodeEditor value={code} onChange={onCode} problems={problems} ref={editor} />
             </div>
             <div className="flex h-72 min-h-0 flex-col border-t border-stone-800 xl:h-auto xl:flex-[2]">
               <div role="tablist" aria-label="Output" className="flex gap-1 px-2 pt-2 text-sm">

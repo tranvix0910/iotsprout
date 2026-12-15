@@ -97,10 +97,24 @@ Project writes (save, rename, share, delete, fork) are limited to 30 per user pe
 The limit lives in the server's memory, so with several server instances each counts
 separately.
 
+Lesson progress follows the same rule. Signed-in learners' finished steps are stored in the
+`progress` table; without accounts (or signed out) they stay in the browser's localStorage,
+and move into the account at the next sign-in. Progress updates are limited to 120 per user
+per minute.
+
 Tests that need the database skip themselves when `DATABASE_URL` is unset:
 
 - `DATABASE_URL=... pnpm --filter @iotsprout/web test` adds the project route tests,
   including the ones that prove a user cannot read, change or delete someone else's project.
 - `DATABASE_URL=... AUTH_SECRET=test AUTH_EMAIL_OUTBOX=/tmp/outbox.jsonl pnpm --filter
 @iotsprout/web test:e2e` adds the browser tests that sign in by email and save, share,
-  fork, import and export projects.
+  fork, import and export projects, and the lesson test that moves progress into an account.
+
+## Courses and lessons
+
+Courses are read from `content/courses` (layout in `content/courses/README.md`) when the site
+builds: `/courses`, each course page and each lesson page are prerendered. Every file is
+validated by `packages/content`, so a broken lesson, project or course file fails
+`pnpm build` with the file's path and the problem. Lesson Markdown is rendered without raw
+HTML. Nothing needs configuring; the Run button in a lesson uses the same `COMPILER_URL` as
+the playground.

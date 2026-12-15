@@ -67,6 +67,8 @@ The first loop counts up 0, 5, 10 … 255. `brightness += 5` means "add 5 to bri
 
 What you should see: the LED smoothly gets brighter, then dimmer, like breathing.
 
+When you check your work, the checker looks at the LED at fixed moments, so keep these exact numbers: steps of 5, and `delay(10)` for each step. Other fades, like the Fade example on arduino.cc, work fine on a real board but have different timing.
+
 **Hint:** If the LED jumps from bright straight to dark, the second loop is missing. If it only blinks, check that you used `analogWrite`, not `digitalWrite`.
 
 ## Quiz

@@ -28,7 +28,7 @@ A **potentiometer** ("pot" for short) is a knob with three pins. Inside is a str
 
 What you should see: no change yet.
 
-**Hint:** The middle pin must go to A0. If you swap SIG with VCC or GND, turning the knob changes nothing useful.
+**Hint:** The middle pin must go to A0. If you swap SIG with VCC or GND, turning the knob changes nothing useful. On a real board it can even be harmful: with 5V on the middle pin, turning the knob to one end connects 5V almost straight to GND.
 
 ## Step 2: Read the knob
 

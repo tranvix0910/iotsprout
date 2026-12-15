@@ -18,6 +18,8 @@ Sound is air moving back and forth. If something pushes the air back and forth 4
 
 A **buzzer** (here a piezo buzzer) has a thin disc inside that bends a little each time the voltage changes. Switching the voltage on and off fast makes the disc vibrate, and the vibration is the sound.
 
+On a real board, use a **passive** buzzer. An **active** buzzer has its own circuit that always makes the same beep, so it cannot play different notes.
+
 1. Wire the buzzer's **+ pin (pin 2)** to **pin 8**.
 2. Wire the buzzer's **− pin (pin 1)** to **GND**.
 
@@ -70,6 +72,8 @@ delay(1000);
 Each note plays for 300 ms. The `delay(400)` waits for the note to end plus 100 ms of silence, so notes do not run into each other. After the tune, the sketch rests for one second.
 
 What you should see: "Twinkle, Twinkle, Little Star", then a pause, then again.
+
+When you check your work, the checker listens at fixed moments, so keep these exact numbers: 300 ms per note, `delay(400)` after each note, and `delay(1000)` at the end.
 
 **Hint:** If you only hear one long note, the `delay(400)` is missing: each `tone()` replaces the one before it at once. If the notes blur together with no gaps, give `tone()` its third value, the duration.
 

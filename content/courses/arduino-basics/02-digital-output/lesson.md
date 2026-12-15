@@ -28,7 +28,7 @@ Each LED is wired like in Blink, but on its own pin:
 
 The cathode of LED 1 is already wired to GND for you. All three cathodes can share the same GND pin: GND is one big connection inside the board.
 
-**Why one resistor per LED?** Each LED needs its own current limit. If two LEDs shared one resistor, they would split the current and the brighter one would steal it from the other.
+**Why one resistor per LED?** Each LED needs its own current limit. If several LEDs shared one resistor, the current through it would be split between the LEDs that are on. The LED that needs the least voltage would take most of it, and the brightness would change with the number of LEDs that are on.
 
 What you should see: no light yet.
 

@@ -52,6 +52,8 @@ delay(100);
 
 What you should see: run the simulation and open the serial monitor. Move the light slider on the sensor. In a bright room (500 lux) the number is about 960. Near darkness (1 lux) it drops to about 170. **Lux** is the unit of brightness: a living room is about 100–500 lux, full sunlight over 10 000.
 
+On real sensor boards the divider is often the other way round: more light gives a **smaller** number. That is why you print the reading first. Always check which way your sensor goes before you pick a threshold.
+
 **Hint:** Write down the number for "bright" and for "dark". You need them in the next step.
 
 ## Step 3: Switch the LED on in the dark
@@ -76,7 +78,7 @@ if (light < DARK) {
 
 What you should see: slide the light down. The LED turns on. Slide it back up. The LED turns off.
 
-**Hint:** If the LED is on in the light and off in the dark, the comparison is the wrong way round. Use `<`, not `>`.
+**Hint:** If the LED is on in the light and off in the dark, the comparison is the wrong way round. In the simulator, use `<`, not `>`. On a real sensor where more light gives a smaller number, it is the other way round.
 
 ## Quiz
 

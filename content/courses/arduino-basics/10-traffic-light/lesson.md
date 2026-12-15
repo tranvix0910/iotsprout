@@ -82,6 +82,8 @@ if (digitalRead(BUTTON) == LOW) {
 
 What you should see: green. Press the button: yellow for one second, red for three, then green again.
 
+When you check your work, the checker presses the button and looks at the lights at fixed moments, so keep the times from the state table: 1 second of yellow, 3 seconds of red.
+
 **Hint:** If green and yellow are on together, you forgot `digitalWrite(GREEN, LOW);` at the start of the function. Walk through the state table line by line and check every LED.
 
 ## Step 4: Ideas to go further

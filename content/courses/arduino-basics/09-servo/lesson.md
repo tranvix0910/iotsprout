@@ -26,6 +26,8 @@ A servo has three wires:
 
 The motor gets its power from V+, not from the signal pin. The signal pin only carries a message, so it needs very little current.
 
+On a real board, a small servo like the SG90 can run from the 5V pin. A bigger servo draws more current than the board can give, which can make the board restart. Give it its own power supply, and join that supply's GND to the board's GND.
+
 What you should see: the arm does not move yet.
 
 **Hint:** Three wires, three different board pins. If V+ is not connected, the servo has no power and cannot move.

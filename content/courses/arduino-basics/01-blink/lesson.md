@@ -103,5 +103,5 @@ What you should see: run the simulation. The LED blinks once a second.
     - The LED is brighter
     - Pin 13 stays an input, so digitalWrite cannot light the LED
   answer: 2
-  explanation: Pins start as inputs. Only an output pin can drive current into the LED.
+  explanation: Pins start as inputs. On an input, digitalWrite only switches on a weak internal resistor, which gives far too little current to light the LED properly.
 ```

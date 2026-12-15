@@ -45,7 +45,10 @@ def test_preinstalled_library_compiles(sketch: Path):
     assert body["ok"], body["log"]
 
 
-@pytest.mark.parametrize("board", ["arduino:avr:nano", "arduino:avr:mega"])
+@pytest.mark.parametrize(
+    "board",
+    ["arduino:avr:nano", "arduino:avr:mega", "ATTinyCore:avr:attinyx5:chip=85,clock=16pll"],
+)
 def test_other_boards(board: str):
     assert compile_code(BLINK.read_text(), board)["ok"]
 

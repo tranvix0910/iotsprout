@@ -22,3 +22,7 @@ The catalog model sketches (`sevseg_cc`, `sevseg_ca`, `lcd_parallel`, `lcd2004_p
 `src/devices/` (see `catalog.test.ts`) and, through `modelBindings`, the circuit-side glue in
 `packages/circuit/src/models.e2e.test.ts`. They use SevSeg, LiquidCrystal, LiquidCrystal I2C,
 Adafruit ILI9341 and Adafruit NeoPixel.
+
+Batch 1 catalog sketches: `ir_receiver` (IRremote), `ds1307` (RTClib), `microsd` (SdFat) drive
+the models in `src/devices/catalog1.test.ts`. `attiny85/` holds Franzininho sketches built for
+`ATTinyCore:avr:attinyx5:chip=85,clock=16pll` and run with `Attiny85Runner`.

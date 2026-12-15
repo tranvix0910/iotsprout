@@ -10,6 +10,21 @@ RUN useradd -m compiler
 USER compiler
 # Cores are installed at build time; the running container has no network.
 RUN arduino-cli core update-index && arduino-cli core install arduino:avr
+# ATtiny85 core for the Franzininho board (ATTinyCore by Spence Konde, LGPL-2.1, compiled into
+# learners' firmware like the AVR core). It reuses the arduino:avr compiler installed above.
+ARG ATTINYCORE_VERSION=1.5.2
+ARG ATTINYCORE_INDEX=https://drazzy.com/package_drazzy.com_index.json
+RUN arduino-cli core update-index --additional-urls ${ATTINYCORE_INDEX} \
+ && arduino-cli core install ATTinyCore:avr@${ATTINYCORE_VERSION} --additional-urls ${ATTINYCORE_INDEX} \
+ && printf '%s\n' \
+    'recipe.hooks.savehex.presavehex.1.pattern.linux=true' \
+    'recipe.hooks.savehex.presavehex.2.pattern.linux=true' \
+    'recipe.hooks.savehex.presavehex.3.pattern.linux=true' \
+    'recipe.hooks.savehex.presavehex.4.pattern.linux=true' \
+    'recipe.hooks.savehex.presavehex.5.pattern.linux=true' \
+    > ~/.arduino15/packages/ATTinyCore/hardware/avr/${ATTINYCORE_VERSION}/platform.local.txt
+# Those ATTinyCore hooks chmod scripts in the (read-only) core and write a disassembly listing
+# next to the sketch; neither is needed to produce the .hex, so platform.local.txt skips them.
 COPY --chown=compiler libraries.txt /tmp/libraries.txt
 RUN arduino-cli lib update-index \
  && grep -v -E '^\s*(#|$)' /tmp/libraries.txt | tr '\n' '\0' | xargs -0 arduino-cli lib install \

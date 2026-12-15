@@ -35,3 +35,13 @@ export {
   type ModelBinding,
   type ModelInstance,
 } from "./devices/models";
+export { DS1307_I2C_ADDRESS, Ds1307 } from "./devices/ds1307";
+export { IrReceiver, IrRemote, NEC_REPEAT, necFrame } from "./devices/ir";
+export { FatImage, MicroSd } from "./devices/microsd";
+export {
+  ATTINY85_CLOCK_HZ,
+  Attiny85Runner,
+  BOARD_MODELS,
+  TINY_PINS,
+  type TinyPin,
+} from "./avr/attiny85";

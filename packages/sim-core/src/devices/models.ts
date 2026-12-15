@@ -1,8 +1,11 @@
-import type { AvrRunner } from "../avr/AvrRunner";
+import type { AvrRunner, SPIDevice } from "../avr/AvrRunner";
 import { ARDUINO_PINS, type ArduinoPin } from "../avr/pins";
+import { DS1307_I2C_ADDRESS, Ds1307 } from "./ds1307";
 import { Ili9341 } from "./ili9341";
+import { IrReceiver, IrRemote } from "./ir";
 import { LCD_I2C_ADDRESS, Lcd2004I2c } from "./lcd1602";
 import { LcdParallel, type LcdParallelPins } from "./lcdParallel";
+import { MicroSd } from "./microsd";
 import { RotaryEncoder } from "./rotaryEncoder";
 import { SevenSegmentMux, type PinSource } from "./sevenSegment";
 import { Ws2812Strip } from "./ws2812";
@@ -34,6 +37,29 @@ const boardPin = (b: ModelBinding, name: string): ArduinoPin | undefined => {
 };
 const num = (v: unknown, fallback: number) =>
   typeof v === "number" && Number.isFinite(v) ? v : fallback;
+
+/** Devices on each board's hardware SPI bus (MOSI D11, MISO D12, SCK D13). */
+const spiBuses = new WeakMap<AvrRunner, SPIDevice[]>();
+
+/**
+ * Put a device on the SPI bus next to any already there. Every device sees each byte and an
+ * unselected one answers 0xFF, so ANDing the replies gives the selected device's byte.
+ */
+function joinSpi(runner: AvrRunner, device: SPIDevice): void {
+  let bus = spiBuses.get(runner);
+  if (!bus) {
+    const devices: SPIDevice[] = [];
+    spiBuses.set(runner, (bus = devices));
+    runner.setSPIDevice((byte) => devices.reduce((reply, d) => reply & d(byte), 0xff));
+  }
+  bus.push(device);
+}
+
+/** ds1307 `initTime`: "now", or anything Date parses (e.g. "2026-12-31T23:59:58"). */
+function startTime(value: unknown): Date {
+  const date = typeof value === "string" && value !== "now" ? new Date(value) : new Date();
+  return Number.isNaN(date.getTime()) ? new Date() : date;
+}
 
 function lcdParallel(cols: number, rows: number): Factory {
   return (runner, b) => {
@@ -92,7 +118,7 @@ export const DEVICE_MODELS: Record<string, Factory> = {
     });
     // The AVR has one hardware SPI bus (MOSI D11, SCK D13); only wired displays listen.
     if (boardPin(b, "MOSI") === "D11" && boardPin(b, "SCK") === "D13")
-      runner.setSPIDevice(tft.transfer);
+      joinSpi(runner, tft.transfer);
     return { device: tft };
   },
   ws2812: (runner, b) => {
@@ -105,6 +131,25 @@ export const DEVICE_MODELS: Record<string, Factory> = {
     if (!din)
       return { device: { pixels: Array.from({ length: count }, () => ({ r: 0, g: 0, b: 0 })) } };
     return { device: new Ws2812Strip(runner, din, count) };
+  },
+  "ir-receiver": (runner, b) => {
+    const dat = boardPin(b, "DAT");
+    return { device: new IrReceiver(runner, dat), drives: dat ? [dat] : [] };
+  },
+  "ir-remote": (runner) => ({ device: new IrRemote(runner) }),
+  ds1307: (runner, b) => {
+    const sqw = boardPin(b, "SQW");
+    const rtc = new Ds1307(runner, sqw, startTime(b.props.initTime));
+    // SDA/SCL must reach A4/A5, the Uno's only I2C pins.
+    if (boardPin(b, "SDA") === "A4" && boardPin(b, "SCL") === "A5")
+      runner.addI2CDevice(DS1307_I2C_ADDRESS, rtc);
+    return { device: rtc, drives: sqw ? [sqw] : [] };
+  },
+  microsd: (runner, b) => {
+    const sd = new MicroSd(runner, source(b, "CS"));
+    if (boardPin(b, "DI") === "D11" && boardPin(b, "DO") === "D12" && boardPin(b, "SCK") === "D13")
+      joinSpi(runner, sd.transfer);
+    return { device: sd };
   },
   "rotary-encoder": (runner, b) => {
     const encoder = new RotaryEncoder(runner, boardPin(b, "CLK"), boardPin(b, "DT"));

@@ -1,0 +1,234 @@
+import {
+  conductiveNetlist,
+  describeCheckpoint,
+  partDef,
+  pinKey,
+  type Checkpoint,
+  type Checkpoints,
+  type PartState,
+  type Project,
+} from "@iotsprout/circuit";
+import { ARDUINO_PINS, AvrRunner, loadHex, type ArduinoPin } from "@iotsprout/sim-core";
+import { CircuitGlue, isOutput } from "./glue";
+
+export interface RuleResult {
+  rule: Checkpoint;
+  /** What the rule checks, for the checklist. */
+  description: string;
+  passed: boolean;
+  /** Why it passed or failed, in words a learner understands. */
+  reason: string;
+}
+
+export interface GradeResult {
+  passed: boolean;
+  results: RuleResult[];
+}
+
+export interface GradeOptions {
+  /** How often the circuit is re-resolved, in simulated ms. Inputs react within one step. */
+  stepMs?: number;
+}
+
+/** Everything observed during a run that rules are evaluated against. */
+interface Trace {
+  serial: { text: string; at: number[] };
+  /** Times each output pin changed level. */
+  toggles: Map<ArduinoPin, number[]>;
+  /** Board pin output levels at each sample time (undefined: not an output). */
+  levels: Map<number, Partial<Record<ArduinoPin, boolean>>>;
+  /** Part states at each sample time. */
+  parts: Map<number, Record<string, PartState>>;
+  runMs: number;
+}
+
+/**
+ * Run the learner's compiled sketch headless against their circuit for `checkpoints.runMs` of
+ * simulated time and evaluate every rule. Deterministic: only simulated time is used.
+ */
+export function grade(
+  project: Project,
+  hex: string,
+  checkpoints: Checkpoints,
+  options: GradeOptions = {},
+): GradeResult {
+  const trace = run(project, hex, checkpoints, options.stepMs ?? 1);
+  const results = checkpoints.rules.map((rule) => {
+    const { passed, reason } = evaluate(rule, project, trace);
+    return { rule, description: describeCheckpoint(rule), passed, reason };
+  });
+  return { passed: results.every((r) => r.passed), results };
+}
+
+function run(project: Project, hex: string, cp: Checkpoints, stepMs: number): Trace {
+  if (!(stepMs > 0)) throw new Error("stepMs must be positive");
+  for (const input of cp.inputs)
+    if (!project.parts.some((p) => p.id === input.part))
+      throw new Error(`Checkpoint input refers to unknown part "${input.part}"`);
+
+  const runner = new AvrRunner(loadHex(hex));
+  const glue = new CircuitGlue(runner);
+  const trace: Trace = {
+    serial: { text: "", at: [] },
+    toggles: new Map(),
+    levels: new Map(),
+    parts: new Map(),
+    runMs: cp.runMs,
+  };
+
+  runner.onSerial((text) => {
+    trace.serial.text += text;
+    for (let i = 0; i < text.length; i++) trace.serial.at.push(runner.millis);
+  });
+  // Count level changes only while the pin is an output; without pinMode(OUTPUT) a
+  // digitalWrite just switches the internal pull-up, which does not light anything.
+  // avr8js reports a pin only when its level changes, so every report is one toggle.
+  runner.onArduinoPin((pin) => {
+    if (isOutput(runner, pin))
+      trace.toggles.set(pin, [...(trace.toggles.get(pin) ?? []), runner.millis]);
+  });
+
+  const ruleTimes = cp.rules.flatMap((r) =>
+    (r.type === "pinStateAfter" || r.type === "partState") && r.afterMs !== undefined
+      ? [r.afterMs]
+      : [],
+  );
+  const times = new Set([0, cp.runMs, ...ruleTimes, ...cp.inputs.map((i) => i.atMs)]);
+  for (let t = stepMs; t < cp.runMs; t += stepMs) times.add(t);
+  const inputs = [...cp.inputs].sort((a, b) => a.atMs - b.atMs);
+
+  let current = project;
+  let now = 0;
+  for (const t of [...times].sort((a, b) => a - b)) {
+    if (t > now) runner.runFor(t - now);
+    now = t;
+    while (inputs[0] && inputs[0].atMs <= t) {
+      const { part, props } = inputs.shift()!;
+      current = {
+        ...current,
+        parts: current.parts.map((p) =>
+          p.id === part ? { ...p, props: { ...p.props, ...props } } : p,
+        ),
+      };
+    }
+    const res = glue.sync(current);
+    trace.parts.set(t, res.parts);
+    const levels: Partial<Record<ArduinoPin, boolean>> = {};
+    for (const pin of ARDUINO_PINS) if (isOutput(runner, pin)) levels[pin] = runner.readPin(pin);
+    trace.levels.set(t, levels);
+  }
+  return trace;
+}
+
+const ok = (reason: string) => ({ passed: true, reason });
+const fail = (reason: string) => ({ passed: false, reason });
+const ms = (t: number) => `${Math.round(t)} ms`;
+
+function evaluate(rule: Checkpoint, project: Project, trace: Trace) {
+  switch (rule.type) {
+    case "serialContains": {
+      const { text, at } = trace.serial;
+      const i = text.indexOf(rule.text);
+      if (i < 0) {
+        const seen = text.trim();
+        return fail(
+          seen
+            ? `Serial output does not contain "${rule.text}". It printed: "${clip(seen)}"`
+            : `Nothing was printed to Serial. Did you call Serial.begin() and Serial.print()?`,
+        );
+      }
+      const when = at[i + rule.text.length - 1] ?? 0;
+      if (rule.withinMs !== undefined && when > rule.withinMs)
+        return fail(`"${rule.text}" was printed at ${ms(when)}, later than ${ms(rule.withinMs)}`);
+      return ok(`"${rule.text}" was printed at ${ms(when)}`);
+    }
+
+    case "pinToggles": {
+      const toggles = trace.toggles.get(rule.pin) ?? [];
+      let best = 0;
+      for (let lo = 0, hi = 0; hi < toggles.length; hi++) {
+        while (toggles[hi]! - toggles[lo]! > rule.withinMs) lo++;
+        best = Math.max(best, hi - lo + 1);
+      }
+      if (best >= rule.minTimes)
+        return ok(`${rule.pin} toggled ${best} times within ${ms(rule.withinMs)}`);
+      if (toggles.length === 0)
+        return fail(
+          `${rule.pin} never changed as an output. Check pinMode(${pinNumber(rule.pin)}, OUTPUT) and the pin number in digitalWrite.`,
+        );
+      return fail(
+        `${rule.pin} toggled only ${best} times within ${ms(rule.withinMs)} (needs ${rule.minTimes}). Check your delay() values.`,
+      );
+    }
+
+    case "pinStateAfter": {
+      const level = trace.levels.get(rule.afterMs)?.[rule.pin];
+      const want = rule.high ? "HIGH" : "LOW";
+      if (level === undefined)
+        return fail(
+          `${rule.pin} is not an output at ${ms(rule.afterMs)}. Did you call pinMode(${pinNumber(rule.pin)}, OUTPUT)?`,
+        );
+      return level === rule.high
+        ? ok(`${rule.pin} is ${want} at ${ms(rule.afterMs)}`)
+        : fail(`${rule.pin} is ${level ? "HIGH" : "LOW"} at ${ms(rule.afterMs)}, expected ${want}`);
+    }
+
+    case "partConnected":
+      return connected(rule, project);
+
+    case "partState": {
+      if (!project.parts.some((p) => p.id === rule.part))
+        return fail(`There is no part "${rule.part}" in the circuit`);
+      const matches = (s: PartState | undefined) =>
+        (rule.lit === undefined || (s?.lit ?? false) === rule.lit) &&
+        (rule.active === undefined || (s?.active ?? false) === rule.active);
+      const what = [
+        rule.lit !== undefined && (rule.lit ? "lit" : "off"),
+        rule.active !== undefined && (rule.active ? "active" : "inactive"),
+      ]
+        .filter(Boolean)
+        .join(" and ");
+      if (rule.afterMs !== undefined) {
+        return matches(trace.parts.get(rule.afterMs)?.[rule.part])
+          ? ok(`${rule.part} is ${what} at ${ms(rule.afterMs)}`)
+          : fail(`${rule.part} is not ${what} at ${ms(rule.afterMs)}. Check its wiring and code.`);
+      }
+      for (const [t, parts] of trace.parts)
+        if (matches(parts[rule.part])) return ok(`${rule.part} was ${what} at ${ms(t)}`);
+      return fail(
+        `${rule.part} was never ${what} during the ${ms(trace.runMs)} run. Check its wiring and code.`,
+      );
+    }
+  }
+}
+
+function connected(rule: Extract<Checkpoint, { type: "partConnected" }>, project: Project) {
+  const part = project.parts.find((p) => p.id === rule.part);
+  if (!part) return fail(`There is no part "${rule.part}" in the circuit`);
+  if (!partDef(part.type).pins.some((p) => p.name === rule.pin))
+    return fail(`${rule.part} has no pin "${rule.pin}"`);
+  const target = targetPin(rule.toNet, project);
+  if (!target) return fail(`Cannot find "${rule.toNet}" in the circuit`);
+  const net = conductiveNetlist(project);
+  const a = net.netOf.get(pinKey({ part: rule.part, pin: rule.pin }));
+  const b = net.netOf.get(pinKey(target));
+  return a !== undefined && a === b
+    ? ok(`${rule.part} pin ${rule.pin} reaches ${rule.toNet}`)
+    : fail(`${rule.part} pin ${rule.pin} is not connected to ${rule.toNet}. Check your wires.`);
+}
+
+/** "uno:13", "r1:2", "13", "D13", "A0", "GND", "5V" → a part pin. */
+function targetPin(toNet: string, project: Project) {
+  const [partId, pin] = toNet.includes(":") ? toNet.split(/:(.*)/s) : [undefined, toNet];
+  const part = partId
+    ? project.parts.find((p) => p.id === partId)
+    : project.parts.find((p) => p.type === "arduino-uno");
+  if (!part || pin === undefined) return undefined;
+  const names = partDef(part.type).pins.map((p) => p.name);
+  const candidates = [pin, /^D\d+$/.test(pin) ? pin.slice(1) : pin, `${pin}.1`];
+  const name = candidates.find((n) => names.includes(n));
+  return name ? { part: part.id, pin: name } : undefined;
+}
+
+const pinNumber = (pin: ArduinoPin) => (pin[0] === "D" ? pin.slice(1) : pin);
+const clip = (s: string) => (s.length > 60 ? `${s.slice(0, 60)}…` : s);

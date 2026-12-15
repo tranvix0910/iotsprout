@@ -11,7 +11,7 @@ const PHASE_MS = 1; // time between quadrature edges while turning
 export class RotaryEncoder {
   /** Detents turned so far, clockwise positive. Updated as each step finishes. */
   position = 0;
-  private queue: number[] = [];
+  private pending = 0; // detents still to turn, signed
   private busy = false;
 
   constructor(
@@ -27,9 +27,13 @@ export class RotaryEncoder {
     return [this.clk, this.dt].filter((p): p is ArduinoPin => p !== undefined);
   }
 
-  /** Turn by `steps` detents (negative = counter-clockwise), one quadrature cycle each. */
+  /**
+   * Turn by `steps` detents (negative = counter-clockwise), one quadrature cycle each. Turns
+   * requested while the knob is still moving add up, so a reversal cancels pending detents.
+   */
   turn(steps: number): void {
-    for (let i = 0; i < Math.abs(Math.trunc(steps)); i++) this.queue.push(Math.sign(steps));
+    if (!Number.isFinite(steps)) return;
+    this.pending += Math.trunc(steps);
     if (!this.busy) this.next();
   }
 
@@ -39,8 +43,9 @@ export class RotaryEncoder {
   }
 
   private next(): void {
-    const dir = this.queue.shift();
-    if (dir === undefined) {
+    const dir = Math.sign(this.pending);
+    this.pending -= dir;
+    if (dir === 0) {
       this.busy = false;
       return;
     }

@@ -95,8 +95,8 @@ export class Ili9341 {
     return { r: (r << 3) | (r >> 2), g: (g << 2) | (g >> 4), b: (b << 3) | (b >> 2) };
   }
 
+  // Frame memory keeps its contents through hardware and software reset (datasheet reset table).
   private reset(): void {
-    this.framebuffer.fill(0);
     this.displayOn = false;
     this.sleeping = true;
     this.inverted = false;

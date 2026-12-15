@@ -14,6 +14,10 @@ void setup() {
   tft.setRotation(1);
   tft.drawPixel(0, 0, ILI9341_GREEN);
   tft.drawPixel(319, 0, ILI9341_BLUE);
+  tft.setRotation(2);
+  tft.drawPixel(1, 1, ILI9341_YELLOW);
+  tft.setRotation(3);
+  tft.drawPixel(1, 1, ILI9341_CYAN);
   Serial.println("ok");
 }
 

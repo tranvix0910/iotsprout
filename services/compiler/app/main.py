@@ -21,7 +21,13 @@ from app.limits import ConcurrencyLimiter, RateLimiter
 ARDUINO_CLI = os.environ.get("ARDUINO_CLI", "arduino-cli")
 TIMEOUT_S = float(os.environ.get("COMPILE_TIMEOUT_S", "30"))
 MAX_SKETCH_BYTES = 64 * 1024
-ALLOWED_BOARDS = {"arduino:avr:uno", "arduino:avr:nano", "arduino:avr:mega"}
+ALLOWED_BOARDS = {
+    "arduino:avr:uno",
+    "arduino:avr:nano",
+    "arduino:avr:mega",
+    # Franzininho: ATtiny85 at 16 MHz from its PLL, as the board ships.
+    "ATTinyCore:avr:attinyx5:chip=85,clock=16pll",
+}
 
 # Set TRUST_PROXY_HEADER=x-forwarded-for only when a trusted proxy in front sets it;
 # otherwise clients could spoof it to dodge the rate limit.

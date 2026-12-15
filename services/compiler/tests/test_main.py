@@ -72,6 +72,10 @@ def test_rejects_unknown_board(client):
     assert r.status_code == 400
 
 
+def test_accepts_franzininho_board():
+    assert "ATTinyCore:avr:attinyx5:chip=85,clock=16pll" in main.ALLOWED_BOARDS
+
+
 def test_rejects_oversized_sketch(client):
     r = client.post("/compile", json={"code": "x" * (main.MAX_SKETCH_BYTES + 1)})
     assert r.status_code == 422

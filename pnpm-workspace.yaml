@@ -1,6 +1,7 @@
 packages:
   - apps/*
   - packages/*
+  - services/mqtt
 allowBuilds:
   esbuild: false
   lefthook: true

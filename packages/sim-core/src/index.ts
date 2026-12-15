@@ -74,3 +74,5 @@ export {
   type PicoPinListener,
   type PicoSerialPort,
 } from "./rp2040/PicoRunner";
+export { NETWORK_MODULE_ADDRESS, NetworkModule, type NetworkTransport } from "./net/NetworkModule";
+export { bridgeMqtt, type MqttClientLike } from "./net/mqttBridge";

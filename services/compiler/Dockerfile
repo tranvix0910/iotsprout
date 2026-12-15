@@ -41,6 +41,10 @@ RUN arduino-cli lib update-index \
  && grep -v -E '^\s*(#|$)' /tmp/libraries.txt | tr '\n' '\0' | xargs -0 arduino-cli lib install \
  && arduino-cli lib list
 
+# Our own libraries (code in this repo), copied into the sketchbook libraries folder.
+COPY --chown=compiler libraries-local /home/compiler/Arduino/libraries
+RUN arduino-cli lib list | grep -q IoTSproutMQTT
+
 WORKDIR /srv
 COPY --chown=compiler pyproject.toml ./
 RUN pip install --user --no-cache-dir "fastapi>=0.115" "uvicorn[standard]>=0.30"

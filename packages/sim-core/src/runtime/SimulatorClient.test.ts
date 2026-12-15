@@ -39,14 +39,16 @@ describe("SimulatorClient", () => {
     const pins: string[] = [];
     const client = new SimulatorClient(w.worker, {
       onSerial: (t) => serial.push(t),
-      onPins: (c) => pins.push(...c.map((x) => x.pin)),
+      onPins: (c, ms) => pins.push(...c.map((x) => `${x.pin}@${ms}`)),
+      onModes: (m) => pins.push(`out:${m.outputs.join(",")}`),
     });
     w.reply({ type: "serial", text: "hi" });
-    w.reply({ type: "pins", changes: [{ pin: "D13", high: true, ms: 1 }] });
+    w.reply({ type: "pins", changes: [{ pin: "D13", high: true, ms: 1 }], ms: 2 });
+    w.reply({ type: "modes", outputs: ["D13"], pullups: [] });
     client.setPin("D2", false);
     client.setAnalog("A0", 2.5);
     expect(serial).toEqual(["hi"]);
-    expect(pins).toEqual(["D13"]);
+    expect(pins).toEqual(["D13@2", "out:D13"]);
     expect(w.sent).toEqual([
       { type: "setPin", pin: "D2", high: false },
       { type: "setAnalog", pin: "A0", volts: 2.5 },

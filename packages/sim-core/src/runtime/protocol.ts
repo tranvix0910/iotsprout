@@ -1,5 +1,11 @@
 import type { ArduinoPin } from "../avr/pins";
 
+export interface PinChange {
+  pin: ArduinoPin;
+  high: boolean;
+  ms: number;
+}
+
 /** Messages from the page to the simulation worker. */
 export type ToWorker =
   | { type: "load"; hex: string }
@@ -15,6 +21,9 @@ export type ToWorker =
 export type FromWorker =
   | { type: "loaded" }
   | { type: "error"; message: string }
-  | { type: "pins"; changes: { pin: ArduinoPin; high: boolean; ms: number }[] }
+  /** Pin changes since the last batch; `ms` is the simulated time at the end of the batch. */
+  | { type: "pins"; changes: PinChange[]; ms: number }
+  /** Sent when the sketch changes a pin's direction or pull-up (pinMode). */
+  | { type: "modes"; outputs: ArduinoPin[]; pullups: ArduinoPin[] }
   | { type: "serial"; text: string }
   | { type: "status"; running: boolean; simulatedMs: number; speed: number };

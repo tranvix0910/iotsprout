@@ -13,3 +13,5 @@ __pycache__/
 *.tsbuildinfo
 .ruff_cache/
 .impeccable/
+test-results/
+playwright-report/

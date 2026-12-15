@@ -21,13 +21,25 @@ import {
   usart0Config,
 } from "avr8js";
 import { I2CBus, type I2CDevice } from "./i2c";
-import { type ArduinoPin, type PortName, adcChannelOf, arduinoPinAt, pinOf } from "./pins";
+import {
+  ARDUINO_PINS,
+  type ArduinoPin,
+  type PortName,
+  adcChannelOf,
+  arduinoPinAt,
+  pinOf,
+} from "./pins";
 import { DutyMeter } from "./pwm";
 
 export type PinListener = (port: PortName, pin: number, high: boolean) => void;
 export type ArduinoPinListener = (pin: ArduinoPin, high: boolean) => void;
 export type SerialListener = (text: string) => void;
 /** Called for each SPI byte the sketch sends; return the byte the device sends back. */
+export interface PinModes {
+  outputs: ArduinoPin[];
+  pullups: ArduinoPin[];
+}
+
 export type SPIDevice = (byte: number) => number;
 
 export const CLOCK_HZ = 16_000_000;
@@ -124,6 +136,18 @@ export class AvrRunner {
   readPin(pin: ArduinoPin): boolean {
     const { port, bit } = pinOf(pin);
     return ((this.cpu.data[this.ports[port].portConfig.PORT] ?? 0) & (1 << bit)) !== 0;
+  }
+
+  /** Pins the sketch set as OUTPUT, and inputs with the internal pull-up on. */
+  pinModes(): PinModes {
+    const modes: PinModes = { outputs: [], pullups: [] };
+    for (const pin of ARDUINO_PINS) {
+      const { port, bit } = pinOf(pin);
+      const state = this.ports[port].pinState(bit);
+      if (state === PinState.High || state === PinState.Low) modes.outputs.push(pin);
+      else if (state === PinState.InputPullUp) modes.pullups.push(pin);
+    }
+    return modes;
   }
 
   /** Drive an input pin from outside, e.g. a button. Ignored while the sketch drives it. */

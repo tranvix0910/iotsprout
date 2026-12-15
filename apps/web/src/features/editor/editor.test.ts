@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ARDUINO_API, ARDUINO_WORDS, completionsFor } from "./arduino";
-import { proxyCompile } from "./compileProxy";
+import { clientAddress, proxyCompile } from "./compileProxy";
 import { toMarkers } from "./problems";
 
 describe("Arduino autocomplete", () => {
@@ -161,6 +161,24 @@ describe("compile proxy", () => {
     );
     expect(res.status).toBe(429);
     expect((await res.json()).message).toMatch(/Too many/);
+  });
+
+  it("tells the compiler which visitor is compiling, ignoring forged addresses", async () => {
+    let sentFor: string | null | undefined;
+    const spy = async (_: string | URL | Request, init?: RequestInit) => {
+      sentFor = new Headers(init?.headers).get("x-forwarded-for");
+      return new Response(JSON.stringify({ ok: true, hex: ":00000001FF", log: "", errors: [] }));
+    };
+    const forged = new Request("http://localhost/api/compile", {
+      method: "POST",
+      headers: { "x-forwarded-for": "1.1.1.1, 203.0.113.7" },
+      body: JSON.stringify({ code: "x" }),
+    });
+    await proxyCompile(forged, "http://c", spy);
+    expect(sentFor).toBe("203.0.113.7");
+    const h = (headers: Record<string, string>) => new Request("http://x", { headers });
+    expect(clientAddress(h({ "x-real-ip": "198.51.100.2" }))).toBe("198.51.100.2");
+    expect(clientAddress(h({}))).toBe("unknown");
   });
 
   it("answers 502 when the compiler cannot be reached", async () => {

@@ -25,6 +25,13 @@ work, and Run reports that the compiler is not configured.
    docker network connect iotsprout-sandbox iotsprout-gateway
    ```
 
+   The compiler rate-limits real compiles per client (`RATE_LIMIT_PER_MIN`, 10 by default).
+   All compiles arrive from the web app, which sends each visitor's address in
+   `X-Forwarded-For` (the last entry of the address its own host proxy reported). Start the
+   compiler with `-e TRUST_PROXY_HEADER=x-forwarded-for` so the limit is per visitor; this is
+   safe only while the compiler is reachable from the web app alone, as in the sandbox above.
+   Without it, all visitors share one limit.
+
 3. Set `COMPILER_URL=http://127.0.0.1:8010` in `apps/web/.env.local` (or the environment
    of `pnpm dev`).
 

@@ -42,7 +42,7 @@ export async function proxyCompile(
   try {
     upstream = await fetchImpl(new URL("/compile", compilerUrl), {
       method: "POST",
-      headers: { "content-type": "application/json" },
+      headers: { "content-type": "application/json", "x-forwarded-for": clientAddress(request) },
       body: JSON.stringify({ code, board: "arduino:avr:uno" }),
       signal: AbortSignal.timeout(TIMEOUT_MS),
       cache: "no-store",
@@ -81,6 +81,16 @@ export async function proxyCompile(
         }
       : { ok: false, log: body.log ?? "", errors: body.errors ?? [] };
   return Response.json(result);
+}
+
+/**
+ * The visitor's address for the compiler's per-client rate limit; without it every visitor
+ * shares one limit. Only the last X-Forwarded-For entry is used: it is the one the host's
+ * proxy added, while earlier entries come from the client and can be forged.
+ */
+export function clientAddress(request: Request): string {
+  const last = request.headers.get("x-forwarded-for")?.split(",").at(-1)?.trim();
+  return last || request.headers.get("x-real-ip")?.trim() || "unknown";
 }
 
 /** Reads the body as text, stopping (undefined) once it passes `max` bytes. */

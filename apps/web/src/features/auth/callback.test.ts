@@ -4,7 +4,17 @@ import { safeCallback, signInError } from "./callback";
 describe("safeCallback", () => {
   it("keeps same-site paths and replaces anything else", () => {
     expect(safeCallback("/playground?project=1")).toBe("/playground?project=1");
-    for (const bad of ["https://evil.example", "//evil.example", "/\\evil.example", "", null, 3])
+    for (const bad of [
+      "https://evil.example",
+      "//evil.example",
+      "/\\evil.example",
+      "/\t/evil.example",
+      "/\n/evil.example",
+      "/\r\\evil.example",
+      "",
+      null,
+      3,
+    ])
       expect(safeCallback(bad)).toBe("/projects");
   });
 });

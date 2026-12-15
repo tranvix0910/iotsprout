@@ -48,6 +48,10 @@ import { signToken } from "@iotsprout/mqtt";
 const token = signToken({ sub: user.id, exp: Math.floor(Date.now() / 1000) + 3600 }, secret);
 ```
 
+The broker prefixes each client id with the user id (`<userId>/<clientId>`), so two users
+may pick the same client id without taking over each other's connection or persistent
+session.
+
 Rejected connections get CONNACK return code 4 (bad username or password). A publish
 outside the user's prefix closes the connection (MQTT 3.1.1 has no way to refuse a single
 publish); a subscription outside it gets SUBACK return code `0x80`.

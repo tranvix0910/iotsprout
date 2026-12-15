@@ -28,6 +28,10 @@ export async function createBroker({ secret, now = Date.now }: BrokerOptions): P
         return done(err, null);
       }
       users.set(client, userId);
+      // Sessions are keyed by client id. Scope it to the user so one user cannot take over
+      // another's connection or resume their session (and its queued messages).
+      // Aedes reads client.id for session lookup only after authenticate returns.
+      client.id = `${userId}/${client.id}`;
       done(null, true);
     },
     authorizePublish(client, packet, done) {

@@ -45,6 +45,19 @@ describe("bridgeMqtt", () => {
     expect(c.published).toEqual([]);
   });
 
+  it.each(["a#", "#/a", "a+/b", "+a"])("ignores the malformed filter %j", (f) => {
+    const c = new FakeClient();
+    transport(bridgeMqtt(c, "alice", id)).subscribe(f);
+    c.emit("connect");
+    expect(c.subs).toEqual([]);
+  });
+
+  it.each(["+", "a/+/b", "a/#", "#"])("accepts the filter %j", (f) => {
+    const c = new FakeClient();
+    transport(bridgeMqtt(c, "alice", id)).subscribe(f);
+    expect(c.subs).toEqual([`u/alice/${f}`]);
+  });
+
   it("tracks the connection and resubscribes after a reconnect", () => {
     const c = new FakeClient();
     const net = bridgeMqtt(c, "alice", id);

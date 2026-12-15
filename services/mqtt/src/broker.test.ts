@@ -172,6 +172,33 @@ describe("ACL: user A cannot reach user B's topics", () => {
   });
 });
 
+describe("sessions are scoped to the user", () => {
+  const persistent = (clientId: string) => ({ clientId, clean: false });
+
+  it("does not let another user resume a session by reusing its client id", async () => {
+    const alice = await as("alice", persistent("shared-id"));
+    await alice.subscribeAsync("u/alice/#", { qos: 1 });
+    await alice.endAsync();
+    const sender = await as("alice");
+    await sender.publishAsync("u/alice/secret", "queued", { qos: 1 });
+    const bob = await as("bob", persistent("shared-id"));
+    expect(await nextMessage(bob, 500)).toBeNull();
+    // Alice still gets her queued message when she comes back.
+    const back = await as("alice", persistent("shared-id"));
+    expect(await nextMessage(back, 1000)).toEqual({ topic: "u/alice/secret", payload: "queued" });
+  });
+
+  it("does not let another user kick a live client off by reusing its client id", async () => {
+    const alice = await as("alice", { clientId: "device-1" });
+    const closed = new Promise<boolean>((r) => {
+      alice.once("close", () => r(true));
+      setTimeout(() => r(false), 500);
+    });
+    await as("bob", { clientId: "device-1" });
+    expect(await closed).toBe(false);
+  });
+});
+
 describe("transports", () => {
   it("works over TLS with the configured certificate", async () => {
     const c = await connect(urls.tls, token("alice"), { ca: cert });

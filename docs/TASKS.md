@@ -273,26 +273,32 @@ Rules that apply to every task:
 
 ## Phase 6: Accounts and projects
 
-- [ ] **T6.1 Database and ORM** ([#46](https://github.com/tranvix0910/iotsprout/issues/46))
+- [x] **T6.1 Database and ORM** ([#46](https://github.com/tranvix0910/iotsprout/issues/46))
   - Files: `apps/web/src/db/schema.ts` (Drizzle), `docker-compose.yml` (PostgreSQL), migrations
   - Done when: `pnpm db:migrate` creates the schema locally and in CI; tables `users`, `projects`, `progress`, `submissions`. Size: S
+  - Result: Drizzle ORM + PostgreSQL. `apps/web/src/db/schema.ts` has `users` (with `role`: learner/teacher/admin, default learner), `projects`, `progress`, `submissions` and the Auth.js `accounts`, `sessions`, `verification_tokens`; SQL migrations in `apps/web/drizzle/`. `pnpm db:migrate` applies them; the `database` CI job runs it on a Postgres service container and checks the migrations match the schema. `docker-compose.yml` has a `postgres` service; setup in `docs/SETUP.md`.
 
 - [ ] **T6.2 [review] Authentication** ([#47](https://github.com/tranvix0910/iotsprout/issues/47))
   - Files: `apps/web/src/auth.ts` (Auth.js)
   - Done when: sign-in with GitHub, Google and email magic link works; sessions are httpOnly cookies; protected routes redirect to sign-in. Size: M
+  - Status: Auth.js (next-auth v5) in `apps/web/src/auth.ts` with database sessions (httpOnly, SameSite=Lax cookie). GitHub and Google turn on from `AUTH_GITHUB_*` / `AUTH_GOOGLE_*`; email links go through a pluggable transport (`features/auth/mail.ts`: SMTP via `EMAIL_SERVER`, or the server log and an outbox file outside production), 10-minute links, 3 per address per 10 minutes. With nothing set the app builds and runs and `/signin` lists what is not configured. `/projects` redirects signed-out visitors to `/signin`. Browser tests sign in by email and check the cookie flags. Left: GitHub and Google sign-in are wired but were not tried against real OAuth apps; the owner needs to register them (steps in `docs/SETUP.md`) and confirm a sign-in with each.
 
-- [ ] **T6.3 Save and load projects** ([#48](https://github.com/tranvix0910/iotsprout/issues/48))
+- [x] **T6.3 Save and load projects** ([#48](https://github.com/tranvix0910/iotsprout/issues/48))
   - Depends on: T3.1, T6.1
   - Done when: signed-in users can save, rename, list and delete projects; a user can never read another user's private project (tested). Size: M
+  - Result: `/api/projects` (GET list, POST create), `/api/projects/[id]` (GET, PATCH, DELETE); every query filters by owner in SQL, and someone else's private project answers 404 like a missing one. Bodies are strict zod objects using the circuit `Project` schema plus known part types, 512 KB at most; writes are limited to 30 per user per minute. Playground Save and name field, `/projects` page with open, rename and delete. `handlers.db.test.ts` proves another user or a signed-out visitor cannot read, update, share, fork or delete a private project.
 
-- [ ] **T6.4 Autosave and offline draft** ([#49](https://github.com/tranvix0910/iotsprout/issues/49))
+- [x] **T6.4 Autosave and offline draft** ([#49](https://github.com/tranvix0910/iotsprout/issues/49))
   - Done when: unsaved work survives a page reload (localStorage) and syncs on the next save. Size: S
+  - Result: the playground writes a draft (name, circuit and code) to localStorage 400 ms after each change, per project; on reload it restores the draft and says so, and the next Save sends it and clears the draft. Offline loads fall back to the draft. Tested in `draft.test.ts` and the accounts browser test.
 
-- [ ] **T6.5 Share and fork** ([#50](https://github.com/tranvix0910/iotsprout/issues/50))
+- [x] **T6.5 Share and fork** ([#50](https://github.com/tranvix0910/iotsprout/issues/50))
   - Done when: a project can be made public with a link; anyone can open it read-only and fork it into their account. Size: M
+  - Result: "Public link" toggle and "Copy link" (`/playground?project=<id>`). Anyone, signed in or not, can open a public project read-only; signed-in users can Fork it (`POST /api/projects/[id]/fork`) into a private copy with `forked_from` set. Tested in the route tests and the browser test.
 
-- [ ] **T6.6 Import and export** ([#51](https://github.com/tranvix0910/iotsprout/issues/51))
+- [x] **T6.6 Import and export** ([#51](https://github.com/tranvix0910/iotsprout/issues/51))
   - Done when: a project downloads as a `.sprout.json` file and imports back with schema validation. Size: S
+  - Result: Export downloads `<name>.sprout.json`; Import validates it with the same schema as the API and lists each problem, or opens it as an unsaved project. Works without an account. Round trip of every example in `validate.test.ts`, and in the browser test.
 
 ---
 

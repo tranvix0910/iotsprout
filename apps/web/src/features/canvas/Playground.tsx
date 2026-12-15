@@ -1,11 +1,13 @@
 "use client";
-import { checkCircuit, type Part } from "@iotsprout/circuit";
+import { checkCircuit, type Part, type Project } from "@iotsprout/circuit";
 import { useMemo, useRef, useState } from "react";
 import { useStore } from "zustand";
 import { CodeEditor, type CodeEditorHandle } from "../editor/CodeEditor";
 import { compileSketch } from "../editor/compile";
 import type { CompileProblem } from "../editor/problems";
 import { EXAMPLES, exampleById } from "../examples/examples";
+import { ProjectBar } from "../projects/ProjectBar";
+import { useProjectSession } from "../projects/useProjectSession";
 import { SerialMonitor } from "../serial/SerialMonitor";
 import { SerialPlotter } from "../serial/SerialPlotter";
 import { parsePlotLine, PlotData, SerialLog } from "../serial/serial";
@@ -113,17 +115,32 @@ export default function Playground() {
     await sim.start(result.hex);
   };
 
-  const pick = (id: string) => {
-    const next = id === "new" ? { ...emptyProject(), code: NEW_SKETCH } : exampleById(id)?.project;
-    if (!next) return;
+  /** Puts a project into the canvas and editor, resetting the run state. */
+  const open = (next: Project) => {
     stop();
-    setExampleId(id);
     setProblems([]);
     setCompileError(undefined);
     setCompileLog("");
     clearSerial();
     store.getState().load(structuredClone(next));
     setCode(next.code);
+  };
+  const session = useProjectSession({
+    store,
+    code,
+    initialName: EXAMPLES[0]!.title,
+    open(next) {
+      setExampleId("");
+      open(next);
+    },
+  });
+
+  const pick = (id: string) => {
+    const next = id === "new" ? { ...emptyProject(), code: NEW_SKETCH } : exampleById(id)?.project;
+    if (!next) return;
+    if (session.dirty && !window.confirm("Replace your unsaved changes with this example?")) return;
+    session.detach(next, id === "new" ? "Untitled project" : exampleById(id)!.title);
+    setExampleId(id);
   };
 
   const state = compiling
@@ -171,6 +188,7 @@ export default function Playground() {
       </aside>
 
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+        <ProjectBar session={session} current={() => ({ ...store.getState().project, code })} />
         <div className="flex flex-wrap items-center gap-3 border-b border-stone-800 px-4 py-2 text-sm">
           <label htmlFor="example" className="text-stone-300">
             Example
@@ -181,6 +199,7 @@ export default function Playground() {
             onChange={(e) => pick(e.target.value)}
             className="rounded-md border border-stone-600 bg-stone-900 px-2 py-1 text-stone-100"
           >
+            {exampleId === "" && <option value="">Choose an example…</option>}
             {EXAMPLES.map((e) => (
               <option key={e.id} value={e.id}>
                 {e.title}

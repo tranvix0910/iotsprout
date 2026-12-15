@@ -94,7 +94,7 @@ export function clientAddress(request: Request): string {
 }
 
 /** Reads the body as text, stopping (undefined) once it passes `max` bytes. */
-async function readLimited(request: Request, max: number): Promise<string | undefined> {
+export async function readLimited(request: Request, max: number): Promise<string | undefined> {
   if (Number(request.headers.get("content-length") ?? 0) > max) return undefined;
   if (!request.body) return "";
   const reader = request.body.getReader();

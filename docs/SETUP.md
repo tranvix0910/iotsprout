@@ -41,3 +41,66 @@ Tests that need the compiler skip themselves when `COMPILER_URL` is unset:
   the 8 starter examples.
 - `COMPILER_URL=http://127.0.0.1:8010 pnpm --filter @iotsprout/web test:e2e` adds the
   playground run-loop browser tests.
+
+## Accounts and saved projects
+
+Sign-in (Auth.js) and saved projects need PostgreSQL. Without `DATABASE_URL` and
+`AUTH_SECRET` the app still builds and runs: the sign-in page lists what is missing, the
+playground keeps unsaved work in the browser, and Export/Import still work.
+
+1. Start PostgreSQL, for example `docker compose up -d postgres` (port 5432), or:
+
+   ```sh
+   docker run -d --name iotsprout-postgres -p 127.0.0.1:5432:5432 \
+     -e POSTGRES_USER=iotsprout -e POSTGRES_PASSWORD=iotsprout -e POSTGRES_DB=iotsprout \
+     postgres:17.11-alpine
+   ```
+
+2. In `apps/web/.env.local` set:
+
+   ```sh
+   DATABASE_URL=postgres://iotsprout:iotsprout@127.0.0.1:5432/iotsprout
+   AUTH_SECRET=<output of: openssl rand -base64 33>
+   ```
+
+3. Create the tables: `DATABASE_URL=... pnpm db:migrate` (runs the SQL in
+   `apps/web/drizzle/`). After changing `apps/web/src/db/schema.ts`, run
+   `pnpm --filter @iotsprout/web db:generate` and commit the new migration.
+
+4. Turn on one or more sign-in methods. Each one is off until its variables are set.
+
+   - **Email link.** In development nothing else is needed: the link is printed in the
+     `pnpm dev` log. Set `AUTH_EMAIL_OUTBOX=/tmp/iotsprout-outbox.jsonl` to also append each
+     link to that file. In production set `EMAIL_SERVER` (an SMTP URL such as
+     `smtp://user:pass@smtp.example.com:587`) and `EMAIL_FROM`; without `EMAIL_SERVER`,
+     email sign-in is off in production. Links expire after 10 minutes, and one address can
+     request 3 links per 10 minutes.
+   - **GitHub.** On GitHub, open Settings → Developer settings → OAuth Apps → New OAuth App.
+     Homepage URL: your site (`http://localhost:3000` locally). Authorization callback URL:
+     `<site>/api/auth/callback/github`. Copy the client ID and a new client secret into
+     `AUTH_GITHUB_ID` and `AUTH_GITHUB_SECRET`.
+   - **Google.** In Google Cloud Console, open APIs & Services → Credentials → Create
+     credentials → OAuth client ID (type "Web application"; set up the consent screen first if
+     asked). Authorized redirect URI: `<site>/api/auth/callback/google`. Copy the client ID and
+     secret into `AUTH_GOOGLE_ID` and `AUTH_GOOGLE_SECRET`.
+
+5. In production also set `AUTH_URL` to the public URL (for example
+   `https://iotsprout.example`), so links and OAuth callbacks use it rather than the request's
+   Host header.
+
+Sessions are stored in the `sessions` table; the browser gets only an httpOnly, SameSite=Lax
+session cookie (Secure on HTTPS). Every user has a `role` (`learner` by default; `teacher`
+and `admin` are for Phase 12), changed for now with SQL:
+`UPDATE users SET role = 'teacher' WHERE email = '...';`.
+
+Project writes (save, rename, share, delete, fork) are limited to 30 per user per minute.
+The limit lives in the server's memory, so with several server instances each counts
+separately.
+
+Tests that need the database skip themselves when `DATABASE_URL` is unset:
+
+- `DATABASE_URL=... pnpm --filter @iotsprout/web test` adds the project route tests,
+  including the ones that prove a user cannot read, change or delete someone else's project.
+- `DATABASE_URL=... AUTH_SECRET=test AUTH_EMAIL_OUTBOX=/tmp/outbox.jsonl pnpm --filter
+@iotsprout/web test:e2e` adds the browser tests that sign in by email and save, share,
+  fork, import and export projects.

@@ -125,3 +125,43 @@ jobs:
           name: playground-traces
           path: apps/web/test-results/
           retention-days: 7
+
+  # Accounts and projects against a real PostgreSQL: migrations, the project route tests
+  # (owner isolation, validation, rate limits) and the sign-in, save, share and fork browser tests.
+  database:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17.11-alpine
+        env:
+          POSTGRES_USER: iotsprout
+          POSTGRES_PASSWORD: iotsprout
+          POSTGRES_DB: iotsprout
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U iotsprout" --health-interval 2s --health-timeout 5s
+          --health-retries 20
+    env:
+      DATABASE_URL: postgres://iotsprout:iotsprout@127.0.0.1:5432/iotsprout
+      AUTH_SECRET: ci-only-secret-not-for-production
+      AUTH_EMAIL_OUTBOX: ${{ github.workspace }}/outbox.jsonl
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm db:migrate
+      - name: Migrations match the schema
+        run: pnpm --filter @iotsprout/web db:generate && git diff --exit-code apps/web/drizzle && test -z "$(git status --porcelain apps/web/drizzle)"
+      - run: pnpm --filter @iotsprout/web exec vitest run src/features/projects src/features/auth
+      - run: pnpm --filter @iotsprout/web exec playwright install --with-deps chromium
+      - run: pnpm --filter @iotsprout/web exec playwright test e2e/accounts.spec.ts
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: database-traces
+          path: apps/web/test-results/
+          retention-days: 7

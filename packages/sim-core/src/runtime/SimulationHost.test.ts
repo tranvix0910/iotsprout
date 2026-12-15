@@ -1,0 +1,68 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import type { FromWorker } from "./protocol";
+import { SimulationHost } from "./SimulationHost";
+
+const hex = (name: string) =>
+  readFileSync(new URL(`../../test/fixtures/${name}.hex`, import.meta.url), "utf8");
+
+function host() {
+  const sent: FromWorker[] = [];
+  let t = 0;
+  const queue: (() => void)[] = [];
+  const h = new SimulationHost((m) => sent.push(m), {
+    now: () => t,
+    schedule: (fn) => queue.push(fn),
+  });
+  const frames = (n: number) => {
+    for (let i = 0; i < n; i++) {
+      t += 16;
+      queue.shift()?.();
+    }
+  };
+  return { h, sent, frames };
+}
+
+describe("SimulationHost", () => {
+  it("streams pin changes for Blink in batches", () => {
+    const { h, sent, frames } = host();
+    h.handle({ type: "load", hex: hex("blink") });
+    frames(40); // ~640 ms
+    const changes = sent.flatMap((m) => (m.type === "pins" ? m.changes : []));
+    const d13 = changes.filter((c) => c.pin === "D13");
+    expect(sent[0]).toEqual({ type: "loaded" });
+    expect(d13.length).toBeGreaterThanOrEqual(5);
+    expect(sent.filter((m) => m.type === "pins").length).toBeLessThan(d13.length + 1);
+  });
+
+  it("round-trips serial input and output", () => {
+    const { h, sent, frames } = host();
+    h.handle({ type: "load", hex: hex("serial_echo") });
+    frames(2);
+    h.handle({ type: "serialIn", text: "ok" });
+    frames(4);
+    const text = sent.map((m) => (m.type === "serial" ? m.text : "")).join("");
+    expect(text).toBe("OK");
+  });
+
+  it("pause stops time and reset restarts the sketch", () => {
+    const { h, sent, frames } = host();
+    h.handle({ type: "load", hex: hex("serial_hello") });
+    frames(5);
+    h.handle({ type: "pause" });
+    const paused = sent.at(-1);
+    expect(paused).toMatchObject({ type: "status", running: false });
+    h.handle({ type: "reset" });
+    h.handle({ type: "resume" });
+    frames(5);
+    const text = sent.map((m) => (m.type === "serial" ? m.text : "")).join("");
+    expect(text).toBe("Hello, IoTSprout!\r\n".repeat(2));
+  });
+
+  it("reports errors instead of throwing", () => {
+    const { h, sent } = host();
+    h.handle({ type: "setPin", pin: "D2", high: true });
+    h.handle({ type: "load", hex: "not hex" });
+    expect(sent.map((m) => m.type)).toEqual(["error", "error"]);
+  });
+});

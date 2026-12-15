@@ -2,6 +2,9 @@
 
 ## How to read this file
 
+Every task has a GitHub issue (linked after its title). The issue is where work is tracked;
+this file keeps the full plan in one place.
+
 Each task has:
 
 - **Files**: where the work goes.
@@ -30,25 +33,25 @@ Rules that apply to every task:
 
 ## Phase 0: Repository skeleton
 
-- [x] **T0.1 Monorepo skeleton**
+- [x] **T0.1 Monorepo skeleton** ([#2](https://github.com/tranvix0910/iotsprout/issues/2))
   - Files: root config, `apps/web`, `packages/sim-core`, `services/compiler`, `.github/workflows/ci.yml`
   - Done when: lint, typecheck, test and build pass locally. Size: M
 
-- [x] **T0.2 Push to GitHub and get CI green**
+- [x] **T0.2 Push to GitHub and get CI green** ([#3](https://github.com/tranvix0910/iotsprout/issues/3))
   - Files: none (repository settings)
   - Depends on: T0.1
   - Done when: a GitHub repo exists, both CI jobs pass on `main`, branch protection requires CI. Size: S
 
-- [x] **T0.3 Shared TypeScript and ESLint config**
+- [x] **T0.3 Shared TypeScript and ESLint config** ([#4](https://github.com/tranvix0910/iotsprout/issues/4))
   - Files: `packages/config/` (`tsconfig.base.json`, `eslint.config.mjs`), used by `apps/web` and `packages/*`
   - Depends on: T0.1
   - Done when: `sim-core` runs real ESLint (not just `tsc`) and all packages extend the base tsconfig. Size: S
 
-- [x] **T0.4 Prettier and pre-commit hook**
+- [x] **T0.4 Prettier and pre-commit hook** ([#5](https://github.com/tranvix0910/iotsprout/issues/5))
   - Files: `.prettierrc`, `lefthook.yml` (or husky + lint-staged)
   - Done when: committing a badly formatted file is blocked; CI runs `prettier --check`. Size: S
 
-- [x] **T0.5 License check in CI**
+- [x] **T0.5 License check in CI** ([#6](https://github.com/tranvix0910/iotsprout/issues/6))
   - Files: `.github/workflows/ci.yml`, `scripts/check-licenses.mjs`
   - Done when: CI fails if any production dependency is licensed GPL, AGPL, LGPL or SSPL. Size: S
   - Exception: `@img/sharp-libvips-*` (LGPL-3.0), loaded at runtime by sharp for Next.js images. Listed with its reason in `scripts/check-licenses.mjs`.
@@ -57,33 +60,33 @@ Rules that apply to every task:
 
 ## Phase 1: Compiler service
 
-- [x] **T1.1 [review] Real compile in Docker**
-  - Files: `services/compiler/Dockerfile`, `docker-compose.yml`
+- [x] **T1.1 [review] Real compile in Docker** ([#7](https://github.com/tranvix0910/iotsprout/issues/7))
+  - Files: `services/compiler/Dockerfile`, `docker-compose.yml`. Size: M
   - Result: arduino-cli 1.6.0 with `arduino:avr` 1.8.8. Blink compiles in about 0.4 s (922 bytes). A syntax error returns `ok: false` with the GCC message and line number. The compiler sits only on an internal network; a socat gateway publishes it on `127.0.0.1:8010`. Verified from inside the container: no outbound connections, read-only root filesystem, non-root user, all capabilities dropped.
   - Follow-up: the person reviewing should rerun `docker compose up --build` on their own machine; it was verified here with equivalent `docker run` commands because the Compose plugin is not installed.
 
-- [x] **T1.2 Integration test against real arduino-cli**
+- [x] **T1.2 Integration test against real arduino-cli** ([#8](https://github.com/tranvix0910/iotsprout/issues/8))
   - Files: `services/compiler/tests/test_integration.py`, CI job using the Docker image
   - Depends on: T1.1
   - Done when: CI compiles `blink.ino` and a sketch with a syntax error, and asserts the error message names the right line. Size: S
   - Result: `tests/test_integration.py` (Blink, syntax error at line 2:3, one sketch per library, Nano and Mega, cache). CI job `compiler-integration` builds the image, starts it in the same sandbox as production, checks it has no outbound network, then runs the tests.
 
-- [x] **T1.3 Readable compiler errors**
+- [x] **T1.3 Readable compiler errors** ([#9](https://github.com/tranvix0910/iotsprout/issues/9))
   - Files: `services/compiler/app/errors.py`
   - Done when: the response includes `errors: [{line, column, message}]` parsed from GCC output; tested with 3 sample error logs. Size: S
   - Result: `errors: [{file, line, column, severity, message}]`; notes are dropped and `fatal error` is reported as `error`. Tested with undeclared identifier, missing semicolon plus warning, and missing header.
 
-- [x] **T1.4 Compile cache**
+- [x] **T1.4 Compile cache** ([#10](https://github.com/tranvix0910/iotsprout/issues/10))
   - Files: `services/compiler/app/cache.py`
   - Done when: an identical `(code, board, core version)` request returns from cache in under 50 ms; the cache is size-capped (LRU). Size: S
   - Result: key is SHA-256 of (arduino-cli version + installed cores, board, code). Measured on the real container: 380 ms compile, 2 ms cache hit. Timeouts are not cached. Default 500 entries (`CACHE_ENTRIES`).
 
-- [x] **T1.5 Rate limit and concurrency cap**
+- [x] **T1.5 Rate limit and concurrency cap** ([#11](https://github.com/tranvix0910/iotsprout/issues/11))
   - Files: `services/compiler/app/limits.py`
   - Done when: more than 10 requests a minute from one client returns 429; no more than N compiles run at once (others queue or get 503). Size: S
   - Result: 10 compiles per client per minute (sliding window), cache hits do not count. 2 compiles at once; others wait up to 10 s, then 503. Verified on the real container: 10 × 200, then 429. Note: behind the socat gateway every request has the gateway's IP, so the limit is effectively global until a proxy sets `X-Forwarded-For` and `TRUST_PROXY_HEADER` is enabled (T9.5).
 
-- [x] **T1.6 Library allow-list**
+- [x] **T1.6 Library allow-list** ([#12](https://github.com/tranvix0910/iotsprout/issues/12))
   - Files: `services/compiler/Dockerfile`, `services/compiler/libraries.txt`
   - Done when: common libraries (Servo, LiquidCrystal_I2C, DHT sensor library, Adafruit NeoPixel, Adafruit SSD1306) are pre-installed at build time, and a test sketch using each one compiles. Size: S
   - Result: pinned in `libraries.txt`; dependencies BusIO, GFX and Unified Sensor come in automatically. Image is 221 MB.
@@ -93,143 +96,154 @@ Rules that apply to every task:
 
 ## Phase 2: AVR simulation engine (`packages/sim-core`)
 
-- [x] **T2.1 AvrRunner core**: ports B/C/D, Timer0, `onPinChange`, HEX loader. Size: M
+- [x] **T2.1 AvrRunner core** ([#13](https://github.com/tranvix0910/iotsprout/issues/13)): ports B/C/D, Timer0, `onPinChange`, HEX loader. Size: M
 
-- [ ] **T2.2 Arduino pin map**
+- [x] **T2.2 Arduino pin map** ([#14](https://github.com/tranvix0910/iotsprout/issues/14))
   - Files: `src/avr/pins.ts`
   - Done when: `pinOf("D13")` returns `{port: "B", bit: 5}` for all of D0–D13 and A0–A5, and `onArduinoPin("D13", fn)` works; table-driven test. Size: S
+  - Result: `pinOf`, `arduinoPinAt`, `adcChannelOf` in `src/avr/pins.ts`; `onArduinoPin`, `readPin`, `setPin`, `releasePin` on AvrRunner.
 
-- [ ] **T2.3 Real firmware fixtures** (blink done; `src/avr/blink.fixture.test.ts` checks 100 ms ±2 ms timing)
+- [x] **T2.3 Real firmware fixtures** ([#15](https://github.com/tranvix0910/iotsprout/issues/15))
   - Files: `test/fixtures/*.ino` and the matching compiled `*.hex` (from T1.1), `scripts/build-fixtures.sh`
   - Depends on: T1.1
   - Done when: fixtures exist for blink, button, serial-hello, analog-read, pwm-fade, servo, tone. Size: S
+  - Result: 11 sketches in `test/fixtures/` (blink, button, serial_hello, serial_echo, analog_read, pwm_levels, servo, tone, i2c_write, spi_transfer, busy_loop), compiled by `scripts/build-fixtures.sh` through the compiler service.
 
-- [ ] **T2.4 Serial (USART) output and input**
+- [x] **T2.4 Serial (USART) output and input** ([#16](https://github.com/tranvix0910/iotsprout/issues/16))
   - Files: `src/avr/serial.ts`
   - Depends on: T2.3
   - Done when: running `serial-hello.hex` emits `"Hello, IoTSprout!\n"` through `onSerial`; `writeSerial("x")` is read back by an echo sketch. Size: S
+  - Result: `onSerial`, `writeSerial` (paced at the sketch's baud rate).
 
-- [ ] **T2.5 Digital input**
+- [x] **T2.5 Digital input** ([#17](https://github.com/tranvix0910/iotsprout/issues/17))
   - Files: `src/avr/AvrRunner.ts`
   - Done when: `setPin("D2", high)` is seen by `digitalRead` in `button.hex`, and `INPUT_PULLUP` reads high when nothing is connected. Size: S
+  - Result: avr8js leaves floating pins LOW, so AvrRunner applies the internal pull-up to any pin not driven from outside.
 
-- [ ] **T2.6 Timer1 and Timer2**
+- [x] **T2.6 Timer1 and Timer2** ([#18](https://github.com/tranvix0910/iotsprout/issues/18))
   - Done when: `pwm-fade.hex` produces a changing duty cycle on D9; `servo.hex` produces a 50 Hz pulse of 1–2 ms on D9; `tone.hex` produces the requested frequency ±1% on D8. Size: M
+  - Result: Servo: 50 Hz, 1.47 ms pulse for `write(90)`. Tone: 440 Hz within 1%.
 
-- [ ] **T2.7 ADC (analogRead)**
+- [x] **T2.7 ADC (analogRead)** ([#19](https://github.com/tranvix0910/iotsprout/issues/19))
   - Files: `src/avr/adc.ts`
   - Done when: `setAnalog("A0", 2.5)` makes `analog-read.hex` print `512 ± 2` over Serial. Size: S
+  - Result: `setAnalog(pin, volts)`; result delivered after the real conversion time. 0, 1.1, 2.5, 5 V and a changing input tested.
 
-- [ ] **T2.8 PWM duty-cycle meter**
+- [x] **T2.8 PWM duty-cycle meter** ([#20](https://github.com/tranvix0910/iotsprout/issues/20))
   - Files: `src/avr/pwm.ts`
   - Done when: `getDuty("D9")` matches the `analogWrite` value ±1% for 0, 64, 128, 255. Size: S
+  - Result: `measureDuty`, `getDuty`, `resetDuty`. Within 1% for 0, 64, 128, 255 on D9 (Timer1), D3 (Timer2) and D6 (Timer0).
 
-- [ ] **T2.9 Real-time scheduler**
+- [x] **T2.9 Real-time scheduler** ([#21](https://github.com/tranvix0910/iotsprout/issues/21))
   - Files: `src/runtime/Scheduler.ts`
   - Done when: simulated time tracks wall-clock time within 5% in a browser, the tab stays responsive (under 16 ms of work per frame), and `pause`, `resume`, `reset` work. Size: M
+  - Result: `src/runtime/Scheduler.ts`: 1 ms slices, 12 ms work budget per frame, 50 ms catch-up cap, reports `speed`.
 
-- [ ] **T2.10 Run in a Web Worker**
+- [x] **T2.10 Run in a Web Worker** ([#22](https://github.com/tranvix0910/iotsprout/issues/22))
   - Files: `src/runtime/worker.ts`, `src/runtime/SimulatorClient.ts`
   - Depends on: T2.9
   - Done when: the CPU runs off the main thread, pin and serial events arrive over `postMessage`, and a CPU-heavy sketch does not freeze the UI. Size: M
+  - Result: `SimulatorClient` (page) ↔ `worker.ts` ↔ `SimulationHost`. Measured in Chrome over 2 s: Blink and a never-sleeping busy loop both ran at speed 1.00, the page kept 60 fps with no frame gap over 9 ms.
 
-- [ ] **T2.11 I2C bus and device interface**
+- [x] **T2.11 I2C bus and device interface** ([#23](https://github.com/tranvix0910/iotsprout/issues/23))
   - Files: `src/avr/i2c.ts`, `src/devices/I2CDevice.ts`
   - Done when: a fake I2C device sees the address and bytes written by a `Wire.h` sketch. Size: M
+  - Result: `addI2CDevice(address, {connect, write, read, stop})`; unknown addresses are NACKed. Tested with `Wire` write and `requestFrom`.
 
-- [ ] **T2.12 SPI bus**
+- [x] **T2.12 SPI bus** ([#24](https://github.com/tranvix0910/iotsprout/issues/24))
   - Files: `src/avr/spi.ts`
   - Done when: bytes sent with `SPI.transfer` reach a test device in order. Size: S
+  - Result: `setSPIDevice(byte => reply)`. Tested with three `SPI.transfer` calls.
 
 ---
 
 ## Phase 3: Circuit model (`packages/circuit`, new package)
 
-- [ ] **T3.1 Circuit data model and schema**
+- [ ] **T3.1 Circuit data model and schema** ([#25](https://github.com/tranvix0910/iotsprout/issues/25))
   - Files: `packages/circuit/src/schema.ts` (zod)
   - Done when: a project (`board`, `parts[]`, `wires[]`, `code`) round-trips through JSON with schema validation; versioned format with `version: 1`. Size: S
 
-- [ ] **T3.2 Part definitions**
+- [ ] **T3.2 Part definitions** ([#26](https://github.com/tranvix0910/iotsprout/issues/26))
   - Files: `packages/circuit/src/parts/*.ts`
   - Done when: Uno, LED, resistor, push button, potentiometer, buzzer, servo, RGB LED, slide switch and photoresistor each declare their pins (name, type, position). Size: M
 
-- [ ] **T3.3 Netlist builder**
+- [ ] **T3.3 Netlist builder** ([#27](https://github.com/tranvix0910/iotsprout/issues/27))
   - Files: `packages/circuit/src/netlist.ts`
   - Depends on: T3.1
   - Done when: wires are merged into nets with union-find; tests cover chains, branches and unconnected pins. Size: S
 
-- [ ] **T3.4 Digital signal resolver**
+- [ ] **T3.4 Digital signal resolver** ([#28](https://github.com/tranvix0910/iotsprout/issues/28))
   - Files: `packages/circuit/src/resolve.ts`
   - Depends on: T3.3, T2.5
   - Done when: an LED lights only when its anode net is driven HIGH and its cathode reaches GND (directly or through a resistor); a button connects two nets while pressed. Size: M
 
-- [ ] **T3.5 Circuit validation warnings**
+- [ ] **T3.5 Circuit validation warnings** ([#29](https://github.com/tranvix0910/iotsprout/issues/29))
   - Files: `packages/circuit/src/checks.ts`
   - Done when: it warns about an LED without a resistor, a pin driven HIGH shorted to GND, and a part with no ground; each has a test. Size: S
 
-- [ ] **T3.6 [review] Analog approximation**
+- [ ] **T3.6 [review] Analog approximation** ([#30](https://github.com/tranvix0910/iotsprout/issues/30))
   - Done when: potentiometer and photoresistor voltage dividers produce the expected `analogRead` value ±2%; documented as a simplification, not full SPICE. Size: M
 
 ---
 
 ## Phase 4: Circuit canvas (`apps/web`)
 
-- [ ] **T4.1 Canvas: pan, zoom, grid**
+- [ ] **T4.1 Canvas: pan, zoom, grid** ([#31](https://github.com/tranvix0910/iotsprout/issues/31))
   - Files: `apps/web/src/features/canvas/Canvas.tsx`
   - Done when: mouse wheel zooms around the cursor, drag pans, the grid scales; a Playwright test covers it. Size: M
 
-- [ ] **T4.2 Render parts with @wokwi/elements**
+- [ ] **T4.2 Render parts with @wokwi/elements** ([#32](https://github.com/tranvix0910/iotsprout/issues/32))
   - Files: `apps/web/src/features/canvas/PartView.tsx`
   - Depends on: T3.2
   - Done when: every part from T3.2 renders and its pin positions line up with the drawing (checked visually). Size: M
 
-- [ ] **T4.3 Parts palette and drag-to-place**
+- [ ] **T4.3 Parts palette and drag-to-place** ([#33](https://github.com/tranvix0910/iotsprout/issues/33))
   - Done when: dragging a part from the sidebar places it on the grid; parts can be moved, rotated (R) and deleted (Delete). Size: M
 
-- [ ] **T4.4 Wiring**
+- [ ] **T4.4 Wiring** ([#34](https://github.com/tranvix0910/iotsprout/issues/34))
   - Done when: clicking pin to pin creates a wire, wires bend at corners, a wire can be selected, recolored and deleted, and the circuit model updates. Size: L
 
-- [ ] **T4.5 Undo and redo**
+- [ ] **T4.5 Undo and redo** ([#35](https://github.com/tranvix0910/iotsprout/issues/35))
   - Done when: Ctrl/Cmd+Z and Shift+Z work for place, move, rotate, delete and wire actions; unit-tested store. Size: S
 
-- [ ] **T4.6 Part properties panel**
+- [ ] **T4.6 Part properties panel** ([#36](https://github.com/tranvix0910/iotsprout/issues/36))
   - Done when: selecting a part shows its editable props (resistor value, LED color); changes are saved in the project. Size: S
 
-- [ ] **T4.7 Live part state while running**
+- [ ] **T4.7 Live part state while running** ([#37](https://github.com/tranvix0910/iotsprout/issues/37))
   - Depends on: T3.4, T2.10
   - Done when: during a run, LEDs light, servos rotate and buzzers sound from simulator events; buttons and potentiometers on the canvas drive inputs. Size: M
 
-- [ ] **T4.8 [review] Canvas accessibility and touch**
+- [ ] **T4.8 [review] Canvas accessibility and touch** ([#38](https://github.com/tranvix0910/iotsprout/issues/38))
   - Done when: parts can be selected and moved with the keyboard, and pan/zoom works on a tablet. Size: M
 
 ---
 
 ## Phase 5: Editor and run loop
 
-- [ ] **T5.1 Code editor**
+- [ ] **T5.1 Code editor** ([#39](https://github.com/tranvix0910/iotsprout/issues/39))
   - Files: `apps/web/src/features/editor/CodeEditor.tsx`
   - Done when: Monaco with Arduino C++ highlighting and an Arduino API autocomplete list loads lazily (not in the first page bundle). Size: S
 
-- [ ] **T5.2 Run and stop**
+- [ ] **T5.2 Run and stop** ([#40](https://github.com/tranvix0910/iotsprout/issues/40))
   - Depends on: T1.1, T2.10, T5.1
   - Done when: Run compiles, loads and starts the simulation; Stop resets it; the button shows compiling/running/error states. Size: M
 
-- [ ] **T5.3 Inline compiler errors**
+- [ ] **T5.3 Inline compiler errors** ([#41](https://github.com/tranvix0910/iotsprout/issues/41))
   - Depends on: T1.3
   - Done when: errors appear as red squiggles on the right line in the editor and in a problems list. Size: S
 
-- [ ] **T5.4 Serial monitor**
+- [ ] **T5.4 Serial monitor** ([#42](https://github.com/tranvix0910/iotsprout/issues/42))
   - Depends on: T2.4
   - Done when: output streams live, auto-scrolls, can be cleared, and the user can send input; handles 10,000 lines without lag. Size: S
 
-- [ ] **T5.5 Serial plotter**
+- [ ] **T5.5 Serial plotter** ([#43](https://github.com/tranvix0910/iotsprout/issues/43))
   - Done when: lines of comma-separated numbers are drawn as live line charts. Size: M
 
-- [ ] **T5.6 [review] Playground page end to end**
+- [ ] **T5.6 [review] Playground page end to end** ([#44](https://github.com/tranvix0910/iotsprout/issues/44))
   - Files: `apps/web/src/app/playground/page.tsx`
   - Done when: a new visitor can place an Uno, an LED and a resistor, write Blink, press Run, and see the LED blink; a Playwright test covers this flow. Size: S
 
-- [ ] **T5.7 Starter examples**
+- [ ] **T5.7 Starter examples** ([#45](https://github.com/tranvix0910/iotsprout/issues/45))
   - Done when: 8 examples (Blink, Button, Fade, Serial, Potentiometer, Servo, Buzzer melody, Traffic light) load from a menu and run correctly. Size: M
 
 **Milestone M1 reached here.**
@@ -238,70 +252,70 @@ Rules that apply to every task:
 
 ## Phase 6: Accounts and projects
 
-- [ ] **T6.1 Database and ORM**
+- [ ] **T6.1 Database and ORM** ([#46](https://github.com/tranvix0910/iotsprout/issues/46))
   - Files: `apps/web/src/db/schema.ts` (Drizzle), `docker-compose.yml` (PostgreSQL), migrations
   - Done when: `pnpm db:migrate` creates the schema locally and in CI; tables `users`, `projects`, `progress`, `submissions`. Size: S
 
-- [ ] **T6.2 [review] Authentication**
+- [ ] **T6.2 [review] Authentication** ([#47](https://github.com/tranvix0910/iotsprout/issues/47))
   - Files: `apps/web/src/auth.ts` (Auth.js)
   - Done when: sign-in with GitHub, Google and email magic link works; sessions are httpOnly cookies; protected routes redirect to sign-in. Size: M
 
-- [ ] **T6.3 Save and load projects**
+- [ ] **T6.3 Save and load projects** ([#48](https://github.com/tranvix0910/iotsprout/issues/48))
   - Depends on: T3.1, T6.1
   - Done when: signed-in users can save, rename, list and delete projects; a user can never read another user's private project (tested). Size: M
 
-- [ ] **T6.4 Autosave and offline draft**
+- [ ] **T6.4 Autosave and offline draft** ([#49](https://github.com/tranvix0910/iotsprout/issues/49))
   - Done when: unsaved work survives a page reload (localStorage) and syncs on the next save. Size: S
 
-- [ ] **T6.5 Share and fork**
+- [ ] **T6.5 Share and fork** ([#50](https://github.com/tranvix0910/iotsprout/issues/50))
   - Done when: a project can be made public with a link; anyone can open it read-only and fork it into their account. Size: M
 
-- [ ] **T6.6 Import and export**
+- [ ] **T6.6 Import and export** ([#51](https://github.com/tranvix0910/iotsprout/issues/51))
   - Done when: a project downloads as a `.sprout.json` file and imports back with schema validation. Size: S
 
 ---
 
 ## Phase 7: Lessons and courses
 
-- [ ] **T7.1 Content model**
+- [ ] **T7.1 Content model** ([#52](https://github.com/tranvix0910/iotsprout/issues/52))
   - Files: `content/courses/<course>/<lesson>.mdx`, `apps/web/src/content/loader.ts`
   - Done when: courses, modules, lessons and steps are read from MDX with frontmatter validated by zod; a broken file fails the build. Size: M
 
-- [ ] **T7.2 Course catalog and course page**
+- [ ] **T7.2 Course catalog and course page** ([#53](https://github.com/tranvix0910/iotsprout/issues/53))
   - Done when: `/courses` lists courses with level and duration; `/courses/[slug]` shows modules and lessons; pages are statically rendered. Size: M
 
-- [ ] **T7.3 Lesson player**
+- [ ] **T7.3 Lesson player** ([#54](https://github.com/tranvix0910/iotsprout/issues/54))
   - Done when: steps on the left, playground on the right, Next/Back between steps, and each step can load a starting project. Size: L
 
-- [ ] **T7.4 MDX components**
+- [ ] **T7.4 MDX components** ([#55](https://github.com/tranvix0910/iotsprout/issues/55))
   - Done when: `<Simulator project="..."/>`, `<Code/>`, `<Callout/>`, `<Quiz/>`, `<PartList/>` and `<WiringImage/>` work inside lessons. Size: M
 
-- [ ] **T7.5 Progress tracking**
+- [ ] **T7.5 Progress tracking** ([#56](https://github.com/tranvix0910/iotsprout/issues/56))
   - Depends on: T6.1, T7.3
   - Done when: finished steps are saved; course pages show percent complete; "continue where you left off" works. Size: S
 
-- [ ] **T7.6 Hints and solutions**
+- [ ] **T7.6 Hints and solutions** ([#57](https://github.com/tranvix0910/iotsprout/issues/57))
   - Done when: each step can reveal a hint and then a full solution that loads into the playground. Size: S
 
 ---
 
 ## Phase 8: Checkpoints and auto-grading
 
-- [ ] **T8.1 Checkpoint rule format**
+- [ ] **T8.1 Checkpoint rule format** ([#58](https://github.com/tranvix0910/iotsprout/issues/58))
   - Files: `packages/circuit/src/checkpoints.ts`
   - Done when: rules such as `serialContains`, `pinToggles {pin, minTimes, withinMs}`, `partConnected {part, pin, toNet}` and `pinStateAfter` are defined in lesson frontmatter and validated. Size: S
 
-- [ ] **T8.2 Checkpoint runner**
+- [ ] **T8.2 Checkpoint runner** ([#59](https://github.com/tranvix0910/iotsprout/issues/59))
   - Depends on: T8.1, T2.10
   - Done when: a headless run of the learner's project evaluates the rules and returns pass/fail with a reason; tested against correct and incorrect solutions. Size: M
 
-- [ ] **T8.3 Checkpoint UI**
+- [ ] **T8.3 Checkpoint UI** ([#60](https://github.com/tranvix0910/iotsprout/issues/60))
   - Done when: a "Check my work" button runs the checks, shows what passed and what failed, and unlocks the next step on success. Size: S
 
-- [ ] **T8.4 Quiz grading**
+- [ ] **T8.4 Quiz grading** ([#61](https://github.com/tranvix0910/iotsprout/issues/61))
   - Done when: single and multiple choice quizzes are scored and the result is stored with progress. Size: S
 
-- [ ] **T8.5 Course completion certificate**
+- [ ] **T8.5 Course completion certificate** ([#62](https://github.com/tranvix0910/iotsprout/issues/62))
   - Done when: finishing every step of a course produces a shareable certificate page with a unique ID. Size: S
 
 **Milestone M2 reached here.**
@@ -310,29 +324,29 @@ Rules that apply to every task:
 
 ## Phase 9: Launch
 
-- [ ] **T9.1 Landing page**
+- [ ] **T9.1 Landing page** ([#63](https://github.com/tranvix0910/iotsprout/issues/63))
   - Done when: hero, live mini demo, course list and call to action; Lighthouse performance ≥ 90 on mobile. Size: M
 
-- [ ] **T9.2 First course content: "Arduino Basics" (10 lessons)**
+- [ ] **T9.2 First course content: "Arduino Basics" (10 lessons)** ([#64](https://github.com/tranvix0910/iotsprout/issues/64))
   - Lessons: Blink, Digital output, Push button, Fade with PWM, Serial monitor, Potentiometer, Light sensor, Buzzer melody, Servo, Final project traffic light.
   - Done when: every lesson has steps, a starting project, a checkpoint and a solution, and passes its own checkpoint test in CI. Size: L (content-heavy)
 
-- [ ] **T9.3 SEO and social**
+- [ ] **T9.3 SEO and social** ([#65](https://github.com/tranvix0910/iotsprout/issues/65))
   - Done when: per-page titles and descriptions, sitemap, robots.txt and Open Graph images exist. Size: S
 
-- [ ] **T9.4 Analytics and error tracking**
+- [ ] **T9.4 Analytics and error tracking** ([#66](https://github.com/tranvix0910/iotsprout/issues/66))
   - Done when: privacy-friendly analytics (e.g. Plausible) and Sentry are on for web and compiler. Size: S
 
-- [ ] **T9.5 [review] Infrastructure**
+- [ ] **T9.5 [review] Infrastructure** ([#67](https://github.com/tranvix0910/iotsprout/issues/67))
   - Done when: the web app runs on Vercel or a container host; the compiler runs on a container service with autoscaling and no outbound network; PostgreSQL is managed with daily backups; `iotsprout.com` serves over HTTPS. Size: M
 
-- [ ] **T9.6 Deploy pipeline**
+- [ ] **T9.6 Deploy pipeline** ([#68](https://github.com/tranvix0910/iotsprout/issues/68))
   - Done when: every pull request gets a preview deployment, merging to `main` deploys production, and migrations run before the new version starts. Size: S
 
-- [ ] **T9.7 [review] Security review**
+- [ ] **T9.7 [review] Security review** ([#69](https://github.com/tranvix0910/iotsprout/issues/69))
   - Done when: a checklist is completed for the compiler sandbox, auth, project access control, rate limits, security headers (CSP) and secrets handling. Size: M
 
-- [ ] **T9.8 Legal pages**
+- [ ] **T9.8 Legal pages** ([#70](https://github.com/tranvix0910/iotsprout/issues/70))
   - Done when: privacy policy, terms of use and third-party license notices (MIT attributions for avr8js, rp2040js, @wokwi/elements) are published. Size: S
 
 **Milestone M3 reached here.**
@@ -341,46 +355,46 @@ Rules that apply to every task:
 
 ## Phase 10: More hardware
 
-- [ ] **T10.1 I2C LCD 16x2**
+- [ ] **T10.1 I2C LCD 16x2** ([#71](https://github.com/tranvix0910/iotsprout/issues/71))
   - Depends on: T2.11
   - Done when: `LiquidCrystal_I2C` text appears on the canvas LCD. Size: M
 
-- [ ] **T10.2 SSD1306 OLED**
+- [ ] **T10.2 SSD1306 OLED** ([#72](https://github.com/tranvix0910/iotsprout/issues/72))
   - Done when: an Adafruit_SSD1306 sketch draws text and shapes on the canvas display. Size: M
 
-- [ ] **T10.3 DHT22 temperature and humidity sensor**
+- [ ] **T10.3 DHT22 temperature and humidity sensor** ([#73](https://github.com/tranvix0910/iotsprout/issues/73))
   - Done when: the sensor's values are adjustable on the canvas and read correctly by the DHT library. Size: M
 
-- [ ] **T10.4 NeoPixel (WS2812) strip**
+- [ ] **T10.4 NeoPixel (WS2812) strip** ([#74](https://github.com/tranvix0910/iotsprout/issues/74))
   - Done when: colors set by Adafruit_NeoPixel show on the canvas strip. Size: M
 
-- [ ] **T10.5 HC-SR04 ultrasonic sensor**
+- [ ] **T10.5 HC-SR04 ultrasonic sensor** ([#75](https://github.com/tranvix0910/iotsprout/issues/75))
   - Done when: the distance set on the canvas produces the matching echo pulse width. Size: S
 
-- [ ] **T10.6 Raspberry Pi Pico (RP2040)**
+- [ ] **T10.6 Raspberry Pi Pico (RP2040)** ([#76](https://github.com/tranvix0910/iotsprout/issues/76))
   - Files: `packages/sim-core/src/rp2040/`
   - Done when: an Arduino-Pico Blink and Serial sketch runs with rp2040js, and the compiler supports the `rp2040:rp2040:rpipico` board. Size: L
 
-- [ ] **T10.7 Arduino Nano and Mega boards**
+- [ ] **T10.7 Arduino Nano and Mega boards** ([#77](https://github.com/tranvix0910/iotsprout/issues/77))
   - Done when: both boards appear in the palette with correct pin maps and run the starter examples. Size: M
 
 ---
 
 ## Phase 11: IoT cloud
 
-- [ ] **T11.1 [review] MQTT broker**
+- [ ] **T11.1 [review] MQTT broker** ([#78](https://github.com/tranvix0910/iotsprout/issues/78))
   - Done when: an EMQX or Mosquitto broker runs with TLS; each user gets credentials that only allow their own topic prefix `u/<userId>/#`. Size: M
 
-- [ ] **T11.2 Simulated network bridge**
+- [ ] **T11.2 Simulated network bridge** ([#79](https://github.com/tranvix0910/iotsprout/issues/79))
   - Done when: a simulated sketch can publish and subscribe through a bridge in the web app (simulated WiFi + MQTT API), without real sockets in the emulator. Size: L
 
-- [ ] **T11.3 Device dashboard**
+- [ ] **T11.3 Device dashboard** ([#80](https://github.com/tranvix0910/iotsprout/issues/80))
   - Done when: a user can add gauges, charts and switches bound to their topics and see live data over WebSocket. Size: L
 
-- [ ] **T11.4 Real hardware connection guide**
+- [ ] **T11.4 Real hardware connection guide** ([#81](https://github.com/tranvix0910/iotsprout/issues/81))
   - Done when: a lesson shows how to connect a physical ESP32 to the same broker with the user's credentials. Size: S
 
-- [ ] **T11.5 Second course: "IoT with MQTT" and a capstone project**
+- [ ] **T11.5 Second course: "IoT with MQTT" and a capstone project** ([#82](https://github.com/tranvix0910/iotsprout/issues/82))
   - Project: smart garden (soil moisture, pump relay, MQTT, dashboard, alerts).
   - Done when: lessons and the project pass their checkpoints in CI. Size: L
 

@@ -159,30 +159,36 @@ Rules that apply to every task:
 
 ## Phase 3: Circuit model (`packages/circuit`, new package)
 
-- [ ] **T3.1 Circuit data model and schema** ([#25](https://github.com/tranvix0910/iotsprout/issues/25))
+- [x] **T3.1 Circuit data model and schema** ([#25](https://github.com/tranvix0910/iotsprout/issues/25))
   - Files: `packages/circuit/src/schema.ts` (zod)
   - Done when: a project (`board`, `parts[]`, `wires[]`, `code`) round-trips through JSON with schema validation; versioned format with `version: 1`. Size: S
+  - Result: `Project` (zod) with `parseProject`/`serializeProject`; rejects other versions, bad rotations, duplicate part ids and wires to missing parts.
 
-- [ ] **T3.2 Part definitions** ([#26](https://github.com/tranvix0910/iotsprout/issues/26))
+- [x] **T3.2 Part definitions** ([#26](https://github.com/tranvix0910/iotsprout/issues/26))
   - Files: `packages/circuit/src/parts/*.ts`
   - Done when: Uno, LED, resistor, push button, potentiometer, buzzer, servo, RGB LED, slide switch and photoresistor each declare their pins (name, type, position). Size: M
+  - Result: All ten parts, with pin positions and sizes measured in Chrome from `@wokwi/elements` 1.9.2. Each part declares its electrical behaviour (link, diode, divider, load).
 
-- [ ] **T3.3 Netlist builder** ([#27](https://github.com/tranvix0910/iotsprout/issues/27))
+- [x] **T3.3 Netlist builder** ([#27](https://github.com/tranvix0910/iotsprout/issues/27))
   - Files: `packages/circuit/src/netlist.ts`
   - Depends on: T3.1
   - Done when: wires are merged into nets with union-find; tests cover chains, branches and unconnected pins. Size: S
+  - Result: Union-find in `netlist.ts`; the Uno's three GND pins are joined internally.
 
-- [ ] **T3.4 Digital signal resolver** ([#28](https://github.com/tranvix0910/iotsprout/issues/28))
+- [x] **T3.4 Digital signal resolver** ([#28](https://github.com/tranvix0910/iotsprout/issues/28))
   - Files: `packages/circuit/src/resolve.ts`
   - Depends on: T3.3, T2.5
   - Done when: an LED lights only when its anode net is driven HIGH and its cathode reaches GND (directly or through a resistor); a button connects two nets while pressed. Size: M
+  - Result: Also covers RGB LEDs, slide switches, external pull-downs, buzzers and servos. End-to-end test: real Blink firmware lights the LED about half the time; a pressed button turns on the LED in the button sketch.
 
-- [ ] **T3.5 Circuit validation warnings** ([#29](https://github.com/tranvix0910/iotsprout/issues/29))
+- [x] **T3.5 Circuit validation warnings** ([#29](https://github.com/tranvix0910/iotsprout/issues/29))
   - Files: `packages/circuit/src/checks.ts`
   - Done when: it warns about an LED without a resistor, a pin driven HIGH shorted to GND, and a part with no ground; each has a test. Size: S
+  - Result: Warnings say which part and how to fix it. Parts not wired yet produce no warnings.
 
-- [ ] **T3.6 [review] Analog approximation** ([#30](https://github.com/tranvix0910/iotsprout/issues/30))
+- [x] **T3.6 [review] Analog approximation** ([#30](https://github.com/tranvix0910/iotsprout/issues/30))
   - Done when: potentiometer and photoresistor voltage dividers produce the expected `analogRead` value ±2%; documented as a simplification, not full SPICE. Size: M
+  - Result: Ideal dividers, documented in `packages/circuit/README.md`. Potentiometer at 0–1023 and photoresistor at 10/100/1000 lux within 2%; the potentiometer value reaches `analogRead` in the real firmware. Photoresistor uses a typical GL5528 curve, not a calibrated one; a person should check it feels right in the UI.
 
 ---
 

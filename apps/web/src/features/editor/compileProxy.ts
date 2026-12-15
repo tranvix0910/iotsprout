@@ -25,9 +25,12 @@ export async function proxyCompile(
   if (!compilerUrl)
     return fail(503, "The compiler is not configured. Set COMPILER_URL on the server.");
 
+  // JSON escaping can grow the code up to 6x, so the body limit is above MAX_SKETCH_BYTES.
+  const raw = await readLimited(request, MAX_SKETCH_BYTES * 6 + 1024);
+  if (raw === undefined) return fail(413, "The sketch is too long (64 KB at most).");
   let code: unknown;
   try {
-    code = ((await request.json()) as { code?: unknown } | null)?.code;
+    code = (JSON.parse(raw) as { code?: unknown } | null)?.code;
   } catch {
     return fail(400, 'Send JSON like { "code": "..." }.');
   }
@@ -78,4 +81,24 @@ export async function proxyCompile(
         }
       : { ok: false, log: body.log ?? "", errors: body.errors ?? [] };
   return Response.json(result);
+}
+
+/** Reads the body as text, stopping (undefined) once it passes `max` bytes. */
+async function readLimited(request: Request, max: number): Promise<string | undefined> {
+  if (Number(request.headers.get("content-length") ?? 0) > max) return undefined;
+  if (!request.body) return "";
+  const reader = request.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > max) {
+      void reader.cancel();
+      return undefined;
+    }
+    chunks.push(value);
+  }
+  return new TextDecoder().decode(Buffer.concat(chunks));
 }

@@ -234,31 +234,38 @@ Rules that apply to every task:
 
 ## Phase 5: Editor and run loop
 
-- [ ] **T5.1 Code editor** ([#39](https://github.com/tranvix0910/iotsprout/issues/39))
+- [x] **T5.1 Code editor** ([#39](https://github.com/tranvix0910/iotsprout/issues/39))
   - Files: `apps/web/src/features/editor/CodeEditor.tsx`
   - Done when: Monaco with Arduino C++ highlighting and an Arduino API autocomplete list loads lazily (not in the first page bundle). Size: S
+  - Result: `CodeEditor.tsx` loads Monaco (`@monaco-editor/react` + local `monaco-editor`, no CDN) with a dynamic import, so it is a separate ~3 MB chunk that is not in /playground's first-load chunks (checked in the build output). An `arduino` language reuses the C++ grammar and highlights Arduino functions, constants and types; autocomplete lists the core API, with `Serial.` members after `Serial.` and parameter snippets. Tests: `editor.test.ts`.
 
-- [ ] **T5.2 Run and stop** ([#40](https://github.com/tranvix0910/iotsprout/issues/40))
+- [x] **T5.2 Run and stop** ([#40](https://github.com/tranvix0910/iotsprout/issues/40))
   - Depends on: T1.1, T2.10, T5.1
   - Done when: Run compiles, loads and starts the simulation; Stop resets it; the button shows compiling/running/error states. Size: M
+  - Result: Run posts the sketch to `/api/compile`, a route handler that validates `{ code }` (string, 64 KB max), fixes the board to the Uno and forwards it to the server-side `COMPILER_URL` (503 when unset, 502/429/503 passed on with a learner-facing message). The HEX then loads into the canvas simulator. The status shows Compiling…, Loading…, Running, Compile failed or Error; Stop cancels a compile or resets the run. Tests: `editor.test.ts` (proxy) and `e2e/playground.spec.ts`.
 
-- [ ] **T5.3 Inline compiler errors** ([#41](https://github.com/tranvix0910/iotsprout/issues/41))
+- [x] **T5.3 Inline compiler errors** ([#41](https://github.com/tranvix0910/iotsprout/issues/41))
   - Depends on: T1.3
   - Done when: errors appear as red squiggles on the right line in the editor and in a problems list. Size: S
+  - Result: `errors[]` from the compiler become Monaco markers (red squiggles under the word at the reported line and column; only `sketch.ino` lines) and a Problems tab; clicking a problem moves the cursor there; editing clears stale squiggles. Tests: `editor.test.ts`, `e2e/playground.spec.ts`.
 
-- [ ] **T5.4 Serial monitor** ([#42](https://github.com/tranvix0910/iotsprout/issues/42))
+- [x] **T5.4 Serial monitor** ([#42](https://github.com/tranvix0910/iotsprout/issues/42))
   - Depends on: T2.4
   - Done when: output streams live, auto-scrolls, can be cleared, and the user can send input; handles 10,000 lines without lag. Size: S
+  - Result: `SerialMonitor.tsx` streams output into a virtualised list (only visible rows render; 20,000-line cap), auto-scrolls while at the bottom, has Clear, and sends input with a chosen line ending while running. `serial.test.ts` covers chunked/CRLF lines and a 10,000-line append; `e2e/playground.spec.ts` covers streaming, send/echo and clear.
 
-- [ ] **T5.5 Serial plotter** ([#43](https://github.com/tranvix0910/iotsprout/issues/43))
+- [x] **T5.5 Serial plotter** ([#43](https://github.com/tranvix0910/iotsprout/issues/43))
   - Done when: lines of comma-separated numbers are drawn as live line charts. Size: M
+  - Result: `SerialPlotter.tsx` draws comma, space or tab separated numbers (optionally `name:value`) as live line charts on a canvas, one colour per series, with a 500-sample window, auto range and a hover readout. Tests: `serial.test.ts`, `e2e/playground.spec.ts`.
 
-- [ ] **T5.6 [review] Playground page end to end** ([#44](https://github.com/tranvix0910/iotsprout/issues/44))
+- [x] **T5.6 [review] Playground page end to end** ([#44](https://github.com/tranvix0910/iotsprout/issues/44))
   - Files: `apps/web/src/app/playground/page.tsx`
   - Done when: a new visitor can place an Uno, an LED and a resistor, write Blink, press Run, and see the LED blink; a Playwright test covers this flow. Size: S
+  - Result: `e2e/playground.spec.ts` (needs `COMPILER_URL`; the `playground-run-loop` CI job runs it against the sandboxed compiler): starting from an empty board, the test drags in a resistor and an LED, wires pin 13 to GND through them, types Blink, presses Run and sees the LED turn on and off. It also covers compile errors and the serial tools. Fixed on the way: the wiring hint banner was blocking clicks on pins underneath it.
 
-- [ ] **T5.7 Starter examples** ([#45](https://github.com/tranvix0910/iotsprout/issues/45))
+- [x] **T5.7 Starter examples** ([#45](https://github.com/tranvix0910/iotsprout/issues/45))
   - Done when: 8 examples (Blink, Button, Fade, Serial, Potentiometer, Servo, Buzzer melody, Traffic light) load from a menu and run correctly. Size: M
+  - Result: `features/examples/examples.ts` has 8 examples (Blink, Button, Fade, Serial, Potentiometer, Servo, Buzzer melody, Traffic light), each a circuit Project with code, loaded from the Example menu. `examples.test.ts` checks each is a valid Project with no circuit warnings; `examples.compile.test.ts` compiles each with the real compiler and runs it in the simulator, checking its behaviour (blink timing, button, PWM duty, serial echo, analog value, servo sweep, melody notes, light order).
 
 **Milestone M1 reached here.**
 

@@ -109,6 +109,17 @@ describe("compile proxy", () => {
     expect((await proxyCompile(req({ code: "x".repeat(70_000) }), "http://c", spy)).status).toBe(
       413,
     );
+    // A huge body is refused without parsing it, even without a content-length header.
+    const huge = new Request("http://x/api/compile", {
+      method: "POST",
+      body: new ReadableStream({
+        pull(c) {
+          c.enqueue(new Uint8Array(64 * 1024));
+        },
+      }),
+      duplex: "half",
+    } as RequestInit);
+    expect((await proxyCompile(huge, "http://c", spy)).status).toBe(413);
     expect(called).toBe(false);
   });
 

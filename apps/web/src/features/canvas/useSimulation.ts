@@ -51,15 +51,18 @@ class Tones {
  * Runs firmware in the sim-core Web Worker and keeps the canvas in step: board outputs light
  * LEDs, move servos and sound buzzers; buttons and knobs on the canvas drive the board's inputs.
  */
-export function useSimulation(store: CanvasStore) {
+export function useSimulation(store: CanvasStore, events: { onSerial?(text: string): void } = {}) {
   const [state, setState] = useState<RunState>("stopped");
   const [error, setError] = useState<string>();
   const [frame, setFrame] = useState<LiveFrame>();
-  const [serial, setSerial] = useState("");
   const client = useRef<SimulatorClient | undefined>(undefined);
   const tracker = useRef(new PinTracker());
   const last = useRef<{ resolution?: Resolution; key?: string }>({});
   const tones = useRef(new Tones());
+  const onSerial = useRef(events.onSerial);
+  useEffect(() => {
+    onSerial.current = events.onSerial;
+  });
 
   const update = useCallback(() => {
     const c = client.current;
@@ -95,7 +98,6 @@ export function useSimulation(store: CanvasStore) {
       stop();
       tones.current.unlock();
       setError(undefined);
-      setSerial("");
       setState("loading");
       const c = SimulatorClient.create({
         onModes: (m) => {
@@ -106,7 +108,7 @@ export function useSimulation(store: CanvasStore) {
           tracker.current.apply(changes, ms);
           update();
         },
-        onSerial: (text) => setSerial((s) => (s + text).slice(-4000)),
+        onSerial: (text) => onSerial.current?.(text),
         onError: (message) => {
           setError(message);
           setState("error");
@@ -130,5 +132,7 @@ export function useSimulation(store: CanvasStore) {
   );
   useEffect(() => stop, [stop]);
 
-  return { state, error, frame, serial, start, stop, running: state === "running" };
+  const writeSerial = useCallback((text: string) => client.current?.writeSerial(text), []);
+
+  return { state, error, frame, start, stop, writeSerial, running: state === "running" };
 }

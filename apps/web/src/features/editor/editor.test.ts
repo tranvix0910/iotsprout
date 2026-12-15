@@ -1,0 +1,190 @@
+import { describe, expect, it } from "vitest";
+import { ARDUINO_API, ARDUINO_WORDS, completionsFor } from "./arduino";
+import { clientAddress, proxyCompile } from "./compileProxy";
+import { toMarkers } from "./problems";
+
+describe("Arduino autocomplete", () => {
+  it("offers the core API at the top level, without Serial members", () => {
+    const names = completionsFor("  dig").map((c) => c.label);
+    for (const n of ["pinMode", "digitalWrite", "digitalRead", "analogRead", "delay", "millis"])
+      expect(names).toContain(n);
+    expect(names).not.toContain("Serial.println");
+  });
+
+  it("offers Serial methods after 'Serial.' without repeating the prefix", () => {
+    const items = completionsFor("  Serial.pr");
+    expect(items.map((c) => c.label)).toEqual(
+      expect.arrayContaining(["begin", "print", "println", "available", "read"]),
+    );
+    expect(items.find((c) => c.label === "println")?.insert).toBe("println(${1:value})");
+  });
+
+  it("inserts functions as snippets with a tab stop per parameter", () => {
+    expect(ARDUINO_API.find((e) => e.name === "pinMode")?.insert).toBe(
+      "pinMode(${1:pin}, ${2:mode})",
+    );
+  });
+
+  it("highlights Arduino names, with no duplicates", () => {
+    expect(ARDUINO_WORDS.functions).toContain("digitalWrite");
+    expect(ARDUINO_WORDS.constants).toEqual(expect.arrayContaining(["HIGH", "LED_BUILTIN"]));
+    const names = ARDUINO_API.map((e) => e.name);
+    expect(new Set(names).size).toBe(names.length);
+  });
+});
+
+describe("compiler problems as editor markers", () => {
+  const code = "void setup() {\n  pinMod(13, OUTPUT);\n}\n";
+
+  it("underlines the word at the reported line and column", () => {
+    const [m] = toMarkers(
+      [
+        {
+          file: "sketch.ino",
+          line: 2,
+          column: 3,
+          severity: "error",
+          message: "'pinMod' was not declared",
+        },
+      ],
+      code,
+    );
+    expect(m).toMatchObject({
+      startLineNumber: 2,
+      startColumn: 3,
+      endColumn: 9,
+      severity: "error",
+    });
+  });
+
+  it("covers to the end of the line when the column is past the text", () => {
+    const [m] = toMarkers(
+      [{ file: "sketch.ino", line: 3, column: 2, severity: "error", message: "expected ';'" }],
+      code,
+    );
+    expect(m).toMatchObject({ startLineNumber: 3, startColumn: 2, endColumn: 3 });
+  });
+
+  it("skips problems in other files or on lines that do not exist", () => {
+    expect(
+      toMarkers(
+        [
+          { file: "Servo.h", line: 1, column: 1, severity: "error", message: "x" },
+          { file: "sketch.ino", line: 99, column: 1, severity: "error", message: "x" },
+        ],
+        code,
+      ),
+    ).toEqual([]);
+  });
+
+  it("keeps warnings as warnings", () => {
+    const [m] = toMarkers(
+      [{ file: "sketch.ino", line: 1, column: 1, severity: "warning", message: "unused" }],
+      code,
+    );
+    expect(m?.severity).toBe("warning");
+  });
+});
+
+describe("compile proxy", () => {
+  const req = (body: unknown) =>
+    new Request("http://localhost/api/compile", {
+      method: "POST",
+      body: typeof body === "string" ? body : JSON.stringify(body),
+    });
+  const upstream = (status: number, body: unknown) => async () =>
+    new Response(JSON.stringify(body), { status });
+
+  it("answers 503 when COMPILER_URL is not set", async () => {
+    const res = await proxyCompile(req({ code: "" }), undefined);
+    expect(res.status).toBe(503);
+    expect((await res.json()).message).toMatch(/COMPILER_URL/);
+  });
+
+  it("rejects bad input before calling the compiler", async () => {
+    let called = false;
+    const spy = async () => ((called = true), new Response("{}"));
+    expect((await proxyCompile(req("not json"), "http://c", spy)).status).toBe(400);
+    expect((await proxyCompile(req({ code: 1 }), "http://c", spy)).status).toBe(400);
+    expect((await proxyCompile(req({ code: "x".repeat(70_000) }), "http://c", spy)).status).toBe(
+      413,
+    );
+    // A huge body is refused without parsing it, even without a content-length header.
+    const huge = new Request("http://x/api/compile", {
+      method: "POST",
+      body: new ReadableStream({
+        pull(c) {
+          c.enqueue(new Uint8Array(64 * 1024));
+        },
+      }),
+      duplex: "half",
+    } as RequestInit);
+    expect((await proxyCompile(huge, "http://c", spy)).status).toBe(413);
+    expect(called).toBe(false);
+  });
+
+  it("forwards only the code, with the board fixed to the Uno", async () => {
+    let sent: { url: string; body: unknown } | undefined;
+    const spy = async (url: string | URL | Request, init?: RequestInit) => {
+      sent = { url: String(url), body: JSON.parse(String(init?.body)) };
+      return new Response(JSON.stringify({ ok: true, hex: ":00000001FF", log: "", errors: [] }));
+    };
+    const res = await proxyCompile(req({ code: "x", board: "evil" }), "http://c:8000", spy);
+    expect(sent).toEqual({
+      url: "http://c:8000/compile",
+      body: { code: "x", board: "arduino:avr:uno" },
+    });
+    expect(await res.json()).toEqual({
+      ok: true,
+      hex: ":00000001FF",
+      log: "",
+      errors: [],
+      cached: false,
+    });
+  });
+
+  it("passes compile errors through", async () => {
+    const errors = [{ file: "sketch.ino", line: 1, column: 1, severity: "error", message: "x" }];
+    const res = await proxyCompile(
+      req({ code: "x" }),
+      "http://c",
+      upstream(200, { ok: false, hex: null, log: "log", errors }),
+    );
+    expect(await res.json()).toEqual({ ok: false, log: "log", errors });
+  });
+
+  it("keeps the compiler's rate-limit message and status", async () => {
+    const res = await proxyCompile(
+      req({ code: "x" }),
+      "http://c",
+      upstream(429, { detail: "Too many compiles. Wait a minute and try again." }),
+    );
+    expect(res.status).toBe(429);
+    expect((await res.json()).message).toMatch(/Too many/);
+  });
+
+  it("tells the compiler which visitor is compiling, ignoring forged addresses", async () => {
+    let sentFor: string | null | undefined;
+    const spy = async (_: string | URL | Request, init?: RequestInit) => {
+      sentFor = new Headers(init?.headers).get("x-forwarded-for");
+      return new Response(JSON.stringify({ ok: true, hex: ":00000001FF", log: "", errors: [] }));
+    };
+    const forged = new Request("http://localhost/api/compile", {
+      method: "POST",
+      headers: { "x-forwarded-for": "1.1.1.1, 203.0.113.7" },
+      body: JSON.stringify({ code: "x" }),
+    });
+    await proxyCompile(forged, "http://c", spy);
+    expect(sentFor).toBe("203.0.113.7");
+    const h = (headers: Record<string, string>) => new Request("http://x", { headers });
+    expect(clientAddress(h({ "x-real-ip": "198.51.100.2" }))).toBe("198.51.100.2");
+    expect(clientAddress(h({}))).toBe("unknown");
+  });
+
+  it("answers 502 when the compiler cannot be reached", async () => {
+    const down = async () => {
+      throw new TypeError("fetch failed");
+    };
+    expect((await proxyCompile(req({ code: "x" }), "http://c", down)).status).toBe(502);
+  });
+});

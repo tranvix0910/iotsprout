@@ -1,0 +1,114 @@
+import type { CompileProblem } from "./problems";
+
+/** What the browser gets back from POST /api/compile. */
+export type CompileResult =
+  | { ok: true; hex: string; log: string; errors: CompileProblem[]; cached: boolean }
+  | { ok: false; log: string; errors: CompileProblem[]; message?: string };
+
+/** Same limit as services/compiler (MAX_SKETCH_BYTES). */
+export const MAX_SKETCH_BYTES = 64 * 1024;
+const TIMEOUT_MS = 45_000;
+
+const fail = (status: number, message: string) =>
+  Response.json({ ok: false, log: "", errors: [], message } satisfies CompileResult, { status });
+
+/**
+ * Checks a compile request from the browser and forwards it to the compiler service.
+ * The compiler's address stays on the server; only { code } is accepted from the client
+ * and the board is fixed to the Uno.
+ */
+export async function proxyCompile(
+  request: Request,
+  compilerUrl: string | undefined,
+  fetchImpl: typeof fetch = fetch,
+): Promise<Response> {
+  if (!compilerUrl)
+    return fail(503, "The compiler is not configured. Set COMPILER_URL on the server.");
+
+  // JSON escaping can grow the code up to 6x, so the body limit is above MAX_SKETCH_BYTES.
+  const raw = await readLimited(request, MAX_SKETCH_BYTES * 6 + 1024);
+  if (raw === undefined) return fail(413, "The sketch is too long (64 KB at most).");
+  let code: unknown;
+  try {
+    code = (JSON.parse(raw) as { code?: unknown } | null)?.code;
+  } catch {
+    return fail(400, 'Send JSON like { "code": "..." }.');
+  }
+  if (typeof code !== "string") return fail(400, "code must be a string.");
+  if (new TextEncoder().encode(code).length > MAX_SKETCH_BYTES)
+    return fail(413, "The sketch is too long (64 KB at most).");
+
+  let upstream: Response;
+  try {
+    upstream = await fetchImpl(new URL("/compile", compilerUrl), {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-forwarded-for": clientAddress(request) },
+      body: JSON.stringify({ code, board: "arduino:avr:uno" }),
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+      cache: "no-store",
+    });
+  } catch {
+    return fail(502, "Could not reach the compiler. Try again in a moment.");
+  }
+
+  const body = (await upstream.json().catch(() => undefined)) as
+    | {
+        ok?: boolean;
+        hex?: string | null;
+        log?: string;
+        errors?: CompileProblem[];
+        cached?: boolean;
+        detail?: unknown;
+      }
+    | undefined;
+  if (!upstream.ok || !body)
+    // 429 (rate limit) and 503 (busy) carry a message meant for the learner.
+    return fail(
+      upstream.status === 429 || upstream.status === 503 ? upstream.status : 502,
+      typeof body?.detail === "string"
+        ? body.detail
+        : `The compiler failed (HTTP ${upstream.status}).`,
+    );
+
+  const result: CompileResult =
+    body.ok && body.hex
+      ? {
+          ok: true,
+          hex: body.hex,
+          log: body.log ?? "",
+          errors: body.errors ?? [],
+          cached: !!body.cached,
+        }
+      : { ok: false, log: body.log ?? "", errors: body.errors ?? [] };
+  return Response.json(result);
+}
+
+/**
+ * The visitor's address for the compiler's per-client rate limit; without it every visitor
+ * shares one limit. Only the last X-Forwarded-For entry is used: it is the one the host's
+ * proxy added, while earlier entries come from the client and can be forged.
+ */
+export function clientAddress(request: Request): string {
+  const last = request.headers.get("x-forwarded-for")?.split(",").at(-1)?.trim();
+  return last || request.headers.get("x-real-ip")?.trim() || "unknown";
+}
+
+/** Reads the body as text, stopping (undefined) once it passes `max` bytes. */
+async function readLimited(request: Request, max: number): Promise<string | undefined> {
+  if (Number(request.headers.get("content-length") ?? 0) > max) return undefined;
+  if (!request.body) return "";
+  const reader = request.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > max) {
+      void reader.cancel();
+      return undefined;
+    }
+    chunks.push(value);
+  }
+  return new TextDecoder().decode(Buffer.concat(chunks));
+}

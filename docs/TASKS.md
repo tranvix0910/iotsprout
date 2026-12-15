@@ -433,10 +433,97 @@ Rules that apply to every task:
 
 ---
 
+## Phase 12: Platform extras
+
+Milestone M5. Added on 2026-12-16 at the owner's request. Builds on Phase 6 (accounts) and
+Phase 7 (lessons).
+
+- [ ] **T12.1 Admin: roles and access** ([#90](https://github.com/tranvix0910/iotsprout/issues/90))
+  - Users have a role: learner, teacher or admin. The first admins come from the `ADMIN_EMAILS` env var; admins can change other users' roles.
+  - Done when: every admin route and server action checks the role on the server; tests prove a learner or teacher gets 403 on each admin route.
+
+- [ ] **T12.2 Admin: user management** ([#91](https://github.com/tranvix0910/iotsprout/issues/91))
+  - Admin page to list and search users, see their courses and projects, suspend and unsuspend.
+  - Done when: a suspended user cannot sign in, publish or post; their public projects are hidden; every action is in the audit log (T12.3); tested.
+
+- [ ] **T12.3 Admin: moderation and audit log** ([#92](https://github.com/tranvix0910/iotsprout/issues/92))
+  - A "Report" button on public projects and profiles with a reason; an admin queue of reports (dismiss, unpublish, delete, suspend owner); a read-only audit log of every admin action (who, what, when, why).
+  - Done when: the full report → action flow works in the browser and is covered by a Playwright test; reports are rate-limited per user.
+
+- [ ] **T12.4 Admin: learning statistics** ([#93](https://github.com/tranvix0910/iotsprout/issues/93))
+  - Dashboard: sign-ups, weekly active learners, completions per course and lesson, the step where learners drop off, checkpoint failure rates. Aggregates only; no per-learner data on this page.
+  - Done when: numbers match a seeded test database exactly; the page loads in under 1 s with 100k progress rows (indexed queries).
+
+- [ ] **T12.5 Classroom: classes and join codes** ([#94](https://github.com/tranvix0910/iotsprout/issues/94))
+  - A teacher creates a class and gets a join code and link; learners join while signed in; the teacher can rename, archive, and remove members.
+  - Done when: joining with a wrong, expired or archived code fails with a clear message; a teacher only sees their own classes; tested.
+
+- [ ] **T12.6 Classroom: assignments** ([#95](https://github.com/tranvix0910/iotsprout/issues/95))
+  - Teachers assign lessons or a starting project to a class, with an optional due date. Learners see their assignments and due dates on their dashboard.
+  - Done when: assignment, submission and late states work end to end in a Playwright test.
+
+- [ ] **T12.7 Classroom: progress, results and export** ([#96](https://github.com/tranvix0910/iotsprout/issues/96))
+  - Teacher view per class: each learner's progress, checkpoint results (pass/fail with the grader's reason), quiz scores and submitted project (read-only, can open in the playground). CSV export of the class results.
+  - Done when: a teacher can never see learners outside their classes (tested on every route); CSV escapes values safely (no formula injection).
+
+- [ ] **T12.8 Search: lessons, parts, examples and public projects** ([#97](https://github.com/tranvix0910/iotsprout/issues/97))
+  - One search across courses, lessons, parts, starter examples and public projects; a results page and a Cmd/Ctrl+K quick search, fully keyboard accessible.
+  - Done when: results are relevant for 20 sample queries in a test (e.g. "servo", "button", "lcd", "traffic light"); private projects never appear; search is fast with 10k public projects.
+
+- [ ] **T12.9 Search: part palette filter** ([#98](https://github.com/tranvix0910/iotsprout/issues/98))
+  - Filter the canvas parts palette by name and group as the learner types (the catalog now has 55 parts).
+  - Done when: typing filters instantly, arrow keys and Enter place a part, and a Playwright test covers it.
+
+- [ ] **T12.10 Learner profiles** ([#99](https://github.com/tranvix0910/iotsprout/issues/99))
+  - Opt-in public profile at `/u/[handle]`: display name, avatar, completed courses, certificates (Phase 8), public projects. Off by default; each section can be hidden.
+  - Done when: a private profile returns 404 to others; a public one shows only what the learner enabled; tested.
+
+- [ ] **T12.11 Account settings, data export and deletion** ([#100](https://github.com/tranvix0910/iotsprout/issues/100))
+  - Settings page: handle, display name, avatar, email preferences, profile visibility. Export all my data as JSON, and delete my account (removes projects, progress, class memberships; anonymises audit-log entries).
+  - Done when: export contains everything stored about the user and nothing about others; deletion removes it all and is tested against every table.
+
+**Milestone M5 reached here.**
+
+---
+
+## Phase 13: Full catalog
+
+Work that already landed on `integration/all-phases` without a task in this file: a part for
+every `@wokwi/elements` 1.9.2 component, sim-core device models for the parts the resolver cannot
+express, more boards, and a first ESP32 attempt. All of it is engine and data work. **The
+playground does not attach device models yet**: the simulator Worker runs only the Uno with the
+resolver, so in the browser these parts draw on the canvas but stay inert. That glue is T13.7.
+
+- [x] **T13.1 Part definitions for every @wokwi/elements component** ([PR #104](https://github.com/tranvix0910/iotsprout/pull/104))
+  - Result: 38 new part definitions in `packages/circuit/src/parts/catalog/`; `PARTS` has 55 parts with the boards from T10.7. Every part has a palette `group`, and 27 name a sim-core `model`. Behaviours reuse the resolver's kinds where they fit (segments and LED bars as diodes; DIP switch, keypad, tilt switch and relay contacts as links; joystick, slide pot and NTC as dividers). `parts.test.ts` checks that every 1.9.2 element except the ESP32 DevKit has a part, with unique pins inside its bounds; `catalog.e2e.test.ts` runs firmware for the 7-segment displays, DIP switch, membrane keypad, joystick, slide pot, LED bar, NTC, tilt switch, relay and 6 mm button.
+
+- [x] **T13.2 Device models, batch 1: IR, DS1307, microSD, ATtiny85** ([PR #109](https://github.com/tranvix0910/iotsprout/pull/109))
+  - Result: `IrReceiver`/`IrRemote` (NEC frames and repeats), `Ds1307` (BCD registers, CH bit, 12/24 h, SQW, RAM), `MicroSd` + `FatImage` (SDHC in SPI mode over an in-memory FAT16 image), and `Attiny85Runner` for the Franzininho board. SPI devices share the bus. Tested with IRremote, RTClib and SdFat firmware and ATTinyCore sketches (`catalog1.test.ts`, `models1.e2e.test.ts`).
+
+- [x] **T13.3 Device models, batch 2: displays and the rotary encoder** ([PR #105](https://github.com/tranvix0910/iotsprout/pull/105))
+  - Result: a shared `Hd44780`; `LcdParallel` (4- and 8-bit), `Lcd2004I2c`, `SevenSegmentMux`, `Ili9341` (write path), the NeoPixel matrix and ring on `Ws2812Strip`, and `RotaryEncoder`. Added the generic glue: sim-core `DEVICE_MODELS`/`attachModel` and circuit `modelBindings`, which traces each model part's pins to board pins through wires, then resistors. Tested with SevSeg, LiquidCrystal, LiquidCrystal I2C, Adafruit ILI9341 and Adafruit NeoPixel firmware.
+
+- [x] **T13.4 Device models, batch 3: motors, relay, PIR, gas, dialer** ([PR #106](https://github.com/tranvix0910/iotsprout/pull/106))
+  - Result: `StepperMotor`, `BiaxialStepper`, `RotaryDialer`, `PirSensor`, `AnalogSensorModule`/`GasSensor`, and the circuit-side `relay` model with `resolveWithModels` (relay chains settle). On integration the batch's separate registry was folded into `devices/models.ts`, so every batch goes through `attachModel`. Tested with Stepper and Adafruit NeoPixel firmware (`catalog-models.test.ts`, `models2.e2e.test.ts`).
+
+- [x] **T13.5 Device models, batch 4: sensors** ([PR #108](https://github.com/tranvix0910/iotsprout/pull/108))
+  - Result: `FlameSensor`, `SoundSensor`, `HeartBeatSensor`, `Mpu6050` (no FIFO, DMP or INT pin) and `Hx711`. `AvrRunner.setAnalog` accepts a function sampled at each conversion. `analog-sensor-module` is one model: `ppm` selects the MQ-2, `volts` the generic module, otherwise the flame sensor. Tested with Adafruit MPU6050, HX711 and PulseSensor Playground firmware (`sensors.test.ts`, `models4.e2e.test.ts`).
+
+- [ ] **T13.6 Boards: Pico, Nano, Mega and the catalog boards** ([PR #103](https://github.com/tranvix0910/iotsprout/pull/103))
+  - Status: partial. T10.6 and the engine side of T10.7 are done (details in PR #103): `PicoRunner` on rp2040js with a generated boot ROM, `NANO` and `MEGA` configs for `AvrRunner`, and a `BoardDef` on board parts so the netlist, resolver, checks and `modelBindings` work for any board. The compiler accepts `rp2040:rp2040:rpipico` and the ATTinyCore Franzininho board. Left: the playground still compiles and runs only the Uno (`compileProxy.ts` fixes the board), although the Nano and Mega now appear in the palette; the Nano RP2040 Connect part names an `rp2040` model that nothing attaches; there is no Raspberry Pi Pico part.
+
+- [ ] **T13.7 Device models in the playground**
+  - Status: not started. The simulator Worker and `live.ts` need to call `modelBindings` and `attachModel`, send device outputs (LCD text, pixels, stepper angle) to the canvas elements, and send canvas inputs (remote keys, PIR motion, sensor sliders) to the devices.
+  - Done when: each catalog part with a model runs its fixture sketch in the browser, covered by a Playwright test.
+
+- [ ] **T13.8 ESP32 simulation** (branch `catalog-esp32`, work in progress)
+  - Status: partial and unverified. Merged as an earlier agent saved it: `services/compiler/Dockerfile.esp32` (a separate image with arduino-esp32 3.3.13; the compiler returns a merged `flash` image and links a pin-reporting harness), `services/esp32-sim` (a FastAPI service that drives QEMU as a separate, unmodified GPL executable), and sim-core `Esp32Client`. Unit tests pass. The integration tests in `services/esp32-sim/tests` and `Esp32Client.integration.test.ts` skip unless `ESP32_COMPILER_URL` and `ESP32_SIM_URL` are set, and nobody has run them yet. No ESP32 part, CI job or playground support.
+  - Done when: both ESP32 images build in CI, the integration tests pass against them, and an ESP32 DevKit part runs Blink in the playground.
+
+---
+
 ## Backlog (not planned yet)
 
-- ESP32 simulation (needs a QEMU-based backend service; large effort).
 - Breadboard view in addition to the schematic-style canvas.
-- Classroom mode: teachers create classes, assign lessons, view student progress.
 - Comments and Q&A under each lesson.
 - Paid courses and payments.

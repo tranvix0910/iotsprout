@@ -1,0 +1,13 @@
+pre-commit:
+  parallel: true
+  commands:
+    prettier:
+      glob: "*.{ts,tsx,js,mjs,cjs,json,md,yml,yaml,css}"
+      exclude:
+        - "pnpm-lock.yaml"
+        - "services/compiler/**"
+      run: pnpm exec prettier --check {staged_files}
+    ruff:
+      root: "services/compiler/"
+      glob: "*.py"
+      run: uv run ruff check {staged_files} && uv run ruff format --check {staged_files}

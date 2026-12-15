@@ -17,11 +17,11 @@ describe("Blink compiled by arduino-cli", () => {
     runner.runFor(1000);
 
     expect(edges.length).toBeGreaterThanOrEqual(9);
-    expect(edges[0].high).toBe(true);
-    for (let i = 1; i < edges.length; i++) {
-      expect(edges[i].high).toBe(!edges[i - 1].high);
-      expect(edges[i].ms - edges[i - 1].ms).toBeGreaterThan(99);
-      expect(edges[i].ms - edges[i - 1].ms).toBeLessThan(102);
+    expect(edges[0]?.high).toBe(true);
+    for (const [prev, next] of edges.slice(1).map((e, i) => [edges[i]!, e] as const)) {
+      expect(next.high).toBe(!prev.high);
+      expect(next.ms - prev.ms).toBeGreaterThan(99);
+      expect(next.ms - prev.ms).toBeLessThan(102);
     }
   });
 });

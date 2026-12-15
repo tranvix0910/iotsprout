@@ -7,8 +7,8 @@ export default function Home() {
       <Image src={icon} alt="" width={72} height={72} priority />
       <h1 className="text-4xl font-bold tracking-tight">IoTSprout</h1>
       <p className="text-lg text-stone-300">
-        Learn IoT step by step: wire a circuit, write the code, and run an
-        Arduino simulation right in your browser.
+        Learn IoT step by step: wire a circuit, write the code, and run an Arduino simulation right
+        in your browser.
       </p>
       <p className="font-mono text-sm text-signal">Under construction.</p>
     </main>

@@ -27,11 +27,11 @@ Later phases
 
 ## Key decisions
 
-| Decision | Choice | Reason |
-|---|---|---|
-| CPU emulation | avr8js, rp2040js (MIT) | Cycle-accurate, permissive license |
-| Part graphics | @wokwi/elements (MIT) | Ready-made SVG web components |
-| Circuit model | Rule-based digital nets, not SPICE | Enough for beginner lessons, far simpler |
-| Compiler | arduino-cli in an isolated container | Official toolchain, real compiler errors |
-| Web backend | Next.js route handlers + PostgreSQL | One deployable instead of a separate API |
-| Lessons | MDX files in the repo | Versioned, reviewable, no CMS to run |
+| Decision      | Choice                               | Reason                                   |
+| ------------- | ------------------------------------ | ---------------------------------------- |
+| CPU emulation | avr8js, rp2040js (MIT)               | Cycle-accurate, permissive license       |
+| Part graphics | @wokwi/elements (MIT)                | Ready-made SVG web components            |
+| Circuit model | Rule-based digital nets, not SPICE   | Enough for beginner lessons, far simpler |
+| Compiler      | arduino-cli in an isolated container | Official toolchain, real compiler errors |
+| Web backend   | Next.js route handlers + PostgreSQL  | One deployable instead of a separate API |
+| Lessons       | MDX files in the repo                | Versioned, reviewable, no CMS to run     |

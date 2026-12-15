@@ -1,0 +1,6 @@
+pnpm-lock.yaml
+services/compiler/
+*.hex
+.next/
+coverage/
+next-env.d.ts

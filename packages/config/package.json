@@ -1,0 +1,17 @@
+{
+  "name": "@iotsprout/config",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./tsconfig.base.json": "./tsconfig.base.json",
+    "./eslint": "./eslint.config.mjs"
+  },
+  "dependencies": {
+    "@eslint/js": "^10",
+    "typescript-eslint": "^8"
+  },
+  "peerDependencies": {
+    "eslint": "^10"
+  }
+}

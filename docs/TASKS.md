@@ -19,12 +19,12 @@ Rules that apply to every task:
 
 ## Milestones
 
-| Milestone | Phases | What a user can do | Estimate |
-|---|---|---|---|
-| M1 Playground | 0–5 | Build an Uno circuit, write code, run it, see Serial output | 6–8 weeks |
-| M2 Learning platform | 6–8 | Sign up, follow step-by-step lessons, save progress | 5–7 weeks |
-| M3 Launch | 9 | Use the public site at iotsprout.com | 2–3 weeks |
-| M4 IoT and more boards | 10–11 | Pico boards, MQTT projects, live dashboards | 6–8 weeks |
+| Milestone              | Phases | What a user can do                                          | Estimate  |
+| ---------------------- | ------ | ----------------------------------------------------------- | --------- |
+| M1 Playground          | 0–5    | Build an Uno circuit, write code, run it, see Serial output | 6–8 weeks |
+| M2 Learning platform   | 6–8    | Sign up, follow step-by-step lessons, save progress         | 5–7 weeks |
+| M3 Launch              | 9      | Use the public site at iotsprout.com                        | 2–3 weeks |
+| M4 IoT and more boards | 10–11  | Pico boards, MQTT projects, live dashboards                 | 6–8 weeks |
 
 ---
 
@@ -34,23 +34,24 @@ Rules that apply to every task:
   - Files: root config, `apps/web`, `packages/sim-core`, `services/compiler`, `.github/workflows/ci.yml`
   - Done when: lint, typecheck, test and build pass locally. Size: M
 
-- [ ] **T0.2 Push to GitHub and get CI green**
+- [x] **T0.2 Push to GitHub and get CI green**
   - Files: none (repository settings)
   - Depends on: T0.1
   - Done when: a GitHub repo exists, both CI jobs pass on `main`, branch protection requires CI. Size: S
 
-- [ ] **T0.3 Shared TypeScript and ESLint config**
+- [x] **T0.3 Shared TypeScript and ESLint config**
   - Files: `packages/config/` (`tsconfig.base.json`, `eslint.config.mjs`), used by `apps/web` and `packages/*`
   - Depends on: T0.1
   - Done when: `sim-core` runs real ESLint (not just `tsc`) and all packages extend the base tsconfig. Size: S
 
-- [ ] **T0.4 Prettier and pre-commit hook**
+- [x] **T0.4 Prettier and pre-commit hook**
   - Files: `.prettierrc`, `lefthook.yml` (or husky + lint-staged)
   - Done when: committing a badly formatted file is blocked; CI runs `prettier --check`. Size: S
 
-- [ ] **T0.5 License check in CI**
+- [x] **T0.5 License check in CI**
   - Files: `.github/workflows/ci.yml`, `scripts/check-licenses.mjs`
   - Done when: CI fails if any production dependency is licensed GPL, AGPL, LGPL or SSPL. Size: S
+  - Exception: `@img/sharp-libvips-*` (LGPL-3.0), loaded at runtime by sharp for Next.js images. Listed with its reason in `scripts/check-licenses.mjs`.
 
 ---
 

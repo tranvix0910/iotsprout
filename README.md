@@ -6,17 +6,17 @@ Learn IoT step by step: wire a circuit, write the code, and run an Arduino simul
 
 ## Repository layout
 
-| Path | Contents |
-|---|---|
-| `apps/web` | Website (Next.js 16, Tailwind 4) |
-| `packages/sim-core` | In-browser simulation engine (avr8js) |
+| Path                | Contents                                           |
+| ------------------- | -------------------------------------------------- |
+| `apps/web`          | Website (Next.js 16, Tailwind 4)                   |
+| `packages/sim-core` | In-browser simulation engine (avr8js)              |
 | `services/compiler` | Arduino sketch compile API (FastAPI + arduino-cli) |
-| `brand` | Icon and color palette |
-| `docs` | Architecture and the implementation plan |
+| `brand`             | Icon and color palette                             |
+| `docs`              | Architecture and the implementation plan           |
 
 ## Running locally
 
-Requirements: Node 22+, pnpm, uv, Docker.
+Requirements: Node 24+, pnpm, uv, Docker.
 
 ```bash
 pnpm install
@@ -24,12 +24,14 @@ pnpm dev                      # http://localhost:3000
 docker compose up --build     # compiler at http://localhost:8010
 ```
 
-Checks to run before every commit:
+Checks to run before every commit (the pre-commit hook runs Prettier and Ruff on staged files):
 
 ```bash
-pnpm lint && pnpm typecheck && pnpm test
+pnpm format:check && pnpm licenses && pnpm lint && pnpm typecheck && pnpm test
 (cd services/compiler && uv run ruff check . && uv run pytest -q)
 ```
+
+`pnpm format` fixes formatting. Git hooks are installed by `pnpm install` (lefthook).
 
 ## License rules
 

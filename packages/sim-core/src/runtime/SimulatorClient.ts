@@ -1,8 +1,9 @@
 import type { ArduinoPin } from "../avr/pins";
-import type { FromWorker, ToWorker } from "./protocol";
+import type { FromWorker, PinChange, ToWorker } from "./protocol";
 
 export interface SimulatorEvents {
-  onPins?(changes: { pin: ArduinoPin; high: boolean; ms: number }[]): void;
+  onPins?(changes: PinChange[], ms: number): void;
+  onModes?(modes: { outputs: ArduinoPin[]; pullups: ArduinoPin[] }): void;
   onSerial?(text: string): void;
   onStatus?(status: { running: boolean; simulatedMs: number; speed: number }): void;
   onError?(message: string): void;
@@ -63,7 +64,9 @@ export class SimulatorClient {
         this.rejectLoad?.(new Error(msg.message));
         return this.events.onError?.(msg.message);
       case "pins":
-        return this.events.onPins?.(msg.changes);
+        return this.events.onPins?.(msg.changes, msg.ms);
+      case "modes":
+        return this.events.onModes?.({ outputs: msg.outputs, pullups: msg.pullups });
       case "serial":
         return this.events.onSerial?.(msg.text);
       case "status":

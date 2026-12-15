@@ -19,6 +19,11 @@ export type PinListener = (port: AvrPortName, pin: number, high: boolean) => voi
 export type ArduinoPinListener<Pin extends string = ArduinoPin> = (pin: Pin, high: boolean) => void;
 export type SerialListener = (text: string) => void;
 /** Called for each SPI byte the sketch sends; return the byte the device sends back. */
+export interface PinModes<Pin extends string = ArduinoPin> {
+  outputs: Pin[];
+  pullups: Pin[];
+}
+
 export type SPIDevice = (byte: number) => number;
 
 export const CLOCK_HZ = 16_000_000;
@@ -151,6 +156,18 @@ export class AvrRunner<Pin extends string = ArduinoPin> {
   isOutput(pin: Pin): boolean {
     const { port, bit } = this.portBit(pin);
     return ((this.cpu.data[this.port(port).portConfig.DDR] ?? 0) & (1 << bit)) !== 0;
+  }
+
+  /** Pins the sketch set as OUTPUT, and inputs with the internal pull-up on. */
+  pinModes(): PinModes<Pin> {
+    const modes: PinModes<Pin> = { outputs: [], pullups: [] };
+    for (const [pin, def] of Object.entries(this.board.pins) as [Pin, AvrPinDef][]) {
+      if (!def.port || def.bit === undefined) continue;
+      const state = this.port(def.port).pinState(def.bit);
+      if (state === PinState.High || state === PinState.Low) modes.outputs.push(pin);
+      else if (state === PinState.InputPullUp) modes.pullups.push(pin);
+    }
+    return modes;
   }
 
   /** Drive an input pin from outside, e.g. a button. Ignored while the sketch drives it. */

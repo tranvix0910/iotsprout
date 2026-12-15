@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { test } from "node:test";
 import {
+  ARDUINO_LIBRARIES,
   collectArduino,
   collectNpm,
   copyrightLines,
@@ -85,7 +86,9 @@ test("readPackage reads license, notice and falls back to the author", () => {
   });
   const e = readPackage(withFile, "MIT");
   assert.deepEqual(e.copyright, ["Copyright (c) 2020 Alice", "Copyright 2021 Alice Corp"]);
-  assert.equal(e.texts.length, 1);
+  // Apache-2.0 4(d): the NOTICE file travels whole, next to the license text.
+  assert.equal(e.texts.length, 2);
+  assert.equal(e.texts[1], "Copyright 2021 Alice Corp");
 
   const bare = fakePackage({
     "package.json": { name: "b", version: "2.0.0", author: "Bob <bob@x.dev>" },
@@ -158,9 +161,31 @@ test("render escapes table cells and links each package to a shared license text
   );
   assert.match(md, /\| b \| 1 \| MIT \| Not stated in the package \| s \| \[1\]/);
   assert.match(md, /\| c .* No license file in the package; see source \|/);
-  assert.equal(md.match(/^### License text/gm).length, 1);
+  // One shared npm text, then the core LGPL-2.1 (reused by Servo) and avr-libc.
+  assert.equal(md.match(/^### License text/gm).length, 3);
   assert.match(md, /\| Servo \| 1\.3\.0 \| LGPL-2\.1-or-later \|/);
   assert.match(md, /latest at image build \(not pinned\)/);
+});
+
+test("firmware rows link to the license texts shipped with each library", () => {
+  const md = render([], collectArduino("Servo@1.3.0\nAdafruit NeoPixel@1.16.0\n", DOCKERFILE));
+  assert.match(
+    md,
+    /\| Servo \| 1\.3\.0 \| LGPL-2\.1-or-later \| .* \| \[1\]\(#license-text-1\) \|/,
+  );
+  // The core and Servo share the LGPL-2.1 text; NeoPixel needs LGPL-3.0 plus the GPL-3.0 it amends.
+  assert.match(md, /\| Adafruit NeoPixel .* \[3\]\(#license-text-3\), \[4\]\(#license-text-4\) \|/);
+  assert.match(md, /GNU LESSER GENERAL PUBLIC LICENSE\s+Version 2\.1/);
+  assert.match(md, /GNU GENERAL PUBLIC LICENSE\s+Version 3/);
+  assert.match(
+    render([], collectArduino("LiquidCrystal I2C@1.1.2\n", DOCKERFILE)),
+    /\| LiquidCrystal I2C .* \| None \|/,
+  );
+});
+
+test("every firmware license file named in the script exists", () => {
+  const lib = Object.keys(ARDUINO_LIBRARIES).join("\n");
+  assert.doesNotThrow(() => collectArduino(lib, DOCKERFILE));
 });
 
 test("render picks a code fence longer than any backtick run in the text", () => {

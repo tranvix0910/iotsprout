@@ -11,52 +11,63 @@ const ROOT = path.resolve(import.meta.dirname, "..");
 export const OUTPUT = "content/legal/third-party-notices.md";
 const LIBRARIES_TXT = "services/compiler/libraries.txt";
 const DOCKERFILE = "services/compiler/Dockerfile";
+const TEXTS_DIR = "scripts/notices";
 
 // Facts that libraries.txt and the Dockerfile do not carry. Each entry was checked against the
 // files inside the built compiler image. A library or core missing here fails the script, so
-// adding one to the image forces someone to look up its license.
+// adding one to the image forces someone to look up its license. `texts` name files in
+// scripts/notices/, copied verbatim from the image (avr-libc: its upstream LICENSE at 2.0.0).
 export const ARDUINO_LIBRARIES = {
   Servo: {
     license: "LGPL-2.1-or-later",
     copyright: "Copyright (c) 2009 Michael Margolis",
     source: "https://github.com/arduino-libraries/Servo",
+    texts: ["LGPL-2.1.txt"],
   },
   "LiquidCrystal I2C": {
     license: "No license published by the author",
     copyright: "Frank de Brabander (author in library.properties); based on work by DFRobot",
     source: "https://github.com/marcoschwartz/LiquidCrystal_I2C",
+    texts: [],
   },
   "DHT sensor library": {
     license: "MIT",
     copyright: "Copyright (c) 2020 Adafruit Industries",
     source: "https://github.com/adafruit/DHT-sensor-library",
+    texts: ["DHT-sensor-library.txt"],
   },
   "Adafruit Unified Sensor": {
     license: "Apache-2.0",
     copyright: "Copyright (C) 2008 The Android Open Source Project; Adafruit Industries",
     source: "https://github.com/adafruit/Adafruit_Sensor",
+    texts: ["Apache-2.0.txt"],
     dependencyOf: "DHT sensor library",
   },
   "Adafruit NeoPixel": {
     license: "LGPL-3.0-or-later",
     copyright: "Phil Burgess for Adafruit Industries",
     source: "https://github.com/adafruit/Adafruit_NeoPixel",
+    // LGPL-3.0 is a set of extra permissions on top of GPL-3.0, so both texts must travel.
+    texts: ["LGPL-3.0.txt", "GPL-3.0.txt"],
   },
   "Adafruit SSD1306": {
     license: "BSD-3-Clause",
     copyright: "Copyright (c) 2012, Adafruit Industries",
     source: "https://github.com/adafruit/Adafruit_SSD1306",
+    texts: ["Adafruit-SSD1306.txt"],
   },
   "Adafruit GFX Library": {
     license: "BSD-2-Clause",
     copyright: "Copyright (c) 2012 Adafruit Industries",
     source: "https://github.com/adafruit/Adafruit-GFX-Library",
+    texts: ["Adafruit-GFX-Library.txt"],
     dependencyOf: "Adafruit SSD1306",
   },
   "Adafruit BusIO": {
     license: "MIT",
     copyright: "Copyright (c) 2017 Adafruit Industries",
     source: "https://github.com/adafruit/Adafruit_BusIO",
+    texts: ["Adafruit-BusIO.txt"],
     dependencyOf: "Adafruit SSD1306",
   },
 };
@@ -68,18 +79,22 @@ export const ARDUINO_CORES = {
     copyright:
       "Copyright (c) 2005-2013 Arduino Team, David A. Mellis, Nicholas Zambetti and others",
     source: "https://github.com/arduino/ArduinoCore-avr",
+    texts: ["LGPL-2.1.txt"],
     toolchain: [
       {
         name: "avr-libc (C library linked into firmware)",
         license: "BSD-3-Clause",
         copyright: "Copyright (c) 2002-2007 Marek Michalkiewicz, Joerg Wunsch and others",
         source: "https://github.com/avrdudes/avr-libc",
+        texts: ["avr-libc.txt"],
       },
       {
         name: "avr-gcc and libgcc (compiler and its runtime library)",
         license: "GPL-3.0-or-later WITH GCC-exception-3.1",
         copyright: "Copyright (C) 2017 Free Software Foundation, Inc.",
         source: "https://gcc.gnu.org",
+        // The GCC Runtime Library Exception puts no conditions on firmware that links libgcc.
+        texts: [],
       },
     ],
   },
@@ -163,7 +178,8 @@ export function readPackage(dir, license) {
   const read = (re) =>
     files.filter((f) => re.test(f)).map((f) => readFileSync(path.join(dir, f), "utf8"));
   const licenseTexts = read(LICENSE_FILE);
-  const copyright = [...licenseTexts, ...read(NOTICE_FILE)].flatMap(copyrightLines);
+  const notices = read(NOTICE_FILE);
+  const copyright = [...licenseTexts, ...notices].flatMap(copyrightLines);
   const author = authorName(pkg.author);
   return {
     name: stableName(pkg.name, pkg),
@@ -171,7 +187,8 @@ export function readPackage(dir, license) {
     license,
     copyright: copyright.length ? [...new Set(copyright)] : author ? [author] : [],
     source: sourceUrl(pkg, `https://www.npmjs.com/package/${pkg.name}`),
-    texts: licenseTexts.map(licenseBody),
+    // Apache-2.0 section 4(d): a NOTICE file is passed on whole, not only its copyright lines.
+    texts: [...licenseTexts.map(licenseBody), ...notices.map((t) => t.trim())],
   };
 }
 
@@ -224,7 +241,9 @@ export function parseDockerfile(text) {
   return { cli, cores };
 }
 
-export function collectArduino(librariesTxt, dockerfile) {
+const readText = (file) => readFileSync(path.join(ROOT, TEXTS_DIR, file), "utf8").trimEnd();
+
+export function collectArduino(librariesTxt, dockerfile, read = readText) {
   const pinned = parseLibraries(librariesTxt);
   const { cli, cores } = parseDockerfile(dockerfile);
   const missing = [
@@ -237,17 +256,31 @@ export function collectArduino(librariesTxt, dockerfile) {
         "them to ARDUINO_LIBRARIES / ARDUINO_CORES in scripts/generate-notices.mjs.",
     );
   }
+  // Firmware texts are kept verbatim: some (avr-libc) list holders right below a copyright line.
+  const withTexts = (m) => ({ ...m, texts: m.texts.map(read) });
   const names = new Set(pinned.map((l) => l.name));
   const libraries = [
-    ...pinned.map((l) => ({ ...ARDUINO_LIBRARIES[l.name], name: l.name, version: l.version })),
+    ...pinned.map((l) => ({
+      ...withTexts(ARDUINO_LIBRARIES[l.name]),
+      name: l.name,
+      version: l.version,
+    })),
     // Dependencies arduino-cli installs on its own; listed only when their parent is.
     ...Object.entries(ARDUINO_LIBRARIES)
       .filter(([n, m]) => m.dependencyOf && names.has(m.dependencyOf) && !names.has(n))
-      .map(([n, m]) => ({ ...m, name: n, version: "" })),
+      .map(([n, m]) => ({ ...withTexts(m), name: n, version: "" })),
   ];
   return {
     cli: { ...ARDUINO_CLI, name: "arduino-cli", version: cli },
-    cores: cores.map((c) => ({ ...ARDUINO_CORES[c.id], id: c.id, version: c.version })),
+    cores: cores.map((c) => {
+      const core = ARDUINO_CORES[c.id];
+      return {
+        ...withTexts(core),
+        toolchain: core.toolchain.map(withTexts),
+        id: c.id,
+        version: c.version,
+      };
+    }),
     libraries,
   };
 }
@@ -267,10 +300,11 @@ const fence = (text) => {
 };
 
 export function render(npm, arduino) {
+  const version = (v) => v || "latest at image build (not pinned)";
   // One copy of each distinct license text, numbered in order of first use.
   const texts = [];
   const indexOf = new Map();
-  const refs = npm.map((e) =>
+  const refsOf = (e) =>
     e.texts
       .filter((t) => t.trim())
       .map((t) => {
@@ -280,10 +314,21 @@ export function render(npm, arduino) {
           indexOf.set(k, texts.length);
         }
         return indexOf.get(k);
-      }),
-  );
-  const unique = (a) => [...new Set(a)];
-  const version = (v) => v || "latest at image build (not pinned)";
+      });
+  const links = (e, none) =>
+    [...new Set(refsOf(e))].map((n) => `[${n}](#license-text-${n})`).join(", ") || none;
+  const npmLinks = npm.map((e) => links(e, "No license file in the package; see source"));
+  const firmware = [
+    ...arduino.cores.flatMap((c) => [
+      [c.name, version(c.version), c],
+      ...c.toolchain.map((t) => [t.name, "installed with the core", t]),
+    ]),
+    ...arduino.libraries.map((l) => [
+      l.dependencyOf ? `${l.name} (needed by ${l.dependencyOf})` : l.name,
+      version(l.version),
+      l,
+    ]),
+  ].map(([name, v, e]) => [name, v, e.license, e.copyright, e.source, links(e, "None")]);
 
   const out = [
     "---",
@@ -313,39 +358,23 @@ export function render(npm, arduino) {
         e.license,
         e.copyright.join("; ") || "Not stated in the package",
         e.source,
-        unique(refs[i])
-          .map((n) => `[${n}](#license-text-${n})`)
-          .join(", ") || "No license file in the package; see source",
+        npmLinks[i],
       ]),
     ),
     "",
     "## Part 2: Software in the firmware we compile for you",
     "",
-    "When you run a sketch, our compiler turns your sketch into **firmware**: the program file the simulated Arduino runs. The firmware contains your code plus parts of the libraries below. Some of them use the **LGPL** license, which lets you use them in any program, including closed ones, as long as you can see and change the library's source code. Every library's full source code is available at the link in its row.",
+    "When you run a sketch, our compiler turns your sketch into **firmware**: the program file the simulated Arduino runs. The firmware contains your code plus parts of the libraries below. Some of them use the **LGPL** license. It lets you use the library in any program, including one whose code you keep private. In return, anyone you give the firmware to must get the license text and be able to rebuild the firmware with a changed copy of the library, for example because you also give them your sketch. Every library's full source code is available at the link in its row.",
     "",
-    row(["Name", "Version", "License", "Copyright", "Source"]),
-    row(["---", "---", "---", "---", "---"]),
-    ...arduino.cores.flatMap((c) => [
-      row([c.name, version(c.version), c.license, c.copyright, c.source]),
-      ...c.toolchain.map((t) =>
-        row([t.name, "installed with the core", t.license, t.copyright, t.source]),
-      ),
-    ]),
-    ...arduino.libraries.map((l) =>
-      row([
-        l.dependencyOf ? `${l.name} (needed by ${l.dependencyOf})` : l.name,
-        version(l.version),
-        l.license,
-        l.copyright,
-        l.source,
-      ]),
-    ),
+    row(["Name", "Version", "License", "Copyright", "Source", "License text"]),
+    row(["---", "---", "---", "---", "---", "---"]),
+    ...firmware.map(row),
     "",
     `The compiler itself is ${arduino.cli.name} ${arduino.cli.version} (${arduino.cli.license}, ${arduino.cli.copyright}, ${arduino.cli.source}). It runs on our server and is not part of your firmware.`,
     "",
     "## License texts",
     "",
-    "Copyright lines are listed in the tables above and removed from these texts, so packages that share a license share one copy.",
+    "For npm packages, copyright lines are listed in the tables above and removed from the license texts, so packages that share a license share one copy. NOTICE files and the firmware license texts are shown exactly as published.",
     "",
     ...texts.flatMap((t, i) => [
       `### License text ${i + 1}`,

@@ -37,6 +37,9 @@ const boardPin = (b: ModelBinding, name: string): ArduinoPin | undefined => {
 };
 const num = (v: unknown, fallback: number) =>
   typeof v === "number" && Number.isFinite(v) ? v : fallback;
+/** A whole number within [min, max]: project props are untrusted, so sizes stay bounded. */
+const count = (v: unknown, fallback: number, min: number, max: number) =>
+  Math.min(max, Math.max(min, Math.trunc(num(v, fallback))));
 
 /** Devices on each board's hardware SPI bus (MOSI D11, MISO D12, SCK D13). */
 const spiBuses = new WeakMap<AvrRunner, SPIDevice[]>();
@@ -96,7 +99,7 @@ export const DEVICE_MODELS: Record<string, Factory> = {
     const segments = Object.fromEntries(
       ["A", "B", "C", "D", "E", "F", "G", "DP"].map((s) => [s, source(b, s)]),
     );
-    const digits = Array.from({ length: num(b.props.digits, 4) }, (_, i) =>
+    const digits = Array.from({ length: count(b.props.digits, 4, 1, 8) }, (_, i) =>
       source(b, `DIG${i + 1}`),
     );
     const common = b.props.common === "anode" ? "anode" : "cathode";
@@ -123,14 +126,14 @@ export const DEVICE_MODELS: Record<string, Factory> = {
   },
   ws2812: (runner, b) => {
     const din = boardPin(b, "DIN");
-    const count =
+    const leds =
       b.props.pixels !== undefined
-        ? num(b.props.pixels, 16)
-        : num(b.props.rows, 8) * num(b.props.cols, 8);
+        ? count(b.props.pixels, 16, 1, 1024)
+        : count(b.props.rows, 8, 1, 32) * count(b.props.cols, 8, 1, 32);
     // An unwired strip still gets a device so the canvas can draw it dark.
     if (!din)
-      return { device: { pixels: Array.from({ length: count }, () => ({ r: 0, g: 0, b: 0 })) } };
-    return { device: new Ws2812Strip(runner, din, count) };
+      return { device: { pixels: Array.from({ length: leds }, () => ({ r: 0, g: 0, b: 0 })) } };
+    return { device: new Ws2812Strip(runner, din, leds) };
   },
   "ir-receiver": (runner, b) => {
     const dat = boardPin(b, "DAT");

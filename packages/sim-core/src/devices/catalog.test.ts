@@ -3,6 +3,7 @@ import { collectSerial, runFixture } from "../avr/fixture";
 import { Ili9341 } from "./ili9341";
 import { LCD_I2C_ADDRESS, Lcd2004I2c } from "./lcd1602";
 import { LcdParallel } from "./lcdParallel";
+import { attachModel } from "./models";
 import { RotaryEncoder } from "./rotaryEncoder";
 import { SevenSegmentMux } from "./sevenSegment";
 import { Ws2812Strip } from "./ws2812";
@@ -162,6 +163,10 @@ describe("ILI9341 TFT (Adafruit_ILI9341)", () => {
     // the bottom-right, where it overwrites the white pixel drawn in portrait.
     expect(tft.rgb(239, 0)).toEqual({ r: 0, g: 255, b: 0 });
     expect(tft.rgb(239, 319)).toEqual({ r: 0, g: 0, b: 255 });
+    // Rotation 2 is upside-down portrait (origin bottom-right), rotation 3 landscape with the
+    // origin at the portrait bottom-left.
+    expect(tft.rgb(238, 318)).toEqual({ r: 255, g: 255, b: 0 });
+    expect(tft.rgb(1, 318)).toEqual({ r: 0, g: 255, b: 255 });
   });
 
   it("ignores bytes while CS is high", () => {
@@ -197,5 +202,26 @@ describe("KY-040 rotary encoder", () => {
     runner.runFor(30);
     expect(out().trim().split(/\r\n/)).toEqual(["1", "2", "3", "2", "1"]);
     expect(encoder.position).toBe(1);
+  });
+});
+
+describe("attachModel", () => {
+  it("bounds sizes taken from untrusted props", () => {
+    const runner = runFixture("blink");
+    const strip = attachModel(runner, "ws2812", { pins: {}, props: { pixels: 1e9 } });
+    expect((strip?.device as { pixels: unknown[] }).pixels).toHaveLength(1024);
+    const matrix = attachModel(runner, "ws2812", { pins: {}, props: { rows: -3, cols: 1e6 } });
+    expect((matrix?.device as { pixels: unknown[] }).pixels).toHaveLength(32);
+    const disp = attachModel(runner, "seven-segment-mux", { pins: {}, props: { digits: 1e9 } });
+    expect((disp?.device as SevenSegmentMux).sample().brightness).toHaveLength(8);
+  });
+
+  it("a huge encoder turn costs no memory up front", () => {
+    const runner = runFixture("blink");
+    const encoder = new RotaryEncoder(runner, "D2", "D3");
+    encoder.turn(1e12);
+    encoder.turn(-1e12 + 2);
+    runner.runFor(20);
+    expect(encoder.position).toBe(2);
   });
 });

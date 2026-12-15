@@ -4,12 +4,14 @@ import type { Part, Project } from "./schema";
 export function circuit(
   parts: (Omit<Part, "x" | "y" | "rotation" | "props"> & Partial<Part>)[],
   wires: string[],
+  board: Project["board"] = "arduino-uno",
 ): Project {
+  // The board part keeps the id "uno" for every board so wire specs read the same.
   return {
     version: 1,
-    board: "arduino-uno",
+    board,
     code: "",
-    parts: [{ id: "uno", type: "arduino-uno" }, ...parts].map(
+    parts: [{ id: "uno", type: board }, ...parts].map(
       (p) => ({ x: 0, y: 0, rotation: 0, props: {}, ...p }) as Part,
     ),
     wires: wires.map((spec, i) => {

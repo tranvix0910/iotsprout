@@ -1,5 +1,5 @@
 import { type Netlist, pinKey } from "./netlist";
-import { partDef, unoSimPin, unoSupply } from "./parts";
+import { partDef } from "./parts";
 import {
   type BoardState,
   type PartState,
@@ -48,12 +48,13 @@ export function modelBindings(project: Project): ModelBinding[] {
 function boardNets(project: Project, net: Netlist): Map<number, string> {
   const found = new Map<number, string>();
   for (const part of project.parts) {
-    if (part.type !== "arduino-uno") continue;
-    for (const pin of partDef(part.type).pins) {
+    const { board: bd, pins } = partDef(part.type);
+    if (!bd) continue;
+    for (const pin of pins) {
       const id = net.netOf.get(pinKey({ part: part.id, pin: pin.name }));
       if (id === undefined) continue;
-      const sim = unoSimPin(pin.name);
-      const level = pin.kind === "ground" ? "low" : unoSupply(pin.name) ? "high" : undefined;
+      const sim = bd.simPin(pin.name);
+      const level = pin.kind === "ground" ? "low" : bd.supply(pin.name) ? "high" : undefined;
       const prev = found.get(id);
       if (sim && (!prev || prev === "high" || prev === "low")) found.set(id, sim);
       else if (level && !prev) found.set(id, level);

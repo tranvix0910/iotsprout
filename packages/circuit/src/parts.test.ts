@@ -68,16 +68,25 @@ const ELEMENTS_1_9_2 = [
 ].map((t) => `wokwi-${t}`);
 
 describe("part definitions", () => {
-  it("covers the beginner parts, the Phase 10 devices and the catalog", () => {
-    for (const type of ["arduino-uno", "led", "lcd1602-i2c", "hc-sr04", "7segment", "relay"])
+  it("covers the beginner parts, the Phase 10 devices, the catalog and the three AVR boards", () => {
+    for (const type of [
+      "arduino-uno",
+      "arduino-nano",
+      "arduino-mega",
+      "led",
+      "lcd1602-i2c",
+      "hc-sr04",
+      "7segment",
+      "relay",
+    ])
       expect(PARTS).toHaveProperty(type);
-    expect(Object.keys(PARTS)).toHaveLength(53);
+    expect(Object.keys(PARTS)).toHaveLength(55);
   });
 
   it("uses every @wokwi/elements component except the boards done elsewhere", () => {
     const elements = new Set(Object.values(PARTS).map((d) => d.element));
-    // Arduino Nano/Mega, ESP32 DevKit and Pi Pico come with their own simulators (phase-10-boards).
-    const elsewhere = ["wokwi-arduino-nano", "wokwi-arduino-mega", "wokwi-esp32-devkit-v1"];
+    // The ESP32 DevKit comes with its own simulator (catalog-esp32).
+    const elsewhere = ["wokwi-esp32-devkit-v1"];
     for (const tag of ELEMENTS_1_9_2.filter((t) => !elsewhere.includes(t)))
       expect(elements).toContain(tag);
   });

@@ -31,6 +31,19 @@ export type Behavior =
 export type PartGroup =
   "output" | "input" | "sensors" | "displays" | "motors" | "communication" | "power" | "boards";
 
+/** What makes a part a microcontroller board: how its header pins reach the simulator. */
+export interface BoardDef {
+  /** Project.board value and compiler board for this part. */
+  id: "arduino-uno" | "arduino-nano" | "arduino-mega";
+  fqbn: string;
+  /** Header pin name → simulator pin ("13" → "D13"), or undefined for power and other pins. */
+  simPin(pin: string): `D${number}` | `A${number}` | undefined;
+  /** Supply voltage of a power pin, or undefined. */
+  supply(pin: string): number | undefined;
+  /** Groups of header pins wired together on the board itself (all GNDs, duplicate headers). */
+  internal: string[][];
+}
+
 export interface PartDef {
   type: string;
   /** Tag of the @wokwi/elements web component that draws it. */
@@ -47,4 +60,7 @@ export interface PartDef {
    * resolver cannot express (buses, timed protocols, motors). Absent when behaviors suffice.
    */
   model?: string;
+
+  /** Set on microcontroller boards only. */
+  board?: BoardDef;
 }

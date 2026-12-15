@@ -1,3 +1,5 @@
+import { arduinoMega } from "./arduinoMega";
+import { arduinoNano } from "./arduinoNano";
 import { arduinoUno } from "./arduinoUno";
 import {
   buzzer,
@@ -17,6 +19,8 @@ import type { PartDef } from "./types";
 export const PARTS: Record<string, PartDef> = Object.fromEntries(
   [
     arduinoUno,
+    arduinoNano,
+    arduinoMega,
     led,
     resistor,
     pushbutton,
@@ -41,7 +45,10 @@ export function partDef(type: string): PartDef {
   return def;
 }
 
+/** The board definition of a part, or undefined for parts that are not boards. */
+export const boardOf = (type: string) => PARTS[type]?.board;
+
 export { unoSimPin, unoSupply } from "./arduinoUno";
 export { ldrOhms, ldrRatio } from "./basic";
 export { ntcRatio } from "./catalog";
-export type { Behavior, PartDef, PartGroup, PinDef, PinKind } from "./types";
+export type { Behavior, BoardDef, PartDef, PartGroup, PinDef, PinKind } from "./types";

@@ -3,9 +3,9 @@
 ```
 Browser
  ├─ apps/web (Next.js)              course pages, lesson player, circuit canvas, code editor
- │   ├─ packages/sim-core           runs firmware (.hex) with avr8js in a Web Worker
+ │   ├─ packages/sim-core           runs firmware: AVR (.hex) with avr8js, Pico (.bin) with rp2040js
  │   └─ packages/circuit            project format, parts, netlist, resolver, warnings
- └─ HTTP ─► services/compiler       POST /compile { code, board } → { ok, hex, log }
+ └─ HTTP ─► services/compiler       POST /compile { code, board } → { ok, hex | bin, log }
 
 Later phases
  ├─ PostgreSQL                      users, projects, progress (Phase 6)
@@ -18,6 +18,8 @@ Later phases
 2. The web app sends the code to `POST /compile`.
 3. The compiler runs `arduino-cli compile` in a container with no network and returns Intel HEX.
 4. `loadHex()` turns the HEX into a flash image and `AvrRunner` executes it.
+   For the Raspberry Pi Pico (`rp2040:rp2040:rpipico`) it returns `bin` instead: the raw flash
+   image, base64-encoded, which `PicoRunner` loads at 0x10000000.
 5. On each pin change, `resolve()` from `packages/circuit` turns the board's outputs into part
    states (LED lit, buzzer on) for the canvas, and feeds button levels and analog voltages back
    to the simulator.
@@ -33,6 +35,24 @@ Later phases
   turns them into `BoardState`, `resolve()` gives part states, and input changes (buttons,
   knobs) go back to the worker. Servo angle comes from the pulse width, buzzer pitch from the
   toggle period (played with Web Audio).
+
+## Boards
+
+| Board             | Compiler board          | Part type      | Simulator                    |
+| ----------------- | ----------------------- | -------------- | ---------------------------- |
+| Arduino Uno       | `arduino:avr:uno`       | `arduino-uno`  | `new AvrRunner(flash)`       |
+| Arduino Nano      | `arduino:avr:nano`      | `arduino-nano` | `new AvrRunner(flash, NANO)` |
+| Arduino Mega      | `arduino:avr:mega`      | `arduino-mega` | `new AvrRunner(flash, MEGA)` |
+| Raspberry Pi Pico | `rp2040:rp2040:rpipico` | not yet        | `new PicoRunner(bin)`        |
+
+Board parts in `packages/circuit` carry a `board` field (sim-pin mapping, supply pins, pins tied
+together on the board), so the resolver and checks work for any board without naming one.
+The Mega's ATmega2560 is modelled from its datasheet: ports A–L, Timers 0–5 (16-bit Timers 3–5
+with a C channel), USART0–3 for `Serial`–`Serial3`, and ADC8–ADC15 through MUX5.
+
+The Pico emulator cannot use the real RP2040 boot ROM (its float library may only be used on
+RP2040 chips), so `sim-core/src/rp2040/bootrom.ts` provides the ROM's lookup tables with
+JavaScript implementations of the functions Arduino-Pico calls. Only core 0 runs.
 
 ## Module boundaries
 

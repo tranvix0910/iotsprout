@@ -219,6 +219,9 @@ importers:
       avr8js:
         specifier: 0.21.1
         version: 0.21.1
+      rp2040js:
+        specifier: 1.4.3
+        version: 1.4.3
     devDependencies:
       '@iotsprout/config':
         specifier: workspace:*
@@ -3290,6 +3293,10 @@ packages:
     resolution: {integrity: sha512-Ta8smLdthVphb6Zmlyv4YisqDiIYDEbBq1YredOKKeZ2BiA20iQNdXH2Ox6k8y0g+sqH3JOu46rvnaU2MmO8nQ==}
     engines: {node: ^20.19.0 || >=22.12.0}
     hasBin: true
+
+  rp2040js@1.4.3:
+    resolution: {integrity: sha512-XCRBHPuwO45o+iJHsGToxqMucDgKVXKIJSjB4dGpeZHgz3oG5H5m+EFsWyq1AHyFjRSq/aREgQROZoM12dH9yA==}
+    engines: {node: '>=18.0.0'}
 
   run-parallel@1.2.0:
     resolution: {integrity: sha512-5l4VyZR86LZ/lDxZTR6jqL8AFE2S0IFLMP26AbjsLVADxHdhB/c0GUsH+y39UfCi3dzz8OlQuPmnaJOMoDHQBA==}
@@ -6790,6 +6797,8 @@ snapshots:
       '@rolldown/binding-wasm32-wasi': 1.4.0
       '@rolldown/binding-win32-arm64-msvc': 1.4.0
       '@rolldown/binding-win32-x64-msvc': 1.4.0
+
+  rp2040js@1.4.3: {}
 
   run-parallel@1.2.0:
     dependencies:

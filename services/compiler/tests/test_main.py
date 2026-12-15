@@ -1,4 +1,5 @@
 import asyncio
+import base64
 import stat
 import sys
 import time
@@ -12,19 +13,25 @@ from app.cache import LRUCache
 from app.limits import ConcurrencyLimiter, RateLimiter
 
 FAKE_HEX = ":00000001FF\n"
+FAKE_BIN = bytes([0x00, 0x20, 0x04, 0x20, 0xFF])
 
 
-def fake_cli(tmp_path: Path, exit_code: int, sleep: float = 0) -> str:
-    """A stand-in for arduino-cli that writes a .hex into --output-dir."""
+def fake_cli(tmp_path: Path, exit_code: int, sleep: float = 0, output: str = "hex") -> str:
+    """A stand-in for arduino-cli that writes a .hex (or a Pico .bin) into --output-dir."""
+    write = (
+        f"(out / 'sketch.ino.hex').write_text({FAKE_HEX!r})\n"
+        if output == "hex"
+        else f"(out / 'sketch.ino.bin').write_bytes({FAKE_BIN!r})\n"
+        if output == "bin"
+        else ""
+    )
     script = tmp_path / "fake-arduino-cli"
     script.write_text(
         f"#!{sys.executable}\n"
         "import sys, time, pathlib\n"
         f"time.sleep({sleep})\n"
         "out = pathlib.Path(sys.argv[sys.argv.index('--output-dir') + 1])\n"
-        "out.mkdir(parents=True, exist_ok=True)\n"
-        f"(out / 'sketch.ino.hex').write_text({FAKE_HEX!r})\n"
-        "print('compiled')\n"
+        "out.mkdir(parents=True, exist_ok=True)\n" + write + "print('compiled')\n"
         f"sys.exit({exit_code})\n"
     )
     script.chmod(script.stat().st_mode | stat.S_IEXEC)
@@ -48,10 +55,26 @@ def test_compile_ok(client, tmp_path, monkeypatch):
     assert r.json() == {
         "ok": True,
         "hex": FAKE_HEX,
+        "bin": None,
         "log": "compiled\n",
         "errors": [],
         "cached": False,
     }
+
+
+def test_pico_returns_base64_flash_image(client, tmp_path, monkeypatch):
+    monkeypatch.setattr(main, "ARDUINO_CLI", fake_cli(tmp_path, 0, output="bin"))
+    body = client.post(
+        "/compile", json={"code": "void setup(){} void loop(){}", "board": "rp2040:rp2040:rpipico"}
+    ).json()
+    assert body["ok"] is True and body["hex"] is None
+    assert base64.b64decode(body["bin"]) == FAKE_BIN
+
+
+def test_success_without_any_image_is_an_error(client, tmp_path, monkeypatch):
+    monkeypatch.setattr(main, "ARDUINO_CLI", fake_cli(tmp_path, 0, output="none"))
+    body = client.post("/compile", json={"code": "x"}).json()
+    assert body["ok"] is False and body["hex"] is None and body["bin"] is None
 
 
 def test_compile_error_returns_log(client, tmp_path, monkeypatch):
@@ -89,6 +112,16 @@ def test_identical_request_is_served_from_cache(client, tmp_path, monkeypatch):
     second = client.post("/compile", json=body).json()
     assert second["cached"] is True and second["hex"] == FAKE_HEX
     assert time.perf_counter() - t0 < 0.05
+
+
+def test_pico_gets_its_own_timeout(client, tmp_path, monkeypatch):
+    monkeypatch.setattr(main, "ARDUINO_CLI", fake_cli(tmp_path, 0, sleep=0.6, output="bin"))
+    monkeypatch.setattr(main, "TIMEOUT_S", 0.3)
+    monkeypatch.setattr(main, "PICO_TIMEOUT_S", 5)
+    pico = client.post("/compile", json={"code": "x", "board": "rp2040:rp2040:rpipico"}).json()
+    assert pico["ok"] is True
+    uno = client.post("/compile", json={"code": "x"}).json()
+    assert uno["ok"] is False and "timed out after 0s" in uno["log"]
 
 
 def test_timeouts_are_not_cached(client, tmp_path, monkeypatch):

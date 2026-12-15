@@ -28,7 +28,7 @@ export type Wire = z.infer<typeof Wire>;
 export const Project = z
   .object({
     version: z.literal(1),
-    board: z.literal("arduino-uno"),
+    board: z.enum(["arduino-uno", "arduino-nano", "arduino-mega"]),
     parts: z.array(Part),
     wires: z.array(Wire),
     code: z.string(),

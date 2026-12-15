@@ -25,6 +25,17 @@ RUN arduino-cli core update-index --additional-urls ${ATTINYCORE_INDEX} \
     > ~/.arduino15/packages/ATTinyCore/hardware/avr/${ATTINYCORE_VERSION}/platform.local.txt
 # Those ATTinyCore hooks chmod scripts in the (read-only) core and write a disassembly listing
 # next to the sketch; neither is needed to produce the .hex, so platform.local.txt skips them.
+# Raspberry Pi Pico core (Earle Philhower arduino-pico, LGPL-2.1, linked into learners'
+# firmware like the AVR core). The RISC-V and OpenOCD tools are only for RP2350 and uploads,
+# so they are removed in the same layer to keep the image small.
+ARG ARDUINO_PICO_VERSION=6.5.0
+ARG RP2040_INDEX=https://github.com/earlephilhower/arduino-pico/releases/download/global/package_rp2040_index.json
+RUN arduino-cli config init \
+ && arduino-cli config add board_manager.additional_urls ${RP2040_INDEX} \
+ && arduino-cli core update-index \
+ && arduino-cli core install rp2040:rp2040@${ARDUINO_PICO_VERSION} \
+ && rm -rf ~/.arduino15/packages/rp2040/tools/pqt-gcc-riscv ~/.arduino15/packages/rp2040/tools/pqt-openocd \
+    ~/.arduino15/staging
 COPY --chown=compiler libraries.txt /tmp/libraries.txt
 RUN arduino-cli lib update-index \
  && grep -v -E '^\s*(#|$)' /tmp/libraries.txt | tr '\n' '\0' | xargs -0 arduino-cli lib install \

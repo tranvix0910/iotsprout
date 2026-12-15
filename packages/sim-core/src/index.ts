@@ -7,6 +7,18 @@ export {
   type SPIDevice,
   type SerialListener,
 } from "./avr/AvrRunner";
+export {
+  AVR_BOARDS,
+  MEGA,
+  NANO,
+  UNO,
+  type AvrBoard,
+  type AvrPinDef,
+  type AvrPortName,
+  type MegaPin,
+  type NanoPin,
+  type UnoPin,
+} from "./avr/boards";
 export { loadHex } from "./avr/hex";
 export type { I2CDevice } from "./avr/i2c";
 export { ARDUINO_PINS, adcChannelOf, pinOf, type ArduinoPin, type PortName } from "./avr/pins";
@@ -55,3 +67,10 @@ export { AnalogSensorModule, GasSensor, mq2Volts } from "./devices/analogSensor"
 export { PirSensor } from "./devices/pir";
 export { DIAL_BREAK_MS, DIAL_MAKE_MS, RotaryDialer } from "./devices/rotaryDialer";
 export { BiaxialStepper, StepperMotor, type StepperPins } from "./devices/stepper";
+export {
+  PICO_PINS,
+  PicoRunner,
+  type PicoPin,
+  type PicoPinListener,
+  type PicoSerialPort,
+} from "./rp2040/PicoRunner";

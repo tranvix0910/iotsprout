@@ -19,7 +19,7 @@ IoTSprout is run by [OWNER NAME], based in [COUNTRY]. "We" and "us" mean [OWNER 
 
 ## The short version
 
-- IoTSprout is a free place to learn. Use it to learn, teach and build.
+- IoTSprout is a free place to learn. Use it to learn, teach and build. [OWNER: confirm the site is free, or describe what costs money.]
 - **You own the circuits and code you create.**
 - The simulator is a teaching tool. It is not a perfect copy of real hardware. Check real circuits carefully before you power them.
 - Do not misuse the site, for example by attacking the compiler or uploading harmful content.
@@ -64,7 +64,7 @@ IoTSprout is built with open source software. Its licenses are listed on the [th
 
 ## Compiled firmware
 
-When you run a sketch, our compiler combines your code with parts of the Arduino core and any libraries you used. Some of those parts, such as the Arduino core and the Servo and NeoPixel libraries, use the GNU Lesser General Public License (LGPL). This does not change who owns your code. If you share the firmware file with others, outside IoTSprout, the LGPL may ask you to share it in a way that lets them swap in a changed version of the library, for example by also sharing your source code. The [third-party notices](./third-party-notices.md) page lists each library and its license.
+When you run a sketch, our compiler combines your code with parts of the Arduino core and any libraries you used. Some of those parts, such as the Arduino core and the Servo and NeoPixel libraries, use the GNU Lesser General Public License (LGPL). This does not change who owns your code. If you share the firmware file with others, outside IoTSprout, the LGPL asks you to give them the library's license text and a way to rebuild the firmware with a changed version of the library, for example by also sharing your source code. The [third-party notices](./third-party-notices.md) page lists each library and its license.
 
 ## The simulator is not real hardware
 

@@ -25,9 +25,9 @@ If you have a question about your information, write to [CONTACT EMAIL].
 
 - You can use the lessons and the simulator **without an account**. We do not ask for your name or email until you choose to sign in.
 - If you sign in, we store your email address, your saved projects and your lesson progress so you can come back to them.
-- We do **not** sell your information, and we do **not** show ads.
-- We use one cookie to keep you signed in. We do not use cookies for tracking.
-- You can download or delete your data at any time.
+- We do **not** sell your information, and we do **not** show ads. [OWNER: confirm both before launch.]
+- We use cookies only to keep you signed in and to protect the sign-in form. We do not use cookies for tracking.
+- You can download your projects, and you can ask us to delete your data.
 
 ## Words used on this page
 
@@ -41,7 +41,7 @@ If you have a question about your information, write to [CONTACT EMAIL].
 ### When you use the site without an account
 
 - **Your circuits and code stay in your browser.** The simulator runs on your own device. Unsaved work is kept in your browser's local storage so it survives a page reload. We cannot see it.
-- **Code you compile.** When you run a sketch, your browser sends its code to our compiler, which turns it into a program the simulated Arduino can run. To keep the compiler fast, we keep a copy of recent code and its compiled result in the compiler's memory for a short time. This copy is not linked to your name or account, and it disappears when the compiler restarts. **Do not put passwords or other secrets in your code.**
+- **Code you compile.** When you run a sketch, your browser sends its code to our compiler, which turns it into a program the simulated Arduino can run. To keep the compiler fast, it remembers recent results in its memory for a short time: a fingerprint of your code (a short code computed from it, which cannot be turned back into the code) and the compiled result, including any error messages, which can quote lines of your code. This is not linked to your name or account. Older results are dropped as new ones arrive, and all of it disappears when the compiler restarts. **Do not put passwords or other secrets in your code.**
 - **Technical data.** Like every website, our servers receive your IP address (the number that identifies your internet connection) and basic details about your browser with each request. We use the IP address to stop abuse, for example to limit how many compiles one person can start in a minute. [OWNER: state how long server logs are kept, for example "We delete these logs after 30 days."]
 
 ### When you create an account
@@ -133,7 +133,7 @@ We never sell your personal data.
 ## How long we keep it
 
 - **Account, projects, progress and certificates**: until you delete them or your account.
-- **Compiler memory copy**: a short time, and never longer than until the compiler restarts.
+- **Compiler memory**: until newer results push it out, and never longer than until the compiler restarts.
 - **Server logs**: [LOG RETENTION PERIOD].
 - **Error reports**: [SENTRY RETENTION PERIOD], if Sentry is used.
 - **Backups**: we keep daily backups of the database for [BACKUP RETENTION PERIOD]. Deleted data disappears from backups after that time.

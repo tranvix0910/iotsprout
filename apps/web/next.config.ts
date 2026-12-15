@@ -10,8 +10,6 @@ const nextConfig: NextConfig = {
         loaders: ["@tailwindcss/turbopack"],
         as: "*.css",
       },
-      // Prebuilt Arduino firmware used by the playground examples.
-      "*.hex": { type: "text" },
     },
   },
 };

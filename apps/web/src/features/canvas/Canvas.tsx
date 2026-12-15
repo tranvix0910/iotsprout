@@ -29,7 +29,11 @@ type Gesture =
   | { kind: "pinch"; dist: number; mid: Point };
 
 const isTyping = (t: EventTarget | null) =>
-  t instanceof HTMLElement && (t.isContentEditable || /^(INPUT|SELECT|TEXTAREA)$/.test(t.tagName));
+  t instanceof HTMLElement &&
+  (t.isContentEditable ||
+    /^(INPUT|SELECT|TEXTAREA)$/.test(t.tagName) ||
+    // The code editor has its own undo.
+    !!t.closest(".monaco-editor"));
 
 export function Canvas({
   store,

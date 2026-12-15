@@ -1,0 +1,40 @@
+import type { Part } from "../schema";
+
+export type PinKind = "digital" | "analog" | "power" | "ground" | "passive";
+
+export interface PinDef {
+  name: string;
+  kind: PinKind;
+  /** Position relative to the part's top-left corner, in CSS pixels (from @wokwi/elements). */
+  x: number;
+  y: number;
+}
+
+/** How a part behaves electrically. The resolver only reads these, never part types. */
+export type Behavior =
+  /** Joins two pins while `closed(props)` is true (resistor, wire-like parts, switches). */
+  | {
+      kind: "link";
+      a: string;
+      b: string;
+      closed?: (part: Part) => boolean;
+      ohms?: (part: Part) => number;
+    }
+  /** Conducts from anode to cathode; `lit` reports whether current flows. */
+  | { kind: "diode"; anode: string; cathode: string; channel?: string }
+  /** Voltage divider: `out` sits at `ratio` between `low` and `high` (0 = low, 1 = high). */
+  | { kind: "divider"; low: string; high: string; out: string; ratio: (part: Part) => number }
+  /** A load that only needs a signal and ground, e.g. a buzzer or servo. */
+  | { kind: "load"; signal: string; ground: string };
+
+export interface PartDef {
+  type: string;
+  /** Tag of the @wokwi/elements web component that draws it. */
+  element: string;
+  label: string;
+  width: number;
+  height: number;
+  pins: PinDef[];
+  behaviors: Behavior[];
+  defaults?: Part["props"];
+}

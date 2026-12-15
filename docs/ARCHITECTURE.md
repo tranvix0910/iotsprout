@@ -3,7 +3,8 @@
 ```
 Browser
  ├─ apps/web (Next.js)              course pages, lesson player, circuit canvas, code editor
- │   └─ packages/sim-core           runs firmware (.hex) with avr8js, reports pin changes
+ │   ├─ packages/sim-core           runs firmware (.hex) with avr8js in a Web Worker
+ │   └─ packages/circuit            project format, parts, netlist, resolver, warnings
  └─ HTTP ─► services/compiler       POST /compile { code, board } → { ok, hex, log }
 
 Later phases
@@ -17,11 +18,14 @@ Later phases
 2. The web app sends the code to `POST /compile`.
 3. The compiler runs `arduino-cli compile` in a container with no network and returns Intel HEX.
 4. `loadHex()` turns the HEX into a flash image and `AvrRunner` executes it.
-5. `onPinChange` updates the parts on the canvas (LED, buzzer, ...).
+5. On each pin change, `resolve()` from `packages/circuit` turns the board's outputs into part
+   states (LED lit, buzzer on) for the canvas, and feeds button levels and analog voltages back
+   to the simulator.
 
 ## Module boundaries
 
 - `sim-core` has no React or DOM dependency and is fully testable in Node.
+- `circuit` has no simulator dependency; it is a pure function of the project and pin levels.
 - `compiler` is stateless; every request body is untrusted input.
 - `web` is the only module that knows about UI.
 

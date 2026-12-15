@@ -61,7 +61,7 @@ Rules that apply to every task:
 ## Phase 1: Compiler service
 
 - [x] **T1.1 [review] Real compile in Docker** ([#7](https://github.com/tranvix0910/iotsprout/issues/7))
-  - Files: `services/compiler/Dockerfile`, `docker-compose.yml`
+  - Files: `services/compiler/Dockerfile`, `docker-compose.yml`. Size: M
   - Result: arduino-cli 1.6.0 with `arduino:avr` 1.8.8. Blink compiles in about 0.4 s (922 bytes). A syntax error returns `ok: false` with the GCC message and line number. The compiler sits only on an internal network; a socat gateway publishes it on `127.0.0.1:8010`. Verified from inside the container: no outbound connections, read-only root filesystem, non-root user, all capabilities dropped.
   - Follow-up: the person reviewing should rerun `docker compose up --build` on their own machine; it was verified here with equivalent `docker run` commands because the Compose plugin is not installed.
 

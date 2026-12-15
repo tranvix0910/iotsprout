@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Compiles packages/sim-core/test/fixtures/*.ino to .hex through the compiler service.
-# Start the service first (docker compose up), then: scripts/build-fixtures.sh [URL]
+# Start the service first (docker compose up), then: scripts/build-fixtures.sh [URL] [DIR]
 set -euo pipefail
 URL="${1:-http://127.0.0.1:8010}"
-DIR="$(cd "$(dirname "$0")/../packages/sim-core/test/fixtures" && pwd)"
+DIR="$(cd "${2:-$(dirname "$0")/../packages/sim-core/test/fixtures}" && pwd)"
 
 for ino in "$DIR"/*.ino; do
   out="${ino%.ino}.hex"

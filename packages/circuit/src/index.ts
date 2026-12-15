@@ -13,3 +13,12 @@ export {
   type Resolution,
 } from "./resolve";
 export { checkCircuit, type CircuitWarning, type WarningCode } from "./checks";
+export {
+  Checkpoint,
+  CheckpointInput,
+  Checkpoints,
+  MAX_RUN_MS,
+  type CheckpointPin,
+  describeCheckpoint,
+  parseCheckpoints,
+} from "./checkpoints";

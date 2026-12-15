@@ -1,7 +1,7 @@
 import { resolve, type BoardState, type Project, type Resolution } from "@iotsprout/circuit";
 import { ARDUINO_PINS, pinOf, type ArduinoPin, type AvrRunner } from "@iotsprout/sim-core";
 
-const bitOf = (runner: AvrRunner, pin: ArduinoPin, reg: "DDR" | "PORT") => {
+const bitOf = (runner: AvrRunner, pin: ArduinoPin, reg: "DDR" | "PORT" | "PIN") => {
   const { port, bit } = pinOf(pin);
   return ((runner.cpu.data[runner.ports[port].portConfig[reg]] ?? 0) & (1 << bit)) !== 0;
 };
@@ -9,11 +9,14 @@ const bitOf = (runner: AvrRunner, pin: ArduinoPin, reg: "DDR" | "PORT") => {
 /** Whether the sketch has set the pin to OUTPUT. */
 export const isOutput = (runner: AvrRunner, pin: ArduinoPin) => bitOf(runner, pin, "DDR");
 
+/** Level an output pin actually drives. Unlike readPin (PORT), this includes PWM timer output. */
+export const outputLevel = (runner: AvrRunner, pin: ArduinoPin) => bitOf(runner, pin, "PIN");
+
 /** What the board drives right now: output levels, and inputs with INPUT_PULLUP. */
 export function boardState(runner: AvrRunner): BoardState {
   const state: BoardState = { outputs: {}, pullups: [] };
   for (const pin of ARDUINO_PINS) {
-    if (isOutput(runner, pin)) state.outputs[pin] = runner.readPin(pin);
+    if (isOutput(runner, pin)) state.outputs[pin] = outputLevel(runner, pin);
     else if (bitOf(runner, pin, "PORT")) state.pullups!.push(pin);
   }
   return state;

@@ -9,7 +9,7 @@ import {
   type Project,
 } from "@iotsprout/circuit";
 import { ARDUINO_PINS, AvrRunner, loadHex, type ArduinoPin } from "@iotsprout/sim-core";
-import { CircuitGlue, isOutput } from "./glue";
+import { CircuitGlue, isOutput, outputLevel } from "./glue";
 
 export interface RuleResult {
   rule: Checkpoint;
@@ -84,8 +84,11 @@ function run(project: Project, hex: string, cp: Checkpoints, stepMs: number): Tr
   // digitalWrite just switches the internal pull-up, which does not light anything.
   // avr8js reports a pin only when its level changes, so every report is one toggle.
   runner.onArduinoPin((pin) => {
-    if (isOutput(runner, pin))
-      trace.toggles.set(pin, [...(trace.toggles.get(pin) ?? []), runner.millis]);
+    if (isOutput(runner, pin)) {
+      const times = trace.toggles.get(pin) ?? [];
+      if (times.length === 0) trace.toggles.set(pin, times);
+      times.push(runner.millis);
+    }
   });
 
   const ruleTimes = cp.rules.flatMap((r) =>
@@ -114,7 +117,8 @@ function run(project: Project, hex: string, cp: Checkpoints, stepMs: number): Tr
     const res = glue.sync(current);
     trace.parts.set(t, res.parts);
     const levels: Partial<Record<ArduinoPin, boolean>> = {};
-    for (const pin of ARDUINO_PINS) if (isOutput(runner, pin)) levels[pin] = runner.readPin(pin);
+    for (const pin of ARDUINO_PINS)
+      if (isOutput(runner, pin)) levels[pin] = outputLevel(runner, pin);
     trace.levels.set(t, levels);
   }
   return trace;

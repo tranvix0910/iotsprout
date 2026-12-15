@@ -152,6 +152,33 @@ describe("grade: button", () => {
   });
 });
 
+describe("grade: PWM", () => {
+  // analogWrite(9, 0 / 64 / 128) for 100 ms each: the timer drives D9 without touching PORTB.
+  const pwm = readFileSync(
+    new URL("../../sim-core/test/fixtures/pwm_levels.hex", import.meta.url),
+    "utf8",
+  );
+  const led9 = circuit(
+    [
+      { id: "r1", type: "resistor" },
+      { id: "led1", type: "led" },
+    ],
+    ["uno:9 r1:1", "r1:2 led1:A", "led1:C uno:GND.1"],
+  );
+
+  it("sees an LED driven by analogWrite light up", () => {
+    const cp = parseCheckpoints({
+      runMs: 199,
+      rules: [
+        { type: "partState", part: "led1", lit: false, afterMs: 50 },
+        { type: "partState", part: "led1", lit: true },
+        { type: "pinToggles", pin: "D9", minTimes: 10, withinMs: 100 },
+      ],
+    });
+    expect(failures(grade(led9, pwm, cp))).toEqual([]);
+  });
+});
+
 describe("grade: serial", () => {
   const lesson = parseCheckpoints({
     runMs: 200,

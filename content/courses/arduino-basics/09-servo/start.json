@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "board": "arduino-uno",
+  "parts": [
+    {
+      "id": "uno",
+      "type": "arduino-uno",
+      "x": 60,
+      "y": 260,
+      "rotation": 0,
+      "props": {}
+    },
+    {
+      "id": "servo",
+      "type": "servo",
+      "x": 380,
+      "y": 60,
+      "rotation": 0,
+      "props": {}
+    }
+  ],
+  "wires": [],
+  "code": "// Servo\n\nvoid setup() {\n  // Step 2: attach the servo to pin 9.\n}\n\nvoid loop() {\n  // Step 3: move the arm to 0, 90 and 180 degrees.\n}\n"
+}

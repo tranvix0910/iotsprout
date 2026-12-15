@@ -1,0 +1,27 @@
+{
+  "runMs": 2600,
+  "rules": [
+    {
+      "type": "serialContains",
+      "text": "Hello, IoTSprout!",
+      "withinMs": 500,
+      "label": "The board says \"Hello, IoTSprout!\""
+    },
+    {
+      "type": "serialContains",
+      "text": "Count: 0",
+      "label": "The counter starts at \"Count: 0\""
+    },
+    {
+      "type": "serialContains",
+      "text": "Count: 2",
+      "withinMs": 2500,
+      "label": "The counter goes up by one every second"
+    },
+    {
+      "type": "serialContains",
+      "text": "\nCount: 2",
+      "label": "Each count is on its own line (println)"
+    }
+  ]
+}

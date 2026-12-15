@@ -1,0 +1,57 @@
+{
+  "about": "The servo's V+ wire is not connected, so its motor has no power.",
+  "expect": "fail",
+  "failing": ["The servo's V+ wire goes to 5V"],
+  "reasonIncludes": ["Check your wires"],
+  "project": {
+    "version": 1,
+    "board": "arduino-uno",
+    "parts": [
+      {
+        "id": "uno",
+        "type": "arduino-uno",
+        "x": 60,
+        "y": 260,
+        "rotation": 0,
+        "props": {}
+      },
+      {
+        "id": "servo",
+        "type": "servo",
+        "x": 380,
+        "y": 60,
+        "rotation": 0,
+        "props": {}
+      }
+    ],
+    "wires": [
+      {
+        "id": "w1",
+        "from": {
+          "part": "servo",
+          "pin": "PWM"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "9"
+        },
+        "color": "green",
+        "points": []
+      },
+      {
+        "id": "w2",
+        "from": {
+          "part": "servo",
+          "pin": "GND"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "GND.2"
+        },
+        "color": "black",
+        "points": []
+      }
+    ],
+    "code": "// Servo: move the arm to 0, 90 and 180 degrees.\n\n#include <Servo.h>\n\nServo arm;   // an object that controls one servo\n\nvoid setup() {\n  arm.attach(9);   // the servo's signal wire is on pin 9\n}\n\nvoid loop() {\n  arm.write(0);    // angle in degrees\n  delay(1000);\n  arm.write(90);\n  delay(1000);\n  arm.write(180);\n  delay(1000);\n}\n"
+  }
+}

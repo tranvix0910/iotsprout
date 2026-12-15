@@ -1,0 +1,47 @@
+{
+  "runMs": 10,
+  "rules": [
+    {
+      "type": "partConnected",
+      "part": "led1",
+      "pin": "A",
+      "toNet": "uno:12",
+      "label": "The red LED goes to pin 12 through its resistor"
+    },
+    {
+      "type": "partConnected",
+      "part": "led1",
+      "pin": "C",
+      "toNet": "GND",
+      "label": "The red LED goes to GND"
+    },
+    {
+      "type": "partConnected",
+      "part": "led2",
+      "pin": "A",
+      "toNet": "uno:11",
+      "label": "The yellow LED goes to pin 11 through its resistor"
+    },
+    {
+      "type": "partConnected",
+      "part": "led2",
+      "pin": "C",
+      "toNet": "GND",
+      "label": "The yellow LED goes to GND"
+    },
+    {
+      "type": "partConnected",
+      "part": "led3",
+      "pin": "A",
+      "toNet": "uno:10",
+      "label": "The green LED goes to pin 10 through its resistor"
+    },
+    {
+      "type": "partConnected",
+      "part": "led3",
+      "pin": "C",
+      "toNet": "GND",
+      "label": "The green LED goes to GND"
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "runMs": 500,
+  "rules": [
+    {
+      "type": "serialContains",
+      "text": "Hello, IoTSprout!",
+      "withinMs": 500,
+      "label": "The board says \"Hello, IoTSprout!\""
+    }
+  ]
+}

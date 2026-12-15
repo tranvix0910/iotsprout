@@ -1,0 +1,31 @@
+{
+  "runMs": 1100,
+  "inputs": [
+    {
+      "atMs": 500,
+      "part": "pot",
+      "props": {
+        "value": 512
+      }
+    },
+    {
+      "atMs": 1000,
+      "part": "pot",
+      "props": {
+        "value": 1023
+      }
+    }
+  ],
+  "rules": [
+    {
+      "type": "serialContains",
+      "text": "Knob: 512",
+      "label": "Knob in the middle reads about 512"
+    },
+    {
+      "type": "serialContains",
+      "text": "Knob: 1023",
+      "label": "Knob turned all the way up reads 1023"
+    }
+  ]
+}

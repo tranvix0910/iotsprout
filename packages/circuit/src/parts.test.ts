@@ -2,8 +2,10 @@ import { describe, expect, it } from "vitest";
 import { PARTS, ldrRatio, partDef, unoSimPin } from "./parts";
 
 describe("part definitions", () => {
-  it("covers the ten beginner parts", () => {
+  it("covers the ten beginner parts and the three AVR boards", () => {
     expect(Object.keys(PARTS).sort()).toEqual([
+      "arduino-mega",
+      "arduino-nano",
       "arduino-uno",
       "buzzer",
       "led",

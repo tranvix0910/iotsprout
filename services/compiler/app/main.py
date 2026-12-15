@@ -1,10 +1,12 @@
-"""Compiles an Arduino sketch to Intel HEX with arduino-cli.
+"""Compiles an Arduino sketch with arduino-cli: Intel HEX for AVR boards, a raw flash image
+(base64) for the Raspberry Pi Pico.
 
 The sketch is untrusted user code: run this service in a container with no network,
 capped CPU/RAM and a read-only root filesystem (see docker-compose.yml).
 """
 
 import asyncio
+import base64
 import os
 import subprocess
 import tempfile
@@ -21,7 +23,12 @@ from app.limits import ConcurrencyLimiter, RateLimiter
 ARDUINO_CLI = os.environ.get("ARDUINO_CLI", "arduino-cli")
 TIMEOUT_S = float(os.environ.get("COMPILE_TIMEOUT_S", "30"))
 MAX_SKETCH_BYTES = 64 * 1024
-ALLOWED_BOARDS = {"arduino:avr:uno", "arduino:avr:nano", "arduino:avr:mega"}
+ALLOWED_BOARDS = {
+    "arduino:avr:uno",
+    "arduino:avr:nano",
+    "arduino:avr:mega",
+    "rp2040:rp2040:rpipico",
+}
 
 # Set TRUST_PROXY_HEADER=x-forwarded-for only when a trusted proxy in front sets it;
 # otherwise clients could spoof it to dodge the rate limit.
@@ -44,6 +51,8 @@ class CompileRequest(BaseModel):
 class CompileResponse(BaseModel):
     ok: bool
     hex: str | None = None
+    # Raw flash image for boards without a HEX output (Pico): base64, loaded at 0x10000000.
+    bin: str | None = None
     log: str
     errors: list[CompileError] = []
     cached: bool = False
@@ -130,6 +139,12 @@ async def run_compile(req: CompileRequest) -> CompileResponse:
 
         log = out.decode(errors="replace").replace(tmp, "")
         hex_file = out_dir / "sketch.ino.hex"
-        if proc.returncode != 0 or not hex_file.exists():
+        bin_file = out_dir / "sketch.ino.bin"
+        if proc.returncode != 0:
             return CompileResponse(ok=False, log=log, errors=parse_errors(log))
-        return CompileResponse(ok=True, hex=hex_file.read_text(), log=log)
+        if hex_file.exists():
+            return CompileResponse(ok=True, hex=hex_file.read_text(), log=log)
+        if bin_file.exists():
+            image = base64.b64encode(bin_file.read_bytes()).decode()
+            return CompileResponse(ok=True, bin=image, log=log)
+        return CompileResponse(ok=False, log=log, errors=parse_errors(log))

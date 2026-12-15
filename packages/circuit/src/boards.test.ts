@@ -1,0 +1,148 @@
+import { describe, expect, it } from "vitest";
+import { checkCircuit } from "./checks";
+import { buildNetlist, pinKey } from "./netlist";
+import { PARTS, boardOf, partDef } from "./parts";
+import { resolve } from "./resolve";
+import { parseProject, serializeProject } from "./schema";
+import { circuit } from "./testing";
+
+const same = (p: ReturnType<typeof circuit>, a: string, b: string) => {
+  const n = buildNetlist(p);
+  const key = (s: string) => pinKey({ part: s.split(":")[0]!, pin: s.split(":")[1]! });
+  return n.netOf.get(key(a)) === n.netOf.get(key(b));
+};
+
+describe("board parts", () => {
+  it("marks exactly the three Arduinos as boards, each matching Project.board", () => {
+    const boards = Object.values(PARTS).filter((d) => d.board);
+    expect(boards.map((d) => d.type).sort()).toEqual([
+      "arduino-mega",
+      "arduino-nano",
+      "arduino-uno",
+    ]);
+    for (const d of boards) expect(d.board?.id).toBe(d.type);
+    expect(boardOf("led")).toBeUndefined();
+  });
+
+  it.each(["arduino-uno", "arduino-nano", "arduino-mega"])(
+    "%s: internal links name real pins and every header maps to a distinct sim pin",
+    (type) => {
+      const def = partDef(type);
+      const names = new Set(def.pins.map((p) => p.name));
+      for (const group of def.board!.internal)
+        for (const pin of group) expect(names).toContain(pin);
+      // Duplicate headers (ICSP, SCL/SDA) are linked internally, so count sim pins per net.
+      const sims = def.pins.map((p) => def.board!.simPin(p.name)).filter(Boolean);
+      const linked = def.board!.internal.flat().filter((p) => def.board!.simPin(p)).length;
+      const groups = def.board!.internal.filter((g) => g.some((p) => def.board!.simPin(p))).length;
+      expect(new Set(sims).size).toBe(sims.length - (linked - groups));
+    },
+  );
+
+  it("Nano: 14 digital pins, 8 analog, power pins supply", () => {
+    const nano = partDef("arduino-nano").board!;
+    expect(nano.fqbn).toBe("arduino:avr:nano");
+    expect(nano.simPin("13")).toBe("D13");
+    expect(nano.simPin("13.2")).toBeUndefined(); // ICSP copy: reached through its internal link
+    expect(nano.simPin("A7")).toBe("A7");
+    expect(nano.simPin("A8")).toBeUndefined();
+    expect(nano.simPin("14")).toBeUndefined();
+    expect(nano.supply("5V.2")).toBe(5);
+    expect(nano.supply("3.3V")).toBe(3.3);
+    expect(partDef("arduino-nano").pins.find((p) => p.name === "A6")).toEqual({
+      name: "A6",
+      kind: "analog",
+      x: 106.1,
+      y: 62.4,
+    });
+  });
+
+  it("Mega: 54 digital pins, 16 analog, SDA/SCL headers linked to 20/21", () => {
+    const mega = partDef("arduino-mega").board!;
+    expect(mega.fqbn).toBe("arduino:avr:mega");
+    expect(mega.simPin("53")).toBe("D53");
+    expect(mega.simPin("54")).toBeUndefined();
+    expect(mega.simPin("053")).toBeUndefined();
+    expect(mega.simPin("A15")).toBe("A15");
+    expect(mega.simPin("SDA")).toBeUndefined();
+    const p = circuit([], [], "arduino-mega");
+    expect(same(p, "uno:SDA", "uno:20")).toBe(true);
+    expect(same(p, "uno:GND.1", "uno:GND.5")).toBe(true);
+    expect(same(p, "uno:5V", "uno:5V.2")).toBe(true);
+    expect(partDef("arduino-mega").pins.find((p) => p.name === "52")).toMatchObject({
+      x: 361,
+      y: 161.5,
+    });
+  });
+
+  it("projects round-trip with the new board names", () => {
+    for (const board of ["arduino-nano", "arduino-mega"] as const) {
+      const p = circuit([{ id: "led1", type: "led" }], [], board);
+      expect(parseProject(serializeProject(p))).toEqual(p);
+    }
+    expect(() =>
+      parseProject(JSON.stringify({ ...circuit([], []), board: "arduino-due" })),
+    ).toThrow();
+  });
+});
+
+describe("resolve and checks on other boards", () => {
+  it("Nano: D13 → resistor → LED → GND lights the LED", () => {
+    const p = circuit(
+      [
+        { id: "r1", type: "resistor" },
+        { id: "led1", type: "led" },
+      ],
+      ["uno:13 r1:1", "r1:2 led1:A", "led1:C uno:GND.2"],
+      "arduino-nano",
+    );
+    expect(resolve(p, { outputs: { D13: true } }).parts.led1?.lit).toBe(true);
+    expect(resolve(p, { outputs: { D13: false } }).parts.led1?.lit).toBe(false);
+    expect(checkCircuit(p, { outputs: { D13: true } })).toEqual([]);
+  });
+
+  it("Nano: an LED on the ICSP copy of 13 follows D13", () => {
+    const p = circuit(
+      [
+        { id: "r1", type: "resistor" },
+        { id: "led1", type: "led" },
+      ],
+      ["uno:13.2 r1:1", "r1:2 led1:A", "led1:C uno:GND.3"],
+      "arduino-nano",
+    );
+    expect(resolve(p, { outputs: { D13: true } }).parts.led1?.lit).toBe(true);
+  });
+
+  it("Mega: a button on D40 to GND reads LOW; a pot on A12 gives a voltage", () => {
+    const p = circuit(
+      [
+        { id: "btn", type: "pushbutton", props: { pressed: true } },
+        { id: "pot", type: "potentiometer", props: { value: 512 } },
+      ],
+      [
+        "uno:40 btn:1.l",
+        "btn:2.r uno:GND.4",
+        "pot:VCC uno:5V.1",
+        "pot:GND uno:GND.2",
+        "pot:SIG uno:A12",
+      ],
+      "arduino-mega",
+    );
+    const res = resolve(p, { outputs: {}, pullups: ["D40"] });
+    expect(res.inputs.D40).toBe(false);
+    expect(res.analog.A12).toBeCloseTo(2.5, 1);
+  });
+
+  it("Mega: warns about an LED with no resistor and about shorts", () => {
+    const p = circuit(
+      [{ id: "led1", type: "led" }],
+      ["uno:30 led1:A", "led1:C uno:GND.5"],
+      "arduino-mega",
+    );
+    expect(checkCircuit(p, { outputs: { D30: true } }).map((w) => w.code)).toContain(
+      "led-no-resistor",
+    );
+    const short = circuit([], ["uno:5V.2 uno:GND.4"], "arduino-mega");
+    expect(checkCircuit(short).map((w) => w.code)).toContain("short-circuit");
+  });
+});

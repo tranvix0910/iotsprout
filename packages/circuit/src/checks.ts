@@ -1,5 +1,5 @@
 import { pinKey, parsePinKey } from "./netlist";
-import { partDef, unoSimPin, unoSupply } from "./parts";
+import { partDef } from "./parts";
 import { conductiveNetlist, directNetlist, type BoardState } from "./resolve";
 import type { Part, Project } from "./schema";
 
@@ -29,7 +29,8 @@ export function checkCircuit(
   const warnings: CircuitWarning[] = [];
   const direct = directNetlist(project);
   const conductive = conductiveNetlist(project);
-  const board_ = project.parts.find((p) => p.type === "arduino-uno");
+  const board_ = project.parts.find((p) => partDef(p.type).board);
+  const boardDef = board_ && partDef(board_.type);
 
   const netKind = (netId: number) => {
     let high = false;
@@ -38,10 +39,10 @@ export function checkCircuit(
     for (const key of direct.nets[netId]?.pins ?? []) {
       const ref = parsePinKey(key);
       if (ref.part !== board_?.id) continue;
-      const def = partDef("arduino-uno").pins.find((p) => p.name === ref.pin);
+      const def = boardDef?.pins.find((p) => p.name === ref.pin);
       if (def?.kind === "ground") low = true;
-      if (unoSupply(ref.pin)) high = true;
-      const sim = unoSimPin(ref.pin);
+      if (boardDef?.board?.supply(ref.pin)) high = true;
+      const sim = boardDef?.board?.simPin(ref.pin);
       const out = sim ? board.outputs[sim] : undefined;
       if (out !== undefined) {
         if (out) high = true;

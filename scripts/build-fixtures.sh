@@ -1,19 +1,37 @@
 #!/usr/bin/env bash
-# Compiles packages/sim-core/test/fixtures/*.ino to .hex through the compiler service.
+# Compiles packages/sim-core/test/fixtures/**/*.ino through the compiler service.
 # Start the service first (docker compose up), then: scripts/build-fixtures.sh [URL]
+#   fixtures/*.ino       → .hex  (arduino:avr:uno)
+#   fixtures/nano/*.ino  → .hex  (arduino:avr:nano)
+#   fixtures/mega/*.ino  → .hex  (arduino:avr:mega)
+#   fixtures/pico/*.ino  → .bin  (rp2040:rp2040:rpipico, raw flash image)
 set -euo pipefail
 URL="${1:-http://127.0.0.1:8010}"
 DIR="$(cd "$(dirname "$0")/../packages/sim-core/test/fixtures" && pwd)"
 
-for ino in "$DIR"/*.ino; do
-  out="${ino%.ino}.hex"
-  resp=$(jq -n --rawfile code "$ino" '{code: $code}' |
-    curl -sf -X POST "$URL/compile" -H 'content-type: application/json' -d @-)
-  if [ "$(jq -r .ok <<<"$resp")" != "true" ]; then
-    echo "FAILED $(basename "$ino")" >&2
-    jq -r .log <<<"$resp" >&2
-    exit 1
-  fi
-  jq -r .hex <<<"$resp" >"$out"
-  echo "built $(basename "$out")"
-done
+build() { # build <dir> <board>
+  local ino out resp
+  for ino in "$1"/*.ino; do
+    [ -e "$ino" ] || continue
+    resp=$(jq -n --rawfile code "$ino" --arg board "$2" '{code: $code, board: $board}' |
+      curl -sf -X POST "$URL/compile" -H 'content-type: application/json' -d @-)
+    if [ "$(jq -r .ok <<<"$resp")" != "true" ]; then
+      echo "FAILED $ino" >&2
+      jq -r .log <<<"$resp" >&2
+      exit 1
+    fi
+    if [ "$(jq -r '.bin != null' <<<"$resp")" = "true" ]; then
+      out="${ino%.ino}.bin"
+      jq -r .bin <<<"$resp" | base64 --decode >"$out"
+    else
+      out="${ino%.ino}.hex"
+      jq -r .hex <<<"$resp" >"$out"
+    fi
+    echo "built ${out#"$DIR"/}"
+  done
+}
+
+build "$DIR" arduino:avr:uno
+build "$DIR/nano" arduino:avr:nano
+build "$DIR/mega" arduino:avr:mega
+build "$DIR/pico" rp2040:rp2040:rpipico

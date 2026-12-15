@@ -10,7 +10,7 @@
  * - Voltage dividers (potentiometer, photoresistor) give an analog voltage on their output pin.
  */
 import { buildNetlist, pinKey, type Netlist } from "./netlist";
-import { partDef, unoSimPin, unoSupply } from "./parts";
+import { partDef } from "./parts";
 import type { Behavior } from "./parts/types";
 import type { Part, Project } from "./schema";
 
@@ -67,13 +67,14 @@ function drivenNets(project: Project, net: Netlist, board: BoardState): Sources 
   const high = new Set<number>();
   const low = new Set<number>();
   for (const part of project.parts) {
-    if (part.type !== "arduino-uno") continue;
-    for (const pin of partDef(part.type).pins) {
+    const { board: bd, pins } = partDef(part.type);
+    if (!bd) continue;
+    for (const pin of pins) {
       const id = net.netOf.get(pinKey({ part: part.id, pin: pin.name }));
       if (id === undefined) continue;
       if (pin.kind === "ground") low.add(id);
-      else if (unoSupply(pin.name)) high.add(id);
-      const sim = unoSimPin(pin.name);
+      else if (bd.supply(pin.name)) high.add(id);
+      const sim = bd.simPin(pin.name);
       const out = sim && board.outputs[sim];
       if (out === true) high.add(id);
       if (out === false) low.add(id);
@@ -138,9 +139,10 @@ export function resolve(project: Project, board: BoardState): Resolution {
 
   const inputs: Partial<Record<BoardPin, boolean>> = {};
   for (const part of project.parts) {
-    if (part.type !== "arduino-uno") continue;
-    for (const pin of partDef(part.type).pins) {
-      const sim = unoSimPin(pin.name);
+    const { board: bd, pins } = partDef(part.type);
+    if (!bd) continue;
+    for (const pin of pins) {
+      const sim = bd.simPin(pin.name);
       if (!sim || board.outputs[sim] !== undefined) continue;
       const lvl = netLevels[at(direct, part, pin.name)] ?? "floating";
       if (lvl === "high") inputs[sim] = true;
@@ -160,9 +162,10 @@ export function resolve(project: Project, board: BoardState): Resolution {
 function boardPinsOn(project: Project, net: Netlist, id: number): BoardPin[] {
   const pins: BoardPin[] = [];
   for (const part of project.parts) {
-    if (part.type !== "arduino-uno") continue;
-    for (const pin of partDef(part.type).pins) {
-      const sim = unoSimPin(pin.name);
+    const { board: bd, pins: defs } = partDef(part.type);
+    if (!bd) continue;
+    for (const pin of defs) {
+      const sim = bd.simPin(pin.name);
       if (sim && net.netOf.get(pinKey({ part: part.id, pin: pin.name })) === id) pins.push(sim);
     }
   }

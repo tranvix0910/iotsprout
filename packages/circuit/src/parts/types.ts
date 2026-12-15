@@ -27,6 +27,19 @@ export type Behavior =
   /** A load that only needs a signal and ground, e.g. a buzzer or servo. */
   | { kind: "load"; signal: string; ground: string };
 
+/** What makes a part a microcontroller board: how its header pins reach the simulator. */
+export interface BoardDef {
+  /** Project.board value and compiler board for this part. */
+  id: "arduino-uno" | "arduino-nano" | "arduino-mega";
+  fqbn: string;
+  /** Header pin name → simulator pin ("13" → "D13"), or undefined for power and other pins. */
+  simPin(pin: string): `D${number}` | `A${number}` | undefined;
+  /** Supply voltage of a power pin, or undefined. */
+  supply(pin: string): number | undefined;
+  /** Groups of header pins wired together on the board itself (all GNDs, duplicate headers). */
+  internal: string[][];
+}
+
 export interface PartDef {
   type: string;
   /** Tag of the @wokwi/elements web component that draws it. */
@@ -37,4 +50,6 @@ export interface PartDef {
   pins: PinDef[];
   behaviors: Behavior[];
   defaults?: Part["props"];
+  /** Set on microcontroller boards only. */
+  board?: BoardDef;
 }

@@ -3,7 +3,9 @@
 COMPILER_URL=http://127.0.0.1:8010 uv run pytest -m integration
 """
 
+import base64
 import os
+import struct
 from pathlib import Path
 
 import httpx
@@ -11,7 +13,8 @@ import pytest
 
 URL = os.environ.get("COMPILER_URL")
 SKETCHES = Path(__file__).parent / "sketches"
-BLINK = Path(__file__).parents[3] / "packages/sim-core/test/fixtures/blink.ino"
+FIXTURES = Path(__file__).parents[3] / "packages/sim-core/test/fixtures"
+BLINK = FIXTURES / "blink.ino"
 
 pytestmark = [
     pytest.mark.integration,
@@ -54,3 +57,28 @@ def test_repeat_request_is_cached():
     code = BLINK.read_text() + "\n// cache probe\n"
     compile_code(code)
     assert compile_code(code)["cached"] is True
+
+
+def test_pico_blink_compiles_to_flash_image():
+    body = compile_code((FIXTURES / "pico/blink.ino").read_text(), "rp2040:rp2040:rpipico")
+    assert body["ok"], body["log"]
+    assert body["hex"] is None
+    image = base64.b64decode(body["bin"])
+    # boot2 fills the first 256 bytes; the vector table follows at flash offset 0x100.
+    sp, reset = struct.unpack_from("<II", image, 0x100)
+    assert 0x20000000 <= sp <= 0x20042000
+    assert 0x10000000 <= reset < 0x10000000 + len(image) and reset & 1
+
+
+def test_pico_serial_sketch_compiles():
+    body = compile_code((FIXTURES / "pico/serial_hello.ino").read_text(), "rp2040:rp2040:rpipico")
+    assert body["ok"], body["log"]
+
+
+def test_pico_syntax_error_names_the_line():
+    body = compile_code(
+        "void setup() {\n  pinMod(25, OUTPUT);\n}\nvoid loop() {}\n", "rp2040:rp2040:rpipico"
+    )
+    assert not body["ok"] and body["bin"] is None
+    [err] = [e for e in body["errors"] if e["severity"] == "error"]
+    assert err["line"] == 2 and "pinMod" in err["message"]

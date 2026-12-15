@@ -1,0 +1,131 @@
+{
+  "runMs": 800,
+  "rules": [
+    {
+      "type": "partConnected",
+      "part": "led1",
+      "pin": "A",
+      "toNet": "uno:10",
+      "label": "LED 1 goes to pin 10 through its resistor"
+    },
+    {
+      "type": "partConnected",
+      "part": "led1",
+      "pin": "C",
+      "toNet": "GND",
+      "label": "LED 1 goes to GND"
+    },
+    {
+      "type": "partConnected",
+      "part": "led2",
+      "pin": "A",
+      "toNet": "uno:11",
+      "label": "LED 2 goes to pin 11 through its resistor"
+    },
+    {
+      "type": "partConnected",
+      "part": "led2",
+      "pin": "C",
+      "toNet": "GND",
+      "label": "LED 2 goes to GND"
+    },
+    {
+      "type": "partConnected",
+      "part": "led3",
+      "pin": "A",
+      "toNet": "uno:12",
+      "label": "LED 3 goes to pin 12 through its resistor"
+    },
+    {
+      "type": "partConnected",
+      "part": "led3",
+      "pin": "C",
+      "toNet": "GND",
+      "label": "LED 3 goes to GND"
+    },
+    {
+      "type": "partState",
+      "part": "led1",
+      "lit": true,
+      "afterMs": 100,
+      "label": "At 100 ms LED 1 is on"
+    },
+    {
+      "type": "partState",
+      "part": "led2",
+      "lit": false,
+      "afterMs": 100,
+      "label": "At 100 ms LED 2 is off"
+    },
+    {
+      "type": "partState",
+      "part": "led3",
+      "lit": false,
+      "afterMs": 100,
+      "label": "At 100 ms LED 3 is off"
+    },
+    {
+      "type": "partState",
+      "part": "led1",
+      "lit": false,
+      "afterMs": 300,
+      "label": "At 300 ms LED 1 is off"
+    },
+    {
+      "type": "partState",
+      "part": "led2",
+      "lit": true,
+      "afterMs": 300,
+      "label": "At 300 ms LED 2 is on"
+    },
+    {
+      "type": "partState",
+      "part": "led3",
+      "lit": false,
+      "afterMs": 300,
+      "label": "At 300 ms LED 3 is off"
+    },
+    {
+      "type": "partState",
+      "part": "led1",
+      "lit": false,
+      "afterMs": 500,
+      "label": "At 500 ms LED 1 is off"
+    },
+    {
+      "type": "partState",
+      "part": "led2",
+      "lit": false,
+      "afterMs": 500,
+      "label": "At 500 ms LED 2 is off"
+    },
+    {
+      "type": "partState",
+      "part": "led3",
+      "lit": true,
+      "afterMs": 500,
+      "label": "At 500 ms LED 3 is on"
+    },
+    {
+      "type": "partState",
+      "part": "led1",
+      "lit": true,
+      "afterMs": 700,
+      "label": "At 700 ms LED 1 is on"
+    },
+    {
+      "type": "partState",
+      "part": "led2",
+      "lit": false,
+      "afterMs": 700,
+      "label": "At 700 ms LED 2 is off"
+    },
+    {
+      "type": "partState",
+      "part": "led3",
+      "lit": false,
+      "afterMs": 700,
+      "label": "At 700 ms LED 3 is off"
+    }
+  ]
+}

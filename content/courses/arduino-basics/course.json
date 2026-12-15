@@ -1,0 +1,18 @@
+{
+  "title": "Arduino Basics",
+  "slug": "arduino-basics",
+  "summary": "Your first ten projects with an Arduino Uno: blink an LED, read buttons, knobs and light, make sounds, move a servo, and finish with a working traffic light. No experience needed.",
+  "level": "beginner",
+  "lessons": [
+    "01-blink",
+    "02-digital-output",
+    "03-push-button",
+    "04-fade-pwm",
+    "05-serial-monitor",
+    "06-potentiometer",
+    "07-light-sensor",
+    "08-buzzer-melody",
+    "09-servo",
+    "10-traffic-light"
+  ]
+}

@@ -1,0 +1,78 @@
+{
+  "runMs": 1500,
+  "inputs": [
+    {
+      "atMs": 500,
+      "part": "pot",
+      "props": {
+        "value": 512
+      }
+    },
+    {
+      "atMs": 1000,
+      "part": "pot",
+      "props": {
+        "value": 1023
+      }
+    }
+  ],
+  "rules": [
+    {
+      "type": "partConnected",
+      "part": "pot",
+      "pin": "SIG",
+      "toNet": "uno:A0",
+      "label": "The knob's middle pin (SIG) goes to A0"
+    },
+    {
+      "type": "partConnected",
+      "part": "pot",
+      "pin": "VCC",
+      "toNet": "uno:5V",
+      "label": "The knob's VCC pin goes to 5V"
+    },
+    {
+      "type": "partConnected",
+      "part": "pot",
+      "pin": "GND",
+      "toNet": "GND",
+      "label": "The knob's GND pin goes to GND"
+    },
+    {
+      "type": "partConnected",
+      "part": "led1",
+      "pin": "A",
+      "toNet": "uno:9",
+      "label": "The LED goes to pin ~9 through the resistor"
+    },
+    {
+      "type": "serialContains",
+      "text": "Knob: 0",
+      "label": "Knob turned all the way down reads 0"
+    },
+    {
+      "type": "serialContains",
+      "text": "Knob: 512",
+      "label": "Knob in the middle reads about 512"
+    },
+    {
+      "type": "serialContains",
+      "text": "Knob: 1023",
+      "label": "Knob turned all the way up reads 1023"
+    },
+    {
+      "type": "partState",
+      "part": "led1",
+      "lit": false,
+      "afterMs": 400,
+      "label": "The LED is off when the knob is down"
+    },
+    {
+      "type": "partState",
+      "part": "led1",
+      "lit": true,
+      "afterMs": 1400,
+      "label": "The LED is fully on when the knob is up"
+    }
+  ]
+}

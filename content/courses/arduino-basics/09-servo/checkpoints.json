@@ -1,0 +1,39 @@
+{
+  "runMs": 1000,
+  "rules": [
+    {
+      "type": "partConnected",
+      "part": "servo",
+      "pin": "PWM",
+      "toNet": "uno:9",
+      "label": "The servo's signal wire (PWM) goes to pin 9"
+    },
+    {
+      "type": "partConnected",
+      "part": "servo",
+      "pin": "V+",
+      "toNet": "uno:5V",
+      "label": "The servo's V+ wire goes to 5V"
+    },
+    {
+      "type": "partConnected",
+      "part": "servo",
+      "pin": "GND",
+      "toNet": "GND",
+      "label": "The servo's GND wire goes to GND"
+    },
+    {
+      "type": "pinToggles",
+      "pin": "D9",
+      "minTimes": 40,
+      "withinMs": 500,
+      "label": "Pin 9 sends a pulse to the servo 50 times a second"
+    },
+    {
+      "type": "partState",
+      "part": "servo",
+      "active": true,
+      "label": "The servo receives pulses"
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "runMs": 10,
+  "rules": [
+    {
+      "type": "partConnected",
+      "part": "servo",
+      "pin": "PWM",
+      "toNet": "uno:9",
+      "label": "The servo's signal wire (PWM) goes to pin 9"
+    },
+    {
+      "type": "partConnected",
+      "part": "servo",
+      "pin": "V+",
+      "toNet": "uno:5V",
+      "label": "The servo's V+ wire goes to 5V"
+    },
+    {
+      "type": "partConnected",
+      "part": "servo",
+      "pin": "GND",
+      "toNet": "GND",
+      "label": "The servo's GND wire goes to GND"
+    }
+  ]
+}

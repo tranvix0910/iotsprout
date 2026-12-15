@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "board": "arduino-uno",
+  "parts": [
+    {
+      "id": "uno",
+      "type": "arduino-uno",
+      "x": 60,
+      "y": 260,
+      "rotation": 0,
+      "props": {}
+    }
+  ],
+  "wires": [],
+  "code": "// Serial monitor\n\nvoid setup() {\n  // Step 1: start Serial and say hello.\n}\n\nvoid loop() {\n  // Step 2: print a counter once a second.\n}\n"
+}

@@ -15,7 +15,8 @@
     "format:check": "prettier --check .",
     "prepare": "lefthook install",
     "test:scripts": "node --test \"scripts/*.test.mjs\"",
-    "check:licenses": "node scripts/check-licenses.mjs"
+    "check:licenses": "node scripts/check-licenses.mjs",
+    "db:migrate": "pnpm --filter @iotsprout/web db:migrate"
   },
   "devDependencies": {
     "lefthook": "^1.13.6",

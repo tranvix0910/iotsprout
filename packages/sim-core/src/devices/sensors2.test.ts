@@ -143,14 +143,14 @@ describe("DS3231 (RTClib)", () => {
     const out = collectSerial(runner);
     const instance = attachModel(runner, "ds3231", {
       pins: { GND: "low", VCC: "high", SDA: "A4", SCL: "A5", SQW: "D2" },
-      props: { initTime: "2026-12-16T08:30:00", temperature: 21.3 },
+      props: { initTime: "none", temperature: 21.3 },
     })!;
     expect(instance.drives).toEqual(["D2"]);
     runner.runFor(2200);
     const first = lines(out());
     expect(first[0]).toBe("ready");
-    // A fresh chip has OSF set (datasheet: the first time power is applied), so lostPower() is
-    // true and the sketch sets 2026-01-01 00:00:00, which clears OSF.
+    // initTime "none": a fresh chip without a battery. OSF is set (datasheet: the first time power
+    // is applied), so lostPower() is true and the sketch sets 2026-01-01 00:00:00, clearing OSF.
     expect(first.slice(1, 4)).toEqual(["00:00:00 T=21.25", "00:00:01 T=21.25", "00:00:02 T=21.25"]);
     const rtc = instance.device as Ds3231;
     expect(rtc.registers[0x0f]! & 0x80).toBe(0);
@@ -169,21 +169,50 @@ describe("DS3231 (RTClib)", () => {
     expect([rtc.registers[0x11], rtc.registers[0x12]]).toEqual([0xfc, 0x80]);
   });
 
-  it("powers up with OSF set until the sketch clears it (datasheet, status register bit 7)", () => {
+  it("a fresh chip (no battery) powers up with OSF set and the time registers at 2000-01-01 00:00:00", () => {
     const runner = runFixture("busy_loop");
-    const rtc = new Ds3231(runner, undefined, new Date(2026, 0, 1, 10, 0, 0));
-    const status = () => {
+    const rtc = attachModel(runner, "ds3231", {
+      pins: { GND: "low", VCC: "high", SDA: "A4", SCL: "A5" },
+      props: { initTime: "none" },
+    })!.device as Ds3231;
+    const reg = (r: number) => {
       rtc.connect(true);
-      rtc.write(0x0f);
+      rtc.write(r);
       rtc.connect(false);
       return rtc.read();
     };
-    const before = status();
-    expect(before & 0x80).toBe(0x80);
+    expect(reg(0x0f) & 0x80).toBe(0x80);
+    // Datasheet reset values: seconds to year 00 00 00 01 01 01 00.
+    expect([0, 1, 2, 3, 4, 5, 6].map(reg)).toEqual([0x00, 0x00, 0x00, 0x01, 0x01, 0x01, 0x00]);
+    const status = reg(0x0f);
     rtc.connect(true);
     rtc.write(0x0f);
-    rtc.write(before & 0x7f); // writing 0 to OSF clears it
-    expect(status() & 0x80).toBe(0);
+    rtc.write(status & 0x7f); // writing 0 to OSF clears it
+    expect(reg(0x0f) & 0x80).toBe(0);
+  });
+
+  it("a module whose battery kept the time starts from initTime with OSF clear", () => {
+    const runner = runFixture("busy_loop");
+    const rtc = attachModel(runner, "ds3231", {
+      pins: { GND: "low", VCC: "high", SDA: "A4", SCL: "A5" },
+      props: { initTime: "2026-12-16T08:30:00" },
+    })!.device as Ds3231;
+    rtc.connect(true);
+    rtc.write(0x0f);
+    rtc.connect(false);
+    expect(rtc.read() & 0x80).toBe(0);
+    expect(rtc.now().getHours()).toBe(8);
+  });
+
+  it("with a kept time the RTClib sketch does not adjust: it prints the time from initTime", () => {
+    const runner = runFixture("ds3231");
+    const out = collectSerial(runner);
+    attachModel(runner, "ds3231", {
+      pins: { GND: "low", VCC: "high", SDA: "A4", SCL: "A5", SQW: "D2" },
+      props: { initTime: "2026-12-16T08:30:00", temperature: 21.3 },
+    });
+    runner.runFor(1200);
+    expect(lines(out()).slice(0, 2)).toEqual(["ready", "08:30:00 T=21.25"]);
   });
 
   it("EOSC on VCC power does not stop the oscillator, so it does not set OSF", () => {

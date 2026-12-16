@@ -396,7 +396,9 @@ export const DEVICE_MODELS: Record<string, Factory> = {
   },
   ds3231: (runner, b) => {
     const sqw = boardPin(b, "SQW");
-    const rtc = new Ds3231(runner, sqw, startTime(b.props.initTime));
+    // initTime "none": a fresh chip without a coin cell; otherwise the cell kept that time.
+    const fresh = b.props.initTime === "none";
+    const rtc = new Ds3231(runner, sqw, startTime(fresh ? "now" : b.props.initTime), !fresh);
     rtc.temperature = clamp(num(b.props.temperature, 25), -40, 85);
     if (onI2c(runner, b)) runner.addI2CDevice(DS3231_I2C_ADDRESS, rtc);
     return {

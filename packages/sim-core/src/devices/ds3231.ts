@@ -73,12 +73,18 @@ export class Ds3231 implements I2CDevice {
     private readonly runner: AvrRunner,
     private readonly sqw?: ArduinoPin,
     start: Date = new Date(),
+    /**
+     * Whether the module's coin cell kept the time: the clock starts at `start` with OSF clear.
+     * Without it the chip is fresh: OSF is 1 (datasheet: the first time power is applied, so
+     * RTClib's lostPower() is true until the sketch clears it) and the time registers hold their
+     * reset values, 2000-01-01 00:00:00 with day 1.
+     */
+    battery = true,
   ) {
     this.registers[CONTROL] = INTCN | 0x18; // power-on: RS2 = RS1 = 1, INTCN = 1
-    // Datasheet, status register: OSF is 1 the first time power is applied, so RTClib's
-    // lostPower() is true on a fresh chip until the sketch clears it (adjust() does).
-    this.registers[STATUS] = OSF | EN32KHZ;
-    this.setTime(start);
+    this.registers[STATUS] = battery ? EN32KHZ : OSF | EN32KHZ;
+    this.setTime(battery ? start : new Date(2000, 0, 1, 0, 0, 0));
+    if (!battery) this.registers[3] = 0x01;
     this.updateTemperature();
     this.updatePin();
   }

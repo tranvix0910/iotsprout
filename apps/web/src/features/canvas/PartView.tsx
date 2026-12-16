@@ -90,8 +90,12 @@ export function elementProps(part: Part): Record<string, unknown> {
     case "gas-sensor":
       return { ledPower: false, ledD0: false };
     default:
+      // Modules IoTSprout draws: their LEDs and shafts go back to rest when a run stops.
       // Analog parts draw their own value (capacitance, supply voltage) from the props.
-      return partDef(part.type).analog ? { analogProps: p } : {};
+      return {
+        ...partDef(part.type).live,
+        ...(partDef(part.type).analog && { analogProps: p }),
+      };
   }
 }
 

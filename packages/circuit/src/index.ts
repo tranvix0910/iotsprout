@@ -4,6 +4,7 @@ export {
   boardOf,
   ldrOhms,
   ldrRatio,
+  MODULES,
   ntcRatio,
   partDef,
   unoSimPin,

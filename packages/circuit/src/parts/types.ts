@@ -111,6 +111,13 @@ export interface PartDef {
   strips?: string[][];
   /** Analog parts (transistors, capacitors, regulators...): the solver's part definition. */
   analog?: AnalogPartDef;
+  /**
+   * Modules IoTSprout draws itself (an `iotsprout-*` element): the SVG markup of the drawing.
+   * See catalog/art.ts for the data attributes a running sketch updates.
+   */
+  draw?: () => string;
+  /** Live element properties of a drawn module (LEDs, shaft angles) and their idle values. */
+  live?: Record<string, string | number | boolean>;
 
   /** Set on microcontroller boards only. */
   board?: BoardDef;

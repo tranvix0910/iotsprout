@@ -13,7 +13,7 @@ import {
   servo,
   slideSwitch,
 } from "./basic";
-import { CATALOG } from "./catalog";
+import { CATALOG, MODULES } from "./catalog";
 import { dht22, hcSr04, lcd1602, neopixel, ssd1306 } from "./devices";
 import { LOGIC_PARTS } from "../logic/parts";
 import { ANALOG_PART_DEFS } from "../analog/register";
@@ -42,6 +42,7 @@ export const PARTS: Record<string, PartDef> = Object.fromEntries(
     neopixel,
     hcSr04,
     ...CATALOG,
+    ...MODULES,
     ...LOGIC_PARTS,
     ...ANALOG_PART_DEFS,
   ].map((d) => [d.type, d]),
@@ -59,6 +60,6 @@ export const boardOf = (type: string) => PARTS[type]?.board;
 export { unoSimPin, unoSupply } from "./arduinoUno";
 export { drawPico } from "./pico";
 export { ldrOhms, ldrRatio } from "./basic";
-export { ntcRatio } from "./catalog";
+export { MODULES, ntcRatio } from "./catalog";
 export { BOARD_IDS } from "./types";
 export type { Behavior, BoardDef, BoardId, PartDef, PartGroup, PinDef, PinKind } from "./types";

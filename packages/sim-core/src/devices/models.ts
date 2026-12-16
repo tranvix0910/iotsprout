@@ -7,6 +7,7 @@ import { MembraneKeypad } from "./keypad";
 import { Lcd1602 } from "./lcd1602";
 import { Ssd1306 } from "./ssd1306";
 import { DS1307_I2C_ADDRESS, Ds1307 } from "./ds1307";
+import { EPAPER_PANELS, Epaper, type EpaperSize } from "./epaper";
 import { FlameSensor } from "./flameSensor";
 import { HeartBeatSensor } from "./heartBeat";
 import { Hx711 } from "./hx711";
@@ -125,6 +126,14 @@ function startTime(value: unknown): Date {
   return Number.isNaN(date.getTime()) ? new Date() : date;
 }
 
+/** SSD1306 pixels as the element wants them: one byte per pixel, 128 x 64, row by row. */
+function oledPixels(oled: Ssd1306): Uint8Array {
+  const bits = new Uint8Array(128 * 64);
+  for (let y = 0; y < 64; y++)
+    for (let x = 0; x < 128; x++) bits[y * 128 + x] = oled.pixel(x, y) ? 1 : 0;
+  return bits;
+}
+
 /** LCD text as the element wants it: one byte per cell, row by row. */
 function lcdView(lcd: {
   cols: number;
@@ -231,13 +240,36 @@ export const DEVICE_MODELS: Record<string, Factory> = {
       runner.addI2CDevice(num(b.props.address, SSD1306_I2C_ADDRESS), oled);
     return {
       device: oled,
-      // One byte per pixel, 128 x 64, row by row; the page turns it into an ImageData.
-      view: () => {
-        const bits = new Uint8Array(128 * 64);
-        for (let y = 0; y < 64; y++)
-          for (let x = 0; x < 128; x++) bits[y * 128 + x] = oled.pixel(x, y) ? 1 : 0;
-        return { pixels: bits };
+      // The page turns the pixels into an ImageData.
+      view: () => ({ pixels: oledPixels(oled) }),
+    };
+  },
+  // The 4-pin I2C module: the same controller with its SDA and SCL pins named as printed.
+  "ssd1306-i2c": (runner, b) => {
+    const oled = new Ssd1306();
+    if (onI2c(runner, b)) runner.addI2CDevice(num(b.props.address, SSD1306_I2C_ADDRESS), oled);
+    return { device: oled, view: () => ({ pixels: oledPixels(oled) }) };
+  },
+  epaper: (runner, b) => {
+    const size = String(b.props.size) as EpaperSize;
+    const panel = new Epaper(
+      runner,
+      {
+        cs: source(b, "CS"),
+        dc: source(b, "DC"),
+        rst: boardPin(b, "RST"),
+        busy: boardPin(b, "BUSY"),
       },
+      Object.hasOwn(EPAPER_PANELS, size) ? size : "2.9",
+    );
+    const bus = runner.board.buses;
+    if (boardPin(b, "DIN") === bus.mosi && boardPin(b, "CLK") === bus.sck)
+      joinSpi(runner, panel.transfer);
+    // One byte per pixel, 1 = white paper, 0 = black ink.
+    return {
+      device: panel,
+      drives: defined(boardPin(b, "BUSY")),
+      view: () => ({ pixels: panel.panel }),
     };
   },
   dht22: (runner, b) => {

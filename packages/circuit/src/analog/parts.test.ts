@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   ANALOG_PARTS,
   Circuit,
+  Transient,
   analogPart,
   buildPart,
   resistor,
@@ -181,5 +182,48 @@ describe("value presets", () => {
     expect(analogPart("capacitor-electrolytic")!.presets!.capacitance!.values).toEqual([
       1e-6, 10e-6, 47e-6, 100e-6, 220e-6, 470e-6, 1000e-6,
     ]);
+  });
+});
+
+describe("E-series values added for the reference parts list", () => {
+  const values = (type: string, prop: string) => analogPart(type)!.presets![prop]!.values;
+
+  it("offers 22 kΩ and 1 MΩ resistors and a 22 pF ceramic capacitor, in ascending order", () => {
+    for (const [type, prop, v] of [
+      ["resistor", "resistance", 22e3],
+      ["resistor", "resistance", 1e6],
+      ["capacitor-ceramic", "capacitance", 22e-12],
+    ] as const) {
+      const list = values(type, prop) as number[];
+      expect(list).toContain(v);
+      expect([...list].sort((a, b) => a - b)).toEqual(list);
+    }
+  });
+
+  it.each([
+    [22e3, (5 * 22e3) / (10e3 + 22e3)],
+    [1e6, (5 * 1e6) / (10e3 + 1e6)],
+  ])("a %d Ω resistor part under 10 kΩ from 5 V divides by hand calculation", (ohms, expected) => {
+    const def = analogPart("resistor")!;
+    const c = new Circuit();
+    c.add(vsource("V1", "in", "0", 5));
+    c.add(resistor("RT", "in", "mid", 10e3));
+    for (const e of buildPart(def, "RB", { resistance: ohms }, (p) => (p === "1" ? "mid" : "0")))
+      c.add(e);
+    // Within 0.1 mV: the 1e-12 S node conductance (GMIN) is what separates them at 1 MΩ.
+    expect(solveDc(c).v("mid")).toBeCloseTo(expected, 4);
+  });
+
+  it("a 22 pF ceramic part charges through 1 MΩ with τ = 22 µs", () => {
+    const def = analogPart("capacitor-ceramic")!;
+    const c = new Circuit();
+    c.add(vsource("V1", "in", "0", 5));
+    c.add(resistor("R1", "in", "out", 1e6));
+    for (const e of buildPart(def, "C1", { capacitance: 22e-12 }, (p) => (p === "1" ? "out" : "0")))
+      c.add(e);
+    const sim = new Transient(c, { initial: "zero" });
+    let v = 0;
+    for (let k = 0; k < 100; k++) v = sim.step(0.22e-6).v("out");
+    expect(Math.abs(v - 5 * (1 - Math.exp(-1)))).toBeLessThan(0.02);
   });
 });

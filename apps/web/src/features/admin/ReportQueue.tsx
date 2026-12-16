@@ -104,7 +104,7 @@ export function ReportQueue({ reports }: { reports: QueuedReport[] }) {
                 <span className="rounded bg-stone-800 px-1.5 text-xs">{r.reason}</span>{" "}
                 <span className="text-stone-300">{r.note}</span>
               </p>
-              <p className="text-xs text-stone-500">
+              <p className="text-xs text-stone-400">
                 Reported by {r.reporter} · {fmtDate(r.createdAt)}
               </p>
               <label className="flex flex-col gap-1">

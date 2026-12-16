@@ -325,6 +325,26 @@ function ModelInputs({
           </Field>
         );
       })}
+      {part.type === "ds3231" && (
+        <Field label="Clock at start" htmlFor={`${id}-clock`}>
+          <select
+            id={`${id}-clock`}
+            value={part.props.initTime === "none" ? "none" : String(part.props.initTime ?? "now")}
+            onChange={(e) => set("initTime", e.target.value)}
+            className={inputClass}
+          >
+            <option value="now">Battery kept the time (this computer&apos;s clock)</option>
+            <option value="none">No battery (fresh chip)</option>
+            {part.props.initTime !== undefined &&
+              part.props.initTime !== "now" &&
+              part.props.initTime !== "none" && (
+                <option value={String(part.props.initTime)}>
+                  Battery kept the time ({String(part.props.initTime)})
+                </option>
+              )}
+          </select>
+        </Field>
+      )}
       {part.type === "tilt-switch" && (
         <label className="flex items-center gap-2 text-stone-300">
           <input

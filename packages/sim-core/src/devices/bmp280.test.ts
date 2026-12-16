@@ -106,3 +106,54 @@ describe("BMP280 (Adafruit BMP280 library)", () => {
     expect(sensor.read()).toBe(0x58);
   });
 });
+
+describe("BMP280 resolution follows oversampling (datasheet tables 4 and 5)", () => {
+  /** Forced measurement with osrs_t = osrs_p = `osrs`, then the raw 20-bit pressure and temperature. */
+  function measure(osrs: number, temperature: number, pressure: number) {
+    const runner = runFixture("busy_loop");
+    const sensor = new Bmp280(runner);
+    sensor.temperature = temperature;
+    sensor.pressure = pressure;
+    sensor.connect(true);
+    sensor.write(0xf4);
+    sensor.write((osrs << 5) | (osrs << 2) | 0x01);
+    runner.runFor(sensor.measureMs() + 1);
+    sensor.connect(true);
+    sensor.write(0xf7);
+    sensor.connect(false);
+    const b = Array.from({ length: 6 }, () => sensor.read());
+    const raw = (i: number) => (b[i]! << 12) | (b[i + 1]! << 4) | (b[i + 2]! >> 4);
+    return { p: raw(0), t: raw(3), xlsb: [b[2]!, b[5]!] };
+  }
+
+  // x1 16 bit, x2 17, x4 18, x8 19, x16 20: the 20 − bits lowest bits read as zero.
+  // osrs 101, 110 and 111 are all ×16.
+  const bits = { 1: 16, 2: 17, 3: 18, 4: 19, 5: 20, 6: 20, 7: 20 } as const;
+  for (const [osrs, n] of Object.entries(bits))
+    it(`osrs ${osrs} gives ${n}-bit temperature and pressure`, () => {
+      const mask = (1 << (20 - n)) - 1;
+      const fine = measure(5, 23.47, 1002.31);
+      const r = measure(Number(osrs), 23.47, 1002.31);
+      expect(r.t & mask).toBe(0);
+      expect(r.p & mask).toBe(0);
+      // The temperature is the 20-bit reading cut to n bits.
+      expect(r.t).toBe(fine.t & ~mask);
+    });
+
+  it("at x1 the XLSB registers (0xF9, 0xFC) read 0, and at x16 they carry data", () => {
+    expect(measure(1, 23.47, 1002.31).xlsb).toEqual([0, 0]);
+    const x16 = measure(5, 23.47, 1002.31);
+    expect(x16.t & 0xf).not.toBe(0);
+    expect(x16.p & 0xf).not.toBe(0);
+  });
+
+  it("pressure resolution: 1 Pa apart is one reading at ×1 (2.62 Pa steps), two at ×16 (0.16 Pa)", () => {
+    // Same temperature, so t_fine is the same and only the pressure reading differs.
+    const at = (osrs: number, hPa: number) => measure(osrs, 23.47, hPa).p;
+    expect(at(1, 1002.31)).toBe(at(1, 1002.32));
+    expect(at(5, 1002.31)).not.toBe(at(5, 1002.32));
+    expect(at(7, 1002.31)).not.toBe(at(7, 1002.32));
+    // ×1 readings are 16-bit: one count of the 20-bit scale is 1/16 of a ×1 step.
+    expect(Math.abs(at(1, 1002.31) - at(5, 1002.31))).toBeLessThan(16);
+  });
+});

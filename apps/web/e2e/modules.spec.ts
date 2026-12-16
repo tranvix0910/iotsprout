@@ -133,6 +133,43 @@ test.describe("modules in the run loop", () => {
     expect(errors).toEqual([]);
   });
 
+  test.describe("DS3231 clock at start", () => {
+    // A zone far from the compiler's (UTC), so the sketch's compile time cannot pass for it.
+    test.use({ timezoneId: "Asia/Saigon" });
+    const minutes = (hhmm: string) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5));
+    const firstTime = async (serial: Locator) => {
+      await expect(serial).toContainText(/\d\d:\d\d:\d\d {2}/, { timeout: 8000 });
+      return /(\d\d:\d\d):\d\d {2}/.exec((await serial.textContent()) ?? "")![1]!;
+    };
+    const browserNow = (page: Page) => page.evaluate(() => new Date().toTimeString().slice(0, 5));
+    const near = (a: string, b: string) =>
+      Math.min(Math.abs(minutes(a) - minutes(b)), 1440 - Math.abs(minutes(a) - minutes(b))) <= 1;
+
+    test("with the battery kept, the sketch shows this computer's clock", async ({ page }) => {
+      const { errors, serial } = await run(page, "ds3231");
+      expect(near(await firstTime(serial), await browserNow(page))).toBe(true);
+      expect(errors).toEqual([]);
+    });
+
+    test("'No battery (fresh chip)' makes lostPower() true, so the sketch sets its own time", async ({
+      page,
+    }) => {
+      const { errors } = await openPlayground(page);
+      await page.getByLabel("Example").selectOption("ds3231");
+      await page.locator('[data-part="rtc1"]').click();
+      const start = page.getByLabel("Clock at start");
+      await expect(start).toHaveValue("now");
+      await start.selectOption({ label: "No battery (fresh chip)" });
+      await expect(start).toHaveValue("none");
+      await page.getByRole("button", { name: "Run" }).click();
+      await expect(page.getByTestId("run-state")).toHaveText("Running", { timeout: 90_000 });
+      // adjust(__DATE__, __TIME__): the compile time, in the compiler's zone, not the browser's.
+      const shown = await firstTime(page.getByTestId("serial"));
+      expect(near(shown, await browserNow(page))).toBe(false);
+      expect(errors).toEqual([]);
+    });
+  });
+
   test("the A4988 turns the motor shaft on STEP pulses", async ({ page }) => {
     const { errors, serial } = await run(page, "a4988");
     await expect(serial).toContainText("forward one turn", { timeout: 8000 });

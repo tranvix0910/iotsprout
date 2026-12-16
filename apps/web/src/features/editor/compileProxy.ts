@@ -37,6 +37,9 @@ export async function proxyCompile(
   if (!compilerUrl)
     return fail(503, "The compiler is not configured. Set COMPILER_URL on the server.");
 
+  // Like every JSON route: a cross-site form or no-cors fetch cannot send this content type.
+  if (!/^application\/json\b/i.test(request.headers.get("content-type") ?? ""))
+    return fail(415, "Send JSON (Content-Type: application/json).");
   // JSON escaping can grow the code up to 6x, so the body limit is above MAX_SKETCH_BYTES.
   const raw = await readLimited(request, MAX_SKETCH_BYTES * 6 + 1024);
   if (raw === undefined) return fail(413, "The sketch is too long (64 KB at most).");
@@ -84,14 +87,15 @@ export async function proxyCompile(
       }
     | undefined;
   if (!upstream.ok || !body) {
-    // 429 (rate limit) and 503 (busy) carry a message meant for the learner.
-    if (upstream.status !== 429 && upstream.status !== 503)
-      report(`Compiler failed with HTTP ${upstream.status}`);
+    // 429 (rate limit) and 503 (busy) carry a message meant for the learner. Any other
+    // failure detail is the compiler's own and stays on the server.
+    const forLearner = upstream.status === 429 || upstream.status === 503;
+    if (!forLearner) report(`Compiler failed with HTTP ${upstream.status}`);
     return fail(
-      upstream.status === 429 || upstream.status === 503 ? upstream.status : 502,
-      typeof body?.detail === "string"
+      forLearner ? upstream.status : 502,
+      forLearner && typeof body?.detail === "string"
         ? body.detail
-        : `The compiler failed (HTTP ${upstream.status}).`,
+        : "The compiler failed. Try again in a moment.",
     );
   }
 

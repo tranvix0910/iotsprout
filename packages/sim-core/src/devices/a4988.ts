@@ -1,4 +1,4 @@
-import type { AvrRunner } from "../avr/AvrRunner";
+import type { ModelRunner } from "./runner";
 import { drivenLevel, type PinSource } from "./sevenSegment";
 
 /** Positions are counted in sixteenth steps, the A4988's finest resolution. */
@@ -46,7 +46,7 @@ export class A4988 {
   private outputsOn: boolean;
 
   constructor(
-    private readonly runner: AvrRunner,
+    private readonly runner: ModelRunner,
     private readonly pins: A4988Pins,
     /** Full steps per revolution of the motor. */
     readonly stepsPerRevolution = 200,

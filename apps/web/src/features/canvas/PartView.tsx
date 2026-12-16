@@ -103,8 +103,8 @@ const blank = (n: number) => new Uint8Array(n).fill(0x20);
 
 /**
  * Applies one property to an element. Device views carry pixel buffers that the elements take
- * through methods, not properties: NeoPixel strips (`pixels` as a list), the OLED (`pixels` as
- * one byte per pixel) and the TFT (`rgba`, drawn on its canvas).
+ * through methods, not properties: NeoPixel strips (`pixels` as a list), the OLED and e-paper
+ * (`pixels` as one byte per pixel, coloured by the element's `ink` when it has one) and the TFT (`rgba`, drawn on its canvas).
  */
 function apply(el: HTMLElement & Record<string, unknown>, key: string, value: unknown) {
   if (key === "pixels" && Array.isArray(value)) {
@@ -118,9 +118,15 @@ function apply(el: HTMLElement & Record<string, unknown>, key: string, value: un
   }
   if (key === "pixels" && value instanceof Uint8Array && el.imageData instanceof ImageData) {
     const data = el.imageData.data;
+    // E-paper pixels are colour codes (0 black, 1 white, 2+ inks); others are on/off.
+    const ink = el.ink as readonly (readonly number[])[] | undefined;
     for (let i = 0; i < value.length; i++) {
-      const v = value[i] ? 255 : 0;
-      data.set([v, v, v, 255], i * 4);
+      const rgb = ink?.[value[i]!];
+      if (rgb) data.set([rgb[0]!, rgb[1]!, rgb[2]!, 255], i * 4);
+      else {
+        const v = value[i] ? 255 : 0;
+        data.set([v, v, v, 255], i * 4);
+      }
     }
     (el.redraw as () => void)?.call(el);
     return;

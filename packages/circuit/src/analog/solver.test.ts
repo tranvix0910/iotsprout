@@ -8,6 +8,8 @@ import {
   DIODES,
   inductor,
   isource,
+  OPAMPS,
+  opamp,
   resistor,
   solveDc,
   vsource,
@@ -177,5 +179,21 @@ describe("errors instead of hangs or NaN", () => {
     c.add(vsource("V1", "a", "0", () => Number.NaN));
     c.add(resistor("R1", "a", "0", 1));
     expect(errorOf(() => solveDc(c)).code).toBe("invalid");
+  });
+});
+
+describe("review fixes", () => {
+  it("an ideal op-amp buffer fed through 10 MΩ is not singular and follows its input", () => {
+    // No input current, so no drop across 10 MΩ: OUT = IN+ = 1 V.
+    const c = new Circuit();
+    c.add(vsource("VP", "vp", "0", 5));
+    c.add(vsource("VN", "vn", "0", -5));
+    c.add(vsource("VI", "src", "0", 1));
+    c.add(resistor("RS", "src", "plus", 10e6));
+    c.add(opamp("U1", { plus: "plus", minus: "out", out: "out", vPos: "vp", vNeg: "vn" }, OPAMPS.ideal));
+    c.add(resistor("RL", "out", "0", 10e3));
+    const r = solveDc(c);
+    expect(r.v("out")).toBeCloseTo(1, 3);
+    expect(r.v("plus")).toBeCloseTo(1, 3);
   });
 });

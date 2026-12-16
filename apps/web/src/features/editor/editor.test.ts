@@ -123,21 +123,38 @@ describe("compile proxy", () => {
     expect(called).toBe(false);
   });
 
-  it("forwards the code and the board part's FQBN, the Uno by default", async () => {
+  it("maps the project board to its FQBN and rejects anything else", async () => {
+    const sent: unknown[] = [];
+    const spy = async (_: string | URL | Request, init?: RequestInit) => {
+      sent.push(JSON.parse(String(init?.body)));
+      return new Response(JSON.stringify({ ok: true, bin: "AAEC", log: "", errors: [] }));
+    };
+    const pico = await proxyCompile(
+      req({ code: "x", board: "nano-rp2040-connect" }),
+      "http://c",
+      spy,
+    );
+    expect(sent[0]).toEqual({ code: "x", board: "rp2040:rp2040:arduino_nano_connect" });
+    expect(await pico.json()).toMatchObject({ ok: true, bin: "AAEC" });
+    await proxyCompile(req({ code: "x", board: "arduino-mega" }), "http://c", spy);
+    expect(sent[1]).toEqual({ code: "x", board: "arduino:avr:mega" });
+    await proxyCompile(req({ code: "x", board: "arduino-leonardo" }), "http://c", spy);
+    expect(sent[2]).toEqual({ code: "x", board: "arduino:avr:leonardo" });
+    await proxyCompile(req({ code: "x", board: "franzininho" }), "http://c", spy);
+    expect(sent[3]).toEqual({ code: "x", board: "ATTinyCore:avr:attinyx5:chip=85,clock=16pll" });
+    for (const bad of ["evil", "arduino:avr:uno", 3, null])
+      expect((await proxyCompile(req({ code: "x", board: bad }), "http://c", spy)).status).toBe(
+        400,
+      );
+    expect(sent).toHaveLength(4);
+  });
+
+  it("forwards only the code, for the Uno by default", async () => {
     let sent: { url: string; body: unknown } | undefined;
     const spy = async (url: string | URL | Request, init?: RequestInit) => {
       sent = { url: String(url), body: JSON.parse(String(init?.body)) };
       return new Response(JSON.stringify({ ok: true, hex: ":00000001FF", log: "", errors: [] }));
     };
-    expect((await proxyCompile(req({ code: "x", board: "evil" }), "http://c", spy)).status).toBe(
-      400,
-    );
-    expect(
-      (await proxyCompile(req({ code: "x", board: "arduino:avr:uno" }), "http://c", spy)).status,
-    ).toBe(400);
-    expect(sent).toBeUndefined();
-    await proxyCompile(req({ code: "x", board: "franzininho" }), "http://c:8000", spy);
-    expect(sent?.body).toEqual({ code: "x", board: "ATTinyCore:avr:attinyx5:chip=85,clock=16pll" });
     const res = await proxyCompile(req({ code: "x" }), "http://c:8000", spy);
     expect(sent).toEqual({
       url: "http://c:8000/compile",
@@ -167,16 +184,7 @@ describe("compile proxy", () => {
       spy,
     );
     expect(url).toBe("http://e/compile");
-    expect(await res.json()).toMatchObject({ ok: true, hex: "6QAB" });
-  });
-
-  it("returns an RP2040 flash image (bin) as the firmware", async () => {
-    const res = await proxyCompile(
-      req({ code: "x", board: "nano-rp2040-connect" }),
-      "http://c",
-      upstream(200, { ok: true, hex: null, bin: "AAEC", log: "", errors: [] }),
-    );
-    expect(await res.json()).toMatchObject({ ok: true, hex: "AAEC" });
+    expect(await res.json()).toMatchObject({ ok: true, flash: "6QAB" });
   });
 
   it("passes compile errors through", async () => {

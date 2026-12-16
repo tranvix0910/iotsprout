@@ -14,19 +14,14 @@ const same = (p: ReturnType<typeof circuit>, a: string, b: string) => {
 };
 
 describe("board parts", () => {
-  it("marks every board part, each matching a Project.board value and a simulator", () => {
+  it("marks exactly the selectable boards as boards, each matching Project.board", () => {
     const boards = Object.values(PARTS).filter((d) => d.board);
     expect(boards.map((d) => d.type).sort()).toEqual([...BOARD_IDS].sort());
     for (const d of boards) {
       expect(d.board?.id).toBe(d.type);
-      const sim = d.board!.sim;
-      if (sim === "esp32") expect(d.board!.fqbn).toMatch(/^esp32:esp32:/);
-      else expect(SIM_BOARDS[sim as keyof typeof SIM_BOARDS].fqbn).toBe(d.board!.fqbn);
-      // the on-board LED is driven by a pin the board maps
-      if (d.board!.led) {
-        const pins = d.pins.map((p) => d.board!.simPin(p.name));
-        if (d.type !== "esp32-devkit-v1") expect(pins).toContain(d.board!.led.pin);
-      }
+      // Every board runs in the browser worker, except ESP32 boards (esp32-sim service).
+      if (d.board!.engine === "esp32") expect(d.board!.fqbn).toMatch(/^esp32:esp32:/);
+      else expect(SIM_BOARDS).toContain(d.board!.engine);
     }
     expect(boardOf("led")).toBeUndefined();
   });
@@ -82,33 +77,44 @@ describe("board parts", () => {
     });
   });
 
-  it("ESP32 DevKit: silkscreen names map to GPIOs, 3.3 V logic", () => {
+  it("ESP32 DevKit: silkscreen names map to GPIO n, named Dn for the simulator", () => {
     const esp = partDef("esp32-devkit-v1").board!;
-    expect(esp.simPin("D2")).toBe("GPIO2");
-    expect(esp.simPin("TX0")).toBe("GPIO1");
-    expect(esp.simPin("VP")).toBe("GPIO36");
+    expect(esp.engine).toBe("esp32");
+    expect(esp.simPin("D2")).toBe("D2");
+    expect(esp.simPin("TX0")).toBe("D1");
+    expect(esp.simPin("RX2")).toBe("D16");
+    expect(esp.simPin("VP")).toBe("D36");
     expect(esp.simPin("EN")).toBeUndefined();
     expect(esp.supply("3V3")).toBe(3.3);
-    expect(esp.vcc).toBe(3.3);
+    expect(esp.supply("VIN")).toBe(5);
+  });
+
+  it("Leonardo: the Uno's headers on the 32U4 engine", () => {
+    const leo = partDef("arduino-leonardo").board!;
+    expect(leo.engine).toBe("leonardo");
+    expect(leo.fqbn).toBe("arduino:avr:leonardo");
+    expect(leo.simPin("13")).toBe("D13");
+    expect(leo.simPin("A5")).toBe("A5");
   });
 
   it("Nano RP2040 Connect and Franzininho map their headers to the chip's pins", () => {
     const nano = partDef("nano-rp2040-connect").board!;
-    expect(nano.simPin("D13")).toBe("GP6");
-    expect(nano.simPin("A0")).toBe("GP26");
+    expect(nano.engine).toBe("nanoconnect");
+    expect(nano.simPin("D13")).toBe("D6"); // GPIO 6
+    expect(nano.simPin("A0")).toBe("A0"); // GPIO 26
     expect(nano.simPin("A6")).toBeUndefined(); // on the WiFi module
     const tiny = partDef("franzininho").board!;
-    expect(tiny.simPin("PB1")).toBe("PB1");
+    expect(tiny.simPin("PB1")).toBe("D1");
     expect(tiny.supply("VCC.2")).toBe(5);
   });
 
-  it("a 3.3 V board scales divider voltages to 3.3 V", () => {
+  it("an ESP32 divider resolves on the circuit's 5 V scale (the engine scales it to 3.3 V)", () => {
     const p = circuit(
       [{ id: "pot", type: "potentiometer", props: { value: 1023 / 2 } }],
       ["pot:VCC uno:3V3", "pot:GND uno:GND.1", "pot:SIG uno:D34"],
       "esp32-devkit-v1",
     );
-    expect(resolve(p, { outputs: {} }).analog.GPIO34).toBeCloseTo(1.65, 2);
+    expect(resolve(p, { outputs: {} }).analog.D34).toBeCloseTo(2.5, 2);
   });
 
   it("projects round-trip with the new board names", () => {

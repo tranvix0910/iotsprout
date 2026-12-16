@@ -36,7 +36,7 @@ export type CheckpointPin =
 /** "D13", "13" or "A0" → the simulator's pin name ("D13", "A0"), or undefined. */
 function simPin(s: string): CheckpointPin | undefined {
   const sim = unoSimPin(/^D\d+$/.test(s) ? s.slice(1) : s);
-  return sim && (SIM_PINS as string[]).includes(sim) ? (sim as CheckpointPin) : undefined;
+  return sim && SIM_PINS.includes(sim) ? (sim as CheckpointPin) : undefined;
 }
 const unknownPin = (s: string) => `Unknown board pin "${s}" (use D0–D13 or A0–A5)`;
 

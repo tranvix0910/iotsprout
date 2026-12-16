@@ -49,6 +49,7 @@ export class AvrRunner<Pin extends string = ArduinoPin> {
   readonly i2c: I2CBus;
   private readonly spi: AVRSPI;
   private listeners: PinListener[] = [];
+  private portWriteListeners: (() => void)[] = [];
   private serialListeners: SerialListener[][];
   private analog = new Map<number, number | (() => number)>();
   private meters = new Map<string, DutyMeter>();
@@ -125,6 +126,7 @@ export class AvrRunner<Pin extends string = ArduinoPin> {
     for (const [name, port] of Object.entries(ports) as [AvrPortName, AVRIOPort][]) {
       port.addListener((value, old) => {
         this.applyPullUps(name);
+        for (const fn of this.portWriteListeners) fn();
         for (let bit = 0; bit < 8; bit++) {
           const mask = 1 << bit;
           if ((value & mask) === (old & mask)) continue;
@@ -146,6 +148,27 @@ export class AvrRunner<Pin extends string = ArduinoPin> {
     return () => {
       this.listeners = this.listeners.filter((l) => l !== fn);
     };
+  }
+
+  /**
+   * Called after every write to a port's PORT or DDR register that changes the pins, including
+   * pinMode() changes that leave the level alone (a keypad scan, a DHT22 start pulse).
+   */
+  onPortWrite(fn: () => void): () => void {
+    this.portWriteListeners.push(fn);
+    return () => {
+      this.portWriteListeners = this.portWriteListeners.filter((l) => l !== fn);
+    };
+  }
+
+  /** Whether the board has a pin by this name ("D13", "A0"). */
+  hasPin(pin: string): pin is Pin {
+    return Object.hasOwn(this.board.pins, pin);
+  }
+
+  /** ADC channel of a pin, or undefined for digital-only pins. */
+  adcChannel(pin: Pin): number | undefined {
+    return (this.board.pins[pin] as AvrPinDef | undefined)?.adc;
   }
 
   /** Like onPinChange, but reports the board's Arduino pin names (D0–D13, A0–A5 on the Uno). */

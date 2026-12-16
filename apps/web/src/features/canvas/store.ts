@@ -27,6 +27,11 @@ export interface CanvasState {
   /** Replace the whole project, e.g. when loading an example. Clears history. */
   load(project: Project): void;
   addPart(type: string, x: number, y: number): string;
+  /**
+   * Switch the project to another board: the board part changes type in place (same id and
+   * position) and wires to header pins the new board does not have are removed.
+   */
+  setBoard(board: BoardId): void;
   /** Pass the same `gesture` for every step of one drag so it undoes in one step. */
   movePart(id: string, x: number, y: number, gesture?: string): void;
   rotatePart(id: string): void;
@@ -34,11 +39,6 @@ export interface CanvasState {
   /** `history: false` for live input (pressing a button while running). */
   setProp(id: string, key: string, value: PropValue, opts?: { history?: boolean }): void;
   addWire(from: PinRef, to: PinRef, points?: Point[]): string | undefined;
-  /**
-   * Swaps the board for another one in place. Wires to header pins the new board also has stay;
-   * the others are removed. One undo step.
-   */
-  setBoard(board: BoardId): void;
   setWireColor(id: string, color: string): void;
   deleteWire(id: string): void;
   deleteSelection(): void;
@@ -119,6 +119,23 @@ export function createCanvasStore(initial: Project = emptyProject()) {
         return id;
       },
 
+      setBoard: (board) =>
+        edit((p) => {
+          if (p.board === board) return p;
+          const old = p.parts.find((x) => partDef(x.type).board);
+          const pins = new Set(partDef(board).pins.map((x) => x.name));
+          const keeps = (ref: PinRef) => ref.part !== old?.id || pins.has(ref.pin);
+          const part: Part = old
+            ? { ...old, type: board, props: {} }
+            : { id: "uno", type: board, x: 60, y: 60, rotation: 0, props: {} };
+          return {
+            ...p,
+            board,
+            parts: old ? p.parts.map((x) => (x === old ? part : x)) : [part, ...p.parts],
+            wires: p.wires.filter((w) => keeps(w.from) && keeps(w.to)),
+          };
+        }),
+
       movePart: (id, x, y, gesture) =>
         edit(
           mapPart(id, (part) => (part.x === x && part.y === y ? part : { ...part, x, y })),
@@ -174,21 +191,6 @@ export function createCanvasStore(initial: Project = emptyProject()) {
         edit((p) => ({ ...p, wires: [...p.wires, wire] }));
         set({ selection: { kind: "wire", id } });
         return id;
-      },
-
-      setBoard(board) {
-        edit((p) => {
-          const old = p.parts.find((x) => partDef(x.type).board);
-          if (!old || old.type === board) return p;
-          const pins = new Set(partDef(board).pins.map((x) => x.name));
-          const keep = (r: PinRef) => r.part !== old.id || pins.has(r.pin);
-          return {
-            ...p,
-            board,
-            parts: p.parts.map((x) => (x === old ? { ...x, type: board, props: {} } : x)),
-            wires: p.wires.filter((w) => keep(w.from) && keep(w.to)),
-          };
-        });
       },
 
       setWireColor: (id, color) =>

@@ -40,13 +40,11 @@ export const arduinoUno: PartDef = {
   behaviors: [],
   board: {
     id: "arduino-uno",
-    sim: "uno",
-    vcc: 5,
     fqbn: "arduino:avr:uno",
+    engine: "uno",
     simPin: unoSimPin,
     supply: unoSupply,
     internal: [["GND.1", "GND.2", "GND.3"]],
-    led: { prop: "led13", pin: "D13" },
   },
 };
 
@@ -63,12 +61,12 @@ export const arduinoLeonardo: PartDef = {
     ...arduinoUno.board!,
     id: "arduino-leonardo",
     fqbn: "arduino:avr:leonardo",
-    sim: "leonardo",
+    engine: "leonardo",
   },
 };
 
 /** Board pin name → Arduino pin as sim-core names it ("13" → "D13", "A0" → "A0"). */
-export function unoSimPin(pin: string): string | undefined {
+export function unoSimPin(pin: string): `D${number}` | `A${number}` | undefined {
   if (/^([0-9]|1[0-3])$/.test(pin)) return `D${Number(pin)}`;
   if (/^A[0-5]$/.test(pin)) return pin as `A${number}`;
   return undefined;

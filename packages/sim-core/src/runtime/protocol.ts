@@ -1,8 +1,8 @@
-import type { ArduinoPin } from "../avr/pins";
-import type { SimBoard } from "./boards";
+import type { ModelInputValue, ModelView } from "../devices/models";
+import type { SimBoard } from "./engines";
 
-/** A board pin as its runner names it: "D13" on Arduinos, "GP25" on RP2040, "PB1" on ATtiny85. */
-export type SimPin = ArduinoPin | (string & {});
+/** A board pin as the circuit names it for the simulator: "D13", "A0" (any board). */
+export type SimPin = `D${number}` | `A${number}`;
 
 export interface PinChange {
   pin: SimPin;
@@ -10,13 +10,27 @@ export interface PinChange {
   ms: number;
 }
 
+/** A part run by a device model, as the circuit's modelBindings() reports it. */
+export interface ModelSpec {
+  part: string;
+  model: string;
+  pins: Record<string, string | undefined>;
+  props: Record<string, string | number | boolean>;
+}
+
 /** Messages from the page to the simulation worker. */
 export type ToWorker =
-  /**
-   * `hex` is the firmware: Intel HEX for AVR boards, the base64 flash image for RP2040 boards.
-   * `board` defaults to the Uno. `network`: attach the virtual network module (IoTSproutMQTT).
-   */
-  | { type: "load"; hex: string; board?: SimBoard; network?: boolean }
+  /** Firmware for `board` (default "uno"): `hex` for AVR boards, base64 `bin` for the RP2040. */
+  | {
+      type: "load";
+      hex?: string;
+      bin?: string;
+      board?: SimBoard;
+      /** Device models to attach after each (re)start. */
+      models?: ModelSpec[];
+      /** Attach the virtual network module (sketches using IoTSproutMQTT). */
+      network?: boolean;
+    }
   | { type: "pause" }
   | { type: "resume" }
   | { type: "reset" }
@@ -24,6 +38,8 @@ export type ToWorker =
   | { type: "releasePin"; pin: SimPin }
   | { type: "setAnalog"; pin: SimPin; volts: number }
   | { type: "serialIn"; text: string }
+  /** A canvas input for a device model, e.g. { part: "dht1", name: "temperature", value: 30 }. */
+  | { type: "input"; part: string; name: string; value: ModelInputValue }
   /** The page's broker connection went up or down. */
   | { type: "netConnected"; connected: boolean }
   /** A message for the sketch, topic relative to the user's space. */
@@ -45,4 +61,6 @@ export type FromWorker =
   | { type: "modes"; outputs: SimPin[]; pullups: SimPin[] }
   | { type: "serial"; text: string }
   | ({ type: "net" } & NetOp)
+  /** What each device model shows (LCD text, pixels, angles), keyed by part id. */
+  | { type: "devices"; views: Record<string, ModelView> }
   | { type: "status"; running: boolean; simulatedMs: number; speed: number };

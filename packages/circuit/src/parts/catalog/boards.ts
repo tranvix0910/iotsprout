@@ -1,9 +1,11 @@
-import type { PartDef } from "../types";
+import { unoSupply } from "../arduinoUno";
+import type { BoardDef, PartDef } from "../types";
 
-const supply = (volts: Record<string, number>) => (pin: string) => volts[pin.replace(/\.\d+$/, "")];
-
-// Nano RP2040 Connect header → RP2040 GPIO (Arduino-Pico's arduino_nano_connect variant). A4 and
-// A5 are the I2C pins GPIO12 and GPIO13; A6 and A7 belong to the WiFi module, not the RP2040.
+/**
+ * Nano RP2040 Connect header → RP2040 GPIO, from the Arduino-Pico 6.5.0 variant
+ * (variants/arduino_nano_connect/pins_arduino.h). The simulator names GPIO n "Dn", and
+ * GPIO 26–29 "A0"–"A3". A6 and A7 go through the NINA WiFi module, which is not simulated.
+ */
 const NANO_CONNECT_GPIO: Record<string, number> = {
   RX: 1,
   TX: 0,
@@ -26,6 +28,13 @@ const NANO_CONNECT_GPIO: Record<string, number> = {
   A4: 12,
   A5: 13,
 };
+const nanoConnectSimPin: BoardDef["simPin"] = (pin) => {
+  const gp = NANO_CONNECT_GPIO[pin];
+  if (gp === undefined) return undefined;
+  return gp >= 26 ? `A${gp - 26}` : `D${gp}`;
+};
+
+const supply = (volts: Record<string, number>) => (pin: string) => volts[pin.replace(/\.\d+$/, "")];
 
 // Pin positions and sizes measured in Chrome from @wokwi/elements 1.9.2 (el.pinInfo and the
 // element's main <svg>, mm converted to CSS px at 96 dpi).
@@ -71,18 +80,18 @@ export const nanoRp2040Connect: PartDef = {
     { name: "VIN", kind: "power", x: 154.1, y: 67.5 },
   ],
   behaviors: [],
+  model: "rp2040",
   board: {
     id: "nano-rp2040-connect",
     fqbn: "rp2040:rp2040:arduino_nano_connect",
-    sim: "nanoconnect",
-    vcc: 3.3,
-    simPin: (pin) => (pin in NANO_CONNECT_GPIO ? `GP${NANO_CONNECT_GPIO[pin]}` : undefined),
-    supply: supply({ "3.3V": 3.3, "5V": 5, VIN: 5 }),
+    // Not "rp2040": the Pico's GP29 reads VSYS / 3, but here GPIO 29 is the A3 header pin.
+    engine: "nanoconnect",
+    simPin: nanoConnectSimPin,
+    supply: unoSupply,
     internal: [
       ["GND.1", "GND.2"],
       ["RESET", "RESET.2"],
     ],
-    led: { prop: "ledBuiltIn", pin: "GP6" },
   },
 };
 
@@ -108,22 +117,23 @@ export const franzininho: PartDef = {
     { name: "VCC.2", kind: "power", x: 153, y: 8.1 },
   ],
   behaviors: [],
+  model: "attiny85",
   board: {
     id: "franzininho",
     fqbn: "ATTinyCore:avr:attinyx5:chip=85,clock=16pll",
-    sim: "attiny85",
-    vcc: 5,
-    simPin: (pin) => (/^PB[0-5]$/.test(pin) ? pin : undefined),
-    supply: supply({ VCC: 5, VIN: 5 }),
+    engine: "attiny85",
+    // The simulator names PBn "Dn" (Arduino pin n in ATTinyCore).
+    simPin: (pin) => (/^PB[0-5]$/.test(pin) ? `D${Number(pin[2])}` : undefined),
+    supply: (pin) => (/^(VCC\.[12]|VIN)$/.test(pin) ? 5 : undefined),
     internal: [
       ["GND.1", "GND.2"],
       ["VCC.1", "VCC.2"],
     ],
-    led: { prop: "led1", pin: "PB1" },
   },
 };
 
 // The DevKit silkscreen names most pins by GPIO ("D2" is GPIO2); the UART and sensor pins differ.
+// The simulator names GPIO n "Dn", as on the RP2040 boards.
 const ESP32_GPIO: Record<string, number> = { TX0: 1, RX0: 3, TX2: 17, RX2: 16, VP: 36, VN: 39 };
 /** ADC1 pins; GPIO34–39 are inputs only. ADC2 is not usable while WiFi runs, so it is left out. */
 const ESP32_ANALOG = new Set(["D32", "D33", "D34", "D35", "VP", "VN"]);
@@ -190,14 +200,12 @@ export const esp32DevkitV1: PartDef = {
   board: {
     id: "esp32-devkit-v1",
     fqbn: "esp32:esp32:esp32",
-    sim: "esp32",
-    vcc: 3.3,
+    engine: "esp32",
     simPin: (pin) => {
       const n = ESP32_GPIO[pin] ?? (/^D\d+$/.test(pin) ? Number(pin.slice(1)) : undefined);
-      return n === undefined ? undefined : `GPIO${n}`;
+      return n === undefined ? undefined : `D${n}`;
     },
     supply: supply({ "3V3": 3.3, VIN: 5 }),
     internal: [["GND.1", "GND.2"]],
-    led: { prop: "led1", pin: "GPIO2" },
   },
 };

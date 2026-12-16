@@ -1,19 +1,30 @@
 "use client";
-import { boardOf, type BoardId, type Resolution } from "@iotsprout/circuit";
-import { Esp32Client, SimulatorClient, type Esp32Board, type SimBoard } from "@iotsprout/sim-core";
+import { modelBindings, partDef, type Resolution } from "@iotsprout/circuit";
+import {
+  Esp32Client,
+  SimulatorClient,
+  type Esp32Board,
+  type ModelInputValue,
+  type ModelView,
+} from "@iotsprout/sim-core";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { browserLink } from "../iot/link";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { esp32Sim, fromEsp32Pin } from "./esp32";
 import { inputCommands, liveFrame, PinTracker, type LiveFrame } from "./live";
 import type { CanvasStore } from "./store";
 
 export type RunState = "stopped" | "loading" | "running" | "error";
 
-/** What both simulators offer the canvas: the Worker (SimulatorClient) and esp32-sim (Esp32Client). */
+/**
+ * What both simulators offer the canvas, in the circuit's pin names ("D13", "A0"): the Worker
+ * (SimulatorClient) and the esp32-sim service (Esp32Client through esp32Sim).
+ */
 interface Sim {
   setPin(pin: string, high: boolean): void;
   releasePin(pin: string): void;
   setAnalog(pin: string, volts: number): void;
   writeSerial(text: string): void;
+  input(part: string, name: string, value: ModelInputValue): void;
   dispose(): void;
 }
 
@@ -72,6 +83,7 @@ export function useSimulation(store: CanvasStore, events: { onSerial?(text: stri
   const [state, setState] = useState<RunState>("stopped");
   const [error, setError] = useState<string>();
   const [frame, setFrame] = useState<LiveFrame>();
+  const [devices, setDevices] = useState<Record<string, ModelView>>({});
   const client = useRef<Sim | undefined>(undefined);
   const network = useRef<{ close(): void } | undefined>(undefined);
   const tracker = useRef(new PinTracker());
@@ -110,6 +122,7 @@ export function useSimulation(store: CanvasStore, events: { onSerial?(text: stri
     last.current = {};
     tones.current.stop();
     setFrame(undefined);
+    setDevices({});
     setState("stopped");
   }, []);
 
@@ -124,8 +137,9 @@ export function useSimulation(store: CanvasStore, events: { onSerial?(text: stri
       const url = await esp32SessionUrl();
       if (!url) return fail("ESP32 simulation is not set up on this server (ESP32_SIM_URL).");
       const outputs = new Set<string>();
-      const c = Esp32Client.connect(url, {
-        onPins: (changes) => {
+      const esp = Esp32Client.connect(url, {
+        onPins: (raw) => {
+          const changes = raw.map((ch) => ({ ...ch, pin: fromEsp32Pin(ch.pin) }));
           // The firmware harness reports levels only for pins set as OUTPUT.
           for (const ch of changes) outputs.add(ch.pin);
           tracker.current.setModes({ outputs: [...outputs], pullups: [] });
@@ -138,9 +152,10 @@ export function useSimulation(store: CanvasStore, events: { onSerial?(text: stri
           if (client.current === c) fail(reason);
         },
       });
+      const c = esp32Sim(esp);
       client.current = c;
       try {
-        await c.load(flash, fqbn);
+        await esp.load(flash, fqbn);
         if (client.current === c) setState("running");
       } catch (e) {
         if (client.current === c) fail(e instanceof Error ? e.message : String(e));
@@ -151,16 +166,23 @@ export function useSimulation(store: CanvasStore, events: { onSerial?(text: stri
 
   const start = useCallback(
     /**
-     * Runs compiled firmware for `board` (the Uno by default). With `network`, the sketch's
-     * IoTSproutMQTT calls go to the user's MQTT space.
+     * Runs compiled firmware for the project's board: `hex` on AVR boards, `bin` (base64) on
+     * the RP2040, `flash` (base64) on the ESP32. With `network`, the sketch's IoTSproutMQTT
+     * calls go to the user's MQTT space.
      */
-    async (hex: string, opts: { network?: boolean; board?: BoardId } = {}) => {
+    async (
+      firmware: { hex?: string; bin?: string; flash?: string },
+      opts: { network?: boolean } = {},
+    ) => {
       stop();
       tones.current.unlock();
       setError(undefined);
       setState("loading");
-      const def = boardOf(opts.board ?? "arduino-uno")!;
-      if (def.sim === "esp32") return startEsp32(hex, def.fqbn as Esp32Board);
+      const def = partDef(store.getState().project.board).board!;
+      if (def.engine === "esp32") {
+        if (!firmware.flash) return fail("The compiler returned no ESP32 flash image.");
+        return startEsp32(firmware.flash, def.fqbn as Esp32Board);
+      }
       const c = SimulatorClient.create({
         onModes: (m) => {
           tracker.current.setModes(m);
@@ -171,33 +193,83 @@ export function useSimulation(store: CanvasStore, events: { onSerial?(text: stri
           update();
         },
         onSerial: (text) => onSerial.current?.(text),
+        onDevices: (views) => setDevices(views),
         onError: fail,
       });
       client.current = c;
       try {
+        const project = store.getState().project;
+        const board = partDef(project.board).board!;
+        // Device models run from the circuit as wired when Run was pressed.
+        const models = modelBindings(project).map(({ part, model, pins, props }) => ({
+          part,
+          model,
+          pins,
+          props,
+        }));
         let transport;
         if (opts.network) {
           transport = await browserLink().attach(c.networkSink);
           if (client.current !== c) return transport.close(); // stopped while connecting
           network.current = transport;
         }
-        await c.load(hex, transport, def.sim as SimBoard);
+        const engine = board.engine as Exclude<typeof board.engine, "esp32">;
+        await c.load({ hex: firmware.hex, bin: firmware.bin, board: engine, models }, transport);
         if (client.current === c) setState("running");
       } catch {
         // onError already reported it
       }
     },
-    [stop, update, fail, startEsp32],
+    [stop, update, store, fail, startEsp32],
   );
 
-  // Circuit edits while running (pressing a button, turning a knob) change the inputs at once.
+  // Circuit edits while running (pressing a button, turning a knob) change the inputs at once,
+  // and a changed prop of a model part (a DHT22's temperature) goes to its device.
   useEffect(
-    () => store.subscribe((s, prev) => s.project !== prev.project && update()),
+    () =>
+      store.subscribe((s, prev) => {
+        if (s.project === prev.project) return;
+        update();
+        const c = client.current;
+        if (!c) return;
+        for (const part of s.project.parts) {
+          const before = prev.project.parts.find((p) => p.id === part.id);
+          if (!before || before.props === part.props || !partDef(part.type).model) continue;
+          for (const [k, v] of Object.entries(part.props))
+            if (before.props[k] !== v) c.input(part.id, k, v);
+        }
+      }),
     [store, update],
   );
   useEffect(() => stop, [stop]);
 
   const writeSerial = useCallback((text: string) => client.current?.writeSerial(text), []);
+  /** A canvas input for a running device model (a key, a sensor value). */
+  const input = useCallback(
+    (part: string, name: string, value: ModelInputValue) =>
+      client.current?.input(part, name, value),
+    [],
+  );
 
-  return { state, error, frame, start, stop, writeSerial, running: state === "running" };
+  // What the canvas draws while running: device outputs over the resolver's part states.
+  const running = state === "running";
+  const live = useMemo(() => {
+    if (!running) return undefined;
+    const merged: Record<string, Record<string, unknown>> = { ...frame?.props };
+    for (const [id, view] of Object.entries(devices)) merged[id] = { ...merged[id], ...view };
+    return merged;
+  }, [running, frame?.props, devices]);
+
+  return {
+    state,
+    error,
+    frame,
+    devices,
+    live,
+    start,
+    stop,
+    writeSerial,
+    input,
+    running,
+  };
 }

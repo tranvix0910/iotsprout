@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { PARTS, ldrRatio, partDef, unoSimPin } from "./parts";
 import { CATALOG } from "./parts/catalog";
+import { BOARD_IDS } from "./parts/types";
 
 const GROUPS = [
   "output",
@@ -129,6 +130,27 @@ describe("part definitions", () => {
 
   it.each(CATALOG)("catalog part $type has behaviors, a device model or is a board", (def) => {
     expect(def.behaviors.length > 0 || def.model !== undefined || !!def.board).toBe(true);
+  });
+
+  it.each(BOARD_IDS)("board %s has a board part whose id and engine match", (id) => {
+    const bd = partDef(id).board!;
+    expect(bd.id).toBe(id);
+    expect(bd.engine).toMatch(/^(uno|nano|mega|leonardo|rp2040|nanoconnect|attiny85|esp32)$/);
+    expect(bd.fqbn).toMatch(/^[\w]+:[\w]+:[\w]+/);
+    // Every header pin the board maps reaches a real pin of the part.
+    const names = partDef(id).pins.map((p) => p.name);
+    for (const group of bd.internal) for (const pin of group) expect(names).toContain(pin);
+    expect(names.some((n) => bd.simPin(n) !== undefined)).toBe(true);
+  });
+
+  it("maps the Nano RP2040 Connect and Franzininho headers to simulator pins", () => {
+    const connect = partDef("nano-rp2040-connect").board!;
+    expect(connect.simPin("D13")).toBe("D6"); // GPIO 6, the on-board LED
+    expect(connect.simPin("A0")).toBe("A0"); // GPIO 26
+    expect(connect.simPin("A6")).toBeUndefined(); // on the WiFi module
+    const tiny = partDef("franzininho").board!;
+    expect(tiny.simPin("PB1")).toBe("D1");
+    expect(tiny.supply("VCC.2")).toBe(5);
   });
 
   it("rejects unknown types", () => {

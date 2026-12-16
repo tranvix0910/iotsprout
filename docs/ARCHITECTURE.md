@@ -33,30 +33,55 @@ Later phases
   components at the sizes in `packages/circuit/src/parts`; wires drawn in SVG from pin positions
   in `geometry.ts`, so a wire always ends on the drawn pin.
 - `live.ts` + `useSimulation.ts`: the worker posts pin batches and pin modes; `PinTracker`
-  turns them into `BoardState`, `resolve()` gives part states, and input changes (buttons,
-  knobs) go back to the worker. Servo angle comes from the pulse width, buzzer pitch from the
-  toggle period (played with Web Audio).
+  turns them into `BoardState`, `resolveWithModels()` gives part states (relays switch their
+  contacts), and input changes (buttons, knobs) go back to the worker. Servo angle comes from
+  the pulse width, buzzer pitch from the toggle period (played with Web Audio).
+- Device models: on Run, `modelBindings(project)` traces each model part's pins to the board
+  and is sent with the firmware. The worker's `SimulationHost` attaches each with sim-core
+  `attachModel`, posts each device's `view()` (LCD characters, OLED and TFT pixels, NeoPixel
+  colours, 7-segment digits, stepper angles) about 10 times a second, and routes canvas inputs
+  (`{ type: "input", part, name, value }`: keypad keys, remote codes, sensor sliders) to the
+  device's `input()`, which ignores names and values it does not accept. Pins a device drives
+  are off limits to the page's circuit glue. `PartView.tsx` maps views onto the elements.
+- `Palette.tsx`: every placeable part grouped by `group`, with a search box (combobox): words
+  match label, type, group and `keywords`; arrow keys, Home/End and Enter place a part.
 
 ## Boards
 
-The board selector in the playground sets `Project.board`; `/api/compile` maps the board part to
-its compiler board, and `useSimulation` picks the simulator from `board.sim`. In-browser boards
-run in the Worker through `createRunner(board, firmware)` (`sim-core/src/runtime/boards.ts`).
+| Board                       | Compiler board                                | Part type             | Engine        |
+| --------------------------- | --------------------------------------------- | --------------------- | ------------- |
+| Arduino Uno                 | `arduino:avr:uno`                             | `arduino-uno`         | `uno`         |
+| Arduino Nano                | `arduino:avr:nano`                            | `arduino-nano`        | `nano`        |
+| Arduino Mega                | `arduino:avr:mega`                            | `arduino-mega`        | `mega`        |
+| Arduino Leonardo            | `arduino:avr:leonardo`                        | `arduino-leonardo`    | `leonardo`    |
+| Arduino Micro               | `arduino:avr:micro`                           | none (engine only)    | `micro`       |
+| Arduino Pro Mini 5 V        | `arduino:avr:pro:cpu=16MHzatmega328`          | none (engine only)    | `promini`     |
+| Arduino Nano RP2040 Connect | `rp2040:rp2040:arduino_nano_connect`          | `nano-rp2040-connect` | `nanoconnect` |
+| Franzininho (ATtiny85)      | `ATTinyCore:avr:attinyx5:chip=85,clock=16pll` | `franzininho`         | `attiny85`    |
+| Raspberry Pi Pico           | `rp2040:rp2040:rpipico`                       | none (engine only)    | `rp2040`      |
+| Raspberry Pi Pico W         | `rp2040:rp2040:rpipicow`                      | none (engine only)    | `picow`       |
+| ESP32 DevKit V1             | `esp32:esp32:esp32`                           | `esp32-devkit-v1`     | `esp32`       |
 
-| Board                  | Compiler board                       | Part type             | Simulator (sim id)              |
-| ---------------------- | ------------------------------------ | --------------------- | ------------------------------- |
-| Arduino Uno            | `arduino:avr:uno`                    | `arduino-uno`         | `AvrRunner` (`uno`)             |
-| Arduino Nano           | `arduino:avr:nano`                   | `arduino-nano`        | `AvrRunner` + `NANO` (`nano`)   |
-| Arduino Mega           | `arduino:avr:mega`                   | `arduino-mega`        | `AvrRunner` + `MEGA` (`mega`)   |
-| Arduino Leonardo       | `arduino:avr:leonardo`               | `arduino-leonardo`    | `AvrRunner` + `LEONARDO`        |
-| Arduino Micro          | `arduino:avr:micro`                  | no part (engine only) | `AvrRunner` + `MICRO`           |
-| Arduino Pro Mini 5 V   | `arduino:avr:pro:cpu=16MHzatmega328` | no part (engine only) | `AvrRunner` + `PRO_MINI`        |
-| Franzininho (ATtiny85) | `ATTinyCore:avr:attinyx5:...`        | `franzininho`         | `Attiny85Runner` (`attiny85`)   |
-| Raspberry Pi Pico      | `rp2040:rp2040:rpipico`              | no part (engine only) | `PicoRunner` (`pico`)           |
-| Raspberry Pi Pico W    | `rp2040:rp2040:rpipicow`             | no part (engine only) | `PicoRunner`, no WiFi (`picow`) |
-| Nano RP2040 Connect    | `rp2040:rp2040:arduino_nano_connect` | `nano-rp2040-connect` | `PicoRunner` (`nanoconnect`)    |
-| ESP32 DevKit V1        | `esp32:esp32:esp32`                  | `esp32-devkit-v1`     | esp32-sim service (QEMU)        |
-| ESP32-S3, ESP32-C3     | `esp32:esp32:esp32s3`, `esp32c3`     | no part               | esp32-sim service (QEMU)        |
+`Project.board` is one of the board part types. Board parts in `packages/circuit` carry a
+`board` field (id, FQBN, sim-core engine, sim-pin mapping, supply pins, pins tied together on
+the board), so the resolver, checks, compile proxy and run loop work for any board without
+naming one. The browser sends the board id; `/api/compile` maps it to the FQBN. sim-core's
+`createEngine` (`runtime/engines.ts`) puts AvrRunner, PicoRunner and Attiny85Runner behind one
+pin API: on the RP2040 "Dn" is GPIO n and "A0"–"A3" GPIO 26–29; on the ATtiny85 "Dn" is PBn.
+Device models run on the AVR boards; on the RP2040 and ATtiny85 only the resolver's parts do.
+The Leonardo and Micro's ATmega32U4 has its USB controller modelled (`avr/usb.ts`), so `Serial`
+is the USB CDC port and pins 0/1 are `Serial1`; Timer 4 is not emulated. The Leonardo part uses
+the Uno drawing (same R3 header; @wokwi/elements has no Leonardo). The Pico W has no CYW43 radio:
+the runner reports a Pico's VSYS on GP29, so the core drives `LED_BUILTIN` on GP25.
+
+The `esp32` engine is not in the browser: `/api/compile` sends ESP32 boards to
+`ESP32_COMPILER_URL`, which returns a merged `flash` image, and `useSimulation` opens a
+WebSocket session on the esp32-sim service (`ESP32_SIM_URL`, Espressif's QEMU in its own
+container) through `Esp32Client`; `features/canvas/esp32.ts` maps the circuit's "Dn" to
+"GPIOn" and scales divider voltages to 3.3 V. With either variable unset, the board selector
+hides ESP32 boards.
+The Mega's ATmega2560 is modelled from its datasheet: ports A–L, Timers 0–5 (16-bit Timers 3–5
+with a C channel), USART0–3 for `Serial`–`Serial3`, and ADC8–ADC15 through MUX5.
 
 Board parts in `packages/circuit` carry a `board` field (sim id, logic voltage, sim-pin mapping,
 supply pins, pins tied together on the board, the on-board LED), so the resolver and checks work

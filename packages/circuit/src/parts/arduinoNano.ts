@@ -41,12 +41,10 @@ export const arduinoNano: PartDef = {
   behaviors: [],
   board: {
     id: "arduino-nano",
-    sim: "nano",
-    vcc: 5,
     fqbn: "arduino:avr:nano",
+    engine: "nano",
     simPin: headerSimPin(14, 8),
     supply: unoSupply,
-    led: { prop: "led13", pin: "D13" },
     internal: [
       ["GND.1", "GND.2", "GND.3"],
       ["5V", "5V.2"],

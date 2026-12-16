@@ -82,11 +82,13 @@ export function useProjectSession({
   const [isPublic, setIsPublic] = useState(false);
   const [saved, setSaved] = useState(() => snapshot(initialName, current()));
   // The playground renders only in the browser, so the URL is readable here.
-  const [busy, setBusy] = useState(() =>
-    new URLSearchParams(window.location.search).has("project"),
-  );
+  const [busy, setBusy] = useState(() => {
+    const q = new URLSearchParams(window.location.search);
+    return q.has("project") || q.has("submission");
+  });
   const [message, setMessage] = useState<ProjectSession["message"]>();
   const [issues, setIssues] = useState<string[]>([]);
+  const keepDraft = useRef(new URLSearchParams(window.location.search).has("example"));
   const openRef = useRef(open);
   useEffect(() => {
     openRef.current = open;
@@ -112,8 +114,35 @@ export function useProjectSession({
       setMessage({ text, tone: "info" });
       return true;
     };
+    // ?submission=<id>: a learner's handed-in project, opened read-only by their teacher.
+    const submission = new URLSearchParams(window.location.search).get("submission");
+    if (!wanted && submission) {
+      api<{ name: string; data: Project }>(`/api/submissions/${encodeURIComponent(submission)}`)
+        .then(({ status, body }) => {
+          if (!live) return;
+          if (status !== 200 || !body) {
+            setMessage({
+              text: "That submission does not exist or is not in one of your classes.",
+              tone: "error",
+            });
+            return;
+          }
+          setOwned(false);
+          setSaved(snapshot(body.name, body.data));
+          openRef.current(body.data);
+          setName(body.name);
+          setMessage({ text: "A learner's submitted project, read-only.", tone: "info" });
+        })
+        .catch(() => live && setMessage({ text: "Could not load the submission.", tone: "error" }))
+        .finally(() => live && setBusy(false));
+      return () => {
+        live = false;
+      };
+    }
     if (!wanted) {
-      restore(draftKey(undefined), "Restored your unsaved project from this browser.");
+      // A link to an example opens that example; the draft stays for the next plain visit.
+      if (!new URLSearchParams(window.location.search).has("example"))
+        restore(draftKey(undefined), "Restored your unsaved project from this browser.");
       return () => {
         live = false;
       };
@@ -173,7 +202,10 @@ export function useProjectSession({
     const s = storage();
     if (!s || !owned) return;
     const key = draftKey(id);
+    if (dirty) keepDraft.current = false;
     if (!dirty) {
+      // Opening an example link must not wipe a draft the learner has not looked at yet.
+      if (keepDraft.current && !id) return;
       clearDraft(s, key);
       return;
     }

@@ -29,8 +29,15 @@ export { ARDUINO_PINS, adcChannelOf, pinOf, type ArduinoPin, type PortName } fro
 export { Scheduler, type SchedulerOptions, type Steppable } from "./runtime/Scheduler";
 export { SimulationHost } from "./runtime/SimulationHost";
 export { SimulatorClient, type SimulatorEvents } from "./runtime/SimulatorClient";
-export type { FromWorker, NetOp, PinChange, SimPin, ToWorker } from "./runtime/protocol";
-export { SIM_BOARDS, createRunner, type Runner, type SimBoard } from "./runtime/boards";
+export type { FromWorker, ModelSpec, NetOp, PinChange, SimPin, ToWorker } from "./runtime/protocol";
+export {
+  SIM_BOARDS,
+  createEngine,
+  type Engine,
+  type Firmware,
+  type SimBoard,
+} from "./runtime/engines";
+export { KEYPAD_4X3, KEYPAD_4X4, MembraneKeypad } from "./devices/keypad";
 export { Dht22, dht22Frame } from "./devices/dht22";
 export { HcSr04, echoMicros } from "./devices/hcsr04";
 export { LCD_I2C_ADDRESS, Lcd1602 } from "./devices/lcd1602";
@@ -56,7 +63,9 @@ export {
   DEVICE_MODELS,
   attachModel,
   type ModelBinding,
+  type ModelInputValue,
   type ModelInstance,
+  type ModelView,
 } from "./devices/models";
 export { DS1307_I2C_ADDRESS, Ds1307 } from "./devices/ds1307";
 export { IrReceiver, IrRemote, NEC_REPEAT, necFrame } from "./devices/ir";

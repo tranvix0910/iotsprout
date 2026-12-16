@@ -68,6 +68,8 @@ export interface AvrBoard<Pin extends string = string> {
   lockBits?: Record<number, number>;
   /** ADCSRB bit of MUX5 when it is not bit 3, where avr8js looks for it (bit 5 on the 32U4). */
   mux5Bit?: number;
+  /** Board pins of the hardware I2C and SPI buses, for devices that need them wired. */
+  buses: { sda: Pin; scl: Pin; mosi: Pin; miso: Pin; sck: Pin };
 }
 
 // --- ATmega328P: Uno and Nano ------------------------------------------------------------------
@@ -101,6 +103,7 @@ export const UNO: AvrBoard<UnoPin> = {
   fqbn: "arduino:avr:uno",
   ...atmega328,
   pins: UNO_PINS,
+  buses: { sda: "A4", scl: "A5", mosi: "D11", miso: "D12", sck: "D13" },
 };
 
 export const NANO: AvrBoard<NanoPin> = {
@@ -108,6 +111,7 @@ export const NANO: AvrBoard<NanoPin> = {
   fqbn: "arduino:avr:nano",
   ...atmega328,
   pins: { ...UNO_PINS, A6: { adc: 6 }, A7: { adc: 7 } },
+  buses: { sda: "A4", scl: "A5", mosi: "D11", miso: "D12", sck: "D13" },
 };
 
 // --- ATmega2560: Mega --------------------------------------------------------------------------
@@ -372,6 +376,7 @@ export const MEGA: AvrBoard<MegaPin> = {
   },
   spi: { ...spiConfig, spiInterrupt: vec(24) },
   twi: { ...twiConfig, twiInterrupt: vec(39) },
+  buses: { sda: "D20", scl: "D21", mosi: "D51", miso: "D50", sck: "D52" },
 };
 
 /** Arduino Pro Mini 5 V / 16 MHz: the Nano's ATmega328P and pins, without USB. */
@@ -554,6 +559,14 @@ const atmega32u4 = {
   },
   spi: { ...spiConfig, spiInterrupt: vec(24) },
   twi: { ...twiConfig, twiInterrupt: vec(36) },
+  // SDA/SCL are D2/D3 (PD1/PD0); SPI is only on the ICSP header, pins 14–16.
+  buses: {
+    sda: "D2",
+    scl: "D3",
+    mosi: "D16",
+    miso: "D14",
+    sck: "D15",
+  } as AvrBoard<LeonardoPin>["buses"],
   usb: true,
   mux5Bit: 5,
   lockBits: { 0x49: 0x01 }, // PLLCSR.PLOCK: the USB PLL locks at once

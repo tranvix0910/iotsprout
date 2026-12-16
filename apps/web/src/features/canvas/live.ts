@@ -2,7 +2,8 @@ import {
   directNetlist,
   partDef,
   pinKey,
-  resolve,
+  resolveWithModels,
+  type BoardPin,
   type BoardState,
   type Project,
   type Resolution,
@@ -69,8 +70,9 @@ export class PinTracker {
   /** Board outputs for resolve(). A toggling pin counts as HIGH so a PWM LED or a buzzer is on. */
   board(): BoardState {
     const outputs: BoardState["outputs"] = {};
-    for (const pin of this.outputs) outputs[pin] = !!this.pins.get(pin)?.high || this.toggling(pin);
-    return { outputs, pullups: [...this.pullups] };
+    for (const pin of this.outputs)
+      outputs[pin as BoardPin] = !!this.pins.get(pin)?.high || this.toggling(pin);
+    return { outputs, pullups: [...this.pullups] as BoardPin[] };
   }
 
   /** Width of the last HIGH pulse in ms, if the pin is pulsing. */
@@ -116,28 +118,50 @@ function boardPinsOf(project: Project, part: string, pin: string): ArduinoPin[] 
   return (net.nets[id]?.pins ?? []).flatMap((key) => {
     const [p = "", name = ""] = key.split(/:(.*)/s);
     const board = project.parts.find((x) => x.id === p);
-    const sim = board && partDef(board.type).board?.simPin(name);
+    const sim = board ? partDef(board.type).board?.simPin(name) : undefined;
     return sim ? [sim] : [];
   });
 }
 
+/** Simulator pin of each board's built-in LED, and the element property that draws it. */
+const BOARD_LED: Record<string, [ArduinoPin, string]> = {
+  "arduino-uno": ["D13", "led13"],
+  "arduino-nano": ["D13", "led13"],
+  "arduino-mega": ["D13", "led13"],
+  "arduino-leonardo": ["D13", "led13"],
+  "nano-rp2040-connect": ["D6", "ledBuiltIn"], // GPIO 6 is LED_BUILTIN (header D13)
+  franzininho: ["D1", "led1"], // PB1
+  "esp32-devkit-v1": ["D2", "led1"], // GPIO 2
+};
+
+/** Segment order of the 7-segment element: A–G then DP. */
+const SEGMENTS = ["A", "B", "C", "D", "E", "F", "G", "DP"];
+
 export function liveFrame(project: Project, tracker: PinTracker): LiveFrame {
   const board = tracker.board();
-  const resolution = resolve(project, board);
+  // Relay coils switch their contacts, which can change what the board reads.
+  const { project: settled, resolution } = resolveWithModels(project, board);
   const props: LiveProps = {};
   const tones: Record<string, number> = {};
-  for (const part of project.parts) {
+  for (const part of settled.parts) {
     const s = resolution.parts[part.id];
     const def = partDef(part.type);
+    const ch = s?.channels ?? {};
     if (part.type === "led") props[part.id] = { value: !!s?.lit };
     else if (part.type === "rgb-led")
       props[part.id] = {
-        ledRed: s?.channels?.red ? 1 : 0,
-        ledGreen: s?.channels?.green ? 1 : 0,
-        ledBlue: s?.channels?.blue ? 1 : 0,
+        ledRed: ch.red ? 1 : 0,
+        ledGreen: ch.green ? 1 : 0,
+        ledBlue: ch.blue ? 1 : 0,
       };
-    else if (def.board?.led)
-      props[part.id] = { [def.board.led.prop]: !!board.outputs[def.board.led.pin] };
+    else if (BOARD_LED[part.type]) {
+      const [pin, prop] = BOARD_LED[part.type]!;
+      props[part.id] = { [prop]: !!board.outputs[pin as BoardPin] };
+    } else if (part.type === "led-bar-graph")
+      props[part.id] = { values: Array.from({ length: 10 }, (_, i) => (ch[i + 1] ? 1 : 0)) };
+    // The resolver lights single-digit displays; multi-digit ones come from their device model.
+    else if ((part.type === "7segment" || part.type === "7segment-cc") && !def.model)
+      props[part.id] = { values: SEGMENTS.map((seg) => (ch[seg] ? 1 : 0)) };
     else if (part.type === "buzzer" || part.type === "servo") {
       const load = def.behaviors.find((b) => b.kind === "load");
       const pins = load && s?.active ? boardPinsOf(project, part.id, load.signal) : [];
@@ -165,13 +189,13 @@ export function inputCommands(
 )[] {
   const out: ReturnType<typeof inputCommands> = [];
   const pins = new Set([...Object.keys(prev?.inputs ?? {}), ...Object.keys(next.inputs)]);
-  for (const pin of pins) {
-    const a = prev?.inputs[pin];
-    const b = next.inputs[pin];
+  for (const pin of pins as Set<ArduinoPin>) {
+    const a = prev?.inputs[pin as BoardPin];
+    const b = next.inputs[pin as BoardPin];
     if (a === b) continue;
     out.push(b === undefined ? { type: "releasePin", pin } : { type: "setPin", pin, high: b });
   }
   for (const [pin, volts] of Object.entries(next.analog) as [ArduinoPin, number][])
-    if (prev?.analog[pin] !== volts) out.push({ type: "setAnalog", pin, volts });
+    if (prev?.analog[pin as BoardPin] !== volts) out.push({ type: "setAnalog", pin, volts });
   return out;
 }

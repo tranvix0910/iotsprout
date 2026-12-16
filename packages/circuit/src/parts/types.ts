@@ -31,14 +31,14 @@ export type Behavior =
 export type PartGroup =
   "output" | "input" | "sensors" | "displays" | "motors" | "communication" | "power" | "boards";
 
-/** Board part types; each is also a valid Project.board. */
+/** Boards a project can be built for; each is the type of its board part. */
 export const BOARD_IDS = [
   "arduino-uno",
   "arduino-nano",
   "arduino-mega",
   "arduino-leonardo",
-  "franzininho",
   "nano-rp2040-connect",
+  "franzininho",
   "esp32-devkit-v1",
 ] as const;
 export type BoardId = (typeof BOARD_IDS)[number];
@@ -49,23 +49,19 @@ export interface BoardDef {
   id: BoardId;
   fqbn: string;
   /**
-   * Which simulator runs it: a sim-core board id for the in-browser Worker ("uno", "pico", ...)
-   * or "esp32" for the esp32-sim service.
+   * sim-core engine that runs this board's firmware (SimulationHost `board`), or "esp32" for
+   * boards that run in the esp32-sim service (Espressif's QEMU) instead of the browser.
    */
-  sim: string;
-  /** Logic level in volts: 5 for the AVR Arduinos, 3.3 for RP2040 and ESP32 boards. */
-  vcc: number;
+  engine: "uno" | "nano" | "mega" | "leonardo" | "rp2040" | "nanoconnect" | "attiny85" | "esp32";
   /**
-   * Header pin name → simulator pin ("13" → "D13" on the Uno, "GP25" on the Pico, "D2" →
-   * "GPIO2" on the ESP32), or undefined for power and other pins.
+   * Header pin name → simulator pin ("13" → "D13"), or undefined for power and other pins.
+   * On RP2040 and ESP32 boards "Dn" is GPIO n (A0–A3 are GPIO 26–29 on the RP2040).
    */
-  simPin(pin: string): string | undefined;
+  simPin(pin: string): `D${number}` | `A${number}` | undefined;
   /** Supply voltage of a power pin, or undefined. */
   supply(pin: string): number | undefined;
   /** Groups of header pins wired together on the board itself (all GNDs, duplicate headers). */
   internal: string[][];
-  /** The on-board LED: the element property that lights it and the simulator pin driving it. */
-  led?: { prop: string; pin: string };
 }
 
 export interface PartDef {
@@ -73,6 +69,8 @@ export interface PartDef {
   /** Tag of the @wokwi/elements web component that draws it. */
   element: string;
   label: string;
+  /** Extra words the palette search matches ("temperature humidity" for the DHT22). */
+  keywords?: string;
   group: PartGroup;
   width: number;
   height: number;

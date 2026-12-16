@@ -78,12 +78,10 @@ export const arduinoMega: PartDef = {
   behaviors: [],
   board: {
     id: "arduino-mega",
-    sim: "mega",
-    vcc: 5,
     fqbn: "arduino:avr:mega",
+    engine: "mega",
     simPin: headerSimPin(54, 16),
     supply: unoSupply,
-    led: { prop: "led13", pin: "D13" },
     internal: [
       ["GND.1", "GND.2", "GND.3", "GND.4", "GND.5"],
       ["5V", "5V.1", "5V.2"],

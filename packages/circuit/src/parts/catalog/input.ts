@@ -180,6 +180,9 @@ export const keypad4x4: PartDef = {
     { kind: "link", a: "R4", b: "C4", closed: (p) => keyDown(p, "D") },
   ],
   defaults: { columns: "4", connector: true, pressed: "" },
+  // The resolver links let checks and the grader see the contacts; in the simulator the
+  // model drives them, because a keypad scan changes pin modes faster than the page resolves.
+  model: "membrane-keypad",
 };
 
 /** Membrane keypad: pressing a key joins its row pin to its column pin. `pressed` lists the
@@ -216,6 +219,9 @@ export const keypad4x3: PartDef = {
     { kind: "link", a: "R4", b: "C3", closed: (p) => keyDown(p, "#") },
   ],
   defaults: { columns: "3", connector: true, pressed: "" },
+  // The resolver links let checks and the grader see the contacts; in the simulator the
+  // model drives them, because a keypad scan changes pin modes faster than the page resolves.
+  model: "membrane-keypad",
 };
 
 /** Old-style phone dial: DIAL goes LOW while dialing and PULSE gives one pulse per digit step. */

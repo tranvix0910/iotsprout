@@ -1,12 +1,21 @@
 import { BOARD_IDS, boardOf, type BoardId } from "@iotsprout/circuit";
 import type { CompileProblem } from "./problems";
 
-/**
- * What the browser gets back from POST /api/compile. `hex` is the firmware the simulator loads:
- * Intel HEX for AVR boards, or a base64 flash image for RP2040 and ESP32 boards.
- */
+/** What the browser gets back from POST /api/compile. */
 export type CompileResult =
-  | { ok: true; hex: string; log: string; errors: CompileProblem[]; cached: boolean }
+  /**
+   * `hex` for AVR boards; `bin` (base64 flash image) for the RP2040; `flash` (base64 merged
+   * flash image, trailing 0xFF removed) for the ESP32.
+   */
+  | {
+      ok: true;
+      hex?: string;
+      bin?: string;
+      flash?: string;
+      log: string;
+      errors: CompileProblem[];
+      cached: boolean;
+    }
   | { ok: false; log: string; errors: CompileProblem[]; message?: string };
 
 /** Compiler addresses from the server environment. ESP32 boards use their own compiler image. */
@@ -44,15 +53,19 @@ export async function proxyCompile(
   let code: unknown;
   let board: unknown;
   try {
-    ({ code, board = "arduino-uno" } = (JSON.parse(raw) as Record<string, unknown> | null) ?? {});
+    ({ code, board = "arduino-uno" } =
+      (JSON.parse(raw) as {
+        code?: unknown;
+        board?: unknown;
+      } | null) ?? {});
   } catch {
     return fail(400, 'Send JSON like { "code": "..." }.');
   }
   if (typeof code !== "string") return fail(400, "code must be a string.");
   if (typeof board !== "string" || !(BOARD_IDS as readonly string[]).includes(board))
-    return fail(400, "Unknown board.");
+    return fail(400, `board must be one of ${BOARD_IDS.join(", ")}.`);
   const def = boardOf(board as BoardId)!;
-  const esp32 = def.sim === "esp32";
+  const esp32 = def.engine === "esp32";
   const compilerUrl = esp32 ? urls.esp32 : urls.avr;
   if (!compilerUrl)
     return fail(
@@ -69,9 +82,8 @@ export async function proxyCompile(
     upstream = await fetchImpl(new URL("/compile", compilerUrl), {
       method: "POST",
       headers: { "content-type": "application/json", "x-forwarded-for": clientAddress(request) },
-      body: JSON.stringify({ code, board: def.fqbn }),
-      // An ESP32 compile in a fresh container builds the whole core first.
-      signal: AbortSignal.timeout(esp32 ? ESP32_TIMEOUT_MS : TIMEOUT_MS),
+      body: JSON.stringify({ code, board: fqbn }),
+      signal: AbortSignal.timeout(TIMEOUT_MS),
       cache: "no-store",
     });
   } catch (e) {
@@ -103,12 +115,18 @@ export async function proxyCompile(
     );
   }
 
-  const firmware = body.hex || body.bin || body.flash;
+  const firmware = body.hex
+    ? { hex: body.hex }
+    : body.bin
+      ? { bin: body.bin }
+      : body.flash
+        ? { flash: body.flash }
+        : undefined;
   const result: CompileResult =
     body.ok && firmware
       ? {
           ok: true,
-          hex: firmware,
+          ...firmware,
           log: body.log ?? "",
           errors: body.errors ?? [],
           cached: !!body.cached,

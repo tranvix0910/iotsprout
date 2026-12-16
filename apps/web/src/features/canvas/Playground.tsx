@@ -42,11 +42,16 @@ type Tab = "serial" | "plotter" | "problems" | "network";
 
 /** The playground: a saved or example project in the workbench. */
 export default function Playground() {
-  const [exampleId, setExampleId] = useState(EXAMPLES[0]!.id);
+  // ?example=<id> (search results link to examples) picks the first example shown.
+  const [first] = useState(
+    () =>
+      exampleById(new URLSearchParams(window.location.search).get("example") ?? "") ?? EXAMPLES[0]!,
+  );
+  const [exampleId, setExampleId] = useState(first.id);
   const example = exampleById(exampleId);
-  const [store] = useState(() => createCanvasStore(structuredClone(EXAMPLES[0]!.project)));
+  const [store] = useState(() => createCanvasStore(structuredClone(first.project)));
   // Code is kept apart from the canvas store so circuit undo never reverts code edits.
-  const [code, setCode] = useState(EXAMPLES[0]!.project.code);
+  const [code, setCode] = useState(first.project.code);
   const bench = useRef<WorkbenchHandle>(null);
 
   /** Puts a project into the canvas and editor, resetting the run state. */
@@ -58,7 +63,7 @@ export default function Playground() {
   const session = useProjectSession({
     store,
     code,
-    initialName: EXAMPLES[0]!.title,
+    initialName: first.title,
     open(next) {
       setExampleId("");
       open(next);
@@ -158,7 +163,7 @@ export function Workbench({
     };
   }, []);
   const boards = BOARD_IDS.filter(
-    (id) => esp32 || partDef(id).board!.sim !== "esp32" || id === project.board,
+    (id) => esp32 || partDef(id).board!.engine !== "esp32" || id === project.board,
   );
   const abort = useRef<AbortController | undefined>(undefined);
 
@@ -179,7 +184,7 @@ export function Workbench({
     [project, sim.frame?.board],
   );
 
-  const onPartInput = partInputs(store);
+  const onPartInput = partInputs(store, sim.input);
 
   const stop = () => {
     abort.current?.abort();
@@ -203,7 +208,7 @@ export function Workbench({
     abort.current = ctrl;
     let result;
     try {
-      result = await compileSketch(code, ctrl.signal, project.board);
+      result = await compileSketch(code, ctrl.signal, store.getState().project.board);
     } catch {
       return; // stopped while compiling
     }
@@ -220,7 +225,7 @@ export function Workbench({
       setTab("problems");
       return;
     }
-    await sim.start(result.hex, { network: usesNetwork(code), board: project.board });
+    await sim.start(result, { network: usesNetwork(code) });
   };
 
   useImperativeHandle(ref, () => ({
@@ -247,7 +252,10 @@ export function Workbench({
       <aside className="flex shrink-0 flex-col gap-4 overflow-y-auto border-b border-stone-800 p-3 lg:w-60 lg:border-r lg:border-b-0">
         <h2 className="text-sm font-semibold text-stone-300">Parts</h2>
         {ready && <Palette store={store} />}
-        <PropertiesPanel store={store} />
+        <PropertiesPanel
+          store={store}
+          onAction={sim.running ? (part, name) => sim.input(part, name, true) : undefined}
+        />
         <section aria-labelledby="warnings-h" className="flex flex-col gap-2 text-sm">
           <h2 id="warnings-h" className="font-semibold text-stone-100">
             Circuit check
@@ -289,11 +297,11 @@ export function Workbench({
             value={project.board}
             disabled={busy}
             onChange={(e) => store.getState().setBoard(e.target.value as BoardId)}
-            className="rounded-md border border-stone-600 bg-stone-900 px-2 py-1 text-stone-100"
+            className="rounded-md border border-stone-600 bg-stone-900 px-2 py-1 text-stone-100 disabled:opacity-60"
           >
-            {boards.map((id) => (
-              <option key={id} value={id}>
-                {partDef(id).label}
+            {boards.map((b) => (
+              <option key={b} value={b}>
+                {partDef(b).label}
               </option>
             ))}
           </select>
@@ -339,7 +347,7 @@ export function Workbench({
               <Canvas
                 store={store}
                 running={sim.running}
-                live={sim.frame?.props}
+                live={sim.live}
                 onPartInput={onPartInput}
               />
             ) : (

@@ -90,6 +90,13 @@ def test_pico_blink_compiles_to_flash_image():
     assert 0x10000000 <= reset < 0x10000000 + len(image) and reset & 1
 
 
+def test_nano_rp2040_connect_compiles_with_its_pin_names():
+    code = "void setup() { pinMode(D2, OUTPUT); }\nvoid loop() { digitalWrite(D2, HIGH); }\n"
+    body = compile_code(code, "rp2040:rp2040:arduino_nano_connect")
+    assert body["ok"], body["log"]
+    assert body["bin"]
+
+
 def test_pico_serial_sketch_compiles():
     body = compile_code((FIXTURES / "pico/serial_hello.ino").read_text(), "rp2040:rp2040:rpipico")
     assert body["ok"], body["log"]

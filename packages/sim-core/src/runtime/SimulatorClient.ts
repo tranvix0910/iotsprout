@@ -1,10 +1,12 @@
+import type { ModelInputValue, ModelView } from "../devices/models";
 import type { NetworkSink, NetworkTransport } from "../net/NetworkModule";
-import type { SimBoard } from "./boards";
-import type { FromWorker, PinChange, SimPin, ToWorker } from "./protocol";
+import type { Firmware, SimBoard } from "./engines";
+import type { FromWorker, ModelSpec, PinChange, SimPin, ToWorker } from "./protocol";
 
 export interface SimulatorEvents {
   onPins?(changes: PinChange[], ms: number): void;
   onModes?(modes: { outputs: SimPin[]; pullups: SimPin[] }): void;
+  onDevices?(views: Record<string, ModelView>): void;
   onSerial?(text: string): void;
   onStatus?(status: { running: boolean; simulatedMs: number; speed: number }): void;
   onError?(message: string): void;
@@ -45,16 +47,23 @@ export class SimulatorClient {
   private rejectLoad: ((e: Error) => void) | undefined;
 
   /**
-   * Loads firmware (Intel HEX, or a base64 flash image for RP2040 boards) for `board`, the Uno
-   * by default. With `network`, the sketch's IoTSproutMQTT calls are carried out there.
+   * Load firmware: a HEX string for the Uno, or firmware for any board with its models. With
+   * `network`, the sketch's IoTSproutMQTT calls are carried out there.
    */
-  load(hex: string, network?: NetworkTransport, board?: SimBoard): Promise<void> {
+  load(
+    firmware: string | (Firmware & { board?: SimBoard; models?: ModelSpec[] }),
+    network?: NetworkTransport,
+  ): Promise<void> {
     this.network = network;
     this.ready = new Promise((resolve, reject) => {
       this.resolveLoad = resolve;
       this.rejectLoad = reject;
     });
-    this.send({ type: "load", hex, board, network: !!network });
+    this.send(
+      typeof firmware === "string"
+        ? { type: "load", hex: firmware, network: !!network }
+        : { type: "load", ...firmware, network: !!network },
+    );
     return this.ready;
   }
 
@@ -64,6 +73,9 @@ export class SimulatorClient {
   setPin = (pin: SimPin, high: boolean) => this.send({ type: "setPin", pin, high });
   releasePin = (pin: SimPin) => this.send({ type: "releasePin", pin });
   setAnalog = (pin: SimPin, volts: number) => this.send({ type: "setAnalog", pin, volts });
+  /** Send a canvas input to a part's device model. */
+  input = (part: string, name: string, value: ModelInputValue) =>
+    this.send({ type: "input", part, name, value });
   writeSerial = (text: string) => this.send({ type: "serialIn", text });
 
   dispose(): void {
@@ -87,14 +99,16 @@ export class SimulatorClient {
         return this.events.onModes?.({ outputs: msg.outputs, pullups: msg.pullups });
       case "serial":
         return this.events.onSerial?.(msg.text);
-      case "status":
-        return this.events.onStatus?.(msg);
+      case "devices":
+        return this.events.onDevices?.(msg.views);
       case "net": {
         const n = this.network;
         if (msg.op === "publish") return n?.publish(msg.topic, msg.payload, msg.retain);
         if (msg.op === "subscribe") return n?.subscribe(msg.filter);
         return n?.unsubscribe(msg.filter);
       }
+      case "status":
+        return this.events.onStatus?.(msg);
     }
   }
 }

@@ -69,7 +69,7 @@ The first loop counts up 0, 5, 10 … 255. `brightness <= 255` means "brightness
 
 What you should see: the LED smoothly gets brighter, then dimmer, like breathing.
 
-When you check your work, the checker looks at the LED at fixed moments, so keep these exact numbers: steps of 5, and `delay(10)` for each step. Other fades, like the Fade example on arduino.cc, work fine on a real board but have different timing.
+When you check your work, the checker watches for a fade up to fully on and a fade down to fully off. Other step sizes and delays pass too, and so does the Fade example on arduino.cc.
 
 **Hint:** If the LED jumps from bright straight to dark, the second loop is missing. If it only blinks, check that you used `analogWrite`, not `digitalWrite`.
 
@@ -83,12 +83,13 @@ When you check your work, the checker looks at the LED at fixed moments, so keep
     - It turns off half of the LED
   answer: 1
   explanation: The pin is still either 0 V or 5 V. It is on about half the time, and your eye averages the flicker.
-- question: Which of these pins can do PWM on an Uno?
+- question: Which of these pins can do PWM on an Uno? Pick all that apply.
   options:
+    - Pin 3
     - Pin 8
     - Pin 9
     - Pin 13
-  answer: 1
+  answer: [0, 2]
   explanation: PWM pins are marked ~ on the board, 3, 5, 6, 9, 10 and 11.
 - question: What does analogWrite(LED, 255) do?
   options:

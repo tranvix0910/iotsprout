@@ -1,7 +1,10 @@
 {
   "about": "The sketch uses digitalWrite, which only knows HIGH and LOW, so there is no fading.",
   "expect": "fail",
-  "failing": ["Pin 9 switches on and off very fast (PWM)"],
+  "failing": [
+    "Pin 9 switches on and off very fast (PWM)",
+    "The LED fades up to fully on, then down to fully off"
+  ],
   "reasonIncludes": ["toggled only"],
   "project": {
     "version": 1,

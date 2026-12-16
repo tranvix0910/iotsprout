@@ -129,7 +129,7 @@ export const Checkpoint = z.discriminatedUnion("type", [
     .refine((r) => r.minMs <= r.maxMs, { message: "minMs must not be more than maxMs" }),
   /**
    * The circuit goes through `steps` in order, each lasting between its `minMs` and `maxMs`.
-   * Short transitions (up to `SEQUENCE_GAP_MS`) where no step holds are allowed. Consecutive
+   * Short transitions (under `SEQUENCE_GAP_MS`) where no step holds are allowed. Consecutive
    * steps should exclude each other (e.g. "yellow only", then "red only"). The first step may
    * start at any time from `fromMs`; the last step only needs its `minMs` before the run ends.
    */
@@ -216,8 +216,9 @@ export function parseCheckpoints(data: unknown): Checkpoints {
 /** Whether grading needs the sketch running; wiring-only checks are decided from the circuit. */
 export const needsRun = (c: Checkpoints) => c.rules.some((r) => r.type !== "partConnected");
 
-/** Transitions shorter than this between two sequence steps are ignored. */
-export const SEQUENCE_GAP_MS = 20;
+/** Transitions shorter than this between two sequence steps are ignored (PWM and tone() are
+ * recognised within about 4 ms; a sketch switching LEDs takes microseconds). */
+export const SEQUENCE_GAP_MS = 5;
 
 const range = (min: number | undefined, max: number | undefined) =>
   min !== undefined && max !== undefined

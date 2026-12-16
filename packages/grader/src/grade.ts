@@ -296,11 +296,7 @@ function stepHolds(step: SequenceStep, trace: Trace, t: number): boolean {
  * Walks the run once: waits for step 0, then stays in step k while it holds and moves to step
  * k + 1 when that one starts. A short moment where neither holds is a transition.
  */
-function sequence(
-  rule: Extract<Checkpoint, { type: "sequence" }>,
-  project: Project,
-  trace: Trace,
-) {
+function sequence(rule: Extract<Checkpoint, { type: "sequence" }>, project: Project, trace: Trace) {
   for (const s of rule.steps)
     for (const id of Object.keys(s.parts ?? {}))
       if (!project.parts.some((p) => p.id === id))

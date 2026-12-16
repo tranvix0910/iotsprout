@@ -1,8 +1,11 @@
 {
   "about": "The LED is turned around: the long leg is on GND, so no current can flow.",
   "expect": "fail",
-  "failing": ["The LED's long leg (anode) goes to pin 13 through the resistor", "The LED is on"],
-  "reasonIncludes": ["Check your wires"],
+  "failing": [
+    "The LED's long leg (anode) goes to pin 13 through the resistor",
+    "The LED turns on, off and on again, at a pace you can see"
+  ],
+  "reasonIncludes": ["Check your wires", "\"LED on\" never happened"],
   "warnings": ["no-ground"],
   "project": {
     "version": 1,

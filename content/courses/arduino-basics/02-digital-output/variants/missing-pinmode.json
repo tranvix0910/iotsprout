@@ -1,8 +1,8 @@
 {
   "about": "The setup loop stops at i < 2, so pin 12 is never made an output and LED 3 stays dark.",
   "expect": "fail",
-  "failing": ["At 500 ms LED 3 is on"],
-  "reasonIncludes": ["led3 is not lit at 500 ms"],
+  "failing": ["The LEDs light one at a time: 1, 2, 3, then 1 again"],
+  "reasonIncludes": ["the next state should be \"only LED 3 on\""],
   "project": {
     "version": 1,
     "board": "arduino-uno",

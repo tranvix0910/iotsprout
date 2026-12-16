@@ -4,17 +4,37 @@ import { z } from "zod";
 export interface LessonProgress {
   steps: number[];
   current: number;
+  /**
+   * Best quiz result so far. `answers` (the options picked) is kept only in this browser,
+   * so the server can score them when the progress moves into an account.
+   */
+  quiz?: QuizScore & { answers?: number[][] };
   /** ms since epoch; decides which lesson "Continue" opens. */
   updatedAt: number;
 }
 /** Keyed by lesson id, "<course>/<lesson>". */
 export type ProgressMap = Record<string, LessonProgress>;
 
+/** Right answers out of all questions in the lesson's quiz. */
+export interface QuizScore {
+  right: number;
+  total: number;
+}
+
 export const LessonId = z.string().regex(/^[a-z0-9-]+\/[a-z0-9-]+$/, "not a lesson id");
 
+const Answers = z.array(z.array(z.number().int().min(0).max(20)).max(20)).max(100);
+const Score = z
+  .object({
+    right: z.number().int().min(0).max(100),
+    total: z.number().int().min(1).max(100),
+    answers: Answers.optional(),
+  })
+  .refine((q) => q.right <= q.total);
 const Entry = z.object({
   steps: z.array(z.number().int().min(1).max(100)).max(100),
   current: z.number().int().min(1).max(100),
+  quiz: Score.optional(),
   updatedAt: z.number().nonnegative().default(0),
 });
 const Stored = z.record(LessonId, Entry);
@@ -24,6 +44,8 @@ export const ProgressBody = z.strictObject({
   lessonId: LessonId,
   steps: Entry.shape.steps,
   current: Entry.shape.current,
+  /** The options picked for each quiz question; the server scores them. */
+  answers: Answers.optional(),
 });
 
 export const PROGRESS_KEY = "iotsprout:progress:v1";
@@ -53,14 +75,20 @@ export function saveLocal(storage: KV, map: ProgressMap): boolean {
 
 const sorted = (xs: Iterable<number>) => [...new Set(xs)].sort((a, b) => a - b);
 
-/** Union of the finished steps; the newer entry decides the current step. */
+/** The better of two quiz results (a later, worse attempt does not erase a good one). */
+export const bestScore = <T extends QuizScore>(a: T | undefined, b: T | undefined) =>
+  !a ? b : !b ? a : b.right / b.total > a.right / a.total ? b : a;
+
+/** Union of the finished steps and the best quiz; the newer entry decides the current step. */
 export function mergeEntry(a: LessonProgress | undefined, b: LessonProgress): LessonProgress {
   if (!a) return { ...b, steps: sorted(b.steps) };
   const newer = b.updatedAt >= a.updatedAt ? b : a;
+  const quiz = bestScore(a.quiz, b.quiz);
   return {
     steps: sorted([...a.steps, ...b.steps]),
     current: newer.current,
     updatedAt: newer.updatedAt,
+    ...(quiz ? { quiz } : {}),
   };
 }
 

@@ -1,5 +1,5 @@
 "use client";
-import { checkCircuit, type Part, type Project } from "@iotsprout/circuit";
+import { checkCircuit, type Project } from "@iotsprout/circuit";
 import { useImperativeHandle, useMemo, useRef, useState, type ReactNode, type Ref } from "react";
 import { useStore } from "zustand";
 import { CodeEditor, type CodeEditorHandle } from "../editor/CodeEditor";
@@ -14,7 +14,7 @@ import { parsePlotLine, PlotData, SerialLog } from "../serial/serial";
 import { Canvas } from "./Canvas";
 import { useWokwiElements } from "./elements";
 import { Palette } from "./Palette";
-import type { PartInput } from "./PartView";
+import { partInputs } from "./PartView";
 import { PropertiesPanel } from "./PropertiesPanel";
 import { createCanvasStore, emptyProject, type CanvasStore } from "./store";
 import { useSimulation } from "./useSimulation";
@@ -154,14 +154,7 @@ export function Workbench({
     [project, sim.frame?.board],
   );
 
-  const onPartInput = (part: Part): PartInput | undefined => {
-    const s = store.getState();
-    if (part.type === "pushbutton")
-      return { press: (pressed) => s.setProp(part.id, "pressed", pressed, { history: false }) };
-    if (part.type === "potentiometer") return { input: (v) => s.setProp(part.id, "value", v) };
-    if (part.type === "slide-switch") return { input: (v) => s.setProp(part.id, "position", v) };
-    return undefined;
-  };
+  const onPartInput = partInputs(store);
 
   const stop = () => {
     abort.current?.abort();

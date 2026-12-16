@@ -10,6 +10,7 @@ import {
   primaryKey,
   text,
   timestamp,
+  uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
 
@@ -102,6 +103,9 @@ export const progress = pgTable(
     steps: jsonb("steps").$type<number[]>().notNull().default([]),
     /** The step the learner was last on. */
     currentStep: integer("current_step").notNull().default(1),
+    /** Best quiz result: right answers out of `quizTotal`, scored by the server. */
+    quizRight: integer("quiz_right"),
+    quizTotal: integer("quiz_total"),
     updatedAt: timestamp("updated_at", { mode: "date" }).notNull().defaultNow(),
   },
   (t) => [primaryKey({ columns: [t.userId, t.lessonId] })],
@@ -123,4 +127,23 @@ export const submissions = pgTable(
     createdAt: created(),
   },
   (t) => [index("submissions_user_lesson_idx").on(t.userId, t.lessonId)],
+);
+
+/**
+ * A course completion certificate. Anyone with the id can view it at /certificates/<id>;
+ * the id is random, so certificates cannot be listed. One per user and course.
+ */
+export const certificates = pgTable(
+  "certificates",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    courseSlug: text("course_slug").notNull(),
+    /** The name to show, chosen by the learner when the certificate was issued. */
+    name: text("name").notNull(),
+    issuedAt: created(),
+  },
+  (t) => [uniqueIndex("certificates_user_course_idx").on(t.userId, t.courseSlug)],
 );

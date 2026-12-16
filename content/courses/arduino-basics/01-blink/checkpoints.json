@@ -1,5 +1,5 @@
 {
-  "runMs": 2500,
+  "runMs": 5000,
   "rules": [
     {
       "type": "partConnected",
@@ -16,39 +16,47 @@
       "label": "The LED's short leg (cathode) goes to GND"
     },
     {
-      "type": "pinStateAfter",
+      "type": "pinPeriod",
       "pin": "D13",
-      "high": true,
-      "afterMs": 250,
-      "label": "Pin 13 is HIGH in the first half second"
-    },
-    {
-      "type": "pinStateAfter",
-      "pin": "D13",
-      "high": false,
-      "afterMs": 750,
-      "label": "Pin 13 is LOW in the second half second"
-    },
-    {
-      "type": "pinToggles",
-      "pin": "D13",
-      "minTimes": 4,
-      "withinMs": 2100,
+      "minMs": 100,
+      "maxMs": 2000,
+      "cycles": 2,
       "label": "Pin 13 keeps blinking"
     },
     {
-      "type": "partState",
-      "part": "led1",
-      "lit": true,
-      "afterMs": 1250,
-      "label": "The LED is on"
-    },
-    {
-      "type": "partState",
-      "part": "led1",
-      "lit": false,
-      "afterMs": 1750,
-      "label": "The LED is off"
+      "type": "sequence",
+      "steps": [
+        {
+          "name": "LED on",
+          "parts": {
+            "led1": {
+              "lit": true
+            }
+          },
+          "minMs": 40,
+          "maxMs": 1500
+        },
+        {
+          "name": "LED off",
+          "parts": {
+            "led1": {
+              "lit": false
+            }
+          },
+          "minMs": 40,
+          "maxMs": 1500
+        },
+        {
+          "name": "LED on",
+          "parts": {
+            "led1": {
+              "lit": true
+            }
+          },
+          "minMs": 40
+        }
+      ],
+      "label": "The LED turns on, off and on again, at a pace you can see"
     }
   ]
 }

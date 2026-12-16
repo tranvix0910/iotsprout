@@ -1,8 +1,8 @@
 {
   "about": "The sketch forgets to turn each LED off, so they all stay on.",
   "expect": "fail",
-  "failing": ["At 300 ms LED 1 is off", "At 500 ms LED 2 is off"],
-  "reasonIncludes": ["led1 is not off at 300 ms"],
+  "failing": ["The LEDs light one at a time: 1, 2, 3, then 1 again"],
+  "reasonIncludes": ["the next state should be \"only LED 2 on\""],
   "project": {
     "version": 1,
     "board": "arduino-uno",

@@ -26,6 +26,9 @@ importers:
       '@iotsprout/content':
         specifier: workspace:*
         version: link:../../packages/content
+      '@iotsprout/grader':
+        specifier: workspace:*
+        version: link:../../packages/grader
       '@iotsprout/sim-core':
         specifier: workspace:*
         version: link:../../packages/sim-core

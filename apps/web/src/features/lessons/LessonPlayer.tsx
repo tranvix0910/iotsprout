@@ -1,10 +1,13 @@
 "use client";
-import type { Project } from "@iotsprout/circuit";
+import type { Checkpoints, Project } from "@iotsprout/circuit";
+import type { QuizQuestion } from "@iotsprout/content";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useId, useRef, useState, type ReactNode } from "react";
+import { useCallback, useId, useRef, useState, type ReactNode } from "react";
+import { CheckPanel } from "./CheckPanel";
 import { clearLessonDraft } from "./LessonWorkbench";
+import { Quiz } from "./Quiz";
 import { useProgress } from "./useProgress";
 
 // The canvas, web components and simulator worker only exist in the browser.
@@ -19,6 +22,8 @@ export interface PlayerStep {
   /** Rendered on the server from the step's Markdown. */
   body: ReactNode;
   hint: ReactNode | undefined;
+  /** What "Check my work" runs on this step; undefined when the step has nothing to check. */
+  checks: Checkpoints | undefined;
 }
 
 /**
@@ -40,7 +45,7 @@ export function LessonPlayer({
   nextLessonHref: string | undefined;
   intro: ReactNode;
   steps: PlayerStep[];
-  quiz: ReactNode;
+  quiz: QuizQuestion[];
   start: Project;
   solution: Project;
 }) {
@@ -52,10 +57,17 @@ export function LessonPlayer({
   const saved = progress.map[lessonId];
   const [picked, setPicked] = useState<number>();
   const wanted = picked ?? (Number(params.get("step")) || saved?.current || 1);
-  const n = Math.min(Math.max(1, Math.trunc(wanted)), steps.length);
-  const step = steps[n - 1]!;
   const done = new Set(saved?.steps ?? []);
+  const reach = reachable(steps, done);
+  const n = Math.min(Math.max(1, Math.trunc(wanted)), reach);
+  const step = steps[n - 1]!;
   const last = n === steps.length;
+  const current = useRef<(() => Project) | undefined>(undefined);
+  const onCurrent = useCallback((get: (() => Project) | undefined) => {
+    current.current = get;
+  }, []);
+  // A step with checks is done (and Next unlocks) only once "Check my work" passes.
+  const locked = !!step.checks && !done.has(n);
   const finished = done.size >= steps.length && steps.every((s) => done.has(s.number));
 
   const [shown, setShown] = useState<Record<number, "hint" | "solution">>({});
@@ -92,9 +104,10 @@ export function LessonPlayer({
               key={s.number}
               type="button"
               onClick={() => go(s.number)}
+              disabled={s.number > reach}
               aria-current={s.number === n ? "step" : undefined}
-              aria-label={`Step ${s.number}: ${s.title}${done.has(s.number) ? " (done)" : ""}`}
-              className={`flex size-8 items-center justify-center rounded-full border font-mono text-sm focus-visible:ring-2 focus-visible:ring-sprout focus-visible:outline-none ${s.number === n ? "border-sprout bg-sprout text-ink" : done.has(s.number) ? "border-sprout text-sprout" : "border-stone-600 text-stone-300 hover:border-stone-400"}`}
+              aria-label={`Step ${s.number}: ${s.title}${done.has(s.number) ? " (done)" : s.number > reach ? " (locked)" : ""}`}
+              className={`flex size-8 items-center justify-center rounded-full border font-mono text-sm focus-visible:ring-2 focus-visible:ring-sprout focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-40 ${s.number === n ? "border-sprout bg-sprout text-ink" : done.has(s.number) ? "border-sprout text-sprout" : "border-stone-600 text-stone-300 hover:border-stone-400"}`}
             >
               {done.has(s.number) && s.number !== n ? "✓" : s.number}
             </button>
@@ -158,6 +171,17 @@ export function LessonPlayer({
           </button>
         </div>
 
+        {step.checks && (
+          <CheckPanel
+            key={`${lessonId}:${n}:${loaded.version}`}
+            checks={step.checks}
+            current={() => current.current?.()}
+            done={done.has(n)}
+            last={last}
+            onPass={() => progress.update(lessonId, { current: n, done: [n] })}
+          />
+        )}
+
         <div className="flex items-center gap-2">
           <button
             type="button"
@@ -168,18 +192,26 @@ export function LessonPlayer({
             Back
           </button>
           {!last ? (
-            <button type="button" onClick={() => go(n + 1, n)} className={primary}>
+            <button
+              type="button"
+              disabled={locked}
+              title={locked ? "Pass Check my work to unlock the next step" : undefined}
+              onClick={() => go(n + 1, n)}
+              className={`${primary} disabled:opacity-50`}
+            >
               Next
             </button>
           ) : (
-            <button
-              type="button"
-              disabled={done.has(n)}
-              onClick={() => go(n, n)}
-              className={`${primary} disabled:opacity-60`}
-            >
-              {done.has(n) ? "Step done" : "Finish lesson"}
-            </button>
+            !step.checks && (
+              <button
+                type="button"
+                disabled={done.has(n)}
+                onClick={() => go(n, n)}
+                className={`${primary} disabled:opacity-60`}
+              >
+                {done.has(n) ? "Step done" : "Finish lesson"}
+              </button>
+            )
           )}
           <span className="ml-auto text-xs text-stone-400">
             Step {n} of {steps.length}
@@ -202,7 +234,13 @@ export function LessonPlayer({
                 )}
               </p>
             )}
-            {quiz}
+            <Quiz
+              questions={quiz}
+              best={saved?.quiz && { right: saved.quiz.right, total: saved.quiz.total }}
+              onScore={(score, answers) =>
+                progress.update(lessonId, { quiz: { ...score, answers } })
+              }
+            />
           </>
         )}
       </section>
@@ -212,6 +250,7 @@ export function LessonPlayer({
           key={loaded.version}
           lessonId={lessonId}
           initial={loaded.project ?? start}
+          current={onCurrent}
         />
       </div>
     </div>
@@ -222,3 +261,9 @@ const button =
   "self-start rounded-md border border-stone-600 px-3 py-1 font-medium text-stone-100 hover:border-stone-400 focus-visible:ring-2 focus-visible:ring-sprout focus-visible:outline-none";
 const primary =
   "rounded-md bg-sprout px-3 py-1 font-medium text-ink hover:bg-sprout-deep focus-visible:ring-2 focus-visible:ring-signal focus-visible:outline-none";
+
+/** The last step the learner may open: up to and including the first step whose checks have not passed. */
+export function reachable(steps: Pick<PlayerStep, "number" | "checks">[], done: Set<number>) {
+  const blocked = steps.find((s) => s.checks && !done.has(s.number));
+  return blocked ? blocked.number : steps.length;
+}

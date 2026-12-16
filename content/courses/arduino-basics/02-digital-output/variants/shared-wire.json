@@ -1,7 +1,10 @@
 {
   "about": "LED 2 is wired to pin 10 too, so it blinks together with LED 1.",
   "expect": "fail",
-  "failing": ["LED 2 goes to pin 11 through its resistor", "At 300 ms LED 2 is on"],
+  "failing": [
+    "LED 2 goes to pin 11 through its resistor",
+    "The LEDs light one at a time: 1, 2, 3, then 1 again"
+  ],
   "reasonIncludes": ["Check your wires"],
   "project": {
     "version": 1,

@@ -317,9 +317,9 @@ Rules that apply to every task:
   - Done when: steps on the left, playground on the right, Next/Back between steps, and each step can load a starting project. Size: L
   - Result: `/courses/[course]/[lesson]` puts the intro, goals, part list and one step at a time on the left and the full playground (canvas, editor, Run, serial) on the right, with step dots, Next/Back and `?step=N` links. The playground was split into a reusable `Workbench` for this. The lesson opens its `start.json`, and the learner's work is kept as a per-lesson draft in the browser, so it survives step changes and reloads; "Load the starting project" resets it. Every step of a lesson shares the start project, as the content defines. Per-step checks wait for Phase 8.
 
-- [ ] **T7.4 MDX components** ([#55](https://github.com/tranvix0910/iotsprout/issues/55))
+- [x] **T7.4 MDX components** ([#55](https://github.com/tranvix0910/iotsprout/issues/55))
   - Done when: `<Simulator project="..."/>`, `<Code/>`, `<Callout/>`, `<Quiz/>`, `<PartList/>` and `<WiringImage/>` work inside lessons. Size: M
-  - Status: not done as MDX components, because the content is Markdown (PR #102) and must not be rewritten. What exists: code blocks, tables, bold terms and blockquote callouts render from Markdown; the part list is built from the lesson's `parts`; the quiz is an interactive `<Quiz/>` with explanations; the playground is always beside the lesson. Missing: an inline `<Simulator project="..."/>` and `<WiringImage/>`; adding them needs a content syntax decision by the owner.
+  - Result: the content stays Markdown (no MDX, so lessons cannot run code). Code blocks, tables and blockquote callouts render from Markdown; the part list comes from `parts`; the quiz is the interactive `<Quiz/>`. Two embeds cover the rest, documented in `content/courses/README.md`: a ` ```simulator ` block naming a lesson project (`start`, `solution`, `variants/<name>`) renders an inline simulator that runs its precompiled `.hex`, and `![alt](images/<name>.svg)` renders a wiring image from the lesson's `images/` folder (svg/png/jpg/webp, 300 kB max, served as a data: URL). `packages/content` resolves both and fails the build on a missing project, stale firmware, a path outside `images/` or a remote URL; raw HTML stays off. Blink uses both. Tests: `index.test.ts` (resolution and rejections), `Markdown.test.ts` (rendering), and the browser test runs the inline example and sees its LED blink.
 
 - [x] **T7.5 Progress tracking** ([#56](https://github.com/tranvix0910/iotsprout/issues/56))
   - Depends on: T6.1, T7.3
@@ -337,19 +337,23 @@ Rules that apply to every task:
 - [ ] **T8.1 Checkpoint rule format** ([#58](https://github.com/tranvix0910/iotsprout/issues/58))
   - Files: `packages/circuit/src/checkpoints.ts`
   - Done when: rules such as `serialContains`, `pinToggles {pin, minTimes, withinMs}`, `partConnected {part, pin, toNet}` and `pinStateAfter` are defined in lesson frontmatter and validated. Size: S
+  - Status (timing tolerance, track grading-ui): added `pinPeriod {pin, minMs, maxMs, cycles}` and `sequence {fromMs?, steps: [{name?, parts?, pins? high|low|toggling, minMs?, maxMs?}]}`, which accept a range of timings instead of sampling fixed moments. Blink, Digital output, Fade, Buzzer melody and Traffic light now use them, and new `expect: "pass"` variants prove other valid timings pass: Blink 250/1000 ms, a 100 ms running light, Arduino's own Fade example (single loop, `delay(30)`), a faster melody, and 2 s yellow / 4 s red. Every wrong variant still fails with a reason. The lesson texts no longer ask learners to keep exact numbers.
 
 - [ ] **T8.2 Checkpoint runner** ([#59](https://github.com/tranvix0910/iotsprout/issues/59))
   - Depends on: T8.1, T2.10
   - Done when: a headless run of the learner's project evaluates the rules and returns pass/fail with a reason; tested against correct and incorrect solutions. Size: M
 
-- [ ] **T8.3 Checkpoint UI** ([#60](https://github.com/tranvix0910/iotsprout/issues/60))
+- [x] **T8.3 Checkpoint UI** ([#60](https://github.com/tranvix0910/iotsprout/issues/60))
   - Done when: a "Check my work" button runs the checks, shows what passed and what failed, and unlocks the next step on success. Size: S
+  - Result: each step with `steps/<N>.json`, and the last step with the lesson's `checkpoints.json`, shows "Check my work" (`features/lessons/CheckPanel.tsx`). It compiles the sketch through `/api/compile` only when a rule needs the sketch running (wiring checks need no compiler) and grades in a fresh Web Worker (`grade.worker.ts`) with `@iotsprout/grader`, ended after 60 s. A worker, not a server route: grading is the same simulator the learner already runs in the browser, it costs the server nothing, and its result only unlocks steps, which the learner could do anyway by loading the solution; the certificate is decided on the server from saved progress. The checklist marks each rule ✓ or ✗ with the grader's reason; passing marks the step done, unlocks Next and later steps (step dots stay locked until then), and on the last step completes the lesson. Tests: `check.test.ts`, `player.test.ts`, and browser tests for the wiring check without a compiler and for the full compile-and-grade path with the real compiler.
 
-- [ ] **T8.4 Quiz grading** ([#61](https://github.com/tranvix0910/iotsprout/issues/61))
+- [x] **T8.4 Quiz grading** ([#61](https://github.com/tranvix0910/iotsprout/issues/61))
   - Done when: single and multiple choice quizzes are scored and the result is stored with progress. Size: S
+  - Result: `answer` in lesson.md is an index (single choice) or a list of indexes (multiple choice: tick exactly those, then "Check answer"); Fade has a multiple-choice question. When every question is answered the score is saved with the lesson's progress: in the browser when signed out, and in the account (`progress.quiz_right`/`quiz_total`, migration 0002) when signed in, where the server scores the submitted answers itself and keeps the best score. Signed-out scores move into the account at sign-in. Tests: `quizScore.test.ts`, `progress.test.ts`, the database route tests and the browser test.
 
-- [ ] **T8.5 Course completion certificate** ([#62](https://github.com/tranvix0910/iotsprout/issues/62))
+- [x] **T8.5 Course completion certificate** ([#62](https://github.com/tranvix0910/iotsprout/issues/62))
   - Done when: finishing every step of a course produces a shareable certificate page with a unique ID. Size: S
+  - Result: at 100% the course page offers "Get my certificate" with the name to print. `POST /api/certificates` checks the account's saved progress for every step of every lesson, then issues one certificate per user and course (`certificates` table, random UUID id; asking again returns the same one). `/certificates/<id>` is public and shows the name, course, date and id, with "Copy link"; unknown or malformed ids are not found. Needs accounts (DATABASE_URL); signed-out learners are asked to sign in. Tests: `certificates/handlers.test.ts` (validation and database) and a browser test that finishes the course, claims the certificate and opens it from a signed-out browser.
 
 **Milestone M2 reached here.**
 

@@ -5,6 +5,8 @@ const nextConfig: NextConfig = {
   outputFileTracingIncludes: {
     "/courses/**": ["../../content/courses/**/*"],
     "/api/progress": ["../../content/courses/**/*"],
+    "/api/certificates": ["../../content/courses/**/*"],
+    "/certificates/**": ["../../content/courses/**/*"],
   },
   cacheComponents: true,
   partialPrefetching: true,

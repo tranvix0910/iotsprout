@@ -309,7 +309,9 @@ describe("grade: timing-tolerant rules", () => {
     const r = grade(blinkCircuit(), hex("blink_no_pinmode"), seq([on, off]));
     expect(r.results[0]!.reason).toBe('"led1 lit" never happened during the 3000 ms run.');
     const tooFew = grade(blinkCircuit(), hex("blink"), seq([on, off, on, off, on, off, on], 2000));
-    expect(tooFew.results[0]!.reason).toMatch(/^The run ended in "led1 \w+"; "led1 \w+" never came/);
+    expect(tooFew.results[0]!.reason).toMatch(
+      /^The run ended in "led1 \w+"; "led1 \w+" never came/,
+    );
   });
 
   it("sequence reports a wrong next state", () => {
@@ -320,7 +322,14 @@ describe("grade: timing-tolerant rules", () => {
         { id: "r2", type: "resistor" },
         { id: "led2", type: "led" },
       ],
-      ["uno:13 r1:1", "r1:2 led1:A", "led1:C uno:GND.1", "uno:12 r2:1", "r2:2 led2:A", "led2:C uno:GND.2"],
+      [
+        "uno:13 r1:1",
+        "r1:2 led1:A",
+        "led1:C uno:GND.1",
+        "uno:12 r2:1",
+        "r2:2 led2:A",
+        "led2:C uno:GND.2",
+      ],
     );
     const r = grade(
       two,

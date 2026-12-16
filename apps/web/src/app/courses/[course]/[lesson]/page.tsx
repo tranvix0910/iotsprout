@@ -7,7 +7,6 @@ import { SiteHeader } from "@/components/SiteHeader";
 import { catalog, findCourse } from "@/features/lessons/catalog";
 import { LessonPlayer } from "@/features/lessons/LessonPlayer";
 import { Markdown } from "@/features/lessons/Markdown";
-import { Quiz } from "@/features/lessons/Quiz";
 
 export function generateStaticParams() {
   return catalog().flatMap((c) =>
@@ -47,6 +46,7 @@ async function Lesson({ params }: { params: PageProps<"/courses/[course]/[lesson
   const { meta } = entry.lesson;
   const courseHref = `/courses/${c.course.slug}`;
   const next = c.lessons[i + 1];
+  const { embeds } = entry.lesson;
 
   const intro = (
     <>
@@ -57,7 +57,7 @@ async function Lesson({ params }: { params: PageProps<"/courses/[course]/[lesson
         · Lesson {meta.order} of {c.lessons.length} · {meta.durationMinutes} min
       </p>
       <h1 className="mt-1 text-2xl font-bold">{meta.title}</h1>
-      <Markdown>{entry.lesson.intro}</Markdown>
+      <Markdown embeds={embeds}>{entry.lesson.intro}</Markdown>
       <h2 className="mt-4 font-semibold text-stone-100">You will</h2>
       <ul className="my-2 list-disc space-y-1 pl-6 text-stone-300">
         {meta.goals.map((g) => (
@@ -87,13 +87,18 @@ async function Lesson({ params }: { params: PageProps<"/courses/[course]/[lesson
           courseHref={courseHref}
           nextLessonHref={next && `${courseHref}/${next.slug}`}
           intro={intro}
-          steps={entry.steps.map((s) => ({
+          steps={entry.steps.map((s, k) => ({
             number: s.number,
             title: s.title,
-            body: <Markdown>{s.body}</Markdown>,
-            hint: s.hint === undefined ? undefined : <Markdown>{s.hint}</Markdown>,
+            body: <Markdown embeds={embeds}>{s.body}</Markdown>,
+            hint: s.hint === undefined ? undefined : <Markdown embeds={embeds}>{s.hint}</Markdown>,
+            // The last step runs the lesson's checkpoints; others only their own step file.
+            checks:
+              k === entry.steps.length - 1
+                ? entry.lesson.checkpoints
+                : entry.lesson.steps[k]!.checkpoints,
           }))}
-          quiz={<Quiz questions={entry.lesson.quiz} />}
+          quiz={entry.lesson.quiz}
           start={entry.lesson.start}
           solution={entry.lesson.solution}
         />

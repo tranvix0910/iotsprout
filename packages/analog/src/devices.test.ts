@@ -281,7 +281,7 @@ describe("op-amps", () => {
     const v = inverting("LM741", 2, 15, 10);
     expect(v).toBeGreaterThan(-14.5);
     expect(v).toBeLessThan(-12);
-    expect(-inverting("LM741", -2, 15, 10)).toBeGreaterThan(12);
+    expect(inverting("LM741", -2, 15, 10)).toBeGreaterThan(12);
   });
 
   it("TL072 clips at ±15 V between 12 V and 14 V (datasheet ±13.5 typ at 10 kΩ)", () => {

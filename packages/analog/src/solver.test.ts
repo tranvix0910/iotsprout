@@ -30,7 +30,8 @@ describe("DC operating point", () => {
     c.add(resistor("R1", "in", "out", 1000));
     c.add(resistor("R2", "out", "gnd", 1000));
     const r = solveDc(c);
-    expect(r.v("out")).toBeCloseTo(5, 9);
+    // Within 1 µV: every node has 1e-12 S to ground (GMIN), as in SPICE.
+    expect(r.v("out")).toBeCloseTo(5, 6);
     expect(r.v("in")).toBeCloseTo(10, 9);
     expect(r.i("V1")).toBeCloseTo(0.005, 9);
     expect(r.i("R1")).toBeCloseTo(0.005, 9);
@@ -41,14 +42,14 @@ describe("DC operating point", () => {
     c.add(vsource("V1", "in", "0", 12));
     c.add(resistor("R1", "in", "out", 2200));
     c.add(resistor("R2", "out", "0", 3300));
-    expect(solveDc(c).v("out")).toBeCloseTo((12 * 3300) / 5500, 9);
+    expect(solveDc(c).v("out")).toBeCloseTo((12 * 3300) / 5500, 6);
   });
 
   it("drives a current source into a resistor: 2 mA into 1 kΩ gives 2 V", () => {
     const c = new Circuit();
     c.add(isource("I1", "0", "n", 0.002));
     c.add(resistor("R1", "n", "0", 1000));
-    expect(solveDc(c).v("n")).toBeCloseTo(2, 9);
+    expect(solveDc(c).v("n")).toBeCloseTo(2, 6);
   });
 
   it("treats an inductor as a short and a capacitor as open in DC", () => {

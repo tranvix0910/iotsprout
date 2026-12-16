@@ -10,6 +10,7 @@ import base64
 import hashlib
 import os
 import shutil
+import signal
 import subprocess
 import tempfile
 from functools import cache
@@ -140,6 +141,15 @@ async def compile_sketch(req: CompileRequest, request: Request) -> CompileRespon
     return result
 
 
+def kill_group(pid: int) -> None:
+    """Kills arduino-cli and every process it started (gcc, cc1plus, ld). Killing only
+    arduino-cli would leave a slow compile running after its slot was given back."""
+    try:
+        os.killpg(pid, signal.SIGKILL)
+    except ProcessLookupError:
+        pass
+
+
 async def run_compile(req: CompileRequest) -> CompileResponse:
     timeout_s = PICO_TIMEOUT_S if req.board.startswith("rp2040:") else TIMEOUT_S
     with tempfile.TemporaryDirectory(prefix="sketch-") as tmp:
@@ -163,14 +173,21 @@ async def run_compile(req: CompileRequest) -> CompileResponse:
             *extra,
             "--output-dir",
             str(out_dir),
+            # Inside the temporary directory, so it is removed with it. arduino-cli's default
+            # keeps every build under the build cache for 30 days, and with a new path per
+            # compile that fills the /tmp tmpfs. The core cache is still shared.
+            "--build-path",
+            str(Path(tmp) / "build"),
             str(sketch_dir),
             stdout=asyncio.subprocess.PIPE,
             stderr=asyncio.subprocess.STDOUT,
+            # Its own process group, so a timeout also stops the compilers it started.
+            start_new_session=True,
         )
         try:
             out, _ = await asyncio.wait_for(proc.communicate(), timeout_s)
         except TimeoutError:
-            proc.kill()
+            kill_group(proc.pid)
             await proc.wait()
             return CompileResponse(ok=False, log=f"Compile timed out after {timeout_s:.0f}s")
 

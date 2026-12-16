@@ -20,22 +20,30 @@ export const GROUPS: [PartGroup, string][] = [
 ];
 const THUMB = 56;
 
+/** Palette sections in the order the results list them, so the list reads top to bottom. */
+const sections = (results: PartDef[]) =>
+  [...new Set(results.map((d) => d.group))].flatMap((g) => GROUPS.filter(([id]) => id === g));
+
 /** Every placeable part: boards are chosen with the Board picker, not placed. */
 const PLACEABLE = Object.values(PARTS).filter((d) => !d.board);
 
 /**
  * Parts matching a search, in palette order. Every word must appear in the part's label, type,
- * group or keywords, so "lcd i2c" or "sensor temp" narrow the list as the learner types.
+ * group or keywords, so "lcd i2c" or "sensor temp" narrow the list as the learner types. When a
+ * part's type or label is exactly the query, its section comes first with that part on top
+ * ("diode" lists the diode before the photodiode module).
  */
 export function filterParts(query: string, parts: PartDef[] = PLACEABLE): PartDef[] {
-  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
-  const order = (d: PartDef) => GROUPS.findIndex(([g]) => g === d.group);
-  return parts
-    .filter((d) => {
-      const text = `${d.label} ${d.type} ${d.group} ${d.keywords ?? ""}`.toLowerCase();
-      return words.every((w) => text.includes(w));
-    })
-    .sort((a, b) => order(a) - order(b));
+  const q = query.trim().toLowerCase();
+  const words = q.split(/\s+/).filter(Boolean);
+  const isExact = (d: PartDef) => d.type === q || d.label.toLowerCase() === q;
+  const matches = parts.filter((d) => {
+    const text = `${d.label} ${d.type} ${d.group} ${d.keywords ?? ""}`.toLowerCase();
+    return words.every((w) => text.includes(w));
+  });
+  const first = matches.find(isExact)?.group;
+  const order = (d: PartDef) => (d.group === first ? -1 : GROUPS.findIndex(([g]) => g === d.group));
+  return matches.sort((a, b) => order(a) - order(b) || Number(isExact(b)) - Number(isExact(a)));
 }
 
 /**
@@ -112,7 +120,7 @@ export function Palette({ store }: { store: CanvasStore }) {
         aria-label="Parts"
         className="flex max-h-[28rem] flex-col gap-3 overflow-y-auto pr-1"
       >
-        {GROUPS.map(([group, heading]) => {
+        {sections(results).map(([group, heading]) => {
           const parts = results.filter((d) => d.group === group);
           if (!parts.length) return null;
           return (

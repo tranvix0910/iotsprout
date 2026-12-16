@@ -97,3 +97,13 @@ export {
   type Esp32Pin,
   type SocketLike,
 } from "./esp32/Esp32Client";
+export {
+  BMP280_DATASHEET_TRIM,
+  BMP280_I2C_ADDRESS,
+  BMP280_I2C_ADDRESS_ALT,
+  Bmp280,
+  bmp280Pressure,
+  bmp280Temperature,
+  type Bmp280Trim,
+  type SimClock,
+} from "./devices/bmp280";

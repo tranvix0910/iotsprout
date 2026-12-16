@@ -9,12 +9,16 @@ export {
 } from "./avr/AvrRunner";
 export {
   AVR_BOARDS,
+  LEONARDO,
   MEGA,
+  MICRO,
   NANO,
+  PRO_MINI,
   UNO,
   type AvrBoard,
   type AvrPinDef,
   type AvrPortName,
+  type LeonardoPin,
   type MegaPin,
   type NanoPin,
   type UnoPin,
@@ -87,6 +91,8 @@ export { BiaxialStepper, StepperMotor, type StepperPins } from "./devices/steppe
 export {
   PICO_PINS,
   PicoRunner,
+  RP2040_BOARDS,
+  type Rp2040Board,
   type PicoPin,
   type PicoPinListener,
   type PicoSerialPort,

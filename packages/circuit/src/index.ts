@@ -9,6 +9,7 @@ export {
   partDef,
   unoSimPin,
   unoSupply,
+  drawPico,
 } from "./parts";
 export type { Behavior, BoardDef, BoardId, PartDef, PartGroup, PinDef, PinKind } from "./parts";
 export { BOARD_IDS } from "./parts/types";

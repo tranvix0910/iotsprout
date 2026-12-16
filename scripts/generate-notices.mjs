@@ -11,6 +11,8 @@ const ROOT = path.resolve(import.meta.dirname, "..");
 export const OUTPUT = "content/legal/third-party-notices.md";
 const LIBRARIES_TXT = "services/compiler/libraries.txt";
 const DOCKERFILE = "services/compiler/Dockerfile";
+// The ESP32 compiler is a separate image; its core is compiled into learners' ESP32 firmware.
+const DOCKERFILE_ESP32 = "services/compiler/Dockerfile.esp32";
 const TEXTS_DIR = "scripts/notices";
 
 // Facts that libraries.txt and the Dockerfile do not carry. Each entry was checked against the
@@ -206,6 +208,29 @@ export const ARDUINO_CORES = {
     // It compiles with the arduino:avr toolchain (avr-gcc, avr-libc) listed above.
     toolchain: [],
   },
+  "esp32:esp32": {
+    name: "Arduino core for the ESP32 (arduino-esp32, by Espressif)",
+    license: "LGPL-2.1-or-later",
+    copyright: "Copyright (c) 2015-2025 Espressif Systems (Shanghai) Co., Ltd. and contributors",
+    source: "https://github.com/espressif/arduino-esp32",
+    texts: ["LGPL-2.1.txt"],
+    toolchain: [
+      {
+        name: "ESP-IDF libraries (prebuilt, linked into ESP32 firmware)",
+        license: "Apache-2.0 (some components MIT, BSD-3-Clause or ISC)",
+        copyright: "Copyright 2015-2025 Espressif Systems (Shanghai) Co., Ltd.",
+        source: "https://github.com/espressif/esp-idf",
+        texts: ["Apache-2.0.txt"],
+      },
+      {
+        name: "Xtensa and RISC-V gcc, libgcc and newlib (Espressif crosstool-NG)",
+        license: "GPL-3.0-or-later WITH GCC-exception-3.1; newlib: BSD-style",
+        copyright: "Free Software Foundation, Inc.; Red Hat, Inc. and newlib contributors",
+        source: "https://github.com/espressif/crosstool-NG",
+        texts: [],
+      },
+    ],
+  },
   "rp2040:rp2040": {
     name: "Arduino-Pico core for the Raspberry Pi Pico",
     license: "LGPL-2.1",
@@ -372,6 +397,11 @@ export const parseLibraries = (text) =>
 
 export function parseDockerfile(text) {
   const cli = text.match(/^ARG ARDUINO_CLI_VERSION=(\S+)/m)?.[1];
+  // Substitute ARG defaults so "core install esp32:esp32@${ESP32_CORE_VERSION}" gets its version.
+  const args = Object.fromEntries(
+    [...text.matchAll(/^ARG (\w+)=(\S+)/gm)].map((m) => [m[1], m[2]]),
+  );
+  text = text.replace(/\$\{(\w+)\}/g, (all, name) => args[name] ?? all);
   const cores = [...text.matchAll(/core install ((?:\s*[\w-]+:[\w-]+(?:@[\w.-]+)?)+)/g)]
     .flatMap((m) => m[1].trim().split(/\s+/))
     .map((c) => {
@@ -385,9 +415,10 @@ export function parseDockerfile(text) {
 
 const readText = (file) => readFileSync(path.join(ROOT, TEXTS_DIR, file), "utf8").trimEnd();
 
-export function collectArduino(librariesTxt, dockerfile, read = readText) {
+export function collectArduino(librariesTxt, dockerfile, read = readText, extraDockerfiles = []) {
   const pinned = parseLibraries(librariesTxt);
-  const { cli, cores } = parseDockerfile(dockerfile);
+  const { cli } = parseDockerfile(dockerfile);
+  const cores = [dockerfile, ...extraDockerfiles].flatMap((d) => parseDockerfile(d).cores);
   const missing = [
     ...pinned.filter((l) => !ARDUINO_LIBRARIES[l.name]).map((l) => `library "${l.name}"`),
     ...cores.filter((c) => !ARDUINO_CORES[c.id]).map((c) => `core "${c.id}"`),
@@ -540,6 +571,8 @@ export function generate(root = ROOT) {
     collectArduino(
       readFileSync(path.join(root, LIBRARIES_TXT), "utf8"),
       readFileSync(path.join(root, DOCKERFILE), "utf8"),
+      readText,
+      [readFileSync(path.join(root, DOCKERFILE_ESP32), "utf8")],
     ),
   );
 }

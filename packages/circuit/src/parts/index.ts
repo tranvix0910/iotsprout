@@ -1,6 +1,7 @@
 import { arduinoMega } from "./arduinoMega";
 import { arduinoNano } from "./arduinoNano";
-import { arduinoUno } from "./arduinoUno";
+import { arduinoLeonardo, arduinoUno } from "./arduinoUno";
+import { piPico, piPicoW } from "./pico";
 import {
   buzzer,
   led,
@@ -22,6 +23,9 @@ export const PARTS: Record<string, PartDef> = Object.fromEntries(
     arduinoUno,
     arduinoNano,
     arduinoMega,
+    arduinoLeonardo,
+    piPico,
+    piPicoW,
     led,
     resistor,
     pushbutton,
@@ -52,6 +56,8 @@ export function partDef(type: string): PartDef {
 export const boardOf = (type: string) => PARTS[type]?.board;
 
 export { unoSimPin, unoSupply } from "./arduinoUno";
+export { drawPico } from "./pico";
 export { ldrOhms, ldrRatio } from "./basic";
 export { MODULES, ntcRatio } from "./catalog";
+export { BOARD_IDS } from "./types";
 export type { Behavior, BoardDef, BoardId, PartDef, PartGroup, PinDef, PinKind } from "./types";

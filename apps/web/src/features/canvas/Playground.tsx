@@ -1,7 +1,15 @@
 "use client";
 import { BOARD_IDS, checkCircuit, partDef, type BoardId, type Project } from "@iotsprout/circuit";
 import { usesNetwork } from "@iotsprout/sim-core";
-import { useImperativeHandle, useMemo, useRef, useState, type ReactNode, type Ref } from "react";
+import {
+  useEffect,
+  useImperativeHandle,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+  type Ref,
+} from "react";
 import { useStore } from "zustand";
 import { CodeEditor, type CodeEditorHandle } from "../editor/CodeEditor";
 import { compileSketch } from "../editor/compile";
@@ -142,6 +150,21 @@ export function Workbench({
   const [compileLog, setCompileLog] = useState("");
   const [tab, setTab] = useState<Tab>("serial");
   const editor = useRef<CodeEditorHandle>(null);
+  // ESP32 boards need the esp32-sim service; list them only when the server has it.
+  const [esp32, setEsp32] = useState(false);
+  useEffect(() => {
+    let live = true;
+    void fetch("/api/esp32")
+      .then((r) => r.json() as Promise<{ url: string | null }>)
+      .then((b) => live && setEsp32(!!b.url))
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, []);
+  const boards = BOARD_IDS.filter(
+    (id) => esp32 || partDef(id).board!.engine !== "esp32" || id === project.board,
+  );
   const abort = useRef<AbortController | undefined>(undefined);
 
   const [log] = useState(() => new SerialLog());
@@ -276,7 +299,7 @@ export function Workbench({
             onChange={(e) => store.getState().setBoard(e.target.value as BoardId)}
             className="rounded-md border border-stone-600 bg-stone-900 px-2 py-1 text-stone-100 disabled:opacity-60"
           >
-            {BOARD_IDS.map((b) => (
+            {boards.map((b) => (
               <option key={b} value={b}>
                 {partDef(b).label}
               </option>

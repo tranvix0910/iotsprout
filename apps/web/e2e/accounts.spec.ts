@@ -15,10 +15,14 @@ test.describe("without accounts configured", () => {
 
   test("the sign-in page says what is not configured", async ({ page }) => {
     await page.goto("/signin");
-    await expect(page.getByRole("status")).toContainText("Accounts are not configured");
+    await expect(page.getByRole("main").getByRole("status")).toContainText(
+      "Accounts are not configured",
+    );
     await expect(page.getByTestId("unconfigured")).toContainText("GitHub");
     await expect(page.getByTestId("unconfigured")).toContainText("Google");
-    await expect(page.getByRole("status")).toContainText("AUTH_SECRET, DATABASE_URL");
+    await expect(page.getByRole("main").getByRole("status")).toContainText(
+      "AUTH_SECRET, DATABASE_URL",
+    );
     // The dev server logs magic links, so email needs no mail server here.
     await expect(page.getByTestId("unconfigured")).not.toContainText("Email link");
   });

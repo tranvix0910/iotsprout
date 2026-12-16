@@ -18,7 +18,9 @@ export function esp32Session(
 ): { url: string | null } {
   const sim = env.ESP32_SIM_URL;
   if (!sim || !env.ESP32_COMPILER_URL || !/^wss?:\/\//.test(sim)) return { url: null };
-  const url = new URL("/session", sim);
+  // Append to the base path, so a proxied base such as wss://<host>/esp32 keeps its prefix.
+  const url = new URL(sim);
+  url.pathname = url.pathname.replace(/\/$/, "") + "/session";
   const secret = env.ESP32_SESSION_SECRET;
   if (secret) {
     const expiry = String(Math.floor(now / 1000) + TICKET_S);

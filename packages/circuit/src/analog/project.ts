@@ -93,23 +93,28 @@ export class AnalogCircuit {
   private readonly logicOutputs = new Map<string, McuPin>();
   private readonly leds: LedProbe[] = [];
   private readonly loads: { part: string; signal: string; ground: string }[] = [];
-  private readonly spec: McuPinSpec = ATMEGA328P;
+  private spec: McuPinSpec = ATMEGA328P;
   private outputs = new Set<string>();
   private pullups = new Set<string>();
   private levels = new Map<string, boolean>();
+  /** Logic part outputs from the latest frame, kept so every transient step drives them. */
+  private driven: Record<string, boolean> = {};
   private previous = new Map<BoardPin, 0 | 1>();
   private transient: Transient | undefined;
   private last: Solution | undefined;
+  /** Why the circuit could not be built (a bad prop, a short): kept until it is rebuilt. */
   private failure: string | undefined;
+  /** Why the last transient step failed: reported by the next frame, then retried. */
+  private stepError: string | undefined;
+  /** Simulated time, ms, a fresh transient starts at (after a failed step, from its DC point). */
+  private restartMs: number;
 
   /**
    * `startMs`: simulated time the circuit starts at, when it is rebuilt during a run (a button
    * changed the wiring). It starts from its DC operating point there.
    */
-  constructor(
-    project: Project,
-    private readonly startMs = 0,
-  ) {
+  constructor(project: Project, startMs = 0) {
+    this.restartMs = startMs;
     const net = buildNetlist(project, isClosed);
     const grounds = groundNets(project, net);
     const name = (part: string, pin: string) => {
@@ -121,25 +126,37 @@ export class AnalogCircuit {
       return id !== undefined && (grounds.has(id) || (net.nets[id]?.pins.length ?? 0) > 1);
     };
     const add = <T extends Element>(e: T): T => this.circuit.add(e);
-    const supplied = new Set<string>();
+    const supplied = new Map<string, { pin: string; volts: number }>();
     let analogParts = 0;
     let reactive = false;
 
-    for (const part of project.parts) {
+    const addPart = (part: Project["parts"][number]): void => {
       const def = partDef(part.type);
       const node = (pin: string) => (connected(part.id, pin) ? name(part.id, pin) : undefined);
       if (def.board) {
         this.spec = pinSpec(def.board.engine);
         for (const pin of def.pins) {
           const n = node(pin.name);
-          if (n === undefined || n === "0") continue;
+          if (n === undefined) continue;
           const volts = def.board.supply(pin.name);
           if (volts !== undefined) {
-            if (!supplied.has(n))
+            // A supply pin on ground, or two supplies of different voltage on one net, is a
+            // short the real board would not survive; the same supply twice is just one net.
+            const other = supplied.get(n);
+            if (n === "0" || (other && other.volts !== volts)) {
+              const to = n === "0" ? "GND" : `${other!.pin} (${other!.volts} V)`;
+              throw new AnalogError(
+                "invalid",
+                `Short circuit: ${pin.name} (${volts} V) is wired straight to ${to}`,
+              );
+            }
+            if (!other) {
               add(vsource(`${part.id}:${pin.name}`, n, "0", volts, SUPPLY_OHMS));
-            supplied.add(n);
+              supplied.set(n, { pin: pin.name, volts });
+            }
             continue;
           }
+          if (n === "0") continue;
           const sim = def.board.simPin(pin.name);
           if (sim && !this.pins.has(sim))
             this.pins.set(sim, {
@@ -147,7 +164,7 @@ export class AnalogCircuit {
               net: n,
             });
         }
-        continue;
+        return;
       }
       if (def.analog) {
         analogParts++;
@@ -156,7 +173,7 @@ export class AnalogCircuit {
           if (e instanceof Capacitor || e instanceof Inductor) reactive = true;
           add(e);
         }
-        continue;
+        return;
       }
       if (def.logic) {
         for (const out of def.logic().outputs) {
@@ -166,7 +183,7 @@ export class AnalogCircuit {
           const drive = add(mcuPin(key, n, { mode: "input" }, { ...this.spec, rOut: SUPPLY_OHMS }));
           this.logicOutputs.set(key, drive);
         }
-        continue;
+        return;
       }
       def.behaviors.forEach((b, k) => {
         const id = `${part.id}#${k}`;
@@ -194,10 +211,20 @@ export class AnalogCircuit {
           this.loads.push({ part: part.id, signal: s, ground: g });
         }
       });
+    };
+
+    for (const part of project.parts) {
+      try {
+        addPart(part);
+      } catch (e) {
+        // A bad prop (capacitance 0) fails this part only; resolve() keeps its answer.
+        const m = message(e);
+        this.failure ??= m.startsWith(part.id) ? m : `${part.id}: ${m}`;
+      }
     }
     this.reactive = reactive;
     this.active = analogParts > 0 && this.circuit.elements.length > 0;
-    if (this.active) this.reference();
+    if (this.active && !this.failure) this.reference();
   }
 
   /**
@@ -250,11 +277,11 @@ export class AnalogCircuit {
   /** Steps a reactive circuit up to simulated time `ms` with the pin levels as they are. */
   private advance(ms: number): void {
     if (!this.active || !this.reactive || this.failure) return;
-    this.drive((p) => !!this.levels.get(p));
+    this.drive((p) => !!this.levels.get(p), this.driven);
     try {
       if (!this.transient) {
         this.transient = new Transient(this.circuit);
-        this.transient.time = this.startMs / 1000;
+        this.transient.time = this.restartMs / 1000;
       }
       const sim = this.transient;
       const target = ms / 1000;
@@ -266,7 +293,11 @@ export class AnalogCircuit {
       const dt = Math.max(DT, gap / MAX_STEPS);
       while (target - sim.time > 1e-9) this.last = sim.step(Math.min(dt, target - sim.time));
     } catch (e) {
-      this.failure = message(e);
+      // Not sticky: the next step starts over from the DC operating point at `ms`.
+      this.stepError ??= message(e);
+      this.transient = undefined;
+      this.last = undefined;
+      this.restartMs = ms;
     }
   }
 
@@ -282,15 +313,19 @@ export class AnalogCircuit {
     if (!this.failure) {
       try {
         if (this.reactive) {
+          // Up to `ms` the logic outputs were as last reported; from `ms` on they are new.
           this.advance(ms);
-          this.drive((p) => !!this.levels.get(p), board.driven);
+          this.driven = board.driven ?? {};
+          this.drive((p) => !!this.levels.get(p), this.driven);
           sol = this.last;
         } else return this.dcFrame(board);
       } catch (e) {
-        this.failure = message(e);
+        this.stepError ??= message(e);
       }
     }
-    if (this.failure || !sol) return { ...empty, error: this.failure ?? "not solved" };
+    const error = this.failure ?? this.stepError;
+    this.stepError = undefined;
+    if (error || !sol) return { ...empty, error: error ?? "not solved" };
     return this.read(sol);
   }
 

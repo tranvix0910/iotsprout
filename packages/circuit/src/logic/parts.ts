@@ -17,8 +17,10 @@ const pin = (name: string, x: number, y: number, kind: PinDef["kind"] = "digital
 
 function gatePart(kind: GateKind, n: number): LogicPartDef {
   const ins = gateInputs(n);
-  const height = n === 4 ? 50 : 40;
-  const ys = n === 1 ? [20] : n === 2 ? [10, 30] : ins.map((_, i) => 10 * (i + 1));
+  // Width and height differ by a multiple of 2 pitches, so every pin stays on the grid when the
+  // part is turned 90° about its centre. Four inputs skip the middle row, where Y sits.
+  const height = n === 4 ? 60 : 40;
+  const ys = n === 1 ? [20] : n === 2 ? [10, 30] : n === 3 ? [10, 20, 30] : [10, 20, 40, 50];
   const sized = kind === "not" || kind === "xor" || kind === "xnor";
   const type = sized ? `logic-${kind}` : `logic-${kind}-${n}`;
   return {
@@ -38,7 +40,7 @@ function flipFlopPart(kind: "d" | "t" | "jk", make: () => Component): LogicPartD
   const type = `logic-${kind}-flipflop`;
   const pins =
     kind === "jk"
-      ? [pin("J", 0, 15), pin("CLK", 0, 30), pin("K", 0, 45), pin("Q", 60, 15), pin("QN", 60, 45)]
+      ? [pin("J", 0, 10), pin("CLK", 0, 30), pin("K", 0, 50), pin("Q", 60, 10), pin("QN", 60, 50)]
       : [pin(kind.toUpperCase(), 0, 20), pin("CLK", 0, 40), pin("Q", 60, 20), pin("QN", 60, 40)];
   return {
     type,
@@ -58,13 +60,16 @@ function icPart(name: keyof typeof ICS): LogicPartDef {
   const ic = ICS[name];
   const n = ic.pins.length;
   const type = name.toLowerCase();
+  const width = (n / 2 + 1) * PITCH;
   return {
     type,
     element: `iotsprout-${type}`,
     label: `${name} ${ic.label}`,
     group: "logic",
-    width: (n / 2 + 1) * PITCH,
-    height: 3 * PITCH,
+    width,
+    // Rows stay 3 pitches apart. A 14-pin chip (7 pitches wide plus margins) gets one extra pitch
+    // of height so width − height is even in pitches and rotated legs land on holes.
+    height: ((width / PITCH - 3) % 2 === 0 ? 3 : 4) * PITCH,
     pins: ic.pins.map((p, i) => {
       const kind = p === "VCC" ? "power" : p === "GND" ? "ground" : "digital";
       return i < n / 2
@@ -96,9 +101,9 @@ const junction: LogicPartDef = {
   element: "iotsprout-wire-junction",
   label: "Wire junction",
   group: "wiring",
-  width: 10,
-  height: 10,
-  pins: [pin("J", 5, 5, "passive")],
+  width: 20,
+  height: 20,
+  pins: [pin("J", 10, 10, "passive")],
   behaviors: [],
 };
 

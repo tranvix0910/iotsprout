@@ -46,6 +46,7 @@ pnpm --filter @iotsprout/web test:e2e
 
 Configuration: [docs/SETUP.md](docs/SETUP.md). Production and previews:
 [docs/DEPLOY.md](docs/DEPLOY.md). Security review: [docs/SECURITY.md](docs/SECURITY.md).
+What is done and what the owner still has to set up: [docs/STATUS.md](docs/STATUS.md).
 
 ## License rules
 

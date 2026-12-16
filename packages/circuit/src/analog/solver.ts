@@ -37,8 +37,14 @@ export interface SolveOptions {
   maxIterations?: number;
 }
 
-/** Node voltages and device currents at one time point. */
+/**
+ * Node voltages and device currents at one time point. Currents are worked out when the
+ * solution is made: elements are mutable (a pin's drive, their node numbers when solved in
+ * another circuit), and a solution must keep reading the moment it describes.
+ */
 export class Solution {
+  private readonly currents = new Map<string, number>();
+
   constructor(
     private readonly system: System,
     private readonly ctx: StampContext,
@@ -46,7 +52,9 @@ export class Solution {
     readonly warnings: AnalogWarning[],
     /** Nodes held only by high-impedance inputs: their voltage is meaningless. */
     readonly floating: string[],
-  ) {}
+  ) {
+    for (const [id, e] of system.byId) this.currents.set(id, e.current(ctx));
+  }
 
   /** Voltage of a net, in volts, relative to ground. */
   v(node: string): number {
@@ -58,9 +66,9 @@ export class Solution {
 
   /** Current of an element, in amperes (each device documents its direction). */
   i(id: string): number {
-    const element = this.system.byId.get(id);
-    if (!element) throw invalid(`Unknown element "${id}"`);
-    return element.current(this.ctx);
+    const amps = this.currents.get(id);
+    if (amps === undefined) throw invalid(`Unknown element "${id}"`);
+    return amps;
   }
 }
 

@@ -13,7 +13,6 @@ const CONTROL = 0x0e;
 const STATUS = 0x0f;
 const TEMP_MSB = 0x11;
 // Control register bits (datasheet figure 1 and "Control Register (0Eh)").
-const EOSC = 0x80;
 const CONV = 0x20;
 const INTCN = 0x04;
 const A2IE = 0x02;
@@ -54,7 +53,8 @@ function hours(reg: number): number {
  * INT/SQW outputs the square wave RS2:RS1 select.
  *
  * shortcut: the 32 kHz output is not driven (it would cost 65 536 events per simulated second),
- * and the oscillator never stops on its own (OSF is only set by EOSC).
+ * and the model always runs on VCC, where EOSC does not stop the oscillator (datasheet: EOSC
+ * stops it only on VBAT), so OSF is set only at power-up.
  */
 export class Ds3231 implements I2CDevice {
   readonly registers = new Uint8Array(REGISTERS);
@@ -74,10 +74,18 @@ export class Ds3231 implements I2CDevice {
     private readonly runner: ModelRunner,
     private readonly sqw?: ArduinoPin,
     start: Date = new Date(),
+    /**
+     * Whether the module's coin cell kept the time: the clock starts at `start` with OSF clear.
+     * Without it the chip is fresh: OSF is 1 (datasheet: the first time power is applied, so
+     * RTClib's lostPower() is true until the sketch clears it) and the time registers hold their
+     * reset values, 2000-01-01 00:00:00 with day 1.
+     */
+    battery = true,
   ) {
     this.registers[CONTROL] = INTCN | 0x18; // power-on: RS2 = RS1 = 1, INTCN = 1
-    this.registers[STATUS] = EN32KHZ; // OSF clear: the module's battery kept the time
-    this.setTime(start);
+    this.registers[STATUS] = battery ? EN32KHZ : OSF | EN32KHZ;
+    this.setTime(battery ? start : new Date(2000, 0, 1, 0, 0, 0));
+    if (!battery) this.registers[3] = 0x01;
     this.updateTemperature();
     this.updatePin();
   }
@@ -140,7 +148,6 @@ export class Ds3231 implements I2CDevice {
       this.registers[reg] = byte;
       if (reg === CONTROL) {
         if (byte & CONV) this.convUntil = this.runner.millis + CONV_MS;
-        if (byte & EOSC) this.registers[STATUS]! |= OSF;
       }
     }
     if (reg <= 0x06) this.written.add(reg);

@@ -141,12 +141,27 @@ export class Mna {
 
 /**
  * Solves A·x = z in place by LU with partial pivoting. Returns the unknown (column) whose
- * pivot vanished, or −1 on success. A pivot counts as zero below 1e-15 of the largest entry.
+ * pivot vanished, or −1 on success. Rows and then columns are first scaled so each has a
+ * largest entry of 1: a high-impedance node (1e-7 S) beside an ideal op-amp (1e9 S) is badly
+ * scaled but solvable, and only after equilibration does a small pivot mean "singular". A
+ * scaled pivot below 1e-13 counts as zero.
  */
 export function luSolve(n: number, A: Float64Array, z: Float64Array, out: Float64Array): number {
-  let largest = 0;
-  for (let i = 0; i < n * n; i++) largest = Math.max(largest, Math.abs(A[i]!));
-  const tiny = largest * 1e-15 || 1e-300;
+  for (let i = 0; i < n; i++) {
+    let m = 0;
+    for (let j = 0; j < n; j++) m = Math.max(m, Math.abs(A[i * n + j]!));
+    if (!(m > 0)) return i;
+    for (let j = 0; j < n; j++) A[i * n + j]! /= m;
+    z[i]! /= m;
+  }
+  const col = new Float64Array(n);
+  for (let j = 0; j < n; j++) {
+    let m = 0;
+    for (let i = 0; i < n; i++) m = Math.max(m, Math.abs(A[i * n + j]!));
+    if (!(m > 0)) return j;
+    col[j] = m;
+    for (let i = 0; i < n; i++) A[i * n + j]! /= m;
+  }
   for (let k = 0; k < n; k++) {
     let p = k;
     let best = Math.abs(A[k * n + k]!);
@@ -157,7 +172,7 @@ export function luSolve(n: number, A: Float64Array, z: Float64Array, out: Float6
         p = i;
       }
     }
-    if (!(best > tiny)) return k;
+    if (!(best > 1e-13)) return k;
     if (p !== k) {
       for (let j = 0; j < n; j++) {
         const t = A[k * n + j]!;
@@ -182,6 +197,7 @@ export function luSolve(n: number, A: Float64Array, z: Float64Array, out: Float6
     for (let j = i + 1; j < n; j++) s -= A[i * n + j]! * out[j]!;
     out[i] = s / A[i * n + i]!;
   }
+  for (let j = 0; j < n; j++) out[j]! /= col[j]!;
   return -1;
 }
 

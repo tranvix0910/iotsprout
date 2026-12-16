@@ -1,7 +1,15 @@
 "use client";
 import { BOARD_IDS, checkCircuit, partDef, type BoardId, type Project } from "@iotsprout/circuit";
 import { usesNetwork } from "@iotsprout/sim-core";
-import { useImperativeHandle, useMemo, useRef, useState, type ReactNode, type Ref } from "react";
+import {
+  useEffect,
+  useImperativeHandle,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+  type Ref,
+} from "react";
 import { useStore } from "zustand";
 import { CodeEditor, type CodeEditorHandle } from "../editor/CodeEditor";
 import { compileSketch } from "../editor/compile";
@@ -142,6 +150,21 @@ export function Workbench({
   const [compileLog, setCompileLog] = useState("");
   const [tab, setTab] = useState<Tab>("serial");
   const editor = useRef<CodeEditorHandle>(null);
+  // ESP32 boards need the esp32-sim service; list them only when the server has it.
+  const [esp32, setEsp32] = useState(false);
+  useEffect(() => {
+    let live = true;
+    void fetch("/api/esp32")
+      .then((r) => r.json() as Promise<{ url: string | null }>)
+      .then((b) => live && setEsp32(!!b.url))
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, []);
+  const boards = BOARD_IDS.filter(
+    (id) => esp32 || partDef(id).board!.engine !== "esp32" || id === project.board,
+  );
   const abort = useRef<AbortController | undefined>(undefined);
 
   const [log] = useState(() => new SerialLog());
@@ -262,7 +285,7 @@ export function Workbench({
         </section>
       </aside>
 
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+      <main className="flex min-h-0 min-w-0 flex-1 flex-col">
         {header}
         <div className="flex flex-wrap items-center gap-3 border-b border-stone-800 px-4 py-2 text-sm">
           {toolbar}
@@ -276,7 +299,7 @@ export function Workbench({
             onChange={(e) => store.getState().setBoard(e.target.value as BoardId)}
             className="rounded-md border border-stone-600 bg-stone-900 px-2 py-1 text-stone-100 disabled:opacity-60"
           >
-            {BOARD_IDS.map((b) => (
+            {boards.map((b) => (
               <option key={b} value={b}>
                 {partDef(b).label}
               </option>
@@ -319,7 +342,7 @@ export function Workbench({
         </div>
 
         <div className="flex min-h-0 flex-1 flex-col xl:flex-row">
-          <main className="relative min-h-[50vh] min-w-0 flex-1 xl:min-h-0">
+          <section aria-label="Circuit" className="relative min-h-[50vh] min-w-0 flex-1 xl:min-h-0">
             {ready ? (
               <Canvas
                 store={store}
@@ -330,7 +353,7 @@ export function Workbench({
             ) : (
               <p className="p-4 text-stone-400">Loading parts…</p>
             )}
-          </main>
+          </section>
 
           <section
             aria-label="Code"
@@ -392,7 +415,7 @@ export function Workbench({
             </div>
           </section>
         </div>
-      </div>
+      </main>
     </div>
   );
 }

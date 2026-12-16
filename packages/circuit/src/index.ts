@@ -10,6 +10,7 @@ export {
   relayModuleOn,
   unoSimPin,
   unoSupply,
+  drawPico,
 } from "./parts";
 export type { Behavior, BoardDef, BoardId, PartDef, PartGroup, PinDef, PinKind } from "./parts";
 export { BOARD_IDS } from "./parts/types";
@@ -55,3 +56,6 @@ export {
   type Hole,
 } from "./breadboard";
 export { pinPoint, pluggedPins } from "./plugged";
+export { ANALOG_PART_DEFS, analogElement } from "./analog/register";
+export { AnalogCircuit, hasAnalogParts, solveAnalog, type AnalogFrame } from "./analog/project";
+export { analogPart, formatSi, type AnalogPartDef } from "./analog/parts";

@@ -1,5 +1,5 @@
 // Parts for every other @wokwi/elements component, grouped by palette section.
-import { nanoRp2040Connect, franzininho } from "./boards";
+import { esp32DevkitV1, franzininho, nanoRp2040Connect } from "./boards";
 import { irReceiver, irRemote, ds1307, microsdCard } from "./communication";
 import {
   sevenSegment,
@@ -49,6 +49,7 @@ import {
 export const CATALOG = [
   nanoRp2040Connect,
   franzininho,
+  esp32DevkitV1,
   irReceiver,
   irRemote,
   ds1307,

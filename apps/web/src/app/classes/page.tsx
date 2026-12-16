@@ -56,7 +56,7 @@ async function Classes() {
               <li key={c.id}>
                 {c.name}
                 {c.teacher && <span className="text-stone-400"> · {c.teacher}</span>}
-                {c.archivedAt && <span className="text-stone-500"> (archived)</span>}
+                {c.archivedAt && <span className="text-stone-400"> (archived)</span>}
               </li>
             ))}
           </ul>

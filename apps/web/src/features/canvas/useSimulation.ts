@@ -1,12 +1,39 @@
 "use client";
 import { modelBindings, partDef, type Resolution } from "@iotsprout/circuit";
-import { SimulatorClient, type ModelInputValue, type ModelView } from "@iotsprout/sim-core";
+import {
+  Esp32Client,
+  SimulatorClient,
+  type Esp32Board,
+  type ModelInputValue,
+  type ModelView,
+} from "@iotsprout/sim-core";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { browserLink } from "../iot/link";
+import { esp32Sim, fromEsp32Pin } from "./esp32";
 import { inputCommands, liveFrame, PinTracker, type LiveFrame } from "./live";
 import type { CanvasStore } from "./store";
 
 export type RunState = "stopped" | "loading" | "running" | "error";
+
+/**
+ * What both simulators offer the canvas, in the circuit's pin names ("D13", "A0"): the Worker
+ * (SimulatorClient) and the esp32-sim service (Esp32Client through esp32Sim).
+ */
+interface Sim {
+  setPin(pin: string, high: boolean): void;
+  releasePin(pin: string): void;
+  setAnalog(pin: string, volts: number): void;
+  writeSerial(text: string): void;
+  input(part: string, name: string, value: ModelInputValue): void;
+  dispose(): void;
+}
+
+/** The esp32-sim session URL the server hands out, or undefined when ESP32 is not set up. */
+async function esp32SessionUrl(): Promise<string | undefined> {
+  const res = await fetch("/api/esp32", { cache: "no-store" }).catch(() => undefined);
+  const body = (await res?.json().catch(() => undefined)) as { url?: string } | undefined;
+  return body?.url;
+}
 
 /** Plays one square-wave tone per sounding buzzer. */
 class Tones {
@@ -57,7 +84,7 @@ export function useSimulation(store: CanvasStore, events: { onSerial?(text: stri
   const [error, setError] = useState<string>();
   const [frame, setFrame] = useState<LiveFrame>();
   const [devices, setDevices] = useState<Record<string, ModelView>>({});
-  const client = useRef<SimulatorClient | undefined>(undefined);
+  const client = useRef<Sim | undefined>(undefined);
   const network = useRef<{ close(): void } | undefined>(undefined);
   const tracker = useRef(new PinTracker());
   const last = useRef<{ resolution?: Resolution; key?: string }>({});
@@ -99,16 +126,63 @@ export function useSimulation(store: CanvasStore, events: { onSerial?(text: stri
     setState("stopped");
   }, []);
 
+  const fail = useCallback((message: string) => {
+    setError(message);
+    setState("error");
+  }, []);
+
+  /** Runs ESP32 firmware (a base64 flash image) in the esp32-sim service. */
+  const startEsp32 = useCallback(
+    async (flash: string, fqbn: Esp32Board) => {
+      const url = await esp32SessionUrl();
+      if (!url) return fail("ESP32 simulation is not set up on this server (ESP32_SIM_URL).");
+      const outputs = new Set<`D${number}`>();
+      const esp = Esp32Client.connect(url, {
+        onPins: (raw) => {
+          const changes = raw.map((ch) => ({ ...ch, pin: fromEsp32Pin(ch.pin) }));
+          // The firmware harness reports levels only for pins set as OUTPUT.
+          for (const ch of changes) outputs.add(ch.pin);
+          tracker.current.setModes({ outputs: [...outputs], pullups: [] });
+          tracker.current.apply(changes, changes.at(-1)?.ms ?? 0);
+          update();
+        },
+        onSerial: (text) => onSerial.current?.(text),
+        onError: fail,
+        onEnded: (reason) => {
+          if (client.current === c) fail(reason);
+        },
+      });
+      const c = esp32Sim(esp);
+      client.current = c;
+      try {
+        await esp.load(flash, fqbn);
+        if (client.current === c) setState("running");
+      } catch (e) {
+        if (client.current === c) fail(e instanceof Error ? e.message : String(e));
+      }
+    },
+    [fail, update],
+  );
+
   const start = useCallback(
     /**
-     * Runs compiled firmware: `hex` on AVR boards, `bin` (base64) on the RP2040. With
-     * `network`, the sketch's IoTSproutMQTT calls go to the user's MQTT space.
+     * Runs compiled firmware for the project's board: `hex` on AVR boards, `bin` (base64) on
+     * the RP2040, `flash` (base64) on the ESP32. With `network`, the sketch's IoTSproutMQTT
+     * calls go to the user's MQTT space.
      */
-    async (firmware: { hex?: string; bin?: string }, opts: { network?: boolean } = {}) => {
+    async (
+      firmware: { hex?: string; bin?: string; flash?: string },
+      opts: { network?: boolean } = {},
+    ) => {
       stop();
       tones.current.unlock();
       setError(undefined);
       setState("loading");
+      const def = partDef(store.getState().project.board).board!;
+      if (def.engine === "esp32") {
+        if (!firmware.flash) return fail("The compiler returned no ESP32 flash image.");
+        return startEsp32(firmware.flash, def.fqbn as Esp32Board);
+      }
       const c = SimulatorClient.create({
         onModes: (m) => {
           tracker.current.setModes(m);
@@ -120,10 +194,7 @@ export function useSimulation(store: CanvasStore, events: { onSerial?(text: stri
         },
         onSerial: (text) => onSerial.current?.(text),
         onDevices: (views) => setDevices(views),
-        onError: (message) => {
-          setError(message);
-          setState("error");
-        },
+        onError: fail,
       });
       client.current = c;
       try {
@@ -131,6 +202,8 @@ export function useSimulation(store: CanvasStore, events: { onSerial?(text: stri
         const board = partDef(project.board).board!;
         // Gates, flip-flops and 74HC chips run on the page, fed every board edge in order.
         tracker.current.useLogic(project);
+        // Transistors, capacitors, regulators: one analog circuit, stepped with every pin edge.
+        tracker.current.useAnalog(project);
         // Device models run from the circuit as wired when Run was pressed.
         const models = modelBindings(project).map(({ part, model, pins, props }) => ({
           part,
@@ -144,13 +217,14 @@ export function useSimulation(store: CanvasStore, events: { onSerial?(text: stri
           if (client.current !== c) return transport.close(); // stopped while connecting
           network.current = transport;
         }
-        await c.load({ ...firmware, board: board.engine, models }, transport);
+        const engine = board.engine as Exclude<typeof board.engine, "esp32">;
+        await c.load({ hex: firmware.hex, bin: firmware.bin, board: engine, models }, transport);
         if (client.current === c) setState("running");
       } catch {
         // onError already reported it
       }
     },
-    [stop, update, store],
+    [stop, update, store, fail, startEsp32],
   );
 
   // Circuit edits while running (pressing a button, turning a knob) change the inputs at once,

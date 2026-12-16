@@ -9,7 +9,11 @@
  * - An LED lights when its anode reaches a HIGH source and its cathode reaches ground, through
  *   wires, closed switches and resistors.
  * - Voltage dividers (potentiometer, photoresistor) give an analog voltage on their output pin.
+ *
+ * A project with analog parts (transistors, capacitors, regulators...) is also solved as a real
+ * circuit (analog/project.ts), and that answer replaces the level-based one where it has one.
  */
+import { hasAnalogParts, mergeAnalog, solveAnalog, type AnalogFrame } from "./analog/project";
 import { buildNetlist, pinKey, type Netlist } from "./netlist";
 import { partDef } from "./parts";
 import type { Behavior } from "./parts/types";
@@ -27,6 +31,11 @@ export interface BoardState {
    * LogicCircuit. They drive their nets like board outputs.
    */
   driven?: Record<string, boolean>;
+  /**
+   * The analog solve for this moment, from a running AnalogCircuit. Without it, a project with
+   * analog parts is solved at its DC operating point.
+   */
+  analog?: AnalogFrame;
 }
 
 export type Level = "high" | "low" | "floating";
@@ -47,6 +56,8 @@ export interface Resolution {
   analog: Partial<Record<BoardPin, number>>;
   /** Level of every net in the direct netlist (wires and closed switches only). */
   netLevels: Level[];
+  /** Set when the project has analog parts and the solver could not solve it. */
+  analogError?: string;
 }
 
 const behaviors = (part: Part) => partDef(part.type).behaviors;
@@ -102,6 +113,13 @@ function levelOf(id: number, s: Sources): Level {
 }
 
 export function resolve(project: Project, board: BoardState): Resolution {
+  const levels = resolveLevels(project, board);
+  if (!board.analog && !hasAnalogParts(project)) return levels;
+  const frame = board.analog ?? solveAnalog(project, board);
+  return frame ? mergeAnalog(levels, frame) : levels;
+}
+
+function resolveLevels(project: Project, board: BoardState): Resolution {
   const direct = directNetlist(project);
   const conductive = conductiveNetlist(project);
   const dSrc = drivenNets(project, direct, board);

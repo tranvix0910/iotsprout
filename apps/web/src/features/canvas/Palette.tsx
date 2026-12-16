@@ -13,28 +13,37 @@ export const GROUPS: [PartGroup, string][] = [
   ["displays", "Displays"],
   ["motors", "Motors"],
   ["communication", "Communication"],
+  ["analog", "Analog"],
   ["power", "Power"],
   ["logic", "Logic"],
   ["wiring", "Wiring"],
 ];
 const THUMB = 56;
 
+/** Palette sections in the order the results list them, so the list reads top to bottom. */
+const sections = (results: PartDef[]) =>
+  [...new Set(results.map((d) => d.group))].flatMap((g) => GROUPS.filter(([id]) => id === g));
+
 /** Every placeable part: boards are chosen with the Board picker, not placed. */
 const PLACEABLE = Object.values(PARTS).filter((d) => !d.board);
 
 /**
  * Parts matching a search, in palette order. Every word must appear in the part's label, type,
- * group or keywords, so "lcd i2c" or "sensor temp" narrow the list as the learner types.
+ * group or keywords, so "lcd i2c" or "sensor temp" narrow the list as the learner types. When a
+ * part's type or label is exactly the query, its section comes first with that part on top
+ * ("diode" lists the diode before the photodiode module).
  */
 export function filterParts(query: string, parts: PartDef[] = PLACEABLE): PartDef[] {
-  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
-  const order = (d: PartDef) => GROUPS.findIndex(([g]) => g === d.group);
-  return parts
-    .filter((d) => {
-      const text = `${d.label} ${d.type} ${d.group} ${d.keywords ?? ""}`.toLowerCase();
-      return words.every((w) => text.includes(w));
-    })
-    .sort((a, b) => order(a) - order(b));
+  const q = query.trim().toLowerCase();
+  const words = q.split(/\s+/).filter(Boolean);
+  const isExact = (d: PartDef) => d.type === q || d.label.toLowerCase() === q;
+  const matches = parts.filter((d) => {
+    const text = `${d.label} ${d.type} ${d.group} ${d.keywords ?? ""}`.toLowerCase();
+    return words.every((w) => text.includes(w));
+  });
+  const first = matches.find(isExact)?.group;
+  const order = (d: PartDef) => (d.group === first ? -1 : GROUPS.findIndex(([g]) => g === d.group));
+  return matches.sort((a, b) => order(a) - order(b) || Number(isExact(b)) - Number(isExact(a)));
 }
 
 /**
@@ -111,12 +120,17 @@ export function Palette({ store }: { store: CanvasStore }) {
         aria-label="Parts"
         className="flex max-h-[28rem] flex-col gap-3 overflow-y-auto pr-1"
       >
-        {GROUPS.map(([group, heading]) => {
+        {sections(results).map(([group, heading]) => {
           const parts = results.filter((d) => d.group === group);
           if (!parts.length) return null;
           return (
             <div key={group} role="group" aria-labelledby={`${id}-g-${group}`}>
-              <h3 id={`${id}-g-${group}`} className="mb-1 text-xs font-semibold text-stone-400">
+              {/* Inside a listbox only options may be exposed; the group carries the name. */}
+              <h3
+                id={`${id}-g-${group}`}
+                role="presentation"
+                className="mb-1 text-xs font-semibold text-stone-400"
+              >
                 {heading}
               </h3>
               <div className="flex gap-2 overflow-x-auto lg:grid lg:grid-cols-2">
@@ -167,8 +181,10 @@ function PaletteItem({
       onClick={onAdd}
       className={`flex h-24 w-24 shrink-0 cursor-grab flex-col items-center justify-between rounded-md border bg-stone-900 p-2 text-center text-xs text-stone-200 hover:border-sprout lg:w-auto ${active ? "border-sprout ring-1 ring-sprout" : "border-stone-700"}`}
     >
+      {/* inert: the part's web component has focusable controls of its own. */}
       <span
         aria-hidden
+        inert
         className="pointer-events-none flex h-12 items-center justify-center overflow-hidden"
         style={{ width: THUMB }}
       >

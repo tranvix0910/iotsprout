@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import type { Part, Project } from "@iotsprout/circuit";
-import { SimulationHost, type FromWorker } from "@iotsprout/sim-core";
+import { SimulationHost, type FromWorker, type SimBoard } from "@iotsprout/sim-core";
 import { describe, expect, it } from "vitest";
 import { inputCommands, liveFrame, PinTracker, servoAngle } from "./live";
 
@@ -10,12 +10,16 @@ const hex = (name: string) =>
     "utf8",
   );
 
-function project(parts: Omit<Part, "x" | "y" | "rotation">[], wires: string[]): Project {
+function project(
+  parts: Omit<Part, "x" | "y" | "rotation">[],
+  wires: string[],
+  board: Project["board"] = "arduino-uno",
+): Project {
   return {
     version: 1,
-    board: "arduino-uno",
+    board,
     code: "",
-    parts: [{ id: "uno", type: "arduino-uno", props: {} }, ...parts].map((p) => ({
+    parts: [{ id: "uno", type: board, props: {} }, ...parts].map((p) => ({
       x: 0,
       y: 0,
       rotation: 0,
@@ -32,7 +36,7 @@ function project(parts: Omit<Part, "x" | "y" | "rotation">[], wires: string[]): 
 }
 
 /** Runs a fixture in SimulationHost (the worker's logic) with a fake clock. */
-function run(name: string, getProject: () => Project) {
+function run(name: string, getProject: () => Project, board?: SimBoard) {
   const tracker = new PinTracker();
   let t = 0;
   const queue: (() => void)[] = [];
@@ -48,7 +52,7 @@ function run(name: string, getProject: () => Project) {
     },
     { now: () => t, schedule: (fn) => queue.push(fn), budgetMs: 1e9 },
   );
-  host.handle({ type: "load", hex: hex(name) });
+  host.handle({ type: "load", hex: hex(name), board });
   const frames = (n: number) => {
     for (let i = 0; i < n; i++) {
       t += 16;
@@ -122,6 +126,27 @@ describe("live part state", () => {
     );
     const { frames } = run("analog_read", () => p);
     expect(frames(5).resolution.analog.A0).toBeCloseTo(2.5, 1);
+  });
+
+  it.each([
+    ["arduino-leonardo", "leonardo", "leonardo/blink", "13", "GND.1", "led13"],
+    ["franzininho", "attiny85", "attiny85/blink", "PB1", "GND.1", "led1"],
+  ] as const)("%s Blink lights an LED and the on-board LED", (board, sim, file, pin, gnd, prop) => {
+    const p = project(
+      [
+        { id: "r1", type: "resistor", props: { resistance: 220 } },
+        { id: "led1", type: "led", props: {} },
+      ],
+      [`uno:${pin} r1:1`, "r1:2 led1:A", `led1:C uno:${gnd}`],
+      board,
+    );
+    const { frames } = run(file, () => p, sim);
+    const seen = new Set<string>();
+    for (let i = 0; i < 80; i++) {
+      const f = frames(1);
+      seen.add(`${f.props.led1?.value}/${f.props.uno?.[prop]}`);
+    }
+    expect(seen).toEqual(new Set(["true/true", "false/false"]));
   });
 
   it("maps servo pulse widths like Servo.h", () => {

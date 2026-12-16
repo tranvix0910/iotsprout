@@ -109,6 +109,26 @@ describe("canvas store", () => {
     expect(s().past).toEqual([]);
   });
 
+  it("switches the board, keeping wires to pins the new board has, in one undo step", () => {
+    const { s } = setup();
+    const led = s().addPart("led", 300, 100);
+    s().addWire({ part: "uno", pin: "13" }, { part: led, pin: "A" });
+    s().addWire({ part: "uno", pin: "GND.1" }, { part: led, pin: "C" });
+    s().setBoard("arduino-leonardo");
+    expect(s().project.board).toBe("arduino-leonardo");
+    expect(s().project.parts[0]).toMatchObject({ id: "uno", type: "arduino-leonardo" });
+    expect(s().project.wires).toHaveLength(2); // same header names as the Uno
+    s().setBoard("esp32-devkit-v1");
+    // The DevKit has GND.1 but no pin "13" (it names pins D13, D2, ...)
+    expect(s().project.wires.map((w) => w.from.pin)).toEqual(["GND.1"]);
+    s().select({ kind: "part", id: "uno" });
+    s().deleteSelection();
+    expect(s().project.parts).toHaveLength(2); // a board is never deleted
+    s().undo();
+    expect(s().project.board).toBe("arduino-leonardo");
+    expect(s().project.wires).toHaveLength(2);
+  });
+
   it("caps the history", () => {
     const { s } = setup();
     const led = s().addPart("led", 0, 0);

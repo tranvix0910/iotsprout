@@ -1,3 +1,4 @@
+import type { AnalogPartDef } from "../analog/parts/types";
 import type { Component } from "../logic/engine";
 import type { Part } from "../schema";
 
@@ -42,6 +43,7 @@ export type PartGroup =
   | "power"
   | "logic"
   | "wiring"
+  | "analog"
   | "boards";
 
 /** Boards a project can be built for; each is the type of its board part. */
@@ -49,8 +51,12 @@ export const BOARD_IDS = [
   "arduino-uno",
   "arduino-nano",
   "arduino-mega",
+  "arduino-leonardo",
   "nano-rp2040-connect",
   "franzininho",
+  "pi-pico",
+  "pi-pico-w",
+  "esp32-devkit-v1",
 ] as const;
 export type BoardId = (typeof BOARD_IDS)[number];
 
@@ -59,9 +65,24 @@ export interface BoardDef {
   /** Project.board value and compiler board for this part. */
   id: BoardId;
   fqbn: string;
-  /** sim-core engine that runs this board's firmware (SimulationHost `board`). */
-  engine: "uno" | "nano" | "mega" | "rp2040" | "attiny85";
-  /** Header pin name → simulator pin ("13" → "D13"), or undefined for power and other pins. */
+  /**
+   * sim-core engine that runs this board's firmware (SimulationHost `board`), or "esp32" for
+   * boards that run in the esp32-sim service (Espressif's QEMU) instead of the browser.
+   */
+  engine:
+    | "uno"
+    | "nano"
+    | "mega"
+    | "leonardo"
+    | "rp2040"
+    | "picow"
+    | "nanoconnect"
+    | "attiny85"
+    | "esp32";
+  /**
+   * Header pin name → simulator pin ("13" → "D13"), or undefined for power and other pins.
+   * On RP2040 and ESP32 boards "Dn" is GPIO n (A0–A3 are GPIO 26–29 on the RP2040).
+   */
   simPin(pin: string): `D${number}` | `A${number}` | undefined;
   /** Supply voltage of a power pin, or undefined. */
   supply(pin: string): number | undefined;
@@ -91,6 +112,8 @@ export interface PartDef {
   logic?: () => Component;
   /** Breadboards: holes joined by one metal clip inside the board. */
   strips?: string[][];
+  /** Analog parts (transistors, capacitors, regulators...): the solver's part definition. */
+  analog?: AnalogPartDef;
   /**
    * Modules IoTSprout draws itself (an `iotsprout-*` element): the SVG markup of the drawing.
    * See catalog/art.ts for the data attributes a running sketch updates.

@@ -154,7 +154,7 @@ export default function Dashboard() {
           >
             <div className="flex items-baseline gap-2">
               <h2 className="font-semibold text-stone-100">{w.title}</h2>
-              <code className="truncate text-xs text-stone-500">{w.topic}</code>
+              <code className="truncate text-xs text-stone-400">{w.topic}</code>
             </div>
             <WidgetView
               widget={w}

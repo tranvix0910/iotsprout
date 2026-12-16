@@ -1,5 +1,7 @@
 import {
+  AnalogCircuit,
   directNetlist,
+  hasAnalogParts,
   LogicCircuit,
   partDef,
   pinKey,
@@ -39,6 +41,22 @@ export class PinTracker {
   /** The project's gates, flip-flops and 74HC chips, fed every edge in order. */
   private logic: LogicCircuit | undefined;
 
+  /** The project's analog parts, solved as one circuit and stepped with every pin edge. */
+  private analog: AnalogCircuit | undefined;
+  private analogProject: Project | undefined;
+
+  /** Solves the project's analog circuit alongside the board, from simulated time `ms`. */
+  useAnalog(project: Project, ms = 0): void {
+    this.analogProject = project;
+    this.analog = undefined;
+    if (!hasAnalogParts(project)) return;
+    const analog = new AnalogCircuit(project, ms);
+    if (!analog.active) return;
+    analog.modes({ outputs: [...this.outputs], pullups: [...this.pullups] }, ms);
+    for (const [pin, t] of this.pins) analog.pin(pin, t.high, ms);
+    this.analog = analog;
+  }
+
   /** Runs the project's logic parts alongside the board, from the start of a run. */
   useLogic(project: Project): void {
     const logic = new LogicCircuit(project);
@@ -49,6 +67,7 @@ export class PinTracker {
     this.outputs = new Set(modes.outputs);
     this.pullups = new Set(modes.pullups);
     this.logic?.modes(modes, this.now);
+    this.analog?.modes(modes, this.now);
   }
 
   apply(changes: PinChange[], ms: number): void {
@@ -70,6 +89,7 @@ export class PinTracker {
       }
       this.pins.set(c.pin, t);
       this.logic?.pin(c.pin, c.high, c.ms);
+      this.analog?.pin(c.pin, c.high, c.ms);
     }
     this.now = Math.max(this.now, ms);
   }
@@ -79,13 +99,24 @@ export class PinTracker {
     return !!t && this.now - t.lastEdge < ACTIVE_MS && t.period > 0 && t.period < ACTIVE_MS;
   }
 
-  /** Board outputs for resolve(). A toggling pin counts as HIGH so a PWM LED or a buzzer is on. */
-  board(): BoardState {
+  /**
+   * Board outputs for resolve(). A toggling pin counts as HIGH so a PWM LED or a buzzer is on.
+   * With `project`, the analog circuit is rebuilt when the circuit was edited during the run.
+   */
+  board(project?: Project): BoardState {
+    if (project && this.analogProject && project !== this.analogProject)
+      this.useAnalog(project, this.now);
     const outputs: BoardState["outputs"] = {};
     for (const pin of this.outputs)
       outputs[pin as BoardPin] = !!this.pins.get(pin)?.high || this.toggling(pin);
     const driven = this.logic?.outputs(this.now);
-    return { outputs, pullups: [...this.pullups] as BoardPin[], ...(driven && { driven }) };
+    const state: BoardState = {
+      outputs,
+      pullups: [...this.pullups] as BoardPin[],
+      ...(driven && { driven }),
+    };
+    const analog = this.analog?.frame(this.now, state);
+    return analog ? { ...state, analog } : state;
   }
 
   /** Width of the last HIGH pulse in ms, if the pin is pulsing. */
@@ -106,6 +137,8 @@ export class PinTracker {
     this.pullups.clear();
     this.now = 0;
     this.logic = undefined;
+    this.analog = undefined;
+    this.analogProject = undefined;
   }
 }
 
@@ -142,15 +175,19 @@ const BOARD_LED: Record<string, [ArduinoPin, string]> = {
   "arduino-uno": ["D13", "led13"],
   "arduino-nano": ["D13", "led13"],
   "arduino-mega": ["D13", "led13"],
+  "arduino-leonardo": ["D13", "led13"],
   "nano-rp2040-connect": ["D6", "ledBuiltIn"], // GPIO 6 is LED_BUILTIN (header D13)
   franzininho: ["D1", "led1"], // PB1
+  "esp32-devkit-v1": ["D2", "led1"], // GPIO 2
+  "pi-pico": ["D25", "led"], // GP25
+  "pi-pico-w": ["D25", "led"], // GP25: the simulator has no CYW43, see packages/circuit
 };
 
 /** Segment order of the 7-segment element: A–G then DP. */
 const SEGMENTS = ["A", "B", "C", "D", "E", "F", "G", "DP"];
 
 export function liveFrame(project: Project, tracker: PinTracker): LiveFrame {
-  const board = tracker.board();
+  const board = tracker.board(project);
   // Relay coils switch their contacts, which can change what the board reads.
   const { project: settled, resolution } = resolveWithModels(project, board);
   const props: LiveProps = {};

@@ -90,6 +90,7 @@ describe("compile proxy", () => {
   const req = (body: unknown) =>
     new Request("http://localhost/api/compile", {
       method: "POST",
+      headers: { "content-type": "application/json" },
       body: typeof body === "string" ? body : JSON.stringify(body),
     });
   const upstream = (status: number, body: unknown) => async () =>
@@ -112,6 +113,7 @@ describe("compile proxy", () => {
     // A huge body is refused without parsing it, even without a content-length header.
     const huge = new Request("http://x/api/compile", {
       method: "POST",
+      headers: { "content-type": "application/json" },
       body: new ReadableStream({
         pull(c) {
           c.enqueue(new Uint8Array(64 * 1024));
@@ -138,11 +140,15 @@ describe("compile proxy", () => {
     expect(await pico.json()).toMatchObject({ ok: true, bin: "AAEC" });
     await proxyCompile(req({ code: "x", board: "arduino-mega" }), "http://c", spy);
     expect(sent[1]).toEqual({ code: "x", board: "arduino:avr:mega" });
+    await proxyCompile(req({ code: "x", board: "arduino-leonardo" }), "http://c", spy);
+    expect(sent[2]).toEqual({ code: "x", board: "arduino:avr:leonardo" });
+    await proxyCompile(req({ code: "x", board: "franzininho" }), "http://c", spy);
+    expect(sent[3]).toEqual({ code: "x", board: "ATTinyCore:avr:attinyx5:chip=85,clock=16pll" });
     for (const bad of ["evil", "arduino:avr:uno", 3, null])
       expect((await proxyCompile(req({ code: "x", board: bad }), "http://c", spy)).status).toBe(
         400,
       );
-    expect(sent).toHaveLength(2);
+    expect(sent).toHaveLength(4);
   });
 
   it("forwards only the code, for the Uno by default", async () => {
@@ -165,6 +171,24 @@ describe("compile proxy", () => {
     });
   });
 
+  it("sends ESP32 boards to the ESP32 compiler and returns its flash image as the firmware", async () => {
+    let url = "";
+    const spy = async (u: string | URL | Request) => {
+      url = String(u);
+      return new Response(JSON.stringify({ ok: true, flash: "6QAB", log: "", errors: [] }));
+    };
+    const off = await proxyCompile(req({ code: "x", board: "esp32-devkit-v1" }), "http://c", spy);
+    expect(off.status).toBe(503);
+    expect((await off.json()).message).toMatch(/ESP32_COMPILER_URL/);
+    const res = await proxyCompile(
+      req({ code: "x", board: "esp32-devkit-v1" }),
+      { avr: "http://c", esp32: "http://e" },
+      spy,
+    );
+    expect(url).toBe("http://e/compile");
+    expect(await res.json()).toMatchObject({ ok: true, flash: "6QAB" });
+  });
+
   it("passes compile errors through", async () => {
     const errors = [{ file: "sketch.ino", line: 1, column: 1, severity: "error", message: "x" }];
     const res = await proxyCompile(
@@ -173,6 +197,28 @@ describe("compile proxy", () => {
       upstream(200, { ok: false, hex: null, log: "log", errors }),
     );
     expect(await res.json()).toEqual({ ok: false, log: "log", errors });
+  });
+
+  it("refuses bodies that are not JSON, as a cross-site form would send", async () => {
+    let called = false;
+    const spy = async () => ((called = true), new Response("{}"));
+    const form = new Request("http://localhost/api/compile", {
+      method: "POST",
+      headers: { "content-type": "text/plain" },
+      body: JSON.stringify({ code: "x" }),
+    });
+    expect((await proxyCompile(form, "http://c", spy)).status).toBe(415);
+    expect(called).toBe(false);
+  });
+
+  it("keeps the compiler's own error details on the server", async () => {
+    const res = await proxyCompile(
+      req({ code: "x" }),
+      "http://c",
+      upstream(400, { detail: "Unsupported board: /srv/internal/path" }),
+    );
+    expect(res.status).toBe(502);
+    expect(JSON.stringify(await res.json())).not.toMatch(/srv|Unsupported/);
   });
 
   it("keeps the compiler's rate-limit message and status", async () => {
@@ -212,7 +258,7 @@ describe("compile proxy", () => {
     };
     const forged = new Request("http://localhost/api/compile", {
       method: "POST",
-      headers: { "x-forwarded-for": "1.1.1.1, 203.0.113.7" },
+      headers: { "content-type": "application/json", "x-forwarded-for": "1.1.1.1, 203.0.113.7" },
       body: JSON.stringify({ code: "x" }),
     });
     await proxyCompile(forged, "http://c", spy);
@@ -227,5 +273,33 @@ describe("compile proxy", () => {
       throw new TypeError("fetch failed");
     };
     expect((await proxyCompile(req({ code: "x" }), "http://c", down)).status).toBe(502);
+  });
+});
+
+describe("ESP32 session URL", () => {
+  it("is off unless both the simulator and its compiler are configured", async () => {
+    const { esp32Session } = await import("./esp32");
+    expect(esp32Session({})).toEqual({ url: null });
+    expect(esp32Session({ ESP32_SIM_URL: "ws://sim:8090" })).toEqual({ url: null });
+    expect(esp32Session({ ESP32_SIM_URL: "http://sim", ESP32_COMPILER_URL: "http://c" })).toEqual({
+      url: null,
+    });
+    expect(
+      esp32Session({ ESP32_SIM_URL: "wss://sim.example.org", ESP32_COMPILER_URL: "http://c" }),
+    ).toEqual({ url: "wss://sim.example.org/session" });
+  });
+
+  it("signs a 60 s ticket when ESP32_SESSION_SECRET is set", async () => {
+    const { createHmac } = await import("node:crypto");
+    const { esp32Session } = await import("./esp32");
+    const env = {
+      ESP32_SIM_URL: "wss://sim.example.org",
+      ESP32_COMPILER_URL: "http://c",
+      ESP32_SESSION_SECRET: "s".repeat(32),
+    };
+    const { url } = esp32Session(env, 1_000_000_000);
+    const ticket = new URL(url!).searchParams.get("ticket")!;
+    const mac = createHmac("sha256", "s".repeat(32)).update("1000060").digest("hex");
+    expect(ticket).toBe(`1000060.${mac}`);
   });
 });

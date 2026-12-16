@@ -8,7 +8,18 @@ import {
   type PartState,
   type Project,
 } from "@iotsprout/circuit";
-import { ARDUINO_PINS, AvrRunner, loadHex, type ArduinoPin } from "@iotsprout/sim-core";
+import {
+  ARDUINO_PINS,
+  AvrRunner,
+  LoopbackNetwork,
+  NETWORK_MODULE_ADDRESS,
+  NetworkModule,
+  loadHex,
+  topicMatches,
+  usesNetwork,
+  type ArduinoPin,
+  type LoopbackMessage,
+} from "@iotsprout/sim-core";
 import { CircuitGlue, isOutput, outputLevel } from "./glue";
 
 export interface RuleResult {
@@ -40,6 +51,8 @@ interface Trace {
   /** Part states at each sample time. */
   parts: Map<number, Record<string, PartState>>;
   runMs: number;
+  /** MQTT traffic through the in-memory broker, with the time of each message. */
+  mqtt: { messages: (LoopbackMessage & { at: number })[]; subscriptions: Set<string> } | undefined;
 }
 
 /**
@@ -63,10 +76,20 @@ export function grade(
 function run(project: Project, hex: string, cp: Checkpoints, stepMs: number): Trace {
   if (!(stepMs > 0)) throw new Error("stepMs must be positive");
   for (const input of cp.inputs)
-    if (!project.parts.some((p) => p.id === input.part))
+    if ("part" in input && !project.parts.some((p) => p.id === input.part))
       throw new Error(`Checkpoint input refers to unknown part "${input.part}"`);
 
   const runner = new AvrRunner(loadHex(hex));
+  // Sketches using IoTSproutMQTT get a broker in memory, so MQTT lessons grade offline.
+  let loop: LoopbackNetwork | undefined;
+  const messages: (LoopbackMessage & { at: number })[] = [];
+  if (usesNetwork(project.code)) {
+    loop = new LoopbackNetwork();
+    const net = new NetworkModule(loop);
+    loop.attach(net);
+    loop.onMessage((m) => messages.push({ ...m, at: runner.millis }));
+    runner.addI2CDevice(NETWORK_MODULE_ADDRESS, net);
+  }
   const glue = new CircuitGlue(runner);
   const trace: Trace = {
     serial: { text: "", at: [] },
@@ -74,6 +97,7 @@ function run(project: Project, hex: string, cp: Checkpoints, stepMs: number): Tr
     levels: new Map(),
     parts: new Map(),
     runMs: cp.runMs,
+    mqtt: loop && { messages, subscriptions: loop.subscriptions },
   };
 
   runner.onSerial((text) => {
@@ -106,7 +130,12 @@ function run(project: Project, hex: string, cp: Checkpoints, stepMs: number): Tr
     if (t > now) runner.runFor(t - now);
     now = t;
     while (inputs[0] && inputs[0].atMs <= t) {
-      const { part, props } = inputs.shift()!;
+      const input = inputs.shift()!;
+      if (!("part" in input)) {
+        loop?.send(input.topic, input.payload, input.retain);
+        continue;
+      }
+      const { part, props } = input;
       current = {
         ...current,
         parts: current.parts.map((p) =>
@@ -180,6 +209,48 @@ function evaluate(rule: Checkpoint, project: Project, trace: Trace) {
     case "partConnected":
       return connected(rule, project);
 
+    case "mqttPublishes": {
+      if (!trace.mqtt) return fail(noNetwork);
+      const own = trace.mqtt.messages.filter((m) => m.from === "sketch");
+      const onTopic = own.filter((m) => m.topic === rule.topic);
+      const hit = onTopic.find(
+        (m) =>
+          (rule.text === undefined || utf8.decode(m.payload).includes(rule.text)) &&
+          (rule.retain === undefined || m.retain === rule.retain),
+      );
+      if (!hit) {
+        if (!own.length)
+          return fail(
+            `The sketch never published anything. Wait for mqtt.connected() and call mqtt.publish("${rule.topic}", ...).`,
+          );
+        if (!onTopic.length)
+          return fail(
+            `Nothing was published to "${rule.topic}". The sketch published to: ${[...new Set(own.map((m) => `"${m.topic}"`))].slice(0, 5).join(", ")}`,
+          );
+        const sample = utf8.decode(onTopic.at(-1)!.payload);
+        if (rule.retain && !onTopic.some((m) => m.retain))
+          return fail(`"${rule.topic}" is published without retain. Pass true as the last argument.`);
+        return fail(
+          `"${rule.topic}" never got a message containing "${rule.text}". Last message: "${clip(sample)}"`,
+        );
+      }
+      if (rule.withinMs !== undefined && hit.at > rule.withinMs)
+        return fail(`The first matching message on "${rule.topic}" came at ${ms(hit.at)}, later than ${ms(rule.withinMs)}`);
+      return ok(`Published "${clip(utf8.decode(hit.payload))}" to "${rule.topic}" at ${ms(hit.at)}`);
+    }
+
+    case "mqttSubscribes": {
+      if (!trace.mqtt) return fail(noNetwork);
+      const subs = [...trace.mqtt.subscriptions];
+      const match = subs.find((f) => topicMatches(f, rule.topic));
+      if (match) return ok(`Subscribed to "${match}", which receives "${rule.topic}"`);
+      return fail(
+        subs.length
+          ? `No subscription receives "${rule.topic}". The sketch subscribed to: ${subs.map((f) => `"${f}"`).join(", ")}`
+          : `The sketch never subscribed. Call mqtt.subscribe("${rule.topic}") after mqtt.connected().`,
+      );
+    }
+
     case "partState": {
       if (!project.parts.some((p) => p.id === rule.part))
         return fail(`There is no part "${rule.part}" in the circuit`);
@@ -234,5 +305,8 @@ function targetPin(toNet: string, project: Project) {
   return name ? { part: part.id, pin: name } : undefined;
 }
 
+const utf8 = new TextDecoder();
+const noNetwork =
+  "The sketch does not use MQTT. Add #include <IoTSproutMQTT.h> and call mqtt.begin() in setup().";
 const pinNumber = (pin: ArduinoPin) => (pin[0] === "D" ? pin.slice(1) : pin);
 const clip = (s: string) => (s.length > 60 ? `${s.slice(0, 60)}…` : s);

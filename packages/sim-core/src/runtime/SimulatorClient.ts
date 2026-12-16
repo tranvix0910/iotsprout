@@ -1,4 +1,5 @@
 import type { ArduinoPin } from "../avr/pins";
+import type { NetworkSink, NetworkTransport } from "../net/NetworkModule";
 import type { FromWorker, PinChange, ToWorker } from "./protocol";
 
 export interface SimulatorEvents {
@@ -12,6 +13,18 @@ export interface SimulatorEvents {
 /** Page-side handle to a simulation running in a Web Worker. */
 export class SimulatorClient {
   private ready: Promise<void> | undefined;
+  private network: NetworkTransport | undefined;
+
+  /** Hand this to whatever owns the real connection: it reaches the sketch's module. */
+  readonly networkSink: NetworkSink = {
+    setConnected: (connected) => this.send({ type: "netConnected", connected }),
+    deliver: (topic, payload) =>
+      this.send({
+        type: "netDeliver",
+        topic,
+        payload: typeof payload === "string" ? new TextEncoder().encode(payload) : payload,
+      }),
+  };
 
   constructor(
     private readonly worker: Pick<Worker, "postMessage" | "terminate" | "addEventListener">,
@@ -31,12 +44,14 @@ export class SimulatorClient {
   private resolveLoad: (() => void) | undefined;
   private rejectLoad: ((e: Error) => void) | undefined;
 
-  load(hex: string): Promise<void> {
+  /** Loads firmware. With `network`, the sketch's IoTSproutMQTT calls are carried out there. */
+  load(hex: string, network?: NetworkTransport): Promise<void> {
+    this.network = network;
     this.ready = new Promise((resolve, reject) => {
       this.resolveLoad = resolve;
       this.rejectLoad = reject;
     });
-    this.send({ type: "load", hex });
+    this.send({ type: "load", hex, network: !!network });
     return this.ready;
   }
 
@@ -71,6 +86,12 @@ export class SimulatorClient {
         return this.events.onSerial?.(msg.text);
       case "status":
         return this.events.onStatus?.(msg);
+      case "net": {
+        const n = this.network;
+        if (msg.op === "publish") return n?.publish(msg.topic, msg.payload, msg.retain);
+        if (msg.op === "subscribe") return n?.subscribe(msg.filter);
+        return n?.unsubscribe(msg.filter);
+      }
     }
   }
 }

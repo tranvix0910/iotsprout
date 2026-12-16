@@ -43,7 +43,10 @@ describe("e-paper display (SSD1680 command set)", () => {
     expect(panel.busy).toBe(true);
     expect(panel.refreshes).toBe(1);
     expect(out()).toBe("");
-    runner.runFor(EPAPER_BUSY_MS.full);
+    // The 2.9" panel's full refresh takes 3 s: still busy after 2 s.
+    runner.runFor(2000);
+    expect(out()).toBe("");
+    runner.runFor(EPAPER_PANELS["2.9"].fullMs! - 2000 + 500);
     expect(out()).toBe("Refreshed 1\r\n");
     expect(panel.width).toBe(128);
     expect(panel.height).toBe(296);
@@ -135,6 +138,8 @@ describe("e-paper display (SSD1680 command set)", () => {
     };
     send(false, 0x24);
     send(true, 0x00);
+    send(false, 0x22);
+    send(true, 0xf7); // full refresh (the reset default 0xFF is display mode 2)
     send(false, 0x20);
     expect(panel.white(0, 0)).toBe(false);
     send(false, 0x10);
@@ -154,5 +159,79 @@ describe("e-paper display (SSD1680 command set)", () => {
     const panel = new Epaper(runner, { cs: "high", dc: "high" }, "2.9");
     expect(panel.transfer(0x00)).toBe(0xff);
     expect(panel.bw[0]).toBe(0xff);
+  });
+
+  // Waveshare product pages: 1.54" and 2.13" (V2) refresh fully in 2 s and partially in 0.3 s;
+  // the 2.9" (V2) in 3 s and 0.6 s.
+  it.each([
+    ["1.54", 2000, 300],
+    ["2.13", 2000, 300],
+    ["2.9", 3000, 600],
+  ] as const)(
+    "the %s inch panel is busy %i ms for a full and %i ms for a partial refresh",
+    (size, full, partial) => {
+      const { panel, command, runner } = bench(size);
+      const busyFor = (control: number) => {
+        command(0x22, control);
+        command(0x20);
+        const start = runner.millis;
+        while (panel.busy && runner.millis - start < 20_000) runner.runFor(10);
+        return runner.millis - start;
+      };
+      const tFull = busyFor(0xf7);
+      expect(tFull).toBeGreaterThanOrEqual(full);
+      expect(tFull).toBeLessThan(full + 20);
+      const tPartial = busyFor(0xff);
+      expect(tPartial).toBeGreaterThanOrEqual(partial);
+      expect(tPartial).toBeLessThan(partial + 20);
+    },
+  );
+
+  it("a partial refresh (display mode 2) drives only pixels whose BW and RED RAM bits differ", () => {
+    const { panel, command } = bench("1.54");
+    // Full refresh of an all-white image.
+    command(0x22, 0xf7);
+    command(0x20);
+    expect(panel.white(0, 0)).toBe(true);
+    // New image (BW RAM) 0x0F in byte 0: pixels 0–3 black. Old image (RED RAM) 0x3F: the panel
+    // is told pixels 0–1 were already black, so only pixels 2–3 differ and get driven.
+    command(0x4e, 0);
+    command(0x4f, 0, 0);
+    command(0x24, 0x0f);
+    command(0x4e, 0);
+    command(0x4f, 0, 0);
+    command(0x26, 0x3f);
+    command(0x22, 0xff);
+    command(0x20);
+    expect([0, 1, 2, 3, 4].map((x) => panel.white(x, 0))).toEqual([true, true, false, false, true]);
+    // A full refresh drives every pixel from the BW RAM, whatever the RED RAM holds.
+    command(0x22, 0xf7);
+    command(0x20);
+    expect([0, 1, 2, 3, 4].map((x) => panel.white(x, 0))).toEqual([
+      false,
+      false,
+      false,
+      false,
+      true,
+    ]);
+  });
+
+  it("on a B/W/R panel Display Mode 2 still drives every pixel (no partial waveform)", () => {
+    const { panel, command } = bench("2.9-bwr");
+    command(0x4e, 0);
+    command(0x4f, 0, 0);
+    command(0x24, 0x0f); // pixels 0-3 black
+    command(0x4e, 0);
+    command(0x4f, 0, 0);
+    command(0x26, 0x00); // no red
+    command(0x22, 0xff);
+    command(0x20);
+    expect([0, 1, 2, 3, 4].map((x) => panel.white(x, 0))).toEqual([
+      false,
+      false,
+      false,
+      false,
+      true,
+    ]);
   });
 });

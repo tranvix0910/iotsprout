@@ -22,6 +22,8 @@ describe("starter examples", () => {
       "NeoPixel ring",
       "Stepper motor",
       "Pico blink (RP2040)",
+      "E-paper display",
+      "OLED (4-pin I2C)",
     ]);
   });
 

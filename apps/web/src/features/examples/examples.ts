@@ -1,4 +1,5 @@
 import type { Part, Project, Wire } from "@iotsprout/circuit";
+import * as MODULE from "./moduleSketches";
 
 /**
  * Starter examples: a circuit and a sketch that runs on it. The playground loads them from
@@ -709,6 +710,46 @@ EXAMPLES.push(
       ],
       wires("uno:D2 r1:2 orange", "r1:1 led1:A", "led1:C uno:GND.1 black"),
       "nano-rp2040-connect",
+    ),
+  },
+);
+
+// Modules and sensors IoTSprout draws itself.
+EXAMPLES.push(
+  {
+    id: "epaper",
+    title: "E-paper display",
+    summary:
+      'Raw SSD1680 commands over SPI draw a title, a circle and a refresh count on a 2.9" e-paper.',
+    project: project(
+      MODULE.EPAPER,
+      [part("epd1", "epaper-290", 330, 0, { size: "2.9" })],
+      wires(
+        "epd1:VCC uno:5V red",
+        "epd1:GND uno:GND.2 black",
+        "epd1:DIN uno:11 blue",
+        "epd1:CLK uno:13 yellow",
+        "epd1:CS uno:10 orange",
+        "epd1:DC uno:9 green",
+        "epd1:RST uno:8 white",
+        "epd1:BUSY uno:7 purple",
+      ),
+    ),
+  },
+  {
+    id: "oled-i2c",
+    title: "OLED (4-pin I2C)",
+    summary:
+      "Adafruit_SSD1306 shows a title, the uptime and a progress bar on a 4-pin OLED module.",
+    project: project(
+      MODULE.OLED_I2C,
+      [part("oled1", "ssd1306-i2c", 330, 40, { address: 0x3c })],
+      wires(
+        "oled1:GND uno:GND.2 black",
+        "oled1:VCC uno:5V red",
+        "oled1:SCL uno:A5 blue",
+        "oled1:SDA uno:A4",
+      ),
     ),
   },
 );

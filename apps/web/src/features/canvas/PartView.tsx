@@ -90,7 +90,8 @@ export function elementProps(part: Part): Record<string, unknown> {
     case "gas-sensor":
       return { ledPower: false, ledD0: false };
     default:
-      return {};
+      // Modules IoTSprout draws: their LEDs and shafts go back to rest when a run stops.
+      return { ...partDef(part.type).live };
   }
 }
 

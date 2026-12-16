@@ -46,6 +46,21 @@ describe("modules drawn by IoTSprout", () => {
   });
 });
 
+describe("e-paper module keywords", () => {
+  // Controllers per module: SSD1680 (2.13"/2.9" B/W/R), SSD1683 (Waveshare 4.2" V2),
+  // UC8179 (7.5" V2), the ACeP driver (5.65" (F)). Palette search finds a module by its chip.
+  it.each([
+    ["epaper-213-bwr", "ssd1680"],
+    ["epaper-290-bwr", "ssd1680"],
+    ["epaper-420", "ssd1683"],
+    ["epaper-565", "acep"],
+    ["epaper-750", "uc8179"],
+  ])("%s names its controller %s", (type, chip) => {
+    const def = MODULES.find((d) => d.type === type)!;
+    expect(def.keywords).toContain(chip);
+  });
+});
+
 describe("relay modules (circuit model)", () => {
   // 5V → COM, NO → resistor → LED → GND: the LED lights while the relay is energized.
   const project = (type: string, trigger: "low" | "high", channel = 1) =>

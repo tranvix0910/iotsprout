@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { collectSerial, runFixture } from "../avr/fixture";
-import { EPAPER_BUSY_MS, EPAPER_CODE, Epaper } from "./epaper";
+import { EPAPER_CODE, Epaper } from "./epaper";
 import { Acep565, EPAPER_UC_BUSY_MS, Uc8179 } from "./epaperUc";
 import { attachModel } from "./models";
 
@@ -103,8 +103,22 @@ describe("SSD16xx B/W/R and 4.2 inch panels", () => {
     expect(runner.millis - start).toBeLessThan(5000 + 60);
   });
 
-  it("existing B/W sizes keep the shared timing", () => {
-    expect(EPAPER_BUSY_MS.full).toBe(2000);
+  it("a B/W panel's full refresh is measured on BUSY, and is much shorter than a B/W/R one", () => {
+    // The B/W times themselves belong to the B/W model (Waveshare publishes 2 s for the
+    // 1.54in and 3 s for the 2.9in); this checks that BUSY really stays HIGH for a B/W-class
+    // refresh and drops afterwards, and that adding red does not leak into B/W panels.
+    const busyMs = (size: "2.9" | "2.9-bwr") => {
+      const { runner, panel, command } = bench((r) => new Epaper(r, { cs: "low", dc: "D9" }, size));
+      command(0x22, 0xf7);
+      command(0x20);
+      const start = runner.millis;
+      while (panel.busy && runner.millis - start < 20_000) runner.runFor(10);
+      return runner.millis - start;
+    };
+    const bw = busyMs("2.9");
+    expect(bw).toBeGreaterThanOrEqual(1500);
+    expect(bw).toBeLessThanOrEqual(3500);
+    expect(busyMs("2.9-bwr")).toBeGreaterThan(4 * bw);
   });
 });
 
@@ -125,6 +139,67 @@ describe("UC8179 7.5 inch panel (Waveshare 7.5in V2 specification)", () => {
     expect(epd.white(64, 63)).toBe(true);
     expect(epd.changed).toBe(64 * 64 - 127);
     expect(epd.refreshes).toBe(2);
+  });
+
+  it("KWR mode decodes K/W and red data with each DDX setting", () => {
+    // Waveshare 7.5in V2 specification, CDI (R50h) DDX table for KWR mode, data {Red, K/W}:
+    //   DDX 00: 00 W, 01 K, 1x R    DDX 01: 00 K, 01 W, 1x R
+    //   DDX 10: 0x R, 10 W, 11 K    DDX 11: 0x R, 10 K, 11 W
+    // The 7.5in glass has no red ink, so LUTR shows as black here.
+    const table: Record<number, string> = { 0: "wkrr", 1: "kwrr", 2: "rrwk", 3: "rrkw" };
+    for (const ddx of [0, 1, 2, 3]) {
+      const { runner, panel, command } = bench((r) => new Uc8179(r, { cs: "low", dc: "D9" }));
+      command(0x00, 0x0f); // KW/R = 0: KWR mode, UD = 1
+      command(0x50, 0x30 | ddx);
+      command(0x04);
+      runner.runFor(EPAPER_UC_BUSY_MS.power + 1);
+      // Pixels 0–3 get {Red, K/W} = 00, 01, 10, 11: K/W bits 0101, red bits 0011.
+      command(0x10, 0x50); // DTM1: K/W
+      command(0x13, 0x30); // DTM2: red
+      command(0x12);
+      const shown = table[ddx]!.replace(/r/g, "k");
+      const row = Array.from(panel.panel.slice(0, 4), (v) => (v === EPAPER_CODE.black ? "k" : "w"));
+      expect(row.join(""), `DDX ${ddx}`).toBe(shown);
+    }
+  });
+
+  it("ignores data and refreshes for a partial window that is reversed or off the panel", () => {
+    // PTL: HRED must be greater than HRST and VRED greater than VRST (specification R90h).
+    const windows = [
+      [0, 64, 0, 8, 0, 0, 0, 7], // HRST 64 > HRED 8
+      [0, 0, 0, 7, 0, 20, 0, 10], // VRST 20 > VRED 10
+      [3, 0x20, 3, 0x27, 0, 0, 0, 7], // HRST 800: off the panel
+      [0, 0, 0, 7, 1, 0xe0, 1, 0xe8], // VRST 480: off the panel
+    ];
+    for (const w of windows) {
+      const { runner, panel, command } = bench((r) => new Uc8179(r, { cs: "low", dc: "D9" }));
+      command(0x00, 0x1f);
+      command(0x04);
+      runner.runFor(EPAPER_UC_BUSY_MS.power + 1);
+      command(0x90, ...w, 1);
+      command(0x91);
+      command(0x13, ...Array<number>(28).fill(0x55)); // RAM starts as 0x00
+      expect(
+        panel.newRam.every((b) => b === 0),
+        `PTL ${w.join(",")}`,
+      ).toBe(true);
+      command(0x12);
+      expect(panel.changed, `PTL ${w.join(",")}`).toBe(0);
+    }
+  });
+
+  it("clamps a partial window that runs past the panel edge", () => {
+    const { runner, panel, command } = bench((r) => new Uc8179(r, { cs: "low", dc: "D9" }));
+    command(0x00, 0x1f);
+    command(0x04);
+    runner.runFor(EPAPER_UC_BUSY_MS.power + 1);
+    // x 792–1023 → 792–799 (one byte), y 478–600 → 478–479.
+    command(0x90, 3, 0x18, 3, 0xff, 1, 0xde, 2, 0x58, 1);
+    command(0x91);
+    command(0x13, 0x55, 0x55, 0xaa);
+    expect(panel.newRam[478 * 100 + 99]).toBe(0x55);
+    expect(panel.newRam[479 * 100 + 99]).toBe(0x55);
+    expect(panel.newRam.reduce((n, b) => n + (b ? 1 : 0), 0)).toBe(2); // 0xAA is past the end
   });
 
   it("holds BUSY_N LOW for 4 s (full) and 0.4 s (partial), and needs power on", () => {
@@ -177,6 +252,9 @@ describe("ACeP 5.65 inch seven-colour panel (Waveshare 5.65in (F) specification)
     expect(count(epd, white)).toBe(600 * 448 - 6 * 80 * 248);
   });
 
+  // Expected colours: Waveshare 5.65inch e-Paper (F) Specification, section 6-1-8 (R10H DTM1),
+  // KPixel[2:0] table, column "DDX=0": 000 Blue, 001 Green, 010 White, 011 Black, 100 Clean,
+  // 101 Orange, 110 Yellow, 111 Red. "Clean" leaves white paper.
   it("decodes with DDX = 0 and refreshes in 35 s", () => {
     const { runner, panel, command } = bench((r) => new Acep565(r, { cs: "low", dc: "D9" }));
     command(0x50, 0x27);

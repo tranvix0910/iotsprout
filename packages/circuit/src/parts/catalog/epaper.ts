@@ -72,7 +72,7 @@ export const epaper420 = epaper(
   { w: 400, h: 300 },
   {
     label: "",
-    controller: "ssd1619",
+    controller: "ssd1683",
   },
 );
 export const epaper565 = epaper(

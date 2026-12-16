@@ -154,7 +154,13 @@ export class Uc8179 extends UcEpaper {
   partialMode = false;
   /** Pixels that changed in the last refresh. */
   changed = 0;
-  private window = { x0: 0, x1: 799, y0: 0, y1: 479 };
+  /** The PTL window, clamped to the panel; undefined when it is empty or off the panel. */
+  private window: { x0: number; x1: number; y0: number; y1: number } | undefined = {
+    x0: 0,
+    x1: 799,
+    y0: 0,
+    y1: 479,
+  };
 
   constructor(runner: AvrRunner, pins: EpaperPins = {}) {
     super(runner, pins, "7.5");
@@ -181,12 +187,14 @@ export class Uc8179 extends UcEpaper {
     if (this.command !== 0x90 || i !== 8) return;
     const p = this.params;
     const word = (a: number) => ((p[a]! & 0x03) << 8) | p[a + 1]!;
-    this.window = {
-      x0: word(0) & ~7,
-      x1: Math.min(this.width - 1, word(2) | 7),
-      y0: Math.min(this.height - 1, word(4)),
-      y1: Math.min(this.height - 1, word(6)),
-    };
+    // The specification requires HRED > HRST and VRED > VRST. A reversed window, or one that
+    // starts off the panel, selects nothing; one that runs past the edge stops at it.
+    const x0 = word(0) & ~7;
+    const y0 = word(4);
+    const x1 = Math.min(this.width - 1, word(2) | 7);
+    const y1 = Math.min(this.height - 1, word(6));
+    this.window =
+      x0 < this.width && y0 < this.height && x1 >= x0 && y1 >= y0 ? { x0, x1, y0, y1 } : undefined;
   }
 
   private area() {
@@ -195,6 +203,8 @@ export class Uc8179 extends UcEpaper {
       : { x0: 0, x1: this.width - 1, y0: 0, y1: this.height - 1 };
   }
 
+  private empty = { x0: 0, x1: -1, y0: 0, y1: -1 };
+
   /** Panel row of data line `line`: UD = 1 scans G0 (top) first. */
   private rowOf(line: number): number {
     return this.psr & 0x08 ? line : this.height - 1 - line;
@@ -202,6 +212,7 @@ export class Uc8179 extends UcEpaper {
 
   protected writeData(command: number, byte: number): void {
     const a = this.area();
+    if (!a) return;
     const perRow = (a.x1 - a.x0 + 1) / 8;
     const line = Math.floor(this.writeIndex / perRow);
     if (line > a.y1 - a.y0) return;
@@ -212,7 +223,7 @@ export class Uc8179 extends UcEpaper {
   }
 
   protected refresh(): void {
-    const a = this.area();
+    const a = this.area() ?? this.empty;
     const kw = (this.psr & 0x10) !== 0;
     const ddx = this.cdi & 0x03;
     const partial = this.partialMode;
@@ -242,8 +253,10 @@ export class Uc8179 extends UcEpaper {
   }
 }
 
-// 3-bit ACeP pixel codes (5.65" (F) specification, DTM1 table), DDX = 1 and DDX = 0. Code 7
-// "clean" (DDX = 1) and 4 "clean" (DDX = 0) leave white paper.
+// 3-bit ACeP pixel codes, from the Waveshare 5.65inch e-Paper (F) Specification, section 6-1-8
+// "R10H (DTM1): Data Start Transmission 1", KPixel[2:0] table (page 11), with its two columns
+// "DDX=1 (Default)" and "DDX=0". DDX is bit 4 of CDI (section 6-1-17, R50H). The "Clean" code
+// (7 with DDX = 1, 4 with DDX = 0) is shown as white paper.
 const { black, white, green, blue, red, yellow, orange } = EPAPER_CODE;
 const ACEP_DDX1 = [black, white, green, blue, red, yellow, orange, white];
 const ACEP_DDX0 = [blue, green, white, black, white, orange, yellow, red];

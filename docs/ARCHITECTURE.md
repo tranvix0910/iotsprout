@@ -58,8 +58,8 @@ Later phases
 | Arduino Pro Mini 5 V        | `arduino:avr:pro:cpu=16MHzatmega328`          | none (engine only)    | `promini`     |
 | Arduino Nano RP2040 Connect | `rp2040:rp2040:arduino_nano_connect`          | `nano-rp2040-connect` | `nanoconnect` |
 | Franzininho (ATtiny85)      | `ATTinyCore:avr:attinyx5:chip=85,clock=16pll` | `franzininho`         | `attiny85`    |
-| Raspberry Pi Pico           | `rp2040:rp2040:rpipico`                       | none (engine only)    | `rp2040`      |
-| Raspberry Pi Pico W         | `rp2040:rp2040:rpipicow`                      | none (engine only)    | `picow`       |
+| Raspberry Pi Pico           | `rp2040:rp2040:rpipico`                       | `pi-pico`             | `rp2040`      |
+| Raspberry Pi Pico W         | `rp2040:rp2040:rpipicow`                      | `pi-pico-w`           | `picow`       |
 | ESP32 DevKit V1             | `esp32:esp32:esp32`                           | `esp32-devkit-v1`     | `esp32`       |
 
 `Project.board` is one of the board part types. Board parts in `packages/circuit` carry a
@@ -73,6 +73,9 @@ The Leonardo and Micro's ATmega32U4 has its USB controller modelled (`avr/usb.ts
 is the USB CDC port and pins 0/1 are `Serial1`; Timer 4 is not emulated. The Leonardo part uses
 the Uno drawing (same R3 header; @wokwi/elements has no Leonardo). The Pico W has no CYW43 radio:
 the runner reports a Pico's VSYS on GP29, so the core drives `LED_BUILTIN` on GP25.
+@wokwi/elements has no Pico, so the Pico and Pico W parts (`parts/pico.ts`) use an original
+drawing on the 10 px grid, registered as `iotsprout-pi-pico(-w)` by `canvas/boardElements.ts`.
+The Uno R4 is left out: its Renesas core is LGPL-2.1 and rp2040js/avr8js cannot run an RA4M1.
 
 The `esp32` engine is not in the browser: `/api/compile` sends ESP32 boards to
 `ESP32_COMPILER_URL`, which returns a merged `flash` image, and `useSimulation` opens a

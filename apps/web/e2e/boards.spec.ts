@@ -46,7 +46,11 @@ async function runOn(page: Page, board: string, code: string) {
 }
 
 for (const [board, tag, prop, pin, serial] of [
+  ["arduino-nano", "wokwi-arduino-nano", "led13", "13", true],
+  ["arduino-mega", "wokwi-arduino-mega", "led13", "13", true],
   ["arduino-leonardo", "wokwi-arduino-uno", "led13", "13", true],
+  ["pi-pico", "iotsprout-pi-pico", "led", "LED_BUILTIN", true],
+  ["pi-pico-w", "iotsprout-pi-pico-w", "led", "LED_BUILTIN", true],
   ["nano-rp2040-connect", "wokwi-nano-rp2040-connect", "ledBuiltIn", "LED_BUILTIN", true],
   ["franzininho", "wokwi-franzininho", "led1", "PB1", false],
 ] as const)

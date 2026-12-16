@@ -145,6 +145,8 @@ const BOARD_LED: Record<string, [ArduinoPin, string]> = {
   "nano-rp2040-connect": ["D6", "ledBuiltIn"], // GPIO 6 is LED_BUILTIN (header D13)
   franzininho: ["D1", "led1"], // PB1
   "esp32-devkit-v1": ["D2", "led1"], // GPIO 2
+  "pi-pico": ["D25", "led"], // GP25
+  "pi-pico-w": ["D25", "led"], // GP25: the simulator has no CYW43, see packages/circuit
 };
 
 /** Segment order of the 7-segment element: A–G then DP. */

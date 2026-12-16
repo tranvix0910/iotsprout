@@ -86,9 +86,9 @@ describe("part definitions", () => {
       "relay",
     ])
       expect(PARTS).toHaveProperty(type);
-    // 57 parts drawn by @wokwi/elements (the Leonardo reuses the Uno drawing), plus the logic
-    // parts and breadboards (T14.1).
-    expect(Object.keys(PARTS)).toHaveLength(57 + LOGIC_PARTS.length);
+    // 57 parts drawn by @wokwi/elements (the Leonardo reuses the Uno drawing), the Pico and
+    // Pico W (own drawing), plus the logic parts and breadboards (T14.1).
+    expect(Object.keys(PARTS)).toHaveLength(59 + LOGIC_PARTS.length);
     for (const def of LOGIC_PARTS) expect(PARTS[def.type]).toBe(def);
   });
 
@@ -114,7 +114,9 @@ describe("part definitions", () => {
         for (const pin of used) expect(names).toContain(pin);
       }
       expect(def.element).toMatch(
-        def.logic || def.strips || def.group === "wiring" ? /^iotsprout-/ : /^wokwi-/,
+        def.logic || def.strips || def.group === "wiring" || def.type.startsWith("pi-pico")
+          ? /^iotsprout-/
+          : /^wokwi-/,
       );
       expect(GROUPS).toContain(def.group);
       expect(def.width).toBeGreaterThan(0);
@@ -143,7 +145,7 @@ describe("part definitions", () => {
   it.each(BOARD_IDS)("board %s has a board part whose id and engine match", (id) => {
     const bd = partDef(id).board!;
     expect(bd.id).toBe(id);
-    expect(bd.engine).toMatch(/^(uno|nano|mega|leonardo|rp2040|nanoconnect|attiny85|esp32)$/);
+    expect(bd.engine).toMatch(/^(uno|nano|mega|leonardo|rp2040|picow|nanoconnect|attiny85|esp32)$/);
     expect(bd.fqbn).toMatch(/^[\w]+:[\w]+:[\w]+/);
     // Every header pin the board maps reaches a real pin of the part.
     const names = partDef(id).pins.map((p) => p.name);

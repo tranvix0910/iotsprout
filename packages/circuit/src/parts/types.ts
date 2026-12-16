@@ -49,6 +49,8 @@ export const BOARD_IDS = [
   "arduino-leonardo",
   "nano-rp2040-connect",
   "franzininho",
+  "pi-pico",
+  "pi-pico-w",
   "esp32-devkit-v1",
 ] as const;
 export type BoardId = (typeof BOARD_IDS)[number];
@@ -62,7 +64,16 @@ export interface BoardDef {
    * sim-core engine that runs this board's firmware (SimulationHost `board`), or "esp32" for
    * boards that run in the esp32-sim service (Espressif's QEMU) instead of the browser.
    */
-  engine: "uno" | "nano" | "mega" | "leonardo" | "rp2040" | "nanoconnect" | "attiny85" | "esp32";
+  engine:
+    | "uno"
+    | "nano"
+    | "mega"
+    | "leonardo"
+    | "rp2040"
+    | "picow"
+    | "nanoconnect"
+    | "attiny85"
+    | "esp32";
   /**
    * Header pin name → simulator pin ("13" → "D13"), or undefined for power and other pins.
    * On RP2040 and ESP32 boards "Dn" is GPIO n (A0–A3 are GPIO 26–29 on the RP2040).

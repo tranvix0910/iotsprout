@@ -89,6 +89,28 @@ describe("board parts", () => {
     expect(esp.supply("VIN")).toBe(5);
   });
 
+  it("Pico and Pico W: the datasheet header, GPn as Dn, GP26–28 as A0–A2", () => {
+    for (const [type, engine, fqbn] of [
+      ["pi-pico", "rp2040", "rp2040:rp2040:rpipico"],
+      ["pi-pico-w", "picow", "rp2040:rp2040:rpipicow"],
+    ] as const) {
+      const def = partDef(type);
+      const b = def.board!;
+      expect(b.engine).toBe(engine);
+      expect(b.fqbn).toBe(fqbn);
+      expect(def.pins).toHaveLength(40);
+      expect(def.pins[0]).toMatchObject({ name: "GP0", x: 0 }); // pin 1, top left
+      expect(def.pins[39]).toMatchObject({ name: "GP16", x: def.width }); // pin 21
+      expect(b.simPin("GP15")).toBe("D15");
+      expect(b.simPin("GP26")).toBe("A0");
+      expect(b.simPin("GP28")).toBe("A2");
+      expect(b.simPin("RUN")).toBeUndefined();
+      expect(b.supply("3V3")).toBe(3.3);
+      expect(b.supply("VBUS")).toBe(5);
+      expect(b.internal[0]).toHaveLength(8); // every GND
+    }
+  });
+
   it("Leonardo: the Uno's headers on the 32U4 engine", () => {
     const leo = partDef("arduino-leonardo").board!;
     expect(leo.engine).toBe("leonardo");

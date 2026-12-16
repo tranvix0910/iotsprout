@@ -3,7 +3,7 @@
  * with its circuit, checking what the learner should see. Needs COMPILER_URL (see
  * docs/SETUP.md); skipped without it.
  */
-import { modelBindings, partDef, type Project } from "@iotsprout/circuit";
+import { modelBindings, partDef, type BoardDef, type Project } from "@iotsprout/circuit";
 import { SimulationHost, type FromWorker, type ModelView } from "@iotsprout/sim-core";
 import { beforeAll, describe, expect, it } from "vitest";
 import { inputCommands, liveFrame, PinTracker, type LiveFrame } from "../canvas/live";
@@ -38,7 +38,7 @@ function simulate(fw: { hex?: string; bin?: string }, getProject: () => Project)
   host.handle({
     type: "load",
     ...fw,
-    board: partDef(p.board).board!.engine,
+    board: partDef(p.board).board!.engine as Exclude<BoardDef["engine"], "esp32">,
     models: modelBindings(p),
   });
   return {

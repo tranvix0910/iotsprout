@@ -14,6 +14,7 @@ export function useWokwiElements(): boolean {
     loading ??= Promise.all([
       import("@wokwi/elements"),
       import("./logicElements").then((m) => m.defineLogicElements()),
+      import("./boardElements").then((m) => m.defineBoardElements()),
     ]);
     loading.then(() => live && setReady(true));
     return () => {

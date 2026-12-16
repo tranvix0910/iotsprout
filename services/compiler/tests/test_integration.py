@@ -50,10 +50,27 @@ def test_preinstalled_library_compiles(sketch: Path):
 
 @pytest.mark.parametrize(
     "board",
-    ["arduino:avr:nano", "arduino:avr:mega", "ATTinyCore:avr:attinyx5:chip=85,clock=16pll"],
+    [
+        "arduino:avr:nano",
+        "arduino:avr:mega",
+        "arduino:avr:leonardo",
+        "arduino:avr:micro",
+        "arduino:avr:pro:cpu=16MHzatmega328",
+        "ATTinyCore:avr:attinyx5:chip=85,clock=16pll",
+    ],
 )
 def test_other_boards(board: str):
-    assert compile_code(BLINK.read_text(), board)["ok"]
+    body = compile_code(BLINK.read_text(), board)
+    assert body["ok"], body["log"]
+    assert body["hex"].rstrip().endswith(":00000001FF")
+
+
+@pytest.mark.parametrize("board", ["rp2040:rp2040:rpipicow", "rp2040:rp2040:arduino_nano_connect"])
+def test_rp2040_boards_compile_to_flash_images(board: str):
+    body = compile_code((FIXTURES / "pico/blink.ino").read_text(), board)
+    assert body["ok"], body["log"]
+    sp, reset = struct.unpack_from("<II", base64.b64decode(body["bin"]), 0x100)
+    assert 0x20000000 <= sp <= 0x20042000 and reset & 1
 
 
 def test_repeat_request_is_cached():

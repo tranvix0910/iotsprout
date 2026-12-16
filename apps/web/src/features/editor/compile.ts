@@ -1,7 +1,7 @@
 import type { BoardId } from "@iotsprout/circuit";
 import type { CompileResult } from "./compileProxy";
 
-/** Compiles a sketch through this site's /api/compile route. Never throws. */
+/** Compiles a sketch for `board` (the Uno by default) through /api/compile. Never throws. */
 export async function compileSketch(
   code: string,
   signal?: AbortSignal,

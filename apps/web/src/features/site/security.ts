@@ -32,6 +32,10 @@ export function contentSecurityPolicy(env: Env): string {
   const sentry = sentryOrigin(env.NEXT_PUBLIC_SENTRY_DSN);
   // The MQTT broker's WebSocket, when it is on another host than the site (features/iot).
   const mqtt = /^wss?:\/\//.test(env.MQTT_WS_URL ?? "") ? originOf(env.MQTT_WS_URL) : undefined;
+  // The esp32-sim service's session WebSocket, which the browser opens itself (features/editor).
+  const esp32 = /^wss?:\/\//.test(env.ESP32_SIM_URL ?? "")
+    ? originOf(env.ESP32_SIM_URL)
+    : undefined;
   const list = (...items: (string | false | undefined)[]) => items.filter(Boolean).join(" ");
   const directives = [
     "default-src 'self'",
@@ -42,7 +46,7 @@ export function contentSecurityPolicy(env: Env): string {
     // Profile avatars can be the sign-in provider's picture (GitHub or Google).
     "img-src 'self' data: blob: https://avatars.githubusercontent.com https://lh3.googleusercontent.com",
     "font-src 'self' data:",
-    `connect-src ${list("'self'", plausible, sentry, mqtt, dev && "ws:")}`,
+    `connect-src ${list("'self'", plausible, sentry, mqtt, esp32, dev && "ws:")}`,
     // The simulator and the editor run in same-origin module workers.
     "worker-src 'self' blob:",
     "object-src 'none'",

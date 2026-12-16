@@ -370,7 +370,26 @@ describe("regulators", () => {
     c.add(regulator("U1", { input: "in", ref: "adj", output: "out" }, REGULATORS.LM317));
     c.add(resistor("R1", "out", "adj", 240));
     c.add(resistor("R2", "adj", "0", 720));
-    expect(solveDc(c).v("out")).toBeCloseTo(1.25 * 4 + 50e-6 * 720, 1);
+    // ±0.5 mV: IADJ alone adds 36 mV, so a missing or wrong ADJ current fails this.
+    expect(solveDc(c).v("out")).toBeCloseTo(1.25 * 4 + 50e-6 * 720, 3);
+  });
+
+  it("7805 powered off with 5 V held on its output neither sinks into IN nor draws quiescent current", () => {
+    const c = new Circuit();
+    c.add(vsource("VIN", "in", "0", 0));
+    c.add(regulator("U1", { input: "in", ref: "0", output: "out" }, REGULATORS["7805"]));
+    c.add(vsource("VOUT", "out", "0", 5));
+    const r = solveDc(c);
+    expect(Math.abs(r.i("VIN"))).toBeLessThan(1e-6);
+    expect(r.i("U1")).toBeGreaterThan(-1e-6);
+  });
+
+  it("7805 with its output above the set point (5.5 V from a supply) does not sink current", () => {
+    const c = new Circuit();
+    c.add(vsource("VIN", "in", "0", 9));
+    c.add(regulator("U1", { input: "in", ref: "0", output: "out" }, REGULATORS["7805"]));
+    c.add(vsource("VOUT", "out", "0", 5.5));
+    expect(solveDc(c).i("U1")).toBeGreaterThan(-1e-6);
   });
 });
 

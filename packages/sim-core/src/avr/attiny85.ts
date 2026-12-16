@@ -140,7 +140,7 @@ export class Attiny85Runner {
   readonly cpu: CPU;
   readonly port: AVRIOPort;
   readonly adc: AVRADC;
-  private analog = new Map<number, number>();
+  private analog = new Map<number, number | (() => number)>();
   private external = new Map<number, boolean>();
   private listeners: ((pin: TinyPin, high: boolean) => void)[] = [];
   private serialListeners: ((text: string) => void)[] = [];
@@ -170,9 +170,11 @@ export class Attiny85Runner {
 
     this.adc = new AVRADC(this.cpu, adc);
     this.adc.onADCRead = (input) => {
+      const source =
+        input.type === ADCMuxInputType.SingleEnded ? (this.analog.get(input.channel) ?? 0) : 0;
       const volts =
         input.type === ADCMuxInputType.SingleEnded
-          ? (this.analog.get(input.channel) ?? 0)
+          ? Math.min(VCC, Math.max(0, typeof source === "function" ? source() : source))
           : input.type === ADCMuxInputType.Constant
             ? input.voltage
             : 0;
@@ -319,11 +321,11 @@ export class Attiny85Runner {
       this.cpu.setInterruptFlag(comparatorIrq);
   }
 
-  /** Voltage (0–5 V) seen by analogRead on PB2–PB5. */
-  setAnalog(pin: TinyPin, volts: number): void {
+  /** Voltage (0–5 V) seen by analogRead on PB2–PB5. A function is sampled at each conversion. */
+  setAnalog(pin: TinyPin, volts: number | (() => number)): void {
     const channel = ADC_CHANNEL[pin];
     if (channel === undefined) throw new Error(`${pin} has no ADC channel`);
-    this.analog.set(channel, Math.min(VCC, Math.max(0, volts)));
+    this.analog.set(channel, volts);
   }
 
   runFor(ms: number): void {

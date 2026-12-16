@@ -1,4 +1,5 @@
-import { type AvrRunner, CLOCK_HZ } from "../avr/AvrRunner";
+import { CLOCK_HZ } from "../avr/AvrRunner";
+import type { ModelRunner } from "./runner";
 import type { ArduinoPin } from "../avr/pins";
 
 const us = (n: number) => Math.round((n * CLOCK_HZ) / 1e6);
@@ -47,7 +48,7 @@ export class Hx711 {
   private risenAt = 0;
 
   constructor(
-    private readonly runner: AvrRunner,
+    private readonly runner: ModelRunner,
     private readonly dt: ArduinoPin,
     private readonly sck: ArduinoPin,
   ) {

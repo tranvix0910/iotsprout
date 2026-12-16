@@ -1,4 +1,5 @@
-import { type AvrRunner, CLOCK_HZ } from "../avr/AvrRunner";
+import { CLOCK_HZ } from "../avr/AvrRunner";
+import type { ModelRunner } from "./runner";
 import type { ArduinoPin } from "../avr/pins";
 
 const cycles = (seconds: number) => Math.round(seconds * CLOCK_HZ);
@@ -19,7 +20,7 @@ export class PirSensor {
   private readonly ready = () => (this.inhibited = false);
 
   constructor(
-    private readonly runner: AvrRunner,
+    private readonly runner: ModelRunner,
     private readonly out: ArduinoPin | undefined,
   ) {
     this.drive(false);

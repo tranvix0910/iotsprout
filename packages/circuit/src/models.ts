@@ -69,6 +69,11 @@ function boardNets(project: Project, net: Netlist): Map<number, string> {
  */
 export const CIRCUIT_MODELS: Record<string, (state: PartState | undefined) => Part["props"]> = {
   relay: (state) => ({ energized: state?.active === true }),
+  // Relay modules: which optocoupler inputs conduct; `trigger` picks the one that counts.
+  "relay-module": (state) => {
+    const ch = state?.channels ?? {};
+    return { low1: !!ch.low1, high1: !!ch.high1, low2: !!ch.low2, high2: !!ch.high2 };
+  },
 };
 
 /**

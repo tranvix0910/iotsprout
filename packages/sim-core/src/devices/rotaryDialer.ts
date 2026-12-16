@@ -1,4 +1,5 @@
-import { type AvrRunner, CLOCK_HZ } from "../avr/AvrRunner";
+import { CLOCK_HZ } from "../avr/AvrRunner";
+import type { ModelRunner } from "./runner";
 import type { ArduinoPin } from "../avr/pins";
 
 const ms = (n: number) => Math.round((n * CLOCK_HZ) / 1000);
@@ -26,7 +27,7 @@ export class RotaryDialer {
   dialing: number | undefined;
 
   constructor(
-    private readonly runner: AvrRunner,
+    private readonly runner: ModelRunner,
     private readonly dialPin: ArduinoPin | undefined,
     private readonly pulsePin: ArduinoPin | undefined,
   ) {

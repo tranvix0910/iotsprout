@@ -30,6 +30,11 @@ Batch 1 catalog sketches: `ir_receiver` (IRremote), `ds1307` (RTClib), `microsd`
 the models in `src/devices/catalog1.test.ts`. `attiny85/` holds Franzininho sketches built for
 `ATTinyCore:avr:attinyx5:chip=85,clock=16pll` and run with `Attiny85Runner`.
 
+Device models on other boards (`src/runtime/modelRunners.test.ts`): `pico/dht22`, `pico/ds1307`
+(Wire on GP4/GP5) and `pico/ili9341` (SPI0) on the Pico; `attiny85/hcsr04` and
+`attiny85/neopixel` on the Franzininho. `apps/web/e2e/device-models.spec.ts` also runs them and
+the Uno model sketches in the browser.
+
 Batch 2 catalog sketches (`stepper`, `led_ring`, `rotary_dialer`, `pir`, `gas_sensor`) drive
 the models in `src/devices/` (stepper, NeoPixel ring, rotary dialer, PIR, MQ-2); `stepper` uses
 the Stepper library and `led_ring` uses Adafruit NeoPixel.
@@ -44,4 +49,5 @@ the logic engine in `packages/circuit/src/logic/shift595.e2e.test.ts`.
 Module sketches (T14.3) drive the models in `src/devices/`: `epaper` sends raw SSD1680 commands
 and Adafruit GFX bands to a 2.9" e-paper (`epaper.test.ts`). `bmp280` and `bmp280_spi`
 (Adafruit BMP280 Library, I2C and SPI), `photodiode`, `gps` (NMEA on Serial) and `ds3231`
-(RTClib) drive `bmp280.test.ts` and `sensors2.test.ts`.
+(RTClib) drive `bmp280.test.ts` and `sensors2.test.ts`. `a4988` (STEP/DIR/ENABLE pulses) and `l293d`
+(PWM on EN1) drive `drivers.test.ts`.

@@ -1,4 +1,5 @@
-import { type AvrRunner, CLOCK_HZ } from "../avr/AvrRunner";
+import { CLOCK_HZ } from "../avr/AvrRunner";
+import type { ModelRunner } from "./runner";
 import type { ArduinoPin } from "../avr/pins";
 
 const PHASE_MS = 1; // time between quadrature edges while turning
@@ -15,7 +16,7 @@ export class RotaryEncoder {
   private busy = false;
 
   constructor(
-    private readonly runner: AvrRunner,
+    private readonly runner: ModelRunner,
     private readonly clk: ArduinoPin | undefined,
     private readonly dt: ArduinoPin | undefined,
   ) {

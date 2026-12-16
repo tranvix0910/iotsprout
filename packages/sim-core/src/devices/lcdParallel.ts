@@ -1,4 +1,4 @@
-import type { AvrRunner } from "../avr/AvrRunner";
+import type { ModelRunner } from "./runner";
 import type { ArduinoPin } from "../avr/pins";
 import { Hd44780 } from "./hd44780";
 
@@ -24,7 +24,7 @@ export interface LcdParallelPins {
  * Reads (RW HIGH, busy flag) are not modelled: LiquidCrystal never reads and waits fixed times.
  */
 export class LcdParallel extends Hd44780 {
-  constructor(runner: AvrRunner, pins: LcdParallelPins, cols = 16, rows = 2) {
+  constructor(runner: ModelRunner, pins: LcdParallelPins, cols = 16, rows = 2) {
     super(cols, rows);
     const data = [pins.d0, pins.d1, pins.d2, pins.d3, pins.d4, pins.d5, pins.d6, pins.d7];
     runner.onArduinoPin((p, high) => {

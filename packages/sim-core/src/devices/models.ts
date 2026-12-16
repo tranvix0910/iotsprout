@@ -1,5 +1,7 @@
-import type { AvrRunner, SPIDevice } from "../avr/AvrRunner";
+import type { SPIDevice } from "../avr/AvrRunner";
+import type { ModelRunner } from "./runner";
 import type { ArduinoPin } from "../avr/pins";
+import { A4988 } from "./a4988";
 import { AnalogSensorModule, GasSensor } from "./analogSensor";
 import { BMP280_I2C_ADDRESS, Bmp280 } from "./bmp280";
 import { Dht22 } from "./dht22";
@@ -19,6 +21,7 @@ import { ILI9341_HEIGHT, ILI9341_WIDTH, Ili9341 } from "./ili9341";
 import { IrReceiver, IrRemote } from "./ir";
 import { LCD_I2C_ADDRESS, Lcd2004I2c } from "./lcd1602";
 import { SSD1306_I2C_ADDRESS } from "./ssd1306";
+import { L293d } from "./l293d";
 import { LcdParallel, type LcdParallelPins } from "./lcdParallel";
 import { MicroSd } from "./microsd";
 import { MPU6050_I2C_ADDRESS, Mpu6050 } from "./mpu6050";
@@ -57,10 +60,10 @@ export interface ModelInstance {
   view?(): ModelView;
 }
 
-type Factory = (runner: AvrRunner, binding: ModelBinding) => ModelInstance;
+type Factory = (runner: ModelRunner, binding: ModelBinding) => ModelInstance;
 
 // The binding traces pins for one runner; `current` is the board those helpers check against.
-let current: AvrRunner | undefined;
+let current: ModelRunner | undefined;
 const source = (b: ModelBinding, name: string): PinSource | undefined => {
   const p = b.pins[name];
   if (p === "high" || p === "low") return p;
@@ -72,7 +75,7 @@ const boardPin = (b: ModelBinding, name: string): ArduinoPin | undefined => {
   return p === "high" || p === "low" ? undefined : p;
 };
 /** Whether a part's SDA/SCL reach the board's hardware I2C pins. */
-const onI2c = (runner: AvrRunner, b: ModelBinding, sda = "SDA", scl = "SCL") =>
+const onI2c = (runner: ModelRunner, b: ModelBinding, sda = "SDA", scl = "SCL") =>
   b.pins[sda] === runner.board.buses.sda && b.pins[scl] === runner.board.buses.scl;
 const finite = (v: ModelInputValue) =>
   typeof v === "number" && Number.isFinite(v) ? v : undefined;
@@ -94,13 +97,13 @@ const count = (v: unknown, fallback: number, min: number, max: number) =>
   Math.min(max, Math.max(min, Math.trunc(num(v, fallback))));
 
 /** Devices on each board's hardware SPI bus (MOSI D11, MISO D12, SCK D13). */
-const spiBuses = new WeakMap<AvrRunner, SPIDevice[]>();
+const spiBuses = new WeakMap<ModelRunner, SPIDevice[]>();
 
 /**
  * Put a device on the SPI bus next to any already there. Every device sees each byte and an
  * unselected one answers 0xFF, so ANDing the replies gives the selected device's byte.
  */
-function joinSpi(runner: AvrRunner, device: SPIDevice): void {
+function joinSpi(runner: ModelRunner, device: SPIDevice): void {
   let bus = spiBuses.get(runner);
   if (!bus) {
     const devices: SPIDevice[] = [];
@@ -198,7 +201,7 @@ class LcdParallelUnwired {
 }
 
 /** Pixels of a WS2812 chain, as `{ pixels }` for the strip, ring and matrix elements. */
-function ws2812(runner: AvrRunner, b: ModelBinding, leds: number): ModelInstance {
+function ws2812(runner: ModelRunner, b: ModelBinding, leds: number): ModelInstance {
   const din = boardPin(b, "DIN");
   // An unwired strip still gets a device so the canvas can draw it dark.
   const device = din
@@ -470,6 +473,54 @@ export const DEVICE_MODELS: Record<string, Factory> = {
       view: () => ({ outerHandAngle: motor.outer.angle, innerHandAngle: motor.inner.angle }),
     };
   },
+  // Pololu-style A4988 carrier. The drawing shows the shaft of the motor on 1A/1B/2A/2B.
+  a4988: (runner, b) => {
+    const pins = {
+      step: source(b, "STEP"),
+      dir: source(b, "DIR"),
+      enable: source(b, "EN"),
+      ms1: source(b, "MS1"),
+      ms2: source(b, "MS2"),
+      ms3: source(b, "MS3"),
+      reset: source(b, "RST"),
+      sleep: source(b, "SLP"),
+    };
+    const powered = b.pins.VMOT === "high" && b.pins.VDD === "high";
+    const driver = new A4988(runner, pins, count(b.props.stepsPerRev, 200, 4, 2000), powered);
+    return {
+      device: driver,
+      view: () => ({
+        angle: driver.angle,
+        mode: driver.microsteps === 1 ? "full step" : `1/${driver.microsteps} step`,
+        driving: driver.driving,
+      }),
+    };
+  },
+  // L293D: motor 1 between OUT1 and OUT2, motor 2 between OUT3 and OUT4.
+  l293d: (runner, b) => {
+    const chip = new L293d(
+      runner,
+      [
+        { en: source(b, "EN1"), inA: source(b, "IN1"), inB: source(b, "IN2") },
+        { en: source(b, "EN2"), inA: source(b, "IN3"), inB: source(b, "IN4") },
+      ],
+      b.pins.VCC1 === "high" && b.pins.VCC2 === "high",
+      count(b.props.rpm, 120, 1, 1000),
+    );
+    const percent = (v: number) => `${v > 0 ? "+" : ""}${Math.round(v * 100)}%`;
+    return {
+      device: chip,
+      view: () => {
+        const [m1, m2] = chip.sample();
+        return {
+          motor1Angle: chip.angles[0],
+          motor2Angle: chip.angles[1],
+          motor1Speed: percent(m1),
+          motor2Speed: percent(m2),
+        };
+      },
+    };
+  },
   "rotary-dialer": (runner, b) => {
     const dial = boardPin(b, "DIAL");
     const pulse = boardPin(b, "PULSE");
@@ -601,7 +652,7 @@ export const DEVICE_MODELS: Record<string, Factory> = {
 
 /** Attach the model a part definition names, or undefined if sim-core has none by that name. */
 export function attachModel(
-  runner: AvrRunner,
+  runner: ModelRunner,
   model: string,
   binding: ModelBinding,
 ): ModelInstance | undefined {

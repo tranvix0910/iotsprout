@@ -1,4 +1,4 @@
-import type { AvrRunner } from "../avr/AvrRunner";
+import type { ModelRunner } from "./runner";
 import type { ArduinoPin } from "../avr/pins";
 
 /** Reverse light current per lux: 50 µA at 1 klx (BPW34 datasheet, VR = 5 V, illuminant A). */
@@ -28,7 +28,7 @@ export class PhotodiodeModule {
   private limit: number;
 
   constructor(
-    private readonly runner: AvrRunner,
+    private readonly runner: ModelRunner,
     private readonly pins: { ao?: ArduinoPin; do?: ArduinoPin },
     threshold = 1,
   ) {

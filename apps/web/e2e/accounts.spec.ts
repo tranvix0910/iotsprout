@@ -108,7 +108,10 @@ test.describe("with accounts", () => {
     await page.locator(`[data-palette="led"]`).click();
     await expect(page.getByTestId("save-state")).toHaveText("Unsaved changes");
     const parts = await page.locator("[data-part]").count();
-    await page.waitForTimeout(600); // the draft is written 400 ms after the last edit
+    // The draft is written 400 ms after the last edit; wait for it rather than a fixed time.
+    await expect
+      .poll(() => page.evaluate((k) => localStorage.getItem(k), `iotsprout:draft:v1:${id}`))
+      .not.toBeNull();
     await page.reload();
     await expect(page.getByTestId("project-message")).toContainText("Restored unsaved changes");
     await expect(page.locator("[data-part]")).toHaveCount(parts);

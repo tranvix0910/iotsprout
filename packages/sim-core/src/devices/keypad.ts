@@ -1,4 +1,4 @@
-import type { AvrRunner } from "../avr/AvrRunner";
+import type { ModelRunner } from "./runner";
 import type { ArduinoPin } from "../avr/pins";
 
 /** Key labels of the 4x4 membrane keypad, row by row (the element's default layout). */
@@ -19,7 +19,7 @@ export class MembraneKeypad {
   private applied = new Map<ArduinoPin, boolean | undefined>();
 
   constructor(
-    private readonly runner: AvrRunner,
+    private readonly runner: ModelRunner,
     private readonly rows: (ArduinoPin | undefined)[],
     private readonly cols: (ArduinoPin | undefined)[],
     private readonly labels: string[] = cols.length === 3 ? KEYPAD_4X3 : KEYPAD_4X4,

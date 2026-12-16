@@ -1,4 +1,5 @@
-import type { AvrRunner, SPIDevice } from "../avr/AvrRunner";
+import type { SPIDevice } from "../avr/AvrRunner";
+import type { ModelRunner } from "./runner";
 import { drivenLevel, type PinSource } from "./sevenSegment";
 
 export const ILI9341_WIDTH = 240;
@@ -55,7 +56,7 @@ export class Ili9341 {
   private highByte: number | undefined;
 
   constructor(
-    private readonly runner: AvrRunner,
+    private readonly runner: ModelRunner,
     private readonly pins: Ili9341Pins = {},
   ) {
     if (pins.rst && pins.rst !== "high" && pins.rst !== "low") {

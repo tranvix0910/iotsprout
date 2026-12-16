@@ -25,18 +25,20 @@ is in [TASKS.md](TASKS.md).
 - **Phase 13, full catalog:** a part for every `@wokwi/elements` 1.9.2 component, device models
   in four batches, every board selectable in the playground, and ESP32 simulation in QEMU.
 - **Phase 14:** digital logic parts and breadboards (T14.1); the analog solver and analog parts
-  (T14.2).
+  (T14.2); modules and sensors in three batches (T14.3: e-paper, 4-pin OLED, BMP280,
+  photodiode, GPS, DS3231, A4988, L293D, relay modules).
+- **T13.7 limits that remain:** device models run on the RP2040 boards and the ATtiny85, but
+  PIO-fed models (Adafruit NeoPixel on the RP2040) see nothing and the ATtiny85 has no I2C or
+  SPI bus model.
 
 ## Partial, and why
 
-| Task                                  | State                                                                                                                                                                                                                          |
-| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| T6.2 Authentication                   | Email magic links work and are tested. GitHub and Google sign-in are wired but untested against real OAuth apps, which only the owner can register.                                                                            |
-| T9.5 Infrastructure                   | Dockerfiles, `deploy/compose.yml` and `deploy/terraform` are done and verified locally. Applying them needs a hosting account, DNS and the owner's review.                                                                     |
-| T9.6 Deploy pipeline                  | `deploy.yml` and `preview.yml` are built and validated in CI, but skip every job until `DEPLOY_ENABLED` / `PREVIEW_ENABLED` and the environment secrets are set.                                                               |
-| T11.1 MQTT broker                     | The Aedes broker with TLS and per-user topic tokens is built and tested; it waits for a person's review. A device token cannot be revoked before it expires (30 days).                                                         |
-| T13.7 Device models in the playground | Most models have a browser test. ILI9341, DS1307, microSD, rotary encoder and dialer, sound, heart beat, MPU6050 and HX711 are covered only by firmware tests. Device models do not run on the RP2040 and ATtiny85 boards yet. |
-| T14.3 Modules and sensors             | Batches 1 (e-paper, 4-pin OLED) and 2 (BMP280, photodiode, GPS, DS3231) are merged. Batch 3 (A4988, L293D, relay modules) is in PR #131.                                                                                       |
+| Task                 | State                                                                                                                                                                  |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| T6.2 Authentication  | Email magic links work and are tested. GitHub and Google sign-in are wired but untested against real OAuth apps, which only the owner can register.                    |
+| T9.5 Infrastructure  | Dockerfiles, `deploy/compose.yml` and `deploy/terraform` are done and verified locally. Applying them needs a hosting account, DNS and the owner's review.             |
+| T9.6 Deploy pipeline | `deploy.yml` and `preview.yml` are built and validated in CI, but skip every job until `DEPLOY_ENABLED` / `PREVIEW_ENABLED` and the environment secrets are set.       |
+| T11.1 MQTT broker    | The Aedes broker with TLS and per-user topic tokens is built and tested; it waits for a person's review. A device token cannot be revoked before it expires (30 days). |
 
 ## Owner to-do list
 

@@ -111,3 +111,7 @@ export { DS3231_I2C_ADDRESS, Ds3231 } from "./devices/ds3231";
 export { UartTx } from "./devices/uartTx";
 export { GpsNeo6m, NEO6M_BAUD, nmeaChecksum } from "./devices/gpsNeo6m";
 export { Photodiode } from "./devices/photodiode";
+export { PinLevels } from "./devices/pinLevels";
+export { A4988, type A4988Pins } from "./devices/a4988";
+export { L293d, type BridgeState, type HalfBridge, type L293dPins } from "./devices/l293d";
+export { RelayKs2e, type RelayPins, type RelayTiming } from "./devices/relayKs2e";

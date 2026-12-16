@@ -76,9 +76,13 @@ Libraries, cores and board toolchains added by the catalog and board tracks (che
 | Adafruit STMPE610, TouchScreen, TSC2007, SH110X (ILI9341) | MIT, BSD-3-Clause, BSD-3-Clause, BSD-3-Clause             | Only if the sketch uses their header |
 | Adafruit MPU6050 2.2.9                                    | BSD-3-Clause                                              | `#include <Adafruit_MPU6050.h>`      |
 | ATTinyCore 1.5.2 (Franzininho)                            | LGPL-2.1                                                  | Every ATtiny85 sketch                |
+| Adafruit BMP280 Library 3.0.0, Adafruit EPD 4.6.17        | MIT                                                       | When included                        |
+| TinyGPSPlus 1.0.3                                         | LGPL-2.1-or-later (source header; no license file)        | `#include <TinyGPSPlus.h>`           |
 | Arduino-Pico 6.5.0 core (Raspberry Pi Pico)               | LGPL-2.1                                                  | Every Pico sketch                    |
 | Raspberry Pi Pico SDK (bundled with Arduino-Pico)         | BSD-3-Clause                                              | Every Pico sketch                    |
 | arm-none-eabi libgcc and newlib (Pico toolchain)          | GPL-3.0 with Runtime Library Exception; newlib BSD-style  | Every Pico sketch                    |
+
+GxEPD2 (the other common e-paper library) is GPL-3.0, so it is not installed; e-paper sketches use Adafruit EPD instead. TinyGPSPlus ships no license file; every source header says LGPL-2.1-or-later, and the notices page carries the LGPL-2.1 text.
 
 The Keypad library's `LICENSE` file is the GPL-3.0 text, while every one of its source files says LGPL-2.1. The notices page carries both texts. **Open question:** confirm with the authors or replace Keypad before relying on the LGPL reading in a commercial setting.
 

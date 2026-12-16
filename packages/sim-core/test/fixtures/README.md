@@ -37,3 +37,8 @@ the Stepper library and `led_ring` uses Adafruit NeoPixel.
 Batch 4 sensor sketches drive the models in `src/devices/sensors.test.ts`: `mpu6050` (Adafruit
 MPU6050), `hx711` (HX711 by Rob Tillaart), `heartbeat` (PulseSensor Playground), and the plain
 `sensor_module` (flame) and `sound` sketches.
+
+Phase 14 sketches drive the models in `src/devices/`: `bmp280` (Adafruit BMP280), `ds3231`
+(RTClib), `gps_neo6m` (TinyGPSPlus over SoftwareSerial), and the plain `a4988` and `l293d`
+sketches. The e-paper sketches `pico/epd_*` use Adafruit EPD on the Pico, because the panels'
+frame buffers (5 KB to 134 KB) do not fit in the Uno's 2 KB of RAM.

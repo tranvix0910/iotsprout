@@ -168,6 +168,24 @@ export const ARDUINO_LIBRARIES = {
     source: "https://github.com/WorldFamousElectronics/PulseSensorPlayground",
     texts: ["PulseSensor-Playground.txt"],
   },
+  "Adafruit BMP280 Library": {
+    license: "MIT",
+    copyright: "Copyright (c) Adafruit Industries",
+    source: "https://github.com/adafruit/Adafruit_BMP280_Library",
+    texts: ["Adafruit-BMP280.txt"],
+  },
+  TinyGPSPlus: {
+    license: "LGPL-2.1-or-later",
+    copyright: "Copyright (C) 2008-2013 Mikal Hart (header of src/TinyGPS++.h; no license file)",
+    source: "https://github.com/mikalhart/TinyGPSPlus",
+    texts: ["LGPL-2.1.txt"],
+  },
+  "Adafruit EPD": {
+    license: "MIT",
+    copyright: "Copyright (c) 2025 limor fried",
+    source: "https://github.com/adafruit/Adafruit_EPD",
+    texts: ["Adafruit-EPD.txt"],
+  },
 };
 
 export const ARDUINO_CORES = {

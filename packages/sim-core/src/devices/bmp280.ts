@@ -76,6 +76,12 @@ function invert(f: (adc: number) => number, target: number, up: boolean): number
 
 /** Oversampling factor of an osrs_x field (0 = skipped). */
 const OVERSAMPLING = [0, 1, 2, 4, 8, 16, 16, 16];
+/**
+ * Output resolution in bits of an osrs_x field (datasheet tables 4 and 5): 16 bits at ×1, one
+ * more per oversampling step, 20 at ×16. The bits below it read as 0.
+ */
+const BITS = [20, 16, 17, 18, 19, 20, 20, 20];
+const cut = (adc: number, bits: number) => adc & ~((1 << (20 - bits)) - 1);
 /** Standby time t_sb in ms (datasheet table 11). */
 const STANDBY_MS = [0.5, 62.5, 125, 250, 500, 1000, 2000, 4000];
 /** Output of a skipped measurement. */
@@ -90,8 +96,10 @@ const SKIPPED = 0x80000;
  * and `pressure` (hPa). A forced measurement takes t_meas (datasheet 3.8.1) and returns the
  * chip to sleep; normal mode measures every t_meas + t_standby.
  *
- * shortcut: the IIR filter is accepted but not applied, and every measurement has 20-bit
- * resolution whatever the oversampling; add them if a lesson studies noise.
+ * Each reading has the resolution its oversampling gives (16 bits at ×1 to 20 at ×16).
+ *
+ * shortcut: the IIR filter is accepted but not applied, and readings carry no noise; add them
+ * if a lesson studies noise.
  */
 export class Bmp280 implements I2CDevice {
   temperature = 22;
@@ -128,12 +136,16 @@ export class Bmp280 implements I2CDevice {
     return 1.25 + 2.3 * t + (p ? 2.3 * p + 0.575 : 0);
   }
 
-  /** Raw 20-bit readings for the current temperature and pressure. */
-  rawFor(temperature: number, pressure: number): [number, number] {
-    const adcT = invert((a) => compensateT(a).centi, Math.round(temperature * 100), true);
+  /**
+   * Raw readings for a temperature and pressure, at `bitsT`/`bitsP` resolution (20 by default).
+   * Pressure is found from the t_fine of the reported temperature, as the sketch computes it.
+   */
+  rawFor(temperature: number, pressure: number, bitsT = 20, bitsP = 20): [number, number] {
+    const fullT = invert((a) => compensateT(a).centi, Math.round(temperature * 100), true);
+    const adcT = cut(fullT, bitsT);
     const { tFine } = compensateT(adcT);
     const adcP = invert((a) => compensateP(a, tFine), Math.round(pressure * 100 * 256), false);
-    return [adcP, adcT];
+    return [cut(adcP, bitsP), adcT];
   }
 
   // --- I2C -------------------------------------------------------------------------------------
@@ -209,7 +221,9 @@ export class Bmp280 implements I2CDevice {
     if (elapsed < tMeas) return;
     const t = OVERSAMPLING[(this.ctrl >> 5) & 7]!;
     const p = OVERSAMPLING[(this.ctrl >> 2) & 7]!;
-    const [adcP, adcT] = this.rawFor(this.temperature, this.pressure);
+    const osrsT = (this.ctrl >> 5) & 7;
+    const osrsP = (this.ctrl >> 2) & 7;
+    const [adcP, adcT] = this.rawFor(this.temperature, this.pressure, BITS[osrsT], BITS[osrsP]);
     this.raw = [p && t ? adcP : SKIPPED, t ? adcT : SKIPPED];
     if (m !== 3) this.ctrl &= ~0x03; // forced mode: back to sleep
   }

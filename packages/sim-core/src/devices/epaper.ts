@@ -2,11 +2,15 @@ import { type AvrRunner, CLOCK_HZ, type SPIDevice } from "../avr/AvrRunner";
 import type { ArduinoPin } from "../avr/pins";
 import { drivenLevel, type PinSource } from "./sevenSegment";
 
-/** Panel sizes in pixels: sources (width, RAM bits per row) by gate lines (height). */
+/**
+ * Panel sizes in pixels: sources (width, RAM bits per row) by gate lines (height), and the
+ * module's published refresh times (Waveshare product pages: 1.54" and 2.13" V2 full 2 s,
+ * partial 0.3 s; 2.9" V2 full 3 s, partial 0.6 s).
+ */
 export const EPAPER_PANELS = {
-  "1.54": { width: 200, height: 200 },
-  "2.13": { width: 122, height: 250 },
-  "2.9": { width: 128, height: 296 },
+  "1.54": { width: 200, height: 200, fullMs: 2000, partialMs: 300 },
+  "2.13": { width: 122, height: 250, fullMs: 2000, partialMs: 300 },
+  "2.9": { width: 128, height: 296, fullMs: 3000, partialMs: 600 },
 } as const;
 export type EpaperSize = keyof typeof EPAPER_PANELS;
 
@@ -30,7 +34,7 @@ const UPDATE_DISPLAY = 0x04;
 /** Display Mode 2 (partial update waveform). */
 const UPDATE_MODE_2 = 0x08;
 const ms = (n: number) => Math.round((n / 1000) * CLOCK_HZ);
-/** BUSY time of each operation. A full refresh flashes the panel for about 2 s. */
+/** BUSY time of a reset, and the refresh times of a panel that does not list its own. */
 export const EPAPER_BUSY_MS = { reset: 2, full: 2000, partial: 300 } as const;
 
 export interface EpaperPins {
@@ -55,6 +59,8 @@ export interface EpaperPins {
 export class Epaper {
   readonly width: number;
   readonly height: number;
+  /** BUSY time of a full and a partial refresh of this panel, in ms. */
+  readonly refreshMs: { full: number; partial: number };
   /** Bytes per RAM row (each holds 8 pixels). */
   readonly rowBytes: number;
   readonly bw: Uint8Array;
@@ -90,6 +96,7 @@ export class Epaper {
     this.panel = new Uint8Array(this.width * this.height).fill(1);
     this.xRange = [0, this.rowBytes - 1];
     this.yRange = [0, this.height - 1];
+    this.refreshMs = { full: panel.fullMs, partial: panel.partialMs };
     this.setBusy(false);
     const { rst } = pins;
     if (rst)
@@ -179,16 +186,21 @@ export class Epaper {
       this.setBusy(true, ms(EPAPER_BUSY_MS.reset));
       return;
     }
+    // Display Mode 2 (partial): the waveform compares the new image (B/W RAM) with the old one
+    // (RED RAM) and drives only the pixels whose bits differ; the others keep what they show.
+    const partial = (this.update2 & UPDATE_MODE_2) !== 0;
     // Display Update Control 1, B/W RAM option (A[3:0]): 0 normal, 4 bypass as 0, 8 inverse.
     const option = this.update1 & 0x0f;
     for (let y = 0; y < this.height; y++)
       for (let x = 0; x < this.width; x++) {
-        const bit = ((this.bw[y * this.rowBytes + (x >> 3)] ?? 0xff) >> (7 - (x & 7))) & 1;
+        const i = y * this.rowBytes + (x >> 3);
+        const shift = 7 - (x & 7);
+        const bit = ((this.bw[i] ?? 0xff) >> shift) & 1;
+        if (partial && bit === (((this.red[i] ?? 0) >> shift) & 1)) continue;
         this.panel[y * this.width + x] = option === 4 ? 0 : option === 8 ? bit ^ 1 : bit;
       }
     this.refreshes++;
-    const partial = (this.update2 & UPDATE_MODE_2) !== 0;
-    this.setBusy(true, ms(partial ? EPAPER_BUSY_MS.partial : EPAPER_BUSY_MS.full));
+    this.setBusy(true, ms(partial ? this.refreshMs.partial : this.refreshMs.full));
   }
 
   /** RST LOW (hardware) or command 0x12 (software): registers to their defaults. */

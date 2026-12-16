@@ -149,21 +149,41 @@ describe("DS3231 (RTClib)", () => {
     runner.runFor(2200);
     const first = lines(out());
     expect(first[0]).toBe("ready");
-    expect(first.slice(1, 4)).toEqual(["08:30:00 T=21.25", "08:30:01 T=21.25", "08:30:02 T=21.25"]);
+    // A fresh chip has OSF set (datasheet: the first time power is applied), so lostPower() is
+    // true and the sketch sets 2026-01-01 00:00:00, which clears OSF.
+    expect(first.slice(1, 4)).toEqual(["00:00:00 T=21.25", "00:00:01 T=21.25", "00:00:02 T=21.25"]);
+    const rtc = instance.device as Ds3231;
+    expect(rtc.registers[0x0f]! & 0x80).toBe(0);
     instance.input!("temperature", 30.6);
     runner.runFor(4000);
     const all = lines(out());
-    expect(all).toContain("08:30:05 T=30.50");
-    // Alarm 1 matches seconds = :05, so it fires once, right after 08:30:05.
+    expect(all).toContain("00:00:05 T=30.50");
+    // Alarm 1 matches seconds = :05, so it fires once, right after 00:00:05.
     expect(all.filter((l) => l === "Alarm!")).toHaveLength(1);
-    expect(all.indexOf("Alarm!")).toBeGreaterThan(all.indexOf("08:30:04 T=30.50"));
-    const rtc = instance.device as Ds3231;
+    expect(all.indexOf("Alarm!")).toBeGreaterThan(all.indexOf("00:00:04 T=30.50"));
     expect(rtc.interrupt).toBe(false);
     // Below zero the MSB is two's complement (datasheet: -3.5 °C is 0xFC, 0x80). RTClib 2.1.4
     // reads it as unsigned, so sketches print 252.50 for that.
     rtc.temperature = -3.6;
     rtc.connect(true);
     expect([rtc.registers[0x11], rtc.registers[0x12]]).toEqual([0xfc, 0x80]);
+  });
+
+  it("powers up with OSF set until the sketch clears it (datasheet, status register bit 7)", () => {
+    const runner = runFixture("busy_loop");
+    const rtc = new Ds3231(runner, undefined, new Date(2026, 0, 1, 10, 0, 0));
+    const status = () => {
+      rtc.connect(true);
+      rtc.write(0x0f);
+      rtc.connect(false);
+      return rtc.read();
+    };
+    const before = status();
+    expect(before & 0x80).toBe(0x80);
+    rtc.connect(true);
+    rtc.write(0x0f);
+    rtc.write(before & 0x7f); // writing 0 to OSF clears it
+    expect(status() & 0x80).toBe(0);
   });
 
   it("matches alarm 2 once a minute on minutes, and keeps flags until cleared", () => {

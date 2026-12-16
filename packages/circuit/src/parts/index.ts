@@ -15,6 +15,7 @@ import {
 import { CATALOG } from "./catalog";
 import { dht22, hcSr04, lcd1602, neopixel, ssd1306 } from "./devices";
 import { LOGIC_PARTS } from "../logic/parts";
+import { ANALOG_PART_DEFS } from "../analog/register";
 import type { PartDef } from "./types";
 
 export const PARTS: Record<string, PartDef> = Object.fromEntries(
@@ -38,6 +39,7 @@ export const PARTS: Record<string, PartDef> = Object.fromEntries(
     hcSr04,
     ...CATALOG,
     ...LOGIC_PARTS,
+    ...ANALOG_PART_DEFS,
   ].map((d) => [d.type, d]),
 );
 

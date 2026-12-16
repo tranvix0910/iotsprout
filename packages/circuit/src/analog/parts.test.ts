@@ -169,3 +169,17 @@ describe("analog part catalog", () => {
     expect(bands.slice(0, 3)).toEqual(["yellow", "violet", "red"]);
   });
 });
+
+describe("value presets", () => {
+  it("offer the default of each preset prop, and capacitors from pF to mF", () => {
+    for (const def of ANALOG_PARTS)
+      for (const [prop, { values }] of Object.entries(def.presets ?? {})) {
+        expect(values).toContain(def.defaults?.[prop]);
+        expect(new Set(values).size).toBe(values.length);
+      }
+    expect(analogPart("capacitor-ceramic")!.presets!.capacitance!.values).toContain(100e-9);
+    expect(analogPart("capacitor-electrolytic")!.presets!.capacitance!.values).toEqual([
+      1e-6, 10e-6, 47e-6, 100e-6, 220e-6, 470e-6, 1000e-6,
+    ]);
+  });
+});

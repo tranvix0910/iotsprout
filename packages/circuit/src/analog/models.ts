@@ -25,6 +25,25 @@ export const DIODES: Record<DiodeModel, DiodeParams> = {
   "1N4733": { ...diodeFromPoints(0.75, 0.01, 0.95, 0.2), zener: { vz: 5.1, izt: 0.049, zzt: 7 } },
 };
 
+/**
+ * 5 mm indicator LEDs, for the playground's LED parts when a circuit is solved in analog.
+ * Two points from the typical forward curves of 5 mm datasheets (Kingbright L-53 family):
+ * red, orange and yellow (GaAsP/AlInGaP) about 1.75 V at 1 mA and 2.0 V at 20 mA; green
+ * (GaP) 1.85 V and 2.2 V; blue, white and purple (InGaN) 2.65 V and 3.2 V.
+ */
+export const LEDS: Record<string, DiodeParams> = {
+  red: diodeFromPoints(1.75, 0.001, 2.0, 0.02),
+  orange: diodeFromPoints(1.75, 0.001, 2.0, 0.02),
+  yellow: diodeFromPoints(1.75, 0.001, 2.05, 0.02),
+  green: diodeFromPoints(1.85, 0.001, 2.2, 0.02),
+  blue: diodeFromPoints(2.65, 0.001, 3.2, 0.02),
+  white: diodeFromPoints(2.65, 0.001, 3.2, 0.02),
+  purple: diodeFromPoints(2.65, 0.001, 3.2, 0.02),
+};
+
+/** An LED counts as lit above this forward current (a 5 mm LED is visible from about 0.5 mA). */
+export const LED_LIT_AMPS = 0.5e-3;
+
 export type BjtModel = "2N2222" | "2N3055" | "2N3906" | "BC547" | "BC557";
 
 export const BJTS: Record<BjtModel, BjtParams> = {

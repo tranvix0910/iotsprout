@@ -1,3 +1,4 @@
+import type { AnalogPartDef } from "../analog/parts/types";
 import type { Component } from "../logic/engine";
 import type { Part } from "../schema";
 
@@ -39,6 +40,7 @@ export type PartGroup =
   | "power"
   | "logic"
   | "wiring"
+  | "analog"
   | "boards";
 
 /** Boards a project can be built for; each is the type of its board part. */
@@ -88,6 +90,8 @@ export interface PartDef {
   logic?: () => Component;
   /** Breadboards: holes joined by one metal clip inside the board. */
   strips?: string[][];
+  /** Analog parts (transistors, capacitors, regulators...): the solver's part definition. */
+  analog?: AnalogPartDef;
 
   /** Set on microcontroller boards only. */
   board?: BoardDef;

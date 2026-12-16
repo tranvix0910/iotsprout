@@ -63,6 +63,9 @@ const resistorPart: AnalogPartDef = {
   height: 14,
   pins: twoLead("1", "2"),
   defaults: { resistance: 1000 },
+  presets: {
+    resistance: { unit: "Ω", values: [100, 220, 330, 470, 1000, 2200, 4700, 10e3, 47e3, 100e3] },
+  },
   svg: (p) => resistorSvg(num(p.resistance, 1000)),
   elements: (id, p, n) => [resistor(id, n("1"), n("2"), num(p.resistance, 1000))],
 };
@@ -78,6 +81,7 @@ const ceramicPart: AnalogPartDef = {
     { name: "2", x: 17, y: 40 },
   ],
   defaults: { capacitance: 100e-9 },
+  presets: { capacitance: { unit: "F", values: [10e-12, 100e-12, 1e-9, 10e-9, 100e-9, 1e-6] } },
   svg: (p) => ceramicSvg(num(p.capacitance, 100e-9)),
   elements: (id, p, n) => [capacitor(id, n("1"), n("2"), num(p.capacitance, 100e-9))],
 };
@@ -93,6 +97,9 @@ const electrolyticPart: AnalogPartDef = {
     { name: "-", x: 18, y: 52 },
   ],
   defaults: { capacitance: 100e-6 },
+  presets: {
+    capacitance: { unit: "F", values: [1e-6, 10e-6, 47e-6, 100e-6, 220e-6, 470e-6, 1000e-6] },
+  },
   svg: (p) => electrolyticSvg(num(p.capacitance, 100e-6)),
   elements: (id, p, n) => [
     capacitor(id, n("+"), n("-"), num(p.capacitance, 100e-6), { polarized: true }),
@@ -107,6 +114,7 @@ const inductorPart: AnalogPartDef = {
   height: 14,
   pins: twoLead("1", "2"),
   defaults: { inductance: 10e-3 },
+  presets: { inductance: { unit: "H", values: [10e-6, 100e-6, 1e-3, 10e-3, 100e-3] } },
   svg: (p) => inductorSvg(num(p.inductance, 10e-3)),
   elements: (id, p, n) => [inductor(id, n("1"), n("2"), num(p.inductance, 10e-3))],
 };
@@ -344,6 +352,7 @@ const powerSupply: AnalogPartDef = {
   height: 64,
   pins: benchPins("+", "-"),
   defaults: { voltage: 5 },
+  presets: { voltage: { unit: "V", values: [1.5, 3.3, 5, 9, 12, 15] } },
   svg: (p) =>
     benchSvg(text(38, 25, `${num(p.voltage, 5).toFixed(2)} V`, 11, "#5df08a"), "#d33", "#222", [
       "+",
@@ -363,6 +372,12 @@ const signalGenerator: AnalogPartDef = {
   height: 64,
   pins: benchPins("OUT", "GND"),
   defaults: { shape: "sine", frequency: 1000, amplitude: 1, offset: 0 },
+  presets: {
+    shape: { unit: "", values: ["sine", "square", "triangle"] },
+    frequency: { unit: "Hz", values: [1, 10, 100, 1000, 10e3] },
+    amplitude: { unit: "V", values: [0.5, 1, 2.5, 5] },
+    offset: { unit: "V", values: [0, 1, 2.5] },
+  },
   svg: (p) =>
     benchSvg(waveTrace(SHAPES.has(String(p.shape)) ? String(p.shape) : "sine"), "#d33", "#222", [
       "OUT",

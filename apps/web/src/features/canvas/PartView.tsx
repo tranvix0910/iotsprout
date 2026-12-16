@@ -85,7 +85,8 @@ export function elementProps(part: Part): Record<string, unknown> {
     case "gas-sensor":
       return { ledPower: false, ledD0: false };
     default:
-      return {};
+      // Analog parts draw their own value (capacitance, supply voltage) from the props.
+      return partDef(part.type).analog ? { analogProps: p } : {};
   }
 }
 

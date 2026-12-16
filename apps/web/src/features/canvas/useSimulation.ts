@@ -131,6 +131,8 @@ export function useSimulation(store: CanvasStore, events: { onSerial?(text: stri
         const board = partDef(project.board).board!;
         // Gates, flip-flops and 74HC chips run on the page, fed every board edge in order.
         tracker.current.useLogic(project);
+        // Transistors, capacitors, regulators: one analog circuit, stepped with every pin edge.
+        tracker.current.useAnalog(project);
         // Device models run from the circuit as wired when Run was pressed.
         const models = modelBindings(project).map(({ part, model, pins, props }) => ({
           part,

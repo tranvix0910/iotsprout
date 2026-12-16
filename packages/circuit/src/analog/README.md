@@ -1,10 +1,17 @@
-# @iotsprout/analog
+# Analog solver (`@iotsprout/circuit/analog`)
 
 A small DC and transient circuit solver for the analog parts, and the part catalog that uses
 it. Pure TypeScript: no DOM, no dependencies, deterministic, safe to run in a Web Worker.
 
 ```ts
-import { Circuit, Transient, solveDc, resistor, vsource, capacitor } from "@iotsprout/analog";
+import {
+  Circuit,
+  Transient,
+  solveDc,
+  resistor,
+  vsource,
+  capacitor,
+} from "@iotsprout/circuit/analog";
 
 const c = new Circuit();
 c.add(vsource("V1", "in", "0", 5));
@@ -64,7 +71,7 @@ Parameters are in `models.ts`, each with the datasheet figures it comes from (`D
 This is the interface the simulator uses to drive the solver from firmware and read it back.
 
 ```ts
-import { mcuPin, readDigital, readAdc, ATMEGA328P } from "@iotsprout/analog";
+import { mcuPin, readDigital, readAdc, ATMEGA328P } from "@iotsprout/circuit/analog";
 
 const d9 = c.add(mcuPin("D9", "net-d9", { mode: "output", level: 1 }, ATMEGA328P));
 // ... later, when firmware changes the pin:
@@ -103,7 +110,27 @@ Parts that differ only in value share a definition with a value prop: `resistor`
 (`inductance`), `power-supply` (`voltage`), `signal-generator` (`shape`, `frequency`,
 `amplitude`, `offset`). Parts with their own parameters or pinout have their own type.
 
-Not yet in `packages/circuit`'s `PARTS`, the palette or the run loop: that is step B.
+Every part but the resistor (the playground has its own) is registered in `PARTS` by
+`register.ts`, with `presets` for the properties panel's value pickers.
+
+## Playground projects
+
+`project.ts` solves a whole project when it has at least one analog part. `resolve()` calls it
+only then, so digital-only circuits behave as before.
+
+- Board supply pins are sources behind 50 mΩ, GND pins are ground, GPIO pins are `McuPin`s
+  (ATmega328P, or 3.3 V for the RP2040) driven by the sketch's pin modes and levels.
+- Playground resistors, LEDs (forward curves per color in `LEDS`), potentiometer and
+  photoresistor dividers (10 kΩ) and buzzer/servo signal inputs (10 kΩ) get analog models.
+  Logic-part outputs are stiff drivers.
+- A circuit with no path to the board's ground (a battery and an LED on their own) gets a
+  1 GΩ reference to ground from each floating node.
+- `AnalogCircuit` keeps state across a run: with capacitors, inductors or a signal generator
+  it steps in 0.1 ms steps (at most 2000 per call) and follows every pin edge in order;
+  otherwise it solves the DC point with the present outputs.
+- The `AnalogFrame` it returns lists LEDs lit above 0.5 mA, the digital level of each board
+  input (with hysteresis) and the voltage of each analog pin; resolve() lays it over its
+  level-based answer. A solver error is reported as `Resolution.analogError`.
 
 ## Limits
 

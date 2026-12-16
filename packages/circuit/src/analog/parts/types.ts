@@ -21,6 +21,11 @@ export interface AnalogPartDef {
   /** In package order (pin 1 first) where the part has numbered pins. */
   pins: AnalogPinDef[];
   defaults?: Props;
+  /**
+   * Values the properties panel offers for a prop, with the unit to show them in ("F", "V",
+   * "" for words). The default is always one of them.
+   */
+  presets?: Record<string, { unit: string; values: readonly (number | string)[] }>;
   /** A self-contained SVG document, `width` × `height`, drawn for these props. */
   svg(props: Props): string;
   /** Solver elements for one placed part; `net(pin)` names the net each pin is on. */

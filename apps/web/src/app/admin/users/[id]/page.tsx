@@ -88,7 +88,7 @@ async function Detail({ params }: { params: PageProps<"/admin/users/[id]">["para
                 ) : (
                   <span>{p.name}</span>
                 )}
-                <span className="text-stone-500">
+                <span className="text-stone-400">
                   {p.isPublic ? "public" : "private"} · {fmtDate(p.updatedAt)}
                 </span>
               </li>

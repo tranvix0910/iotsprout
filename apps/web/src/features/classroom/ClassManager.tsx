@@ -167,7 +167,7 @@ export function ClassManager({
             {c.members.map((m) => (
               <li key={m.id} className="flex items-center gap-3 py-1">
                 <span>{m.name ?? m.email}</span>
-                <span className="text-stone-500">{m.name ? m.email : ""}</span>
+                <span className="text-stone-400">{m.name ? m.email : ""}</span>
                 <button
                   type="button"
                   className={`${button} ml-auto`}

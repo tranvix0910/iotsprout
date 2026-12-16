@@ -54,4 +54,6 @@ COPY --chown=compiler app ./app
 ENV ARDUINO_BUILD_CACHE_PATH=/tmp/arduino-cache
 
 EXPOSE 8000
-CMD ["python", "-m", "uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+# Keep idle connections open longer than clients do (Node's fetch drops them after 4 s), so a
+# client never reuses a socket the server has just closed.
+CMD ["python", "-m", "uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--timeout-keep-alive", "65"]

@@ -32,7 +32,10 @@ export function ReportQueue({ reports }: { reports: QueuedReport[] }) {
   const [msg, setMsg] = useState<{ text: string; error?: boolean }>();
 
   const act = async (r: QueuedReport, action: ReportAction) => {
-    if (action === "delete" && !window.confirm(`Delete "${r.project?.name}"? This cannot be undone.`))
+    if (
+      action === "delete" &&
+      !window.confirm(`Delete "${r.project?.name}"? This cannot be undone.`)
+    )
       return;
     const res = await call(`/api/admin/reports/${r.id}`, {
       method: "POST",
@@ -54,7 +57,10 @@ export function ReportQueue({ reports }: { reports: QueuedReport[] }) {
   return (
     <div className="flex flex-col gap-4 text-sm">
       {msg && (
-        <p role={msg.error ? "alert" : "status"} className={msg.error ? "text-red-400" : "text-stone-300"}>
+        <p
+          role={msg.error ? "alert" : "status"}
+          className={msg.error ? "text-red-400" : "text-stone-300"}
+        >
           {msg.text}
         </p>
       )}
@@ -71,7 +77,10 @@ export function ReportQueue({ reports }: { reports: QueuedReport[] }) {
                   {r.project ? (
                     <>
                       Project{" "}
-                      <Link href={`/playground?project=${r.project.id}`} className="text-sprout hover:underline">
+                      <Link
+                        href={`/playground?project=${r.project.id}`}
+                        className="text-sprout hover:underline"
+                      >
                         {r.project.name}
                       </Link>
                     </>
@@ -109,7 +118,12 @@ export function ReportQueue({ reports }: { reports: QueuedReport[] }) {
               </label>
               <div className="flex flex-wrap gap-2">
                 {ACTIONS.filter((a) => !a.project || r.project).map((a) => (
-                  <button key={a.action} type="button" className={button} onClick={() => void act(r, a.action)}>
+                  <button
+                    key={a.action}
+                    type="button"
+                    className={button}
+                    onClick={() => void act(r, a.action)}
+                  >
                     {a.label}
                   </button>
                 ))}

@@ -27,7 +27,11 @@ export function rolesFor(path: string): readonly Role[] | undefined {
 
 export type GateDecision = "allow" | "signin" | "forbidden" | "off";
 
-export async function gate(db: Db | undefined, path: string, token: string | undefined): Promise<GateDecision> {
+export async function gate(
+  db: Db | undefined,
+  path: string,
+  token: string | undefined,
+): Promise<GateDecision> {
   const roles = rolesFor(path);
   if (!roles) return "allow";
   if (!db) return "off";

@@ -25,7 +25,8 @@ export function UserActions({
   const [msg, setMsg] = useState<{ text: string; error?: boolean }>();
   const [busy, setBusy] = useState(false);
 
-  if (self) return <p className="text-stone-400">This is your account; another admin can change it.</p>;
+  if (self)
+    return <p className="text-stone-400">This is your account; another admin can change it.</p>;
   if (pinned)
     return <p className="text-stone-400">This admin is listed in ADMIN_EMAILS on the server.</p>;
 
@@ -78,14 +79,20 @@ export function UserActions({
           className={button}
           disabled={busy}
           onClick={() =>
-            void send({ suspended: !suspended }, suspended ? "Account restored." : "Account suspended.")
+            void send(
+              { suspended: !suspended },
+              suspended ? "Account restored." : "Account suspended.",
+            )
           }
         >
           {suspended ? "Unsuspend" : "Suspend"}
         </button>
       </div>
       {msg && (
-        <p role={msg.error ? "alert" : "status"} className={msg.error ? "text-red-400" : "text-stone-300"}>
+        <p
+          role={msg.error ? "alert" : "status"}
+          className={msg.error ? "text-red-400" : "text-stone-300"}
+        >
           {msg.text}
         </p>
       )}

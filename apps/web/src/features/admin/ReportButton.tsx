@@ -50,7 +50,10 @@ export function ReportButton({
         Report
       </button>
       {msg && (
-        <span role={msg.error ? "alert" : "status"} className={msg.error ? "text-red-400" : "text-stone-400"}>
+        <span
+          role={msg.error ? "alert" : "status"}
+          className={msg.error ? "text-red-400" : "text-stone-400"}
+        >
           {msg.text}
         </span>
       )}

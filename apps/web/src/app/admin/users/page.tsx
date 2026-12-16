@@ -24,7 +24,11 @@ export default function UsersPage(props: PageProps<"/admin/users">) {
   );
 }
 
-async function Users({ searchParams }: { searchParams: PageProps<"/admin/users">["searchParams"] }) {
+async function Users({
+  searchParams,
+}: {
+  searchParams: PageProps<"/admin/users">["searchParams"];
+}) {
   const a = await requirePageUser("/admin/users", ADMIN);
   if ("off" in a) return <AccountsOff />;
   const raw = (await searchParams).q;
@@ -53,7 +57,10 @@ async function Users({ searchParams }: { searchParams: PageProps<"/admin/users">
         <ul className="flex flex-col divide-y divide-stone-800 text-sm" data-testid="user-list">
           {rows.map((u) => (
             <li key={u.id} className="flex flex-wrap items-center gap-3 py-2">
-              <Link href={`/admin/users/${u.id}`} className="font-medium text-sprout hover:underline">
+              <Link
+                href={`/admin/users/${u.id}`}
+                className="font-medium text-sprout hover:underline"
+              >
                 {u.email ?? u.name ?? u.id}
               </Link>
               <span className="text-stone-400">{u.name}</span>

@@ -79,7 +79,10 @@ async function Detail({ params }: { params: PageProps<"/admin/users/[id]">["para
             {u.projects.map((p) => (
               <li key={p.id} className="flex gap-2">
                 {p.isPublic ? (
-                  <Link href={`/playground?project=${p.id}`} className="text-sprout hover:underline">
+                  <Link
+                    href={`/playground?project=${p.id}`}
+                    className="text-sprout hover:underline"
+                  >
                     {p.name}
                   </Link>
                 ) : (

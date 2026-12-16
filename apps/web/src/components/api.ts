@@ -18,7 +18,9 @@ export async function call<T = unknown>(
     return {
       ok: false,
       status: res.status,
-      error: [msg.error ?? `That did not work (HTTP ${res.status}).`, ...(msg.issues ?? [])].join(" "),
+      error: [msg.error ?? `That did not work (HTTP ${res.status}).`, ...(msg.issues ?? [])].join(
+        " ",
+      ),
     };
   } catch {
     return { ok: false, status: 0, error: "Could not reach the server." };

@@ -49,7 +49,10 @@ export async function deleteMe(ctx: AccountCtx, request: Request) {
   if (body instanceof Response) return body;
   const expected = (g.user.email ?? "delete my account").toLowerCase();
   if (body.confirm.trim().toLowerCase() !== expected)
-    return err(400, `Type ${g.user.email ? "your email address" : '"delete my account"'} to confirm.`);
+    return err(
+      400,
+      `Type ${g.user.email ? "your email address" : '"delete my account"'} to confirm.`,
+    );
   return (await deleteAccount(g.db, g.user.id))
     ? new Response(null, { status: 204 })
     : err(404, "No such account.");

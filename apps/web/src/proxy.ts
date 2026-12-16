@@ -15,7 +15,8 @@ export async function proxy(request: NextRequest) {
     url.searchParams.set("callbackUrl", path + request.nextUrl.search);
     return NextResponse.redirect(url);
   }
-  if (decision === "forbidden") return NextResponse.rewrite(new URL("/forbidden", request.url), { status: 403 });
+  if (decision === "forbidden")
+    return NextResponse.rewrite(new URL("/forbidden", request.url), { status: 403 });
   return NextResponse.next();
 }
 

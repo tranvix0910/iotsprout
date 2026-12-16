@@ -176,7 +176,10 @@ describe("compile proxy", () => {
       throw new Error("ECONNREFUSED");
     };
     await proxyCompile(req({ code: "x" }), "http://c", down, report);
-    expect(reported).toEqual(["Compiler failed with HTTP 500", "Compiler unreachable: ECONNREFUSED"]);
+    expect(reported).toEqual([
+      "Compiler failed with HTTP 500",
+      "Compiler unreachable: ECONNREFUSED",
+    ]);
   });
 
   it("tells the compiler which visitor is compiling, ignoring forged addresses", async () => {

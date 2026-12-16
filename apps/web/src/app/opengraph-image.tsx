@@ -5,5 +5,8 @@ export const size = OG_SIZE;
 export const contentType = "image/png";
 
 export default function Image() {
-  return ogImage({ kicker: "Learn IoT step by step", title: "Build your first IoT project in the browser." });
+  return ogImage({
+    kicker: "Learn IoT step by step",
+    title: "Build your first IoT project in the browser.",
+  });
 }

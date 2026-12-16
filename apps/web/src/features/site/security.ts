@@ -62,7 +62,7 @@ export function securityHeaders(env: Env): { key: string; value: string }[] {
     { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
     {
       key: "Permissions-Policy",
-      value: "camera=(), microphone=(), geolocation=(), payment=(), browsing-topics=()",
+      value: "camera=(), microphone=(), geolocation=(), payment=()",
     },
     ...(https ? [{ key: "Strict-Transport-Security", value: "max-age=31536000" }] : []),
   ];

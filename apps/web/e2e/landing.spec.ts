@@ -36,10 +36,14 @@ test("landing page runs the traffic-light demo and the button lets people cross"
 
 test("legal pages render with their license anchors", async ({ page }) => {
   await page.goto("/legal/third-party-notices");
-  await expect(page.getByRole("main").getByRole("heading", { level: 1, name: "Third-party notices" })).toBeVisible();
+  await expect(
+    page.getByRole("main").getByRole("heading", { level: 1, name: "Third-party notices" }),
+  ).toBeVisible();
   await expect(page.locator("#license-text-1")).toBeAttached();
   await page.goto("/legal/privacy");
-  await expect(page.getByRole("main").getByRole("heading", { level: 1, name: "Privacy policy" })).toBeVisible();
+  await expect(
+    page.getByRole("main").getByRole("heading", { level: 1, name: "Privacy policy" }),
+  ).toBeVisible();
 });
 
 test("SEO files and security headers", async ({ request }) => {

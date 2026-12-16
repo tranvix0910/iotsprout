@@ -5,7 +5,9 @@ export const alt = "An IoTSprout lesson";
 export const size = OG_SIZE;
 export const contentType = "image/png";
 
-export default async function Image(props: { params: Promise<{ course: string; lesson: string }> }) {
+export default async function Image(props: {
+  params: Promise<{ course: string; lesson: string }>;
+}) {
   const { course, lesson } = await props.params;
   const c = findCourse(course);
   const l = c?.lessons.find((x) => x.slug === lesson);

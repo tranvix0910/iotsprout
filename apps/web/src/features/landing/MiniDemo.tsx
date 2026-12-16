@@ -40,6 +40,8 @@ export function MiniDemo({ hex }: { hex: string }) {
   const [state, setState] = useState<"loading" | "running" | "error">("loading");
   const [pressed, setPressed] = useState(false);
   const trace = useRef<Trace>(emptyTrace());
+  // A copy of the trace for rendering; refs must not be read during render.
+  const [shown, setShown] = useState<Trace>(emptyTrace);
   const client = useRef<SimulatorClient | undefined>(undefined);
   const root = useRef<HTMLDivElement>(null);
 
@@ -57,6 +59,8 @@ export function MiniDemo({ hex }: { hex: string }) {
                 edges.push({ ms: ch.ms, high: ch.high });
                 while (edges.length > 2 && edges[1]!.ms < ms - WINDOW_MS) edges.shift();
               }
+          const t = trace.current;
+          setShown({ red: [...t.red], yellow: [...t.yellow], green: [...t.green] });
           setLamps((l) => applyPins(l, changes));
           setNow(ms);
         },
@@ -127,9 +131,11 @@ export function MiniDemo({ hex }: { hex: string }) {
           viewBox="0 0 64 168"
           className="h-44 w-auto sm:h-52"
           role="img"
-          aria-label={`Traffic light: ${LAMPS.filter((l) => lamps[l.lamp])
-            .map((l) => l.lamp)
-            .join(", ") || "all lamps off"}`}
+          aria-label={`Traffic light: ${
+            LAMPS.filter((l) => lamps[l.lamp])
+              .map((l) => l.lamp)
+              .join(", ") || "all lamps off"
+          }`}
         >
           <rect x="22" y="150" width="20" height="18" fill="#292524" />
           <rect x="2" y="2" width="60" height="150" rx="14" fill="#0c0a09" stroke="#44403c" />
@@ -196,11 +202,16 @@ export function MiniDemo({ hex }: { hex: string }) {
       </div>
 
       <figure className="border-t border-stone-800 px-4 py-3">
-        <svg viewBox="0 0 400 64" className="h-16 w-full" aria-hidden="true" preserveAspectRatio="none">
+        <svg
+          viewBox="0 0 400 64"
+          className="h-16 w-full"
+          aria-hidden="true"
+          preserveAspectRatio="none"
+        >
           {LAMPS.map(({ lamp, on }, i) => (
             <path
               key={lamp}
-              d={tracePath(trace.current[lamp], now, 4 + i * 21, 400)}
+              d={tracePath(shown[lamp], now, 4 + i * 21, 400)}
               fill="none"
               stroke={on}
               strokeWidth="1.5"

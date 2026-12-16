@@ -33,6 +33,8 @@ export async function proxyCompile(
   request: Request,
   compilers: string | undefined | Compilers,
   fetchImpl: typeof fetch = fetch,
+  /** Error tracking for compiler failures; the sandboxed compiler cannot reach Sentry itself. */
+  report: (message: string) => void = () => {},
 ): Promise<Response> {
   const urls = typeof compilers === "object" ? compilers : { avr: compilers };
 
@@ -72,7 +74,8 @@ export async function proxyCompile(
       signal: AbortSignal.timeout(esp32 ? ESP32_TIMEOUT_MS : TIMEOUT_MS),
       cache: "no-store",
     });
-  } catch {
+  } catch (e) {
+    report(`Compiler unreachable: ${e instanceof Error ? e.message : String(e)}`);
     return fail(502, "Could not reach the compiler. Try again in a moment.");
   }
 
@@ -88,14 +91,17 @@ export async function proxyCompile(
         detail?: unknown;
       }
     | undefined;
-  if (!upstream.ok || !body)
+  if (!upstream.ok || !body) {
     // 429 (rate limit) and 503 (busy) carry a message meant for the learner.
+    if (upstream.status !== 429 && upstream.status !== 503)
+      report(`Compiler failed with HTTP ${upstream.status}`);
     return fail(
       upstream.status === 429 || upstream.status === 503 ? upstream.status : 502,
       typeof body?.detail === "string"
         ? body.detail
         : `The compiler failed (HTTP ${upstream.status}).`,
     );
+  }
 
   const firmware = body.hex || body.bin || body.flash;
   const result: CompileResult =

@@ -1,5 +1,5 @@
 {
-  "runMs": 6000,
+  "runMs": 9500,
   "inputs": [
     {
       "atMs": 1000,
@@ -81,88 +81,58 @@
       "label": "Before the button: green is on"
     },
     {
-      "type": "partState",
-      "part": "led1",
-      "lit": false,
-      "afterMs": 1500,
-      "label": "Just after the button: red is off"
-    },
-    {
-      "type": "partState",
-      "part": "led2",
-      "lit": true,
-      "afterMs": 1500,
-      "label": "Just after the button: yellow is on"
-    },
-    {
-      "type": "partState",
-      "part": "led3",
-      "lit": false,
-      "afterMs": 1500,
-      "label": "Just after the button: green is off"
-    },
-    {
-      "type": "partState",
-      "part": "led1",
-      "lit": true,
-      "afterMs": 2500,
-      "label": "While people cross: red is on"
-    },
-    {
-      "type": "partState",
-      "part": "led2",
-      "lit": false,
-      "afterMs": 2500,
-      "label": "While people cross: yellow is off"
-    },
-    {
-      "type": "partState",
-      "part": "led3",
-      "lit": false,
-      "afterMs": 2500,
-      "label": "While people cross: green is off"
-    },
-    {
-      "type": "partState",
-      "part": "led1",
-      "lit": true,
-      "afterMs": 4500,
-      "label": "Still crossing: red is on"
-    },
-    {
-      "type": "partState",
-      "part": "led2",
-      "lit": false,
-      "afterMs": 4500,
-      "label": "Still crossing: yellow is off"
-    },
-    {
-      "type": "partState",
-      "part": "led3",
-      "lit": false,
-      "afterMs": 4500,
-      "label": "Still crossing: green is off"
-    },
-    {
-      "type": "partState",
-      "part": "led1",
-      "lit": false,
-      "afterMs": 5500,
-      "label": "After crossing: red is off"
-    },
-    {
-      "type": "partState",
-      "part": "led2",
-      "lit": false,
-      "afterMs": 5500,
-      "label": "After crossing: yellow is off"
-    },
-    {
-      "type": "partState",
-      "part": "led3",
-      "lit": true,
-      "afterMs": 5500,
-      "label": "After crossing: green is on"
+      "type": "sequence",
+      "fromMs": 1000,
+      "steps": [
+        {
+          "name": "only yellow on",
+          "parts": {
+            "led1": {
+              "lit": false
+            },
+            "led2": {
+              "lit": true
+            },
+            "led3": {
+              "lit": false
+            }
+          },
+          "minMs": 300,
+          "maxMs": 3000
+        },
+        {
+          "name": "only red on",
+          "parts": {
+            "led1": {
+              "lit": true
+            },
+            "led2": {
+              "lit": false
+            },
+            "led3": {
+              "lit": false
+            }
+          },
+          "minMs": 1000,
+          "maxMs": 5000
+        },
+        {
+          "name": "only green on",
+          "parts": {
+            "led1": {
+              "lit": false
+            },
+            "led2": {
+              "lit": false
+            },
+            "led3": {
+              "lit": true
+            }
+          },
+          "minMs": 100
+        }
+      ],
+      "label": "After the button: yellow, then red while people cross, then green again"
     }
   ]
 }

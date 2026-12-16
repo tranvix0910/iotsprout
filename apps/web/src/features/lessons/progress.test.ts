@@ -3,6 +3,7 @@ import {
   continueTarget,
   coursePercent,
   loadLocal,
+  bestScore,
   mergeEntry,
   PROGRESS_KEY,
   saveLocal,
@@ -56,6 +57,32 @@ describe("merging", () => {
         { steps: [2, 1], current: 2, updatedAt: 5 },
       ),
     ).toEqual({ steps: [1, 2, 3], current: 3, updatedAt: 10 });
+  });
+
+  it("keeps the best quiz score, even from the older entry", () => {
+    const good = { right: 3, total: 3 };
+    const bad = { right: 1, total: 3 };
+    expect(bestScore(good, bad)).toBe(good);
+    expect(bestScore(bad, good)).toBe(good);
+    expect(bestScore(undefined, bad)).toBe(bad);
+    expect(
+      mergeEntry(
+        { steps: [], current: 1, updatedAt: 1, quiz: good },
+        { steps: [], current: 1, updatedAt: 2, quiz: bad },
+      ).quiz,
+    ).toBe(good);
+    expect(mergeEntry(undefined, { steps: [], current: 1, updatedAt: 1 })).not.toHaveProperty(
+      "quiz.right",
+    );
+  });
+
+  it("stores a quiz score locally and rejects an impossible one", () => {
+    const s = memory();
+    const entry = { steps: [], current: 1, updatedAt: 1, quiz: { right: 2, total: 3 } };
+    saveLocal(s, { "c/one": entry });
+    expect(loadLocal(s)).toEqual({ "c/one": entry });
+    saveLocal(s, { "c/one": { ...entry, quiz: { right: 4, total: 3 } } });
+    expect(loadLocal(s)).toEqual({});
   });
 });
 

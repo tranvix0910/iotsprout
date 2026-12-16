@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 200" font-family="sans-serif" font-size="14">
+  <title>Pin 13 to a 220 ohm resistor, to the LED's anode; the LED's cathode to GND</title>
+  <rect x="10" y="40" width="90" height="120" rx="6" fill="#1f6f8b"/>
+  <text x="55" y="30" text-anchor="middle" fill="#222">Arduino</text>
+  <text x="92" y="74" text-anchor="end" fill="#fff">13</text>
+  <text x="92" y="144" text-anchor="end" fill="#fff">GND</text>
+  <path d="M100 70 H160" stroke="#2e8b57" stroke-width="4" fill="none"/>
+  <rect x="160" y="60" width="70" height="20" rx="4" fill="#d9b382" stroke="#7a5a2f"/>
+  <text x="195" y="52" text-anchor="middle" fill="#222">220 Ω</text>
+  <path d="M230 70 H300" stroke="#2e8b57" stroke-width="4" fill="none"/>
+  <path d="M300 55 V85 L330 70 Z" fill="#e53935"/>
+  <path d="M332 55 V85" stroke="#b71c1c" stroke-width="4"/>
+  <text x="300" y="104" text-anchor="middle" fill="#222">A (long)</text>
+  <text x="344" y="48" text-anchor="middle" fill="#222">C (short)</text>
+  <path d="M332 70 H370 V140 H100" stroke="#222" stroke-width="4" fill="none"/>
+  <text x="235" y="160" text-anchor="middle" fill="#222">current flows back to GND</text>
+</svg>

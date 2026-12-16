@@ -1,7 +1,7 @@
 {
   "about": "The sketch forgets pinMode(13, OUTPUT), so pin 13 never drives the LED.",
   "expect": "fail",
-  "failing": ["Pin 13 keeps blinking", "The LED is on"],
+  "failing": ["Pin 13 keeps blinking", "The LED turns on, off and on again, at a pace you can see"],
   "reasonIncludes": ["pinMode(13, OUTPUT)"],
   "project": {
     "version": 1,

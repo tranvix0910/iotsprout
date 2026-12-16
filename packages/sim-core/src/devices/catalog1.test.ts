@@ -1,10 +1,14 @@
 import { readFileSync } from "node:fs";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { Attiny85Runner } from "../avr/attiny85";
 import { collectSerial, runFixture } from "../avr/fixture";
 import { DS1307_I2C_ADDRESS, Ds1307 } from "./ds1307";
 import { IrReceiver, IrRemote, NEC_REPEAT, necFrame } from "./ir";
 import { FatImage, MicroSd } from "./microsd";
+
+// These tests run whole sketches for seconds of simulated time: 1 to 3 s locally, but over
+// vitest's 5 s default on a busy CI runner.
+vi.setConfig({ testTimeout: 30_000 });
 
 const lines = (s: string) => s.trim().split(/\r?\n/);
 

@@ -255,9 +255,9 @@ jobs:
       - run: pnpm --filter @iotsprout/web exec vitest run src/features/projects src/features/auth src/features/iot
       - run: pnpm --filter @iotsprout/web exec playwright install --with-deps chromium
       - run: pnpm --filter @iotsprout/web exec playwright test e2e/accounts.spec.ts
-      - name: Lesson progress against the database
-        run: pnpm --filter @iotsprout/web exec vitest run src/features/lessons
-      - name: Lesson progress in the browser, signed in
+      - name: Lesson progress, quiz scores and certificates against the database
+        run: pnpm --filter @iotsprout/web exec vitest run src/features/lessons src/features/certificates
+      - name: Lesson progress and certificates in the browser, signed in
         run: pnpm --filter @iotsprout/web exec playwright test e2e/lessons.spec.ts
       - if: failure()
         uses: actions/upload-artifact@v4
@@ -363,3 +363,29 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm check:notices
+
+  # The production stack's config (deploy/): compose file, Caddyfile, shell scripts and
+  # Terraform must be valid. Nothing is deployed; see docs/DEPLOY.md.
+  deploy-config:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compose file
+        working-directory: deploy
+        run: |
+          cp env.example .env
+          IMAGE_TAG=ci MQTT_AUTH_SECRET=ci COMPOSE_PROFILES=mqtt,esp32 docker compose --env-file .env config -q
+      - name: Caddyfile
+        run: |
+          docker run --rm -e SITE_HOST=iotsprout.example -e ACME_EMAIL=ops@iotsprout.example \
+            -e PREVIEW_DOMAIN=preview.iotsprout.example \
+            -v "$PWD/deploy/Caddyfile:/etc/caddy/Caddyfile:ro" caddy:2.10.2-alpine \
+            caddy validate --config /etc/caddy/Caddyfile
+      - name: Shell scripts
+        run: docker run --rm -v "$PWD/deploy:/d:ro" koalaman/shellcheck:v0.10.0 /d/release.sh /d/preview.sh
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_wrapper: false
+      - name: Terraform
+        working-directory: deploy/terraform
+        run: terraform fmt -check && terraform init -backend=false -input=false && terraform validate

@@ -2,14 +2,20 @@ import type { Db } from "@/db";
 import type { RateLimiter } from "../auth/rateLimit";
 import { readLimited } from "../editor/compileProxy";
 import { ProgressBody } from "./progress";
+import { scoreQuiz } from "./quizScore";
 import { listProgress, saveProgress } from "./repo";
+
+export interface LessonFacts {
+  steps: number;
+  quiz: { answer: number | number[] }[];
+}
 
 export interface ProgressCtx {
   db: Db | undefined;
   userId: string | undefined;
   writes: RateLimiter;
-  /** Steps per lesson id, from the course content. */
-  lessons: Map<string, number>;
+  /** Steps and quiz answers per lesson id, from the course content. */
+  lessons: Map<string, LessonFacts>;
 }
 
 const err = (status: number, error: string) => Response.json({ error }, { status });
@@ -42,10 +48,22 @@ export async function putProgress(ctx: ProgressCtx, request: Request): Promise<R
   }
   const body = ProgressBody.safeParse(json);
   if (!body.success) return err(400, "The progress is not valid.");
-  const total = ctx.lessons.get(body.data.lessonId);
-  if (total === undefined) return err(404, "No such lesson.");
+  const lesson = ctx.lessons.get(body.data.lessonId);
+  if (!lesson) return err(404, "No such lesson.");
+  const total = lesson.steps;
   if (body.data.current > total || body.data.steps.some((s) => s > total))
     return err(400, `That lesson has ${total} steps.`);
-  const saved = await saveProgress(g.db, g.userId, body.data.lessonId, body.data, total);
+  const { answers } = body.data;
+  if (answers && answers.length !== lesson.quiz.length)
+    return err(400, `That lesson's quiz has ${lesson.quiz.length} questions.`);
+  // Scored here from the answers, so a browser cannot claim a score it did not earn.
+  const quiz = answers && scoreQuiz(lesson.quiz, answers);
+  const saved = await saveProgress(
+    g.db,
+    g.userId,
+    body.data.lessonId,
+    { ...body.data, quiz },
+    total,
+  );
   return Response.json({ lessonId: body.data.lessonId, progress: saved });
 }

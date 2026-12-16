@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { CertificatePanel } from "../certificates/CertificatePanel";
 import { continueTarget, coursePercent, isComplete, type LessonRef } from "./progress";
 import { useProgress } from "./useProgress";
 
@@ -105,6 +106,9 @@ export function CourseLessons({
           </span>
         )}
       </div>
+      {percent === 100 && source !== "loading" && (
+        <CertificatePanel course={course.slug} source={source} />
+      )}
       <ol className="flex flex-col divide-y divide-stone-800" data-testid="lesson-list">
         {lessons.map((l, i) => {
           const done = isComplete(l, map);

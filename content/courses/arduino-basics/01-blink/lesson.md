@@ -31,6 +31,8 @@ Build this loop:
 2. Wire the other end of the resistor to the LED's **anode (A)**.
 3. Wire the LED's **cathode (C)** to a **GND** pin on the board.
 
+![Pin 13 goes to the resistor, the resistor to the LED's long leg, and the short leg back to GND](images/blink-wiring.svg)
+
 **Why the resistor?** **Current** is how much electricity flows, measured in milliamps (mA). An LED has almost no resistance of its own, so on its own it would let far too much current through and burn out. It could also damage the pin. A **resistor** limits the current. Its size is measured in ohms (Ω). A red LED uses about 2 V, so the resistor gets the other 3 V: current = voltage ÷ resistance (this rule is called **Ohm's law**), so 3 V ÷ 220 Ω ≈ 0.014 A, or 14 mA. That is bright and safe. It does not matter which side of the LED the resistor is on, as long as it is in the loop.
 
 **GND** (ground) is the 0 V side of the board. Every circuit needs a path back to GND, because electricity only flows in a closed loop.
@@ -75,9 +77,13 @@ delay(500);
 
 Because `loop()` repeats, the LED is on for half a second, off for half a second, forever.
 
-What you should see: run the simulation. The LED blinks once a second.
+What you should see: run the simulation. The LED blinks once a second. It should look like this finished example:
 
-**Hint:** Without the delays the LED would switch faster than your eye can see and just look dim. Change both delays to 100 to make it blink fast, then set them back to 500 before you check your work.
+```simulator
+solution
+```
+
+**Hint:** Without the delays the LED would switch faster than your eye can see and just look dim. Change both delays to 100 to make it blink fast. Any blink you can see passes the check, so other delays are fine too.
 
 ## Quiz
 

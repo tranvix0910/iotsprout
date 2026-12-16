@@ -49,7 +49,8 @@ for (const slug of courseSlugs()) {
           for (const step of lesson.steps)
             expect(step.body, `Step ${step.number}`).toMatch(/\*\*Hint:?\*\*/);
           expect(lesson.quiz.length).toBeGreaterThanOrEqual(3);
-          for (const q of lesson.quiz) expect(q.options[q.answer]).toBeDefined();
+          for (const q of lesson.quiz)
+            for (const a of [q.answer].flat()) expect(q.options[a]).toBeDefined();
         });
 
         it("lists the parts its solution uses", () => {

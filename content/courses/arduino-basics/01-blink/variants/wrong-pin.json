@@ -1,7 +1,10 @@
 {
   "about": "The resistor is wired to pin 12 while the code blinks pin 13.",
   "expect": "fail",
-  "failing": ["The LED's long leg (anode) goes to pin 13 through the resistor", "The LED is on"],
+  "failing": [
+    "The LED's long leg (anode) goes to pin 13 through the resistor",
+    "The LED turns on, off and on again, at a pace you can see"
+  ],
   "reasonIncludes": ["Check your wires"],
   "project": {
     "version": 1,

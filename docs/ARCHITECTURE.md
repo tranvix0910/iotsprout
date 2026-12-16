@@ -75,7 +75,9 @@ the Uno drawing (same R3 header; @wokwi/elements has no Leonardo). The Pico W ha
 the runner reports a Pico's VSYS on GP29, so the core drives `LED_BUILTIN` on GP25.
 @wokwi/elements has no Pico, so the Pico and Pico W parts (`parts/pico.ts`) use an original
 drawing on the 10 px grid, registered as `iotsprout-pi-pico(-w)` by `canvas/boardElements.ts`.
-The Uno R4 is left out: its Renesas core is LGPL-2.1 and rp2040js/avr8js cannot run an RA4M1.
+The Uno R4 is left out: avr8js and rp2040js cannot run its RA4M1 (Cortex-M4), and its core
+(ArduinoCore-renesas) is not fully permissive: its top-level licence is MIT, but core files
+such as `cores/arduino/Serial.h` and the ArduinoCore-API it builds on are LGPL-2.1.
 
 The `esp32` engine is not in the browser: `/api/compile` sends ESP32 boards to
 `ESP32_COMPILER_URL`, which returns a merged `flash` image, and `useSimulation` opens a

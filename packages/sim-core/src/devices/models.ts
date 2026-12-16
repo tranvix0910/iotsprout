@@ -14,6 +14,7 @@ import { DS3231_I2C_ADDRESS, Ds3231 } from "./ds3231";
 import { Gps } from "./gps";
 import { PhotodiodeModule } from "./photodiode";
 import { EPAPER_PANELS, Epaper, type EpaperSize } from "./epaper";
+import { Acep565, EPAPER_UC_PANELS, Uc8179 } from "./epaperUc";
 import { FlameSensor } from "./flameSensor";
 import { HeartBeatSensor } from "./heartBeat";
 import { Hx711 } from "./hx711";
@@ -258,21 +259,23 @@ export const DEVICE_MODELS: Record<string, Factory> = {
     return { device: oled, view: () => ({ pixels: oledPixels(oled) }) };
   },
   epaper: (runner, b) => {
-    const size = String(b.props.size) as EpaperSize;
-    const panel = new Epaper(
-      runner,
-      {
-        cs: source(b, "CS"),
-        dc: source(b, "DC"),
-        rst: boardPin(b, "RST"),
-        busy: boardPin(b, "BUSY"),
-      },
-      Object.hasOwn(EPAPER_PANELS, size) ? size : "2.9",
-    );
+    const size = String(b.props.size);
+    const pins = {
+      cs: source(b, "CS"),
+      dc: source(b, "DC"),
+      rst: boardPin(b, "RST"),
+      busy: boardPin(b, "BUSY"),
+    };
+    // 7.5" and 5.65" panels have UltraChip-style controllers; the rest are SSD16xx.
+    const panel = !Object.hasOwn(EPAPER_UC_PANELS, size)
+      ? new Epaper(runner, pins, Object.hasOwn(EPAPER_PANELS, size) ? (size as EpaperSize) : "2.9")
+      : size === "7.5"
+        ? new Uc8179(runner, pins)
+        : new Acep565(runner, pins);
     const bus = runner.board.buses;
     if (boardPin(b, "DIN") === bus.mosi && boardPin(b, "CLK") === bus.sck)
       joinSpi(runner, panel.transfer);
-    // One byte per pixel, 1 = white paper, 0 = black ink.
+    // One EPAPER_CODE per pixel: 1 = white paper, 0 = black ink, 2+ the colour inks.
     return {
       device: panel,
       drives: defined(boardPin(b, "BUSY")),
@@ -397,7 +400,9 @@ export const DEVICE_MODELS: Record<string, Factory> = {
   },
   ds3231: (runner, b) => {
     const sqw = boardPin(b, "SQW");
-    const rtc = new Ds3231(runner, sqw, startTime(b.props.initTime));
+    // initTime "none": a fresh chip without a coin cell; otherwise the cell kept that time.
+    const fresh = b.props.initTime === "none";
+    const rtc = new Ds3231(runner, sqw, startTime(fresh ? "now" : b.props.initTime), !fresh);
     rtc.temperature = clamp(num(b.props.temperature, 25), -40, 85);
     if (onI2c(runner, b)) runner.addI2CDevice(DS3231_I2C_ADDRESS, rtc);
     return {

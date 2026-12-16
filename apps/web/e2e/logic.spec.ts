@@ -23,8 +23,14 @@ test("every logic part and breadboard can be placed from the palette and is draw
     count++;
     await expect(page.locator("[data-part]")).toHaveCount(count);
     const placed = page.locator("[data-part]").last().locator(def.element);
-    await expect(placed.locator("svg")).toBeVisible();
+    const svg = placed.locator("svg");
+    await expect(svg).toBeVisible();
     await expect(placed).toHaveAttribute("aria-label", def.label);
+    // Drawn at the definition's size (14-pin chips 40 px tall, 4-input gates 60, junction 20).
+    await expect(svg).toHaveAttribute("width", String(def.width));
+    await expect(svg).toHaveAttribute("height", String(def.height));
+    const shape = await svg.boundingBox();
+    expect(Math.abs(shape!.width / shape!.height - def.width / def.height)).toBeLessThan(0.02);
   }
   expect(errors).toEqual([]);
 });

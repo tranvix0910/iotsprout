@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { buildNetlist, pinKey } from "../netlist";
-import { pluggedPins } from "../plugged";
+import { partDef } from "../parts";
+import { pinPoint, pluggedPins } from "../plugged";
 import { resolve } from "../resolve";
 import type { Project } from "../schema";
 import { circuit } from "../testing";
@@ -94,5 +95,57 @@ describe("logic parts in a circuit", () => {
     p = at(at(p, "bb", 0, 0), "u1", 104, 80);
     expect(pluggedPins(p)).toEqual([]);
     expect(new LogicCircuit(circuit([], [])).active).toBe(false);
+  });
+
+  it("two board outputs that disagree on one net make it unknown, so the gate drives nothing", () => {
+    const p = circuit(
+      [{ id: "n1", type: "logic-not" }],
+      ["uno:2 n1:A", "uno:3 n1:A", "n1:Y uno:5"],
+    );
+    const logic = new LogicCircuit(p);
+    logic.modes({ outputs: ["D2", "D3"] }, 0);
+    logic.pin("D2", true, 1);
+    logic.pin("D3", true, 1);
+    expect(logic.outputs(1)).toEqual({ "n1:Y": false });
+    logic.pin("D3", false, 2);
+    expect(logic.boardPin("D2")).toBe("x");
+    expect(logic.outputs(2)).toEqual({});
+    logic.pin("D3", true, 3);
+    expect(logic.outputs(3)).toEqual({ "n1:Y": false });
+  });
+
+  it("a board output shorted to a supply net reads unknown instead of overriding it", () => {
+    const p = circuit([{ id: "n1", type: "logic-not" }], ["uno:5V n1:A", "uno:2 n1:A"]);
+    const logic = new LogicCircuit(p);
+    expect(logic.outputs(0)).toEqual({ "n1:Y": false });
+  });
+
+  it("a 74HC00 (40 px tall) plugs all 14 legs in at every rotation of board and chip", () => {
+    for (const r of [0, 90, 180, 270] as const) {
+      let p = circuit(
+        [
+          { id: "bb", type: "breadboard-full" },
+          { id: "u1", type: "74hc00" },
+        ],
+        [],
+      );
+      p = at(at(p, "bb", 0, 0, r), "u1", 0, 0, r);
+      const bb = p.parts.find((x) => x.id === "bb")!;
+      const chip = p.parts.find((x) => x.id === "u1")!;
+      const bbDef = partDef("breadboard-full");
+      const chipDef = partDef("74hc00");
+      const [tx, ty] = pinPoint(
+        bb,
+        bbDef,
+        bbDef.pins.find((h) => h.name === "f10")!,
+      );
+      const [ox, oy] = pinPoint(chip, chipDef, chipDef.pins[0]!);
+      p = at(p, "u1", tx - ox, ty - oy, r);
+      const legs = new Map(pluggedPins(p));
+      expect(legs.size, `${r}°`).toBe(14);
+      expect(legs.get("u1:1A")).toBe("bb:f10");
+      expect(legs.get("u1:VCC")).toBe("bb:e10");
+      expect(legs.get("u1:GND")).toBe("bb:f16");
+    }
   });
 });

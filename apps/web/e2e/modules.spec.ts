@@ -133,6 +133,43 @@ test.describe("modules in the run loop", () => {
     expect(errors).toEqual([]);
   });
 
+  test.describe("DS3231 clock at start", () => {
+    // A zone far from the compiler's (UTC), so the sketch's compile time cannot pass for it.
+    test.use({ timezoneId: "Asia/Saigon" });
+    const minutes = (hhmm: string) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5));
+    const firstTime = async (serial: Locator) => {
+      await expect(serial).toContainText(/\d\d:\d\d:\d\d {2}/, { timeout: 8000 });
+      return /(\d\d:\d\d):\d\d {2}/.exec((await serial.textContent()) ?? "")![1]!;
+    };
+    const browserNow = (page: Page) => page.evaluate(() => new Date().toTimeString().slice(0, 5));
+    const near = (a: string, b: string) =>
+      Math.min(Math.abs(minutes(a) - minutes(b)), 1440 - Math.abs(minutes(a) - minutes(b))) <= 1;
+
+    test("with the battery kept, the sketch shows this computer's clock", async ({ page }) => {
+      const { errors, serial } = await run(page, "ds3231");
+      expect(near(await firstTime(serial), await browserNow(page))).toBe(true);
+      expect(errors).toEqual([]);
+    });
+
+    test("'No battery (fresh chip)' makes lostPower() true, so the sketch sets its own time", async ({
+      page,
+    }) => {
+      const { errors } = await openPlayground(page);
+      await page.getByLabel("Example").selectOption("ds3231");
+      await page.locator('[data-part="rtc1"]').click();
+      const start = page.getByLabel("Clock at start");
+      await expect(start).toHaveValue("now");
+      await start.selectOption({ label: "No battery (fresh chip)" });
+      await expect(start).toHaveValue("none");
+      await page.getByRole("button", { name: "Run" }).click();
+      await expect(page.getByTestId("run-state")).toHaveText("Running", { timeout: 90_000 });
+      // adjust(__DATE__, __TIME__): the compile time, in the compiler's zone, not the browser's.
+      const shown = await firstTime(page.getByTestId("serial"));
+      expect(near(shown, await browserNow(page))).toBe(false);
+      expect(errors).toEqual([]);
+    });
+  });
+
   test("the A4988 turns the motor shaft on STEP pulses", async ({ page }) => {
     const { errors, serial } = await run(page, "a4988");
     await expect(serial).toContainText("forward one turn", { timeout: 8000 });
@@ -178,6 +215,97 @@ test.describe("modules in the run loop", () => {
     await expect(relay).toHaveJSProperty("energized2", true, { timeout: 5000 });
     await expect(led2).toHaveJSProperty("value", true);
     await expect(led1).toHaveJSProperty("value", false);
+    expect(errors).toEqual([]);
+  });
+});
+
+/** RGB of a pixel in a drawn module's display canvas. */
+const screenRgb = (el: Locator, x: number, y: number) =>
+  el.evaluate(
+    (node, [px, py]) => {
+      const c = node.querySelector("canvas")!;
+      return [...c.getContext("2d")!.getImageData(px!, py!, 1, 1).data.slice(0, 3)];
+    },
+    [x, y],
+  );
+
+test.describe("more e-paper panels in the run loop", () => {
+  test.skip(!process.env.COMPILER_URL, "needs COMPILER_URL (the compiler service)");
+  test.setTimeout(150_000);
+
+  // Canvas colours of the pixel codes (EPAPER_INK in moduleElements.ts).
+  const BLACK = [0, 0, 0];
+  const WHITE = [255, 255, 255];
+  const RED = [200, 30, 30];
+  const cases: [string, string, [number, number, number[]][]][] = [
+    [
+      "epaper-213-bwr",
+      "epaper-213-bwr",
+      [
+        [61, 125, BLACK],
+        [61, 30, RED],
+        [5, 5, WHITE],
+      ],
+    ],
+    [
+      "epaper-290-bwr",
+      "epaper-290-bwr",
+      [
+        [64, 148, BLACK],
+        [64, 30, RED],
+        [5, 5, WHITE],
+      ],
+    ],
+    [
+      "epaper-420",
+      "epaper-420",
+      [
+        [200, 150, BLACK],
+        [200, 0, BLACK],
+        [5, 5, WHITE],
+      ],
+    ],
+    [
+      "epaper-750",
+      "epaper-750",
+      [
+        [400, 240, BLACK],
+        [100, 100, WHITE],
+      ],
+    ],
+    [
+      "epaper-565",
+      "epaper-565",
+      [
+        [30, 200, BLACK],
+        [110, 200, WHITE],
+        [190, 200, [30, 140, 70]],
+        [270, 200, [40, 70, 180]],
+        [350, 200, RED],
+        [430, 200, [235, 200, 40]],
+        [510, 200, [235, 120, 30]],
+      ],
+    ],
+  ];
+  for (const [example, type, pixels] of cases)
+    test(`${example} shows its picture after the refresh starts`, async ({ page }) => {
+      const { errors, serial } = await run(page, example);
+      const epd = page.locator(`[data-part="epd1"] iotsprout-${type}`);
+      await expect(serial).toContainText("Refreshing", { timeout: 60_000 });
+      for (const [x, y, rgb] of pixels)
+        await expect.poll(() => screenRgb(epd, x, y), { timeout: 10_000 }).toEqual(rgb);
+      expect(errors).toEqual([]);
+    });
+
+  test("the 7.5 inch panel's partial refresh fills the corner and keeps the rest", async ({
+    page,
+  }) => {
+    const { errors, serial } = await run(page, "epaper-750");
+    const epd = page.locator('[data-part="epd1"] iotsprout-epaper-750');
+    await expect(serial).toContainText("Partial", { timeout: 60_000 });
+    await expect.poll(() => screenRgb(epd, 32, 32), { timeout: 5000 }).toEqual([0, 0, 0]);
+    expect(await screenRgb(epd, 70, 70)).toEqual([255, 255, 255]);
+    expect(await screenRgb(epd, 400, 240)).toEqual([0, 0, 0]);
     expect(errors).toEqual([]);
   });
 });

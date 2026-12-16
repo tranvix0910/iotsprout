@@ -43,7 +43,8 @@ export class LogicCircuit {
         for (const pin of def.pins) {
           const name = nameOf(part.id, pin.name);
           if (pin.kind === "ground" || def.board.supply(pin.name)) {
-            this.sim.drive(name, pin.kind === "ground" ? 0 : 1);
+            // Each supply pin is its own source, so a 5V pin wired to GND reads unknown.
+            this.sim.drive(name, pin.kind === "ground" ? 0 : 1, 0, `${part.id}:${pin.name}`);
             this.fixed.add(name);
           }
           const sim = def.board.simPin(pin.name);
@@ -84,11 +85,12 @@ export class LogicCircuit {
     if (this.fixed.has(net)) return;
     const t = Math.max(this.sim.now, ms * NS_PER_MS);
     this.sim.run(t);
-    if (this.outputs_.has(pin)) this.sim.drive(net, this.levels.get(pin) ? 1 : 0, t);
+    // The board pin name is the source id: two outputs on one net that disagree give "x".
+    if (this.outputs_.has(pin)) this.sim.drive(net, this.levels.get(pin) ? 1 : 0, t, pin);
     else if (this.pullups.has(pin)) {
-      this.sim.drive(net, "z", t);
+      this.sim.drive(net, "z", t, pin);
       this.sim.pull(net, 1);
-    } else this.sim.drive(net, "z", t);
+    } else this.sim.drive(net, "z", t, pin);
   }
 
   /**

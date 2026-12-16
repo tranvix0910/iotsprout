@@ -8,9 +8,12 @@ import type { CanvasStore } from "./store";
 export const LED_COLORS = ["red", "green", "blue", "yellow", "orange", "white", "purple"];
 export const BUTTON_COLORS = ["red", "green", "blue", "yellow", "black", "white"];
 /** Common E12 values a beginner kit has. */
-export const RESISTOR_VALUES = [100, 220, 330, 470, 1000, 2200, 4700, 10000, 47000, 100000];
+/** E6/E12 values, the same list as the analog resistor's presets in packages/circuit. */
+export const RESISTOR_VALUES = [
+  100, 220, 330, 470, 1000, 2200, 4700, 10000, 22000, 47000, 100000, 1000000,
+];
 
-const ohms = (v: number) => (v >= 1000 ? `${v / 1000} kΩ` : `${v} Ω`);
+const ohms = (v: number) => (v >= 1e6 ? `${v / 1e6} MΩ` : v >= 1000 ? `${v / 1000} kΩ` : `${v} Ω`);
 
 /** Edits the selected part's props or wire's colour. Every change is saved in the project. */
 export function PropertiesPanel({
@@ -322,6 +325,26 @@ function ModelInputs({
           </Field>
         );
       })}
+      {part.type === "ds3231" && (
+        <Field label="Clock at start" htmlFor={`${id}-clock`}>
+          <select
+            id={`${id}-clock`}
+            value={part.props.initTime === "none" ? "none" : String(part.props.initTime ?? "now")}
+            onChange={(e) => set("initTime", e.target.value)}
+            className={inputClass}
+          >
+            <option value="now">Battery kept the time (this computer&apos;s clock)</option>
+            <option value="none">No battery (fresh chip)</option>
+            {part.props.initTime !== undefined &&
+              part.props.initTime !== "now" &&
+              part.props.initTime !== "none" && (
+                <option value={String(part.props.initTime)}>
+                  Battery kept the time ({String(part.props.initTime)})
+                </option>
+              )}
+          </select>
+        </Field>
+      )}
       {part.type === "tilt-switch" && (
         <label className="flex items-center gap-2 text-stone-300">
           <input

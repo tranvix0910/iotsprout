@@ -3,13 +3,37 @@ import type { ModelRunner } from "./runner";
 import type { ArduinoPin } from "../avr/pins";
 import { drivenLevel, type PinSource } from "./sevenSegment";
 
-/** Panel sizes in pixels: sources (width, RAM bits per row) by gate lines (height). */
-export const EPAPER_PANELS = {
+/**
+ * SSD16xx panels in pixels: sources (width, RAM bits per row) by gate lines (height). `red`
+ * panels show the RED RAM; `fullMs` is the module's published full refresh time (Waveshare
+ * wiki: 2.13" B/W/R 15 s, 2.9" B/W/R 14 s, 4.2" B/W 5 s); the others use EPAPER_BUSY_MS.full.
+ */
+export const EPAPER_PANELS: Record<
+  "1.54" | "2.13" | "2.9" | "2.13-bwr" | "2.9-bwr" | "4.2",
+  { width: number; height: number; red?: boolean; fullMs?: number }
+> = {
   "1.54": { width: 200, height: 200 },
   "2.13": { width: 122, height: 250 },
   "2.9": { width: 128, height: 296 },
-} as const;
+  "2.13-bwr": { width: 122, height: 250, red: true, fullMs: 15_000 },
+  "2.9-bwr": { width: 128, height: 296, red: true, fullMs: 14_000 },
+  "4.2": { width: 400, height: 300, fullMs: 5000 },
+};
 export type EpaperSize = keyof typeof EPAPER_PANELS;
+
+/**
+ * Pixel codes in `panel` for every e-paper model: 1 is white paper, 0 black ink, then the inks
+ * of the colour panels. The canvas maps them to colours with EPAPER_INK.
+ */
+export const EPAPER_CODE = {
+  black: 0,
+  white: 1,
+  red: 2,
+  green: 3,
+  blue: 4,
+  yellow: 5,
+  orange: 6,
+} as const;
 
 // Command codes of the SSD1680/SSD1681 controllers on Waveshare's B/W modules (datasheet
 // section 6, "Command Table").
@@ -49,13 +73,20 @@ export interface EpaperPins {
  * Master Activation (0x20) then shows the RAM on the panel while BUSY is HIGH. The image stays
  * when power and SPI go away, as on real e-paper.
  *
- * shortcut: the red RAM (0x26) is stored but not shown (these are B/W panels, where drivers use
- * it as the previous image for partial updates); waveform, voltage and LUT commands are
+ * On the B/W/R panels (SSD1680 with red ink) a 1 bit in the RED RAM shows red over the B/W RAM,
+ * after Display Update Control 1's red option (A[7:4]); those panels have no partial waveform,
+ * so every refresh takes the full time.
+ *
+ * shortcut: on B/W panels the red RAM (0x26) is stored but not shown (drivers use it as the
+ * previous image for partial updates); waveform, voltage and LUT commands are
  * accepted and ignored; the 3-wire (9-bit) SPI mode is not modelled.
  */
 export class Epaper {
   readonly width: number;
   readonly height: number;
+  /** Whether the panel has red ink (RED RAM shown). */
+  readonly hasRed: boolean;
+  private readonly fullMs: number;
   /** Bytes per RAM row (each holds 8 pixels). */
   readonly rowBytes: number;
   readonly bw: Uint8Array;
@@ -84,6 +115,8 @@ export class Epaper {
   ) {
     const panel = EPAPER_PANELS[size] ?? EPAPER_PANELS["2.9"];
     this.width = panel.width;
+    this.hasRed = panel.red === true;
+    this.fullMs = panel.fullMs ?? EPAPER_BUSY_MS.full;
     this.height = panel.height;
     this.rowBytes = Math.ceil(this.width / 8);
     this.bw = new Uint8Array(this.rowBytes * this.height).fill(0xff);
@@ -181,15 +214,22 @@ export class Epaper {
       return;
     }
     // Display Update Control 1, B/W RAM option (A[3:0]): 0 normal, 4 bypass as 0, 8 inverse.
+    // Red RAM option (A[7:4]) likewise.
+    const apply = (option: number, bit: number) =>
+      option === 4 ? 0 : option === 8 ? bit ^ 1 : bit;
     const option = this.update1 & 0x0f;
+    const redOption = this.update1 >> 4;
     for (let y = 0; y < this.height; y++)
       for (let x = 0; x < this.width; x++) {
-        const bit = ((this.bw[y * this.rowBytes + (x >> 3)] ?? 0xff) >> (7 - (x & 7))) & 1;
-        this.panel[y * this.width + x] = option === 4 ? 0 : option === 8 ? bit ^ 1 : bit;
+        const i = y * this.rowBytes + (x >> 3);
+        const shift = 7 - (x & 7);
+        const bw = apply(option, ((this.bw[i] ?? 0xff) >> shift) & 1);
+        const red = this.hasRed && apply(redOption, ((this.red[i] ?? 0) >> shift) & 1) === 1;
+        this.panel[y * this.width + x] = red ? EPAPER_CODE.red : bw;
       }
     this.refreshes++;
-    const partial = (this.update2 & UPDATE_MODE_2) !== 0;
-    this.setBusy(true, ms(partial ? EPAPER_BUSY_MS.partial : EPAPER_BUSY_MS.full));
+    const partial = !this.hasRed && (this.update2 & UPDATE_MODE_2) !== 0;
+    this.setBusy(true, ms(partial ? EPAPER_BUSY_MS.partial : this.fullMs));
   }
 
   /** RST LOW (hardware) or command 0x12 (software): registers to their defaults. */

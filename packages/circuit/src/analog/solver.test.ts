@@ -8,6 +8,7 @@ import {
   DIODES,
   inductor,
   isource,
+  mcuPin,
   OPAMPS,
   opamp,
   resistor,
@@ -195,5 +196,27 @@ describe("review fixes", () => {
     const r = solveDc(c);
     expect(r.v("out")).toBeCloseTo(1, 3);
     expect(r.v("plus")).toBeCloseTo(1, 3);
+  });
+
+  it("a Solution keeps its numbers after the elements are solved again or a pin is changed", () => {
+    // 5 V pin (25 Ω) into 975 Ω: 5 mA.
+    const pin = mcuPin("D2", "a", { mode: "output", level: 1 });
+    const r1 = resistor("R1", "a", "0", 975);
+    const first = new Circuit();
+    first.add(pin);
+    first.add(r1);
+    const s1 = solveDc(first);
+    expect(s1.i("R1")).toBeCloseTo(0.005, 6);
+    // The same elements in another circuit, in another order, with another node first.
+    const second = new Circuit();
+    second.add(vsource("VX", "b", "0", 1));
+    second.add(resistor("RX", "b", "0", 1));
+    second.add(r1);
+    second.add(pin);
+    solveDc(second);
+    pin.setDrive({ mode: "output", level: 0 });
+    expect(s1.i("R1")).toBeCloseTo(0.005, 6);
+    expect(s1.i("D2")).toBeCloseTo(0.005, 6);
+    expect(s1.v("a")).toBeCloseTo(4.875, 6);
   });
 });

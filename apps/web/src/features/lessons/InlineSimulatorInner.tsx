@@ -15,7 +15,7 @@ export default function InlineSimulatorInner({ project, hex }: { project: Projec
   const ready = useWokwiElements();
   const [store] = useState(() => createCanvasStore(structuredClone(project)));
   const sim = useSimulation(store);
-  const [onPartInput] = useState(() => partInputs(store));
+  const [onPartInput] = useState(() => partInputs(store, sim.input));
   return (
     <figure
       className="my-3 overflow-hidden rounded-md border border-stone-700"
@@ -23,12 +23,7 @@ export default function InlineSimulatorInner({ project, hex }: { project: Projec
     >
       <div className="relative h-64">
         {ready ? (
-          <Canvas
-            store={store}
-            running={sim.running}
-            live={sim.frame?.props}
-            onPartInput={onPartInput}
-          />
+          <Canvas store={store} running={sim.running} live={sim.live} onPartInput={onPartInput} />
         ) : (
           <p className="p-3 text-stone-400">Loading parts…</p>
         )}
@@ -41,7 +36,7 @@ export default function InlineSimulatorInner({ project, hex }: { project: Projec
         ) : (
           <button
             type="button"
-            onClick={() => void sim.start(hex)}
+            onClick={() => void sim.start({ hex })}
             className={`${button} bg-sprout text-ink`}
           >
             Run this example

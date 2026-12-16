@@ -42,6 +42,7 @@ export const arduinoNano: PartDef = {
   board: {
     id: "arduino-nano",
     fqbn: "arduino:avr:nano",
+    engine: "nano",
     simPin: headerSimPin(14, 8),
     supply: unoSupply,
     internal: [

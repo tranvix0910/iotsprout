@@ -1,22 +1,45 @@
-import type { ArduinoPin } from "../avr/pins";
+import type { ModelInputValue, ModelView } from "../devices/models";
+import type { SimBoard } from "./engines";
+
+/** A board pin as the circuit names it for the simulator: "D13", "A0" (any board). */
+export type SimPin = `D${number}` | `A${number}`;
 
 export interface PinChange {
-  pin: ArduinoPin;
+  pin: SimPin;
   high: boolean;
   ms: number;
 }
 
+/** A part run by a device model, as the circuit's modelBindings() reports it. */
+export interface ModelSpec {
+  part: string;
+  model: string;
+  pins: Record<string, string | undefined>;
+  props: Record<string, string | number | boolean>;
+}
+
 /** Messages from the page to the simulation worker. */
 export type ToWorker =
-  /** `network`: attach the virtual network module (sketches using IoTSproutMQTT). */
-  | { type: "load"; hex: string; network?: boolean }
+  /** Firmware for `board` (default "uno"): `hex` for AVR boards, base64 `bin` for the RP2040. */
+  | {
+      type: "load";
+      hex?: string;
+      bin?: string;
+      board?: SimBoard;
+      /** Device models to attach after each (re)start. */
+      models?: ModelSpec[];
+      /** Attach the virtual network module (sketches using IoTSproutMQTT). */
+      network?: boolean;
+    }
   | { type: "pause" }
   | { type: "resume" }
   | { type: "reset" }
-  | { type: "setPin"; pin: ArduinoPin; high: boolean }
-  | { type: "releasePin"; pin: ArduinoPin }
-  | { type: "setAnalog"; pin: ArduinoPin; volts: number }
+  | { type: "setPin"; pin: SimPin; high: boolean }
+  | { type: "releasePin"; pin: SimPin }
+  | { type: "setAnalog"; pin: SimPin; volts: number }
   | { type: "serialIn"; text: string }
+  /** A canvas input for a device model, e.g. { part: "dht1", name: "temperature", value: 30 }. */
+  | { type: "input"; part: string; name: string; value: ModelInputValue }
   /** The page's broker connection went up or down. */
   | { type: "netConnected"; connected: boolean }
   /** A message for the sketch, topic relative to the user's space. */
@@ -35,7 +58,9 @@ export type FromWorker =
   /** Pin changes since the last batch; `ms` is the simulated time at the end of the batch. */
   | { type: "pins"; changes: PinChange[]; ms: number }
   /** Sent when the sketch changes a pin's direction or pull-up (pinMode). */
-  | { type: "modes"; outputs: ArduinoPin[]; pullups: ArduinoPin[] }
+  | { type: "modes"; outputs: SimPin[]; pullups: SimPin[] }
   | { type: "serial"; text: string }
   | ({ type: "net" } & NetOp)
+  /** What each device model shows (LCD text, pixels, angles), keyed by part id. */
+  | { type: "devices"; views: Record<string, ModelView> }
   | { type: "status"; running: boolean; simulatedMs: number; speed: number };

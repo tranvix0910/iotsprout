@@ -3,25 +3,27 @@
  * with its circuit, checking what the learner should see. Needs COMPILER_URL (see
  * docs/SETUP.md); skipped without it.
  */
-import type { Project } from "@iotsprout/circuit";
-import { SimulationHost, type FromWorker } from "@iotsprout/sim-core";
+import { modelBindings, partDef, type Project } from "@iotsprout/circuit";
+import { SimulationHost, type FromWorker, type ModelView } from "@iotsprout/sim-core";
 import { beforeAll, describe, expect, it } from "vitest";
 import { inputCommands, liveFrame, PinTracker, type LiveFrame } from "../canvas/live";
 import { exampleById, EXAMPLES } from "./examples";
 
 const URL_ = process.env.COMPILER_URL;
-const hexes = new Map<string, string>();
+const firmware = new Map<string, { hex?: string; bin?: string }>();
 
 /** Runs firmware against a circuit the way the playground does, on a fake 16 ms clock. */
-function simulate(hex: string, getProject: () => Project) {
+function simulate(fw: { hex?: string; bin?: string }, getProject: () => Project) {
   const tracker = new PinTracker();
   let t = 0;
   let serial = "";
+  let devices: Record<string, ModelView> = {};
   const queue: (() => void)[] = [];
   let last: LiveFrame | undefined;
   const host: SimulationHost = new SimulationHost(
     (m: FromWorker) => {
       if (m.type === "serial") serial += m.text;
+      if (m.type === "devices") devices = m.views;
       if (m.type === "error") throw new Error(m.message);
       if (m.type === "modes") tracker.setModes(m);
       if (m.type !== "pins") return;
@@ -32,7 +34,13 @@ function simulate(hex: string, getProject: () => Project) {
     },
     { now: () => t, schedule: (fn) => queue.push(fn), budgetMs: 1e9 },
   );
-  host.handle({ type: "load", hex });
+  const p = getProject();
+  host.handle({
+    type: "load",
+    ...fw,
+    board: partDef(p.board).board!.engine,
+    models: modelBindings(p),
+  });
   return {
     /** Advances by about `ms` simulated milliseconds and returns the latest frame. */
     run(ms: number) {
@@ -46,29 +54,39 @@ function simulate(hex: string, getProject: () => Project) {
       return serial;
     },
     send: (text: string) => host.handle({ type: "serialIn", text }),
+    input: (part: string, name: string, value: string | number | boolean) =>
+      host.handle({ type: "input", part, name, value }),
+    get devices() {
+      return devices;
+    },
     tracker,
   };
 }
 
 const project = (id: string) => structuredClone(exampleById(id)!.project);
-const sim = (id: string, p = project(id)) => simulate(hexes.get(id)!, () => p);
+const sim = (id: string, p = project(id)) => simulate(firmware.get(id)!, () => p);
 
 // Each test simulates several seconds of the board, which takes longer than that on slow CI.
 describe.skipIf(!URL_)("starter examples compile and run", { timeout: 60_000 }, () => {
   beforeAll(async () => {
-    await Promise.all(
-      EXAMPLES.map(async (e) => {
-        const res = await fetch(new URL("/compile", URL_), {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ code: e.project.code }),
-        });
-        const body = (await res.json()) as { ok: boolean; hex?: string; log: string };
-        if (!body.ok || !body.hex) throw new Error(`${e.id} failed to compile:\n${body.log}`);
-        hexes.set(e.id, body.hex);
-      }),
-    );
-  }, 180_000);
+    // One at a time: the CI compiler has 2 slots and turns away requests that queue too long.
+    for (const e of EXAMPLES) {
+      const res = await fetch(new URL("/compile", URL_), {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          code: e.project.code,
+          board: partDef(e.project.board).board!.fqbn,
+        }),
+      });
+      const body = (await res.json()) as { ok: boolean; hex?: string; bin?: string; log: string };
+      if (!body.ok || !(body.hex || body.bin))
+        throw new Error(
+          `${e.id} failed to compile (HTTP ${res.status}):\n${body.log ?? JSON.stringify(body)}`,
+        );
+      firmware.set(e.id, { hex: body.hex ?? undefined, bin: body.bin ?? undefined });
+    }
+  }, 300_000);
 
   it("Blink turns the LED on and off once a second", () => {
     const s = sim("blink");
@@ -157,4 +175,158 @@ describe.skipIf(!URL_)("starter examples compile and run", { timeout: 60_000 }, 
     s.run(1000);
     expect(lit()).toEqual(["led1"]); // red on pin 13
   });
+
+  const text = (chars: unknown, cols: number, row: number) =>
+    String.fromCharCode(...(chars as Uint8Array).slice(row * cols, row * cols + cols));
+
+  it("LCD shows the greeting and counts the uptime", () => {
+    const s = sim("lcd");
+    s.run(1500);
+    const lcd = s.devices.lcd1!;
+    expect(lcd.backlight).toBe(true);
+    expect(text(lcd.characters, 16, 0)).toBe("Hello, IoTSprout");
+    expect(text(lcd.characters, 16, 1)).toMatch(/^Uptime: 1 s/);
+  });
+
+  it("OLED draws text and shapes", () => {
+    const s = sim("oled");
+    s.run(1500);
+    expect(s.serial).toContain("Drawn");
+    const px = s.devices.oled1!.pixels as Uint8Array;
+    const at = (x: number, y: number) => px[y * 128 + x];
+    expect(at(96, 40)).toBe(1); // centre of the filled circle
+    expect(at(0, 24)).toBe(1); // corner of the rectangle
+    expect(at(30, 40)).toBe(0); // inside the rectangle's outline
+    expect(px.reduce((a, b) => a + b, 0)).toBeGreaterThan(500);
+  });
+
+  it("Keypad prints the keys pressed on the canvas", () => {
+    const p = project("keypad");
+    const s = sim("keypad", p);
+    s.run(200);
+    for (const key of ["7", "#", "A"]) {
+      s.input("kp1", "pressed", key);
+      s.run(150);
+      s.input("kp1", "pressed", "");
+      s.run(150);
+    }
+    expect(s.serial).toMatch(/Key: 7\r\nKey: #\r\nKey: A\r\n/);
+  });
+
+  it("IR remote buttons arrive as NEC commands", () => {
+    const s = sim("ir-remote");
+    s.run(200);
+    s.input("remote1", "press", 0xa2); // the remote's power key
+    s.run(150);
+    s.input("remote1", "press", -1);
+    s.run(150);
+    s.input("remote1", "press", 0x30); // key 1
+    s.run(150);
+    s.input("remote1", "press", -1);
+    s.run(150);
+    expect(s.serial).toMatch(/Command: 0xA2\r\nCommand: 0x30\r\n/);
+  });
+
+  it("DHT22 reads the values set on the sensor", () => {
+    const s = sim("dht22");
+    s.run(2600);
+    expect(s.serial).toContain("Temperature: 24.0 C  Humidity: 40.0 %");
+    s.input("dht1", "temperature", -5.5);
+    s.input("dht1", "humidity", 87);
+    s.run(2200);
+    expect(s.serial).toContain("Temperature: -5.5 C  Humidity: 87.0 %");
+  });
+
+  it("Ultrasonic prints the distance set on the sensor", () => {
+    const s = sim("ultrasonic");
+    s.run(600);
+    // Whole microseconds and printing rounded to the cm: allow 1 cm either way.
+    const last = () =>
+      Number(/Distance: (\d+) cm/.exec(s.serial.trim().split(/\r?\n/).at(-1)!)?.[1]);
+    expect(Math.abs(last() - 100)).toBeLessThanOrEqual(1);
+    s.input("sonar1", "distance", 37);
+    s.run(600);
+    expect(Math.abs(last() - 37)).toBeLessThanOrEqual(1);
+  });
+
+  it("NeoPixel ring shows a rainbow that moves", () => {
+    const s = sim("neopixel");
+    s.run(300);
+    const colours = () =>
+      (s.devices.ring1!.pixels as { r: number; g: number; b: number }[]).map(
+        (p) => `${p.r.toFixed(2)},${p.g.toFixed(2)},${p.b.toFixed(2)}`,
+      );
+    const a = colours();
+    expect(a).toHaveLength(16);
+    expect(new Set(a).size).toBeGreaterThan(8); // many hues at once
+    s.run(300);
+    expect(colours()).not.toEqual(a);
+  });
+
+  it("Stepper turns one way, then back", () => {
+    const s = sim("stepper");
+    const angles: number[] = [];
+    for (let i = 0; i < 50; i++) {
+      s.run(100);
+      angles.push(Number(s.devices.motor1!.angle));
+    }
+    // 200 steps at 60 rpm take 1 s, so 100 ms samples land about 36° apart, and the shaft
+    // returns to 0° between turns. Going up means clockwise, down counter-clockwise.
+    for (const quarter of [90, 180, 270])
+      expect(angles.some((a) => Math.abs(a - quarter) < 25)).toBe(true);
+    const moves = angles.slice(1).map((a, i) => a - angles[i]!);
+    expect(moves.some((d) => d > 30 && d < 42)).toBe(true);
+    expect(moves.some((d) => d < -30 && d > -42)).toBe(true);
+    expect(s.serial).toMatch(/clockwise\r\ncounter-clockwise\r\n/);
+  });
+
+  it("Pico blink runs on the RP2040 and blinks both LEDs", () => {
+    const s = sim("pico-blink");
+    const seen = new Set<string>();
+    for (let i = 0; i < 20; i++) {
+      const f = s.run(100);
+      seen.add(`${f.props.led1?.value}/${f.props.uno?.ledBuiltIn}`);
+    }
+    expect(seen).toEqual(new Set(["true/true", "false/false"]));
+    expect(s.serial).toMatch(/on\r\noff\r\n/);
+  });
+
+  it.each(["arduino-nano", "arduino-mega"] as const)(
+    "the beginner examples run unchanged on the %s",
+    async (board) => {
+      for (const id of ["blink", "button", "potentiometer", "traffic-light"]) {
+        const p = project(id);
+        p.board = board;
+        p.parts = p.parts.map((x) => (x.id === "uno" ? { ...x, type: board } : x));
+        const res = await fetch(new URL("/compile", URL_), {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ code: p.code, board: partDef(board).board!.fqbn }),
+        });
+        const body = (await res.json()) as { ok: boolean; hex?: string; log: string };
+        expect(body.ok, body.log).toBe(true);
+        const s = simulate({ hex: body.hex }, () => p);
+        if (id === "blink") {
+          expect(s.run(500).props.led1?.value).toBe(true);
+          expect(s.run(1000).props.led1?.value).toBe(false);
+        } else if (id === "button") {
+          expect(s.run(100).props.led1?.value).toBe(false);
+          p.parts = p.parts.map((x) =>
+            x.id === "btn1" ? { ...x, props: { ...x.props, pressed: true } } : x,
+          );
+          expect(s.run(100).props.led1?.value).toBe(true);
+        } else if (id === "potentiometer") {
+          s.run(300);
+          // The last complete line: at 9600 baud the next one may be half sent.
+          const lines = s.serial.split("\r\n").slice(0, -1);
+          expect(Math.abs(Number(lines.at(-1)) - 512)).toBeLessThan(25);
+        } else {
+          s.run(1500);
+          expect(["led1", "led2", "led3"].filter((x) => s.run(0).props[x]?.value)).toEqual([
+            "led3",
+          ]);
+        }
+      }
+    },
+  );
 });

@@ -101,6 +101,16 @@ def test_accepts_franzininho_board():
     assert "ATTinyCore:avr:attinyx5:chip=85,clock=16pll" in main.ALLOWED_BOARDS
 
 
+def test_accepts_every_board_the_web_app_offers():
+    for fqbn in [
+        "arduino:avr:uno",
+        "arduino:avr:nano",
+        "arduino:avr:mega",
+        "rp2040:rp2040:arduino_nano_connect",
+    ]:
+        assert fqbn in main.ALLOWED_BOARDS
+
+
 def test_rejects_oversized_sketch(client):
     r = client.post("/compile", json={"code": "x" * (main.MAX_SKETCH_BYTES + 1)})
     assert r.status_code == 422

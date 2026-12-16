@@ -79,6 +79,7 @@ export const arduinoMega: PartDef = {
   board: {
     id: "arduino-mega",
     fqbn: "arduino:avr:mega",
+    engine: "mega",
     simPin: headerSimPin(54, 16),
     supply: unoSupply,
     internal: [

@@ -1,5 +1,5 @@
 import type { AvrRunner } from "../avr/AvrRunner";
-import { type ArduinoPin, pinOf } from "../avr/pins";
+import type { ArduinoPin } from "../avr/pins";
 
 /** A board pin, or a pin tied to a supply ("high") or ground ("low"). */
 export type PinSource = ArduinoPin | "high" | "low";
@@ -19,9 +19,7 @@ export interface SevenSegmentPins {
 export function drivenLevel(runner: AvrRunner, pin: PinSource | undefined): boolean | undefined {
   if (pin === undefined) return undefined;
   if (pin === "high" || pin === "low") return pin === "high";
-  const { port, bit } = pinOf(pin);
-  const ddr = runner.cpu.data[runner.ports[port].portConfig.DDR] ?? 0;
-  return (ddr & (1 << bit)) !== 0 ? runner.readPin(pin) : undefined;
+  return runner.isOutput(pin) ? runner.readPin(pin) : undefined;
 }
 
 /**

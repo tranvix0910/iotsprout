@@ -1,12 +1,17 @@
+import type { BoardId } from "@iotsprout/circuit";
 import type { CompileResult } from "./compileProxy";
 
 /** Compiles a sketch through this site's /api/compile route. Never throws. */
-export async function compileSketch(code: string, signal?: AbortSignal): Promise<CompileResult> {
+export async function compileSketch(
+  code: string,
+  signal?: AbortSignal,
+  board: BoardId = "arduino-uno",
+): Promise<CompileResult> {
   try {
     const res = await fetch("/api/compile", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ code }),
+      body: JSON.stringify({ code, board }),
       signal,
     });
     const body = (await res.json().catch(() => undefined)) as CompileResult | undefined;

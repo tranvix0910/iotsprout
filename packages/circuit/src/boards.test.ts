@@ -13,12 +13,14 @@ const same = (p: ReturnType<typeof circuit>, a: string, b: string) => {
 };
 
 describe("board parts", () => {
-  it("marks exactly the three Arduinos as boards, each matching Project.board", () => {
+  it("marks exactly the selectable boards as boards, each matching Project.board", () => {
     const boards = Object.values(PARTS).filter((d) => d.board);
     expect(boards.map((d) => d.type).sort()).toEqual([
       "arduino-mega",
       "arduino-nano",
       "arduino-uno",
+      "franzininho",
+      "nano-rp2040-connect",
     ]);
     for (const d of boards) expect(d.board?.id).toBe(d.type);
     expect(boardOf("led")).toBeUndefined();

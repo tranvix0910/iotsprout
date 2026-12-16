@@ -36,7 +36,7 @@ export function modelBindings(project: Project): ModelBinding[] {
   const out: ModelBinding[] = [];
   for (const part of project.parts) {
     const def = partDef(part.type);
-    if (!def.model) continue;
+    if (!def.model || def.board) continue;
     const pins: ModelBinding["pins"] = {};
     for (const pin of def.pins) pins[pin.name] = trace(pinKey({ part: part.id, pin: pin.name }));
     out.push({ part: part.id, model: def.model, props: { ...def.defaults, ...part.props }, pins });

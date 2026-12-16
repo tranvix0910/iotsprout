@@ -12,6 +12,16 @@ const nextConfig: NextConfig = {
   outputFileTracingIncludes: {
     "/courses/**": ["../../content/courses/**/*"],
     "/api/progress": ["../../content/courses/**/*"],
+    "/api/search": ["../../content/courses/**/*"],
+    "/api/classes/**": ["../../content/courses/**/*"],
+    "/api/me/**": ["../../content/courses/**/*"],
+    "/api/assignments/**": ["../../content/courses/**/*"],
+    "/api/submissions/**": ["../../content/courses/**/*"],
+    "/search": ["../../content/courses/**/*"],
+    "/u/**": ["../../content/courses/**/*"],
+    "/teach/**": ["../../content/courses/**/*"],
+    "/admin/**": ["../../content/courses/**/*"],
+    "/classes": ["../../content/courses/**/*"],
     "/api/certificates": ["../../content/courses/**/*"],
     "/certificates/**": ["../../content/courses/**/*"],
     "/legal/**": ["../../content/legal/**/*"],
@@ -21,6 +31,8 @@ const nextConfig: NextConfig = {
     return [{ source: "/:path*", headers: securityHeaders(process.env) }];
   },
   cacheComponents: true,
+  // forbidden() for admin and teacher pages (403 instead of a page).
+  experimental: { authInterrupts: true },
   partialPrefetching: true,
   turbopack: {
     rules: {

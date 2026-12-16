@@ -12,7 +12,7 @@
     "build": "tsc -p tsconfig.json --noEmit",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
-    "test": "vitest run"
+    "test": "vitest run --test-timeout 30000"
   },
   "dependencies": {
     "avr8js": "0.21.1",

@@ -1,7 +1,7 @@
 import type { Project } from "@iotsprout/circuit";
-import { and, desc, eq, or } from "drizzle-orm";
+import { and, desc, eq, isNull, or } from "drizzle-orm";
 import type { Db } from "@/db";
-import { projects } from "@/db/schema";
+import { projects, users } from "@/db/schema";
 
 export interface ProjectSummary {
   id: string;
@@ -36,24 +36,24 @@ export function listProjects(db: Db, ownerId: string): Promise<ProjectSummary[]>
     .orderBy(desc(projects.updatedAt));
 }
 
-/** The project when `viewerId` owns it or it is public; undefined otherwise. */
+/**
+ * The project when `viewerId` owns it, or it is public and its owner is not suspended;
+ * undefined otherwise.
+ */
 export async function getVisibleProject(
   db: Db,
   id: string,
   viewerId: string | undefined,
 ): Promise<ProjectRecord | undefined> {
+  const shared = and(eq(projects.isPublic, true), isNull(users.suspendedAt));
   const [row] = await db
-    .select()
+    .select({ p: projects })
     .from(projects)
+    .innerJoin(users, eq(users.id, projects.ownerId))
     .where(
-      and(
-        eq(projects.id, id),
-        viewerId
-          ? or(eq(projects.ownerId, viewerId), eq(projects.isPublic, true))
-          : eq(projects.isPublic, true),
-      ),
+      and(eq(projects.id, id), viewerId ? or(eq(projects.ownerId, viewerId), shared) : shared),
     );
-  return row;
+  return row?.p;
 }
 
 export async function createProject(

@@ -1,5 +1,5 @@
 import { type AvrRunner, CLOCK_HZ } from "../avr/AvrRunner";
-import { type ArduinoPin, pinOf } from "../avr/pins";
+import type { ArduinoPin } from "../avr/pins";
 
 const us = (n: number) => Math.round((n * CLOCK_HZ) / 1e6);
 
@@ -39,15 +39,10 @@ export class Dht22 {
     private readonly runner: AvrRunner,
     private readonly pin: ArduinoPin,
   ) {
-    const { port, bit } = pinOf(pin);
-    const gpio = runner.ports[port];
     // A port listener, not onArduinoPin, because a DDR change alone (pinMode) also matters.
-    gpio.addListener(() => {
-      const mask = 1 << bit;
+    runner.onPortWrite(() => {
       const cpu = runner.cpu;
-      const hostLow =
-        ((cpu.data[gpio.portConfig.DDR] ?? 0) & mask) !== 0 &&
-        ((cpu.data[gpio.portConfig.PORT] ?? 0) & mask) === 0;
+      const hostLow = runner.isOutput(pin) && !runner.readPin(pin);
       if (hostLow) this.lowSince ??= cpu.cycles;
       else if (this.lowSince !== undefined) {
         const held = cpu.cycles - this.lowSince;

@@ -35,6 +35,8 @@ DEFAULT_BOARDS = [
     # Franzininho: ATtiny85 at 16 MHz from its PLL, as the board ships.
     "ATTinyCore:avr:attinyx5:chip=85,clock=16pll",
     "rp2040:rp2040:rpipico",
+    # Same RP2040 core; the variant maps the Nano's header names (D2 is GPIO 25, D13 GPIO 6).
+    "rp2040:rp2040:arduino_nano_connect",
 ]
 # Each compiler image sets the boards its cores support (the ESP32 image is separate, see
 # Dockerfile.esp32). Space-separated: board options use commas ("chip=85,clock=16pll").

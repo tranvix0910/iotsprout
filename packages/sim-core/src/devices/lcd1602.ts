@@ -23,6 +23,12 @@ export class Lcd1602 implements I2CDevice {
     this.controller = new Hd44780(cols, rows);
   }
 
+  get cols() {
+    return this.controller.cols;
+  }
+  get rows() {
+    return this.controller.rows;
+  }
   get ddram() {
     return this.controller.ddram;
   }

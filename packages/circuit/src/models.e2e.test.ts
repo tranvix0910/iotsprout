@@ -7,11 +7,12 @@ import {
   type RotaryEncoder,
   type SevenSegmentMux,
   type Ws2812Strip,
+  DEVICE_MODELS,
   attachModel,
   loadHex,
 } from "@iotsprout/sim-core";
 import { describe, expect, it } from "vitest";
-import { modelBindings } from "./models";
+import { CIRCUIT_MODELS, modelBindings } from "./models";
 import { PARTS } from "./parts";
 import type { Project } from "./schema";
 import { circuit } from "./testing";
@@ -210,5 +211,20 @@ describe("catalog device models with real firmware", () => {
     runner.setPin("D4", false);
     runner.runFor(5);
     expect(serial.trim().split(/\r\n/)).toEqual(["-1", "-2", "pressed"]);
+  });
+});
+
+describe("model names", () => {
+  it("every part's model is a sim-core device model, a circuit model or a board engine", () => {
+    const runner = fixture("blink");
+    for (const def of Object.values(PARTS)) {
+      if (!def.model || def.board) continue;
+      const known = def.model in DEVICE_MODELS || def.model in CIRCUIT_MODELS;
+      expect(known, `${def.type} → ${def.model}`).toBe(true);
+      if (def.model in DEVICE_MODELS)
+        expect(
+          attachModel(runner, def.model, { pins: {}, props: def.defaults ?? {} }),
+        ).toBeDefined();
+    }
   });
 });

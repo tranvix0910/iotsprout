@@ -60,6 +60,31 @@ const project = (parts: unknown[], wires: [string, string][], code: string) => (
   code,
 });
 
+test("the circuit check shows an analog part the solver cannot use", async ({ page }) => {
+  const { errors } = await openPlayground(page);
+  const p = project(
+    [
+      part("r1", "resistor", 400, 80, { resistance: 1000 }),
+      part("c1", "capacitor-ceramic", 500, 80, { capacitance: 0 }),
+    ],
+    [
+      ["uno:5V", "r1:1"],
+      ["r1:2", "c1:1"],
+      ["c1:2", "uno:GND.1"],
+    ],
+    "void setup() {}\nvoid loop() {}\n",
+  );
+  await page.getByTestId("import-file").setInputFiles({
+    name: "bad-cap.sprout.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify(p)),
+  });
+  await expect(page.getByTestId("warnings")).toContainText(
+    "The analog circuit could not be solved: c1: capacitance",
+  );
+  expect(errors).toEqual([]);
+});
+
 async function runProject(page: Page, name: string, p: ReturnType<typeof project>) {
   const { errors } = await openPlayground(page);
   await page.getByTestId("import-file").setInputFiles({

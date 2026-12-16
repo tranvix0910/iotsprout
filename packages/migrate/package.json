@@ -1,0 +1,14 @@
+{
+  "name": "@iotsprout/migrate",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Applies the web app's SQL migrations; runs in the production image before a release.",
+  "bin": {
+    "iotsprout-migrate": "./migrate.mjs"
+  },
+  "dependencies": {
+    "drizzle-orm": "0.45.4",
+    "pg": "8.23.1"
+  }
+}

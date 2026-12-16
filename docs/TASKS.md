@@ -361,30 +361,37 @@ Rules that apply to every task:
 
 ## Phase 9: Launch
 
-- [ ] **T9.1 Landing page** ([#63](https://github.com/tranvix0910/iotsprout/issues/63))
+- [x] **T9.1 Landing page** ([#63](https://github.com/tranvix0910/iotsprout/issues/63))
   - Done when: hero, live mini demo, course list and call to action; Lighthouse performance ≥ 90 on mobile. Size: M
+  - Result: `apps/web/src/app/page.tsx`. The mini demo runs the traffic-light lesson's compiled solution on the real Uno simulator in a worker (`features/landing/MiniDemo.tsx`), started after the load event and paused off screen; the button lets people cross and a logic trace shows pins 12, 11, 10. Lighthouse 12 mobile on `next start`: performance 98 (FCP 0.8 s, LCP 2.5 s, TBT 10 ms, CLS 0), accessibility, best practices and SEO 100. Browser test `e2e/landing.spec.ts`.
 
 - [ ] **T9.2 First course content: "Arduino Basics" (10 lessons)** ([#64](https://github.com/tranvix0910/iotsprout/issues/64))
   - Lessons: Blink, Digital output, Push button, Fade with PWM, Serial monitor, Potentiometer, Light sensor, Buzzer melody, Servo, Final project traffic light.
   - Done when: every lesson has steps, a starting project, a checkpoint and a solution, and passes its own checkpoint test in CI. Size: L (content-heavy)
 
-- [ ] **T9.3 SEO and social** ([#65](https://github.com/tranvix0910/iotsprout/issues/65))
+- [x] **T9.3 SEO and social** ([#65](https://github.com/tranvix0910/iotsprout/issues/65))
   - Done when: per-page titles and descriptions, sitemap, robots.txt and Open Graph images exist. Size: S
+  - Result: every page has a title, description and canonical link; `/sitemap.xml` lists home, playground, courses, lessons and legal pages; `/robots.txt` (everything disallowed on previews, `DEPLOY_ENV=preview`); generated Open Graph images for the site, each course and each lesson (`features/site/ogImage.tsx`). `SITE_URL` sets the origin.
 
-- [ ] **T9.4 Analytics and error tracking** ([#66](https://github.com/tranvix0910/iotsprout/issues/66))
+- [x] **T9.4 Analytics and error tracking** ([#66](https://github.com/tranvix0910/iotsprout/issues/66))
   - Done when: privacy-friendly analytics (e.g. Plausible) and Sentry are on for web and compiler. Size: S
+  - Result: Plausible when `NEXT_PUBLIC_PLAUSIBLE_DOMAIN` is set; Sentry for the server (`SENTRY_DSN`, `instrumentation.ts`) and browser (`NEXT_PUBLIC_SENTRY_DSN`, loaded after the page is interactive). Compiler failures are reported by `/api/compile`, because the sandboxed compiler has no network. Reports are scrubbed of cookies, headers, bodies and user data. With nothing set, no SDK or script loads. The CSP allows the two origins only when configured. Docs: `docs/SETUP.md`.
 
 - [ ] **T9.5 [review] Infrastructure** ([#67](https://github.com/tranvix0910/iotsprout/issues/67))
   - Done when: the web app runs on Vercel or a container host; the compiler runs on a container service with autoscaling and no outbound network; PostgreSQL is managed with daily backups; `iotsprout.com` serves over HTTPS. Size: M
+  - Status: everything that needs no account is done. Production Dockerfiles for web (standalone Next.js plus the migration runner), compiler, esp32-sim and mqtt; `deploy/compose.yml` (one VM, Caddy with automatic HTTPS, sandboxed compiler and QEMU), `deploy/terraform` (DigitalOcean droplet, firewall, reserved IP, managed PostgreSQL 17 with daily backups, database firewall). Target and trade-offs (no autoscaling at launch) in `docs/DEPLOY.md`. Verified locally end to end with the built images; Terraform validates and plans 10 resources. Needs the owner: a DigitalOcean account, `terraform apply`, DNS for the domain.
 
 - [ ] **T9.6 Deploy pipeline** ([#68](https://github.com/tranvix0910/iotsprout/issues/68))
   - Done when: every pull request gets a preview deployment, merging to `main` deploys production, and migrations run before the new version starts. Size: S
+  - Status: built and verified locally, off until the owner turns it on. `.github/workflows/deploy.yml` (push to `main`: build and push the four images to GHCR, then `deploy/release.sh`, which runs migrations before replacing the containers) and `.github/workflows/preview.yml` (`pr-<n>.<PREVIEW_DOMAIN>` per pull request with its own database, removed on close; never for forks). Both skip every job until `DEPLOY_ENABLED` / `PREVIEW_ENABLED` and the environment secrets are set (`docs/DEPLOY.md`, "First setup"). CI job `deploy-config` validates the compose file, Caddyfile, scripts and Terraform.
 
-- [ ] **T9.7 [review] Security review** ([#69](https://github.com/tranvix0910/iotsprout/issues/69))
+- [x] **T9.7 [review] Security review** ([#69](https://github.com/tranvix0910/iotsprout/issues/69))
   - Done when: a checklist is completed for the compiler sandbox, auth, project access control, rate limits, security headers (CSP) and secrets handling. Size: M
+  - Result: `docs/SECURITY.md`, each item with its evidence (tests, `docker inspect`, no-network checks, a forged `X-Forwarded-For` that does not get around the compile limit, CSP with no violations in the browser). Fixed: `nodemailer`, `dompurify` and `esbuild` advisories (`pnpm audit` and `pip-audit` now clean); the Python services install hash-checked locked versions. Accepted with reasons: `script-src 'unsafe-inline'` (prerendered pages), in-memory web rate limits (one web container). Owner: enable Dependabot alerts.
 
-- [ ] **T9.8 Legal pages** ([#70](https://github.com/tranvix0910/iotsprout/issues/70))
+- [x] **T9.8 Legal pages** ([#70](https://github.com/tranvix0910/iotsprout/issues/70))
   - Done when: privacy policy, terms of use and third-party license notices (MIT attributions for avr8js, rp2040js, @wokwi/elements) are published. Size: S
+  - Result: `/legal/privacy`, `/legal/terms` and `/legal/third-party-notices` render `content/legal/*.md` (`features/legal`), linked from the site footer, with anchors for each license text. The notices file stays current through `pnpm check:notices` in CI.
 
 **Milestone M3 reached here.**
 

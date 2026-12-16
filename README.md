@@ -6,15 +6,17 @@ Learn IoT step by step: wire a circuit, write the code, and run an Arduino simul
 
 ## Repository layout
 
-| Path                | Contents                                             |
-| ------------------- | ---------------------------------------------------- |
-| `apps/web`          | Website (Next.js 16, Tailwind 4)                     |
-| `packages/sim-core` | In-browser simulation engine (avr8js)                |
-| `packages/circuit`  | Circuit model: parts, netlist, resolver, checks      |
-| `services/compiler` | Arduino sketch compile API (FastAPI + arduino-cli)   |
-| `services/mqtt`     | MQTT broker for IoT lessons (Aedes, TLS + WebSocket) |
-| `brand`             | Icon and color palette                               |
-| `docs`              | Architecture and the implementation plan             |
+| Path                 | Contents                                             |
+| -------------------- | ---------------------------------------------------- |
+| `apps/web`           | Website (Next.js 16, Tailwind 4)                     |
+| `packages/sim-core`  | In-browser simulation engine (avr8js)                |
+| `packages/circuit`   | Circuit model: parts, netlist, resolver, checks      |
+| `services/compiler`  | Arduino sketch compile API (FastAPI + arduino-cli)   |
+| `services/mqtt`      | MQTT broker for IoT lessons (Aedes, TLS + WebSocket) |
+| `services/esp32-sim` | ESP32 simulation in Espressif QEMU (WebSocket API)   |
+| `deploy`             | Production stack: compose, Caddy, Terraform, scripts |
+| `brand`              | Icon and color palette                               |
+| `docs`               | Architecture, plan, setup, deploy and security       |
 
 ## Running locally
 
@@ -41,6 +43,9 @@ pnpm --filter @iotsprout/web test:e2e
 ```
 
 `pnpm format` fixes formatting. Git hooks are installed by `pnpm install` (lefthook).
+
+Configuration: [docs/SETUP.md](docs/SETUP.md). Production and previews:
+[docs/DEPLOY.md](docs/DEPLOY.md). Security review: [docs/SECURITY.md](docs/SECURITY.md).
 
 ## License rules
 

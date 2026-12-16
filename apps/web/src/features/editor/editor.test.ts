@@ -163,6 +163,25 @@ describe("compile proxy", () => {
     expect((await res.json()).message).toMatch(/Too many/);
   });
 
+  it("reports compiler failures, but not rate limits or a busy compiler", async () => {
+    const reported: string[] = [];
+    const report = (m: string) => reported.push(m);
+    const call = (status: number) =>
+      proxyCompile(req({ code: "x" }), "http://c", upstream(status, {}), report);
+    await call(429);
+    await call(503);
+    expect(reported).toEqual([]);
+    expect((await call(500)).status).toBe(502);
+    const down = async () => {
+      throw new Error("ECONNREFUSED");
+    };
+    await proxyCompile(req({ code: "x" }), "http://c", down, report);
+    expect(reported).toEqual([
+      "Compiler failed with HTTP 500",
+      "Compiler unreachable: ECONNREFUSED",
+    ]);
+  });
+
   it("tells the compiler which visitor is compiling, ignoring forged addresses", async () => {
     let sentFor: string | null | undefined;
     const spy = async (_: string | URL | Request, init?: RequestInit) => {

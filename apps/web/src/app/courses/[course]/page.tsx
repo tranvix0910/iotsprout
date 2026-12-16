@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 import { catalog, findCourse } from "@/features/lessons/catalog";
 import { CourseLessons } from "@/features/lessons/CourseProgress";
@@ -13,7 +14,13 @@ export function generateStaticParams() {
 
 export async function generateMetadata(props: PageProps<"/courses/[course]">): Promise<Metadata> {
   const c = findCourse((await props.params).course);
-  return c ? { title: c.course.title, description: c.course.summary } : {};
+  return c
+    ? {
+        title: c.course.title,
+        description: c.course.summary,
+        alternates: { canonical: `/courses/${c.course.slug}` },
+      }
+    : {};
 }
 
 export default function CoursePage(props: PageProps<"/courses/[course]">) {
@@ -56,6 +63,7 @@ async function CourseView({ params }: { params: PageProps<"/courses/[course]">["
           }))}
         />
       </main>
+      <SiteFooter />
     </>
   );
 }

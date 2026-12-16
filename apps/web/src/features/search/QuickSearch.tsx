@@ -63,13 +63,14 @@ export function QuickSearch() {
         type="button"
         onClick={open}
         aria-keyshortcuts="Control+K Meta+K"
+        aria-label="Quick search (Ctrl+K)"
         className="rounded-md border border-stone-700 px-2 py-0.5 text-stone-400 hover:text-stone-100 focus-visible:ring-2 focus-visible:ring-sprout focus-visible:outline-none"
       >
         Search <kbd className="ml-1 text-xs text-stone-500">Ctrl K</kbd>
       </button>
       <dialog
         ref={dialog}
-        aria-label="Search"
+        aria-label="Quick search"
         onClick={(e) => e.target === dialog.current && dialog.current.close()}
         className="mx-auto mt-24 w-full max-w-xl rounded-lg border border-stone-700 bg-ink p-0 text-stone-100 backdrop:bg-black/60"
       >
@@ -85,7 +86,10 @@ export function QuickSearch() {
           <input
             ref={field}
             value={q}
-            onChange={(e) => setQ(e.target.value)}
+            onChange={(e) => {
+              setQ(e.target.value);
+              setActive(-1); // a pick from the old results must not survive new typing
+            }}
             onKeyDown={(e) => {
               if (e.key === "ArrowDown") {
                 e.preventDefault();
@@ -100,7 +104,7 @@ export function QuickSearch() {
             aria-controls={`${id}-list`}
             aria-activedescendant={active >= 0 ? `${id}-${active}` : undefined}
             aria-autocomplete="list"
-            aria-label="Search lessons, parts, examples and projects"
+            aria-label="Quick search"
             placeholder="Search lessons, parts, examples and projects"
             className="w-full border-b border-stone-700 bg-transparent px-4 py-3 outline-none"
           />
@@ -113,7 +117,7 @@ export function QuickSearch() {
         >
           {shown.map((r, i) => (
             <li
-              key={r.href + r.title}
+              key={`${r.kind}:${r.href}:${r.title}`}
               id={`${id}-${i}`}
               role="option"
               aria-selected={i === active}

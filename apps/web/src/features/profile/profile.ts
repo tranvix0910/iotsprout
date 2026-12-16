@@ -94,3 +94,13 @@ export async function publicProfile(
       .limit(50);
   return p;
 }
+
+/** Whether /u/<handle> has a profile anyone may see (the proxy answers 404 otherwise). */
+export async function profileVisible(db: Db, handle: string): Promise<boolean> {
+  if (!HANDLE.test(handle)) return false;
+  const [u] = await db
+    .select({ id: users.id })
+    .from(users)
+    .where(and(eq(users.handle, handle), eq(users.profilePublic, true), isNull(users.suspendedAt)));
+  return !!u;
+}

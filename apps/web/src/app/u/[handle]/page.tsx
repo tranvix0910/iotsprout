@@ -31,9 +31,7 @@ async function Profile({ params }: { params: PageProps<"/u/[handle]">["params"] 
   const { handle } = await params;
   const db = getDb();
   // A private, suspended or missing profile is the same 404, so none can be probed.
-  const p = db
-    ? await publicProfile(db, decodeURIComponent(handle).toLowerCase(), catalog())
-    : undefined;
+  const p = db ? await publicProfile(db, handle.toLowerCase(), catalog()) : undefined;
   if (!p) notFound();
   const viewer = await getSessionUser();
   return (

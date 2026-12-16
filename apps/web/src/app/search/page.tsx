@@ -53,7 +53,7 @@ async function Results({ searchParams }: { searchParams: PageProps<"/search">["s
       )}
       <ul className="flex flex-col gap-3" data-testid="search-results">
         {results.map((r) => (
-          <li key={r.href + r.title} className="flex flex-col">
+          <li key={`${r.kind}:${r.href}:${r.title}`} className="flex flex-col">
             <span>
               <span className="mr-2 rounded bg-stone-800 px-1.5 text-xs">{KIND_LABEL[r.kind]}</span>
               <Link href={r.href} className="font-medium text-sprout hover:underline">

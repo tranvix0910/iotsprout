@@ -130,6 +130,7 @@ export function Workbench({
   toolbar,
   info,
   ref,
+  lockBoard,
 }: {
   store: CanvasStore;
   code: string;
@@ -141,6 +142,8 @@ export function Workbench({
   /** Shown after the run state. */
   info?: ReactNode;
   ref?: Ref<WorkbenchHandle>;
+  /** Show the board without a selector (lessons are written and graded for their board). */
+  lockBoard?: boolean;
 }) {
   const ready = useWokwiElements();
   const project = useStore(store, (s) => s.project);
@@ -289,22 +292,30 @@ export function Workbench({
         {header}
         <div className="flex flex-wrap items-center gap-3 border-b border-stone-800 px-4 py-2 text-sm">
           {toolbar}
-          <label htmlFor="board" className="text-stone-300">
-            Board
-          </label>
-          <select
-            id="board"
-            value={project.board}
-            disabled={busy}
-            onChange={(e) => store.getState().setBoard(e.target.value as BoardId)}
-            className="rounded-md border border-stone-600 bg-stone-900 px-2 py-1 text-stone-100 disabled:opacity-60"
-          >
-            {boards.map((b) => (
-              <option key={b} value={b}>
-                {partDef(b).label}
-              </option>
-            ))}
-          </select>
+          {lockBoard ? (
+            <span className="text-stone-300" data-testid="board">
+              Board: {partDef(project.board).label}
+            </span>
+          ) : (
+            <>
+              <label htmlFor="board" className="text-stone-300">
+                Board
+              </label>
+              <select
+                id="board"
+                value={project.board}
+                disabled={busy}
+                onChange={(e) => store.getState().setBoard(e.target.value as BoardId)}
+                className="rounded-md border border-stone-600 bg-stone-900 px-2 py-1 text-stone-100 disabled:opacity-60"
+              >
+                {boards.map((b) => (
+                  <option key={b} value={b}>
+                    {partDef(b).label}
+                  </option>
+                ))}
+              </select>
+            </>
+          )}
           {busy ? (
             <button type="button" onClick={stop} className={buttonClass}>
               Stop

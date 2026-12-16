@@ -1,0 +1,101 @@
+# Builds the production images, pushes them to GHCR and releases them to the server
+# (docs/DEPLOY.md). Off until the owner sets the repository variable DEPLOY_ENABLED=true
+# and the "production" environment's secrets; until then every job is skipped, and the
+# environment is not referenced, so GitHub does not create it.
+name: Deploy
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  images:
+    if: vars.DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    environment: production
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - name: web
+            context: .
+            file: apps/web/Dockerfile
+          - name: compiler
+            context: services/compiler
+            file: services/compiler/Dockerfile
+          - name: esp32-sim
+            context: services/esp32-sim
+            file: services/esp32-sim/Dockerfile
+          - name: mqtt
+            context: .
+            file: services/mqtt/Dockerfile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - id: prefix
+        run: echo "value=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
+      - uses: docker/build-push-action@v6
+        with:
+          context: ${{ matrix.context }}
+          file: ${{ matrix.file }}
+          push: true
+          tags: |
+            ${{ steps.prefix.outputs.value }}/${{ matrix.name }}:${{ github.sha }}
+            ${{ steps.prefix.outputs.value }}/${{ matrix.name }}:latest
+          cache-from: type=gha,scope=${{ matrix.name }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.name }}
+          # Public values inlined into the web build (pages are prerendered).
+          build-args: |
+            SITE_URL=${{ vars.SITE_URL }}
+            DEPLOY_ENV=production
+            NEXT_PUBLIC_PLAUSIBLE_DOMAIN=${{ vars.PLAUSIBLE_DOMAIN }}
+            NEXT_PUBLIC_PLAUSIBLE_SRC=${{ vars.PLAUSIBLE_SRC }}
+            NEXT_PUBLIC_SENTRY_DSN=${{ vars.SENTRY_DSN_BROWSER }}
+
+  release:
+    needs: images
+    if: vars.DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: ${{ vars.SITE_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Copy the stack and release this commit (migrations run first)
+        env:
+          HOST: ${{ secrets.DEPLOY_HOST }}
+          USER: ${{ secrets.DEPLOY_USER || 'deploy' }}
+          KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+          GHCR_TOKEN: ${{ secrets.GHCR_PULL_TOKEN }}
+        run: |
+          if [ -z "$HOST" ] || [ -z "$KEY" ] || [ -z "$KNOWN_HOSTS" ]; then
+            echo "::error::Set DEPLOY_HOST, DEPLOY_SSH_KEY and DEPLOY_KNOWN_HOSTS (docs/DEPLOY.md)."
+            exit 1
+          fi
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$KEY" > ~/.ssh/id_ed25519 && chmod 600 ~/.ssh/id_ed25519
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          scp deploy/compose.yml deploy/Caddyfile deploy/release.sh "$USER@$HOST:/opt/iotsprout/"
+          prefix="ghcr.io/${GITHUB_REPOSITORY,,}"
+          if [ -n "$GHCR_TOKEN" ]; then
+            printf '%s' "$GHCR_TOKEN" | ssh "$USER@$HOST" docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          fi
+          # Both values are expanded here on purpose: the prefix and the commit sha.
+          # shellcheck disable=SC2029
+          ssh "$USER@$HOST" "cd /opt/iotsprout && IMAGE_PREFIX=$prefix sh ./release.sh $GITHUB_SHA"

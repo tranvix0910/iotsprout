@@ -1,6 +1,7 @@
 "use client";
 import type { Resolution } from "@iotsprout/circuit";
 import { SimulatorClient } from "@iotsprout/sim-core";
+import { browserLink } from "../iot/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { inputCommands, liveFrame, PinTracker, type LiveFrame } from "./live";
 import type { CanvasStore } from "./store";
@@ -56,6 +57,7 @@ export function useSimulation(store: CanvasStore, events: { onSerial?(text: stri
   const [error, setError] = useState<string>();
   const [frame, setFrame] = useState<LiveFrame>();
   const client = useRef<SimulatorClient | undefined>(undefined);
+  const network = useRef<{ close(): void } | undefined>(undefined);
   const tracker = useRef(new PinTracker());
   const last = useRef<{ resolution?: Resolution; key?: string }>({});
   const tones = useRef(new Tones());
@@ -86,6 +88,8 @@ export function useSimulation(store: CanvasStore, events: { onSerial?(text: stri
   const stop = useCallback(() => {
     client.current?.dispose();
     client.current = undefined;
+    network.current?.close();
+    network.current = undefined;
     tracker.current.reset();
     last.current = {};
     tones.current.stop();
@@ -94,7 +98,8 @@ export function useSimulation(store: CanvasStore, events: { onSerial?(text: stri
   }, []);
 
   const start = useCallback(
-    async (hex: string) => {
+    /** With `network`, the sketch's IoTSproutMQTT calls go to the user's MQTT space. */
+    async (hex: string, opts: { network?: boolean } = {}) => {
       stop();
       tones.current.unlock();
       setError(undefined);
@@ -116,7 +121,13 @@ export function useSimulation(store: CanvasStore, events: { onSerial?(text: stri
       });
       client.current = c;
       try {
-        await c.load(hex);
+        let transport;
+        if (opts.network) {
+          transport = await browserLink().attach(c.networkSink);
+          if (client.current !== c) return transport.close(); // stopped while connecting
+          network.current = transport;
+        }
+        await c.load(hex, transport);
         if (client.current === c) setState("running");
       } catch {
         // onError already reported it

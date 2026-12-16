@@ -1,0 +1,26 @@
+{
+  "runMs": 10,
+  "rules": [
+    {
+      "type": "partConnected",
+      "part": "pot",
+      "pin": "SIG",
+      "toNet": "uno:A0",
+      "label": "The knob's middle pin (SIG) goes to A0"
+    },
+    {
+      "type": "partConnected",
+      "part": "pot",
+      "pin": "VCC",
+      "toNet": "uno:5V",
+      "label": "The knob's VCC pin goes to 5V"
+    },
+    {
+      "type": "partConnected",
+      "part": "pot",
+      "pin": "GND",
+      "toNet": "GND",
+      "label": "The knob's GND pin goes to GND"
+    }
+  ]
+}

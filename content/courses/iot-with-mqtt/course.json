@@ -1,0 +1,13 @@
+{
+  "title": "IoT with MQTT",
+  "slug": "iot-with-mqtt",
+  "summary": "Connect your Arduino to the internet of things: publish readings, control it from a dashboard, move the same program to a real ESP32, and finish with a smart garden that waters itself and sends alerts.",
+  "level": "intermediate",
+  "lessons": [
+    "01-hello-mqtt",
+    "02-publish-readings",
+    "03-remote-control",
+    "04-real-esp32",
+    "05-smart-garden"
+  ]
+}

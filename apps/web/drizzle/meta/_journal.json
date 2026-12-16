@@ -19,8 +19,15 @@
     {
       "idx": 2,
       "version": "7",
-      "when": 1797401970353,
-      "tag": "0002_platform",
+      "when": 1797402138502,
+      "tag": "0002_device_dashboards",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797406127574,
+      "tag": "0003_platform",
       "breakpoints": true
     }
   ]

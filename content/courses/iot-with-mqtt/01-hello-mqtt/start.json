@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "board": "arduino-uno",
+  "parts": [
+    {
+      "id": "uno",
+      "type": "arduino-uno",
+      "x": 60,
+      "y": 260,
+      "rotation": 0,
+      "props": {}
+    }
+  ],
+  "wires": [],
+  "code": "// Hello, MQTT: your first messages to the broker.\n// Step 1: include the library and start it.\n\nvoid setup() {\n  // Step 2: publish \"Hello from my Uno!\" to the topic \"hello\".\n  // Step 3: publish a retained \"online\" to the topic \"status\".\n}\n\nvoid loop() {\n}\n"
+}

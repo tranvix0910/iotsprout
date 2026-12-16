@@ -20,6 +20,9 @@ export function SiteHeader({ title }: { title?: string }) {
         <Link href="/playground" className="text-stone-300 hover:text-stone-100">
           Playground
         </Link>
+        <Link href="/dashboard" className="text-stone-300 hover:text-stone-100">
+          Dashboard
+        </Link>
         <QuickSearch />
         <Suspense fallback={null}>
           <AccountMenu />
@@ -40,8 +43,8 @@ async function AccountMenu() {
     );
   return (
     <>
-      <Link href="/dashboard" className="text-stone-300 hover:text-stone-100">
-        Dashboard
+      <Link href="/classes" className="text-stone-300 hover:text-stone-100">
+        My classes
       </Link>
       <Link href="/projects" className="text-stone-300 hover:text-stone-100">
         My projects

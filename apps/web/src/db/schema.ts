@@ -308,3 +308,13 @@ export const assignmentSubmissions = pgTable(
   },
   (t) => [uniqueIndex("assignment_submissions_one").on(t.assignmentId, t.userId)],
 );
+
+/** A user's device dashboard: widgets bound to topics in their MQTT space (T11.3). */
+export const dashboards = pgTable("dashboards", {
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => users.id, { onDelete: "cascade" }),
+  /** Validated with DashboardBody (features/iot/dashboard.ts) on write. */
+  widgets: jsonb("widgets").$type<unknown[]>().notNull().default([]),
+  updatedAt: timestamp("updated_at", { mode: "date" }).notNull().defaultNow(),
+});

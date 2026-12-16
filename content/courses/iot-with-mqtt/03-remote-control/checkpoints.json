@@ -1,0 +1,57 @@
+{
+  "runMs": 1200,
+  "inputs": [
+    {
+      "atMs": 300,
+      "topic": "led",
+      "payload": "on"
+    },
+    {
+      "atMs": 800,
+      "topic": "led",
+      "payload": "off"
+    }
+  ],
+  "rules": [
+    {
+      "type": "partConnected",
+      "part": "led1",
+      "pin": "A",
+      "toNet": "uno:9",
+      "label": "The LED goes to pin ~9 through the resistor"
+    },
+    {
+      "type": "mqttSubscribes",
+      "topic": "led",
+      "label": "The sketch subscribes to \"led\""
+    },
+    {
+      "type": "partState",
+      "part": "led1",
+      "lit": false,
+      "afterMs": 250,
+      "label": "The LED starts off"
+    },
+    {
+      "type": "partState",
+      "part": "led1",
+      "lit": true,
+      "afterMs": 600,
+      "label": "\"on\" on \"led\" turns the LED on"
+    },
+    {
+      "type": "partState",
+      "part": "led1",
+      "lit": false,
+      "afterMs": 1100,
+      "label": "\"off\" on \"led\" turns it off again"
+    },
+    {
+      "type": "mqttPublishes",
+      "topic": "led/state",
+      "text": "on",
+      "retain": true,
+      "label": "It reports the new state on \"led/state\""
+    }
+  ]
+}

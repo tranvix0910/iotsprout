@@ -107,7 +107,7 @@ report decision) is written to the audit log at `/admin/audit`, which the app ne
   class takes no new members. A teacher sees only their own classes, their members' progress,
   checkpoint results, quiz scores and handed-in projects, and can download the results as CSV
   (cells that a spreadsheet would treat as a formula are prefixed with `'`).
-- Learners join from `/dashboard` or the link, see their assignments and due dates there,
+- Learners join from `/classes` ("My classes") or the link, see their assignments and due dates there,
   start a project assignment (a copy of the starting project) and hand it in.
 - Suspending a user ends their sessions at once, refuses new sign-ins, and hides their public
   projects and profile everywhere.
@@ -175,3 +175,25 @@ you work on those.
 3. Build and run the image as shown in `services/mqtt/README.md`.
 
 Details, including the token format clients use: [services/mqtt/README.md](../services/mqtt/README.md).
+
+### Connecting the web app
+
+The web app issues broker tokens to signed-in learners (`POST /api/mqtt/token`), so it needs
+accounts (`DATABASE_URL`, `AUTH_SECRET`, a sign-in method) and these variables:
+
+| Variable           | Meaning                                                                          |
+| ------------------ | -------------------------------------------------------------------------------- |
+| `MQTT_AUTH_SECRET` | The broker's secret, at least 32 characters                                      |
+| `MQTT_WS_URL`      | Where browsers connect: `wss://<host>/mqtt` (`ws://127.0.0.1:8080/mqtt` locally) |
+| `MQTT_TLS_HOST`    | Optional. Host real boards connect to; shown with their credentials              |
+| `MQTT_TLS_PORT`    | Optional, default `8883`                                                         |
+
+Without them, or for signed-out visitors, the playground's Network tab and the dashboard
+still work: messages go through an in-page broker and never leave the browser. Browser tokens
+last one hour; the board credentials on the dashboard last 30 days.
+
+Run `pnpm db:migrate` after pulling: the dashboard layout is stored in the `dashboards` table.
+
+The browser test `apps/web/e2e/iot.spec.ts` runs a sketch and a dashboard through a real
+broker when the variables above, the compiler and accounts are all set (the `iot-broker`
+CI job does this).

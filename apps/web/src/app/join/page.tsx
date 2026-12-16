@@ -30,8 +30,8 @@ async function Join({ searchParams }: { searchParams: PageProps<"/join">["search
   return (
     <div className="flex flex-col gap-4">
       <JoinForm code={code} />
-      <Link href="/dashboard" className="text-sm text-sprout hover:underline">
-        Go to your dashboard
+      <Link href="/classes" className="text-sm text-sprout hover:underline">
+        Go to my classes
       </Link>
     </div>
   );

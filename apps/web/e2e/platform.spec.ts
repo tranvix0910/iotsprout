@@ -25,7 +25,7 @@ const watchErrors = (page: Page) => {
 /** Console errors except the expected HTTP refusals the browser logs on its own. */
 const real = (errors: string[]) => errors.filter((e) => !/status of 40[034]/.test(e));
 
-async function signIn(page: Page, email: string, callback = "/dashboard") {
+async function signIn(page: Page, email: string, callback = "/classes") {
   await page.goto(`/signin?callbackUrl=${encodeURIComponent(callback)}`);
   await page.getByLabel("Email address").fill(email);
   await page.getByRole("button", { name: "Email me a sign-in link" }).click();
@@ -247,7 +247,7 @@ test.describe("with accounts", () => {
     await expect(t.getByRole("listitem").filter({ hasText: "Night light" })).toBeVisible();
 
     // A wrong code fails clearly; the link joins.
-    await ann.page.goto("/dashboard");
+    await ann.page.goto("/classes");
     await ann.page.getByLabel("Join code").fill("WRONG234");
     await ann.page.getByRole("button", { name: "Join class" }).click();
     await expect(ann.page.getByRole("alert").filter({ hasText: /./ })).toContainText(
@@ -262,7 +262,7 @@ test.describe("with accounts", () => {
     await expect(ben.page.getByText("You joined Class 7B.")).toBeVisible();
 
     // Ann sees both assignments, starts the project and hands it in late.
-    await ann.page.goto("/dashboard");
+    await ann.page.goto("/classes");
     const night = ann.page.locator('[data-assignment="Night light"]');
     const blink = ann.page.locator('[data-assignment="Blink"]');
     await expect(night.getByTestId("state")).toHaveText("Overdue");
@@ -271,7 +271,7 @@ test.describe("with accounts", () => {
     await night.getByRole("button", { name: "Start" }).click();
     await expect(ann.page).toHaveURL(/\/playground\?project=/);
     await expect(ann.page.getByLabel("Project name")).toHaveValue("Night light");
-    await ann.page.goto("/dashboard");
+    await ann.page.goto("/classes");
     await night.getByRole("button", { name: "Hand in" }).click();
     await expect(ann.page.getByText('Handed in "Night light" (late).')).toBeVisible();
     await expect(night.getByTestId("state")).toHaveText("Submitted late");
@@ -295,7 +295,7 @@ test.describe("with accounts", () => {
     const saved = ann.page.waitForResponse((r) => r.url().endsWith("/api/quiz") && r.ok());
     for (let i = 0; i < n; i++) await questions.nth(i).getByRole("radio").first().check();
     await saved;
-    await ann.page.goto("/dashboard");
+    await ann.page.goto("/classes");
     await expect(blink.getByTestId("state")).toHaveText("Submitted");
 
     // The teacher sees results for both learners and opens the submission read-only.

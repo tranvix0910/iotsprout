@@ -237,3 +237,19 @@ describe("review fixes: AnalogCircuit", () => {
     expect(c.frame(100, board).analog.A0).toBeCloseTo(5, 1);
   });
 });
+
+describe("review fixes: errors", () => {
+  it("a bad prop (capacitance 0) reports a part error instead of throwing from resolve()", () => {
+    const p = circuit(
+      [
+        { id: "r1", type: "resistor", props: { resistance: 1000 } },
+        { id: "c1", type: "capacitor-ceramic", props: { capacitance: 0 } },
+      ],
+      ["uno:5V r1:1", "r1:2 c1:1", "c1:2 uno:GND.1"],
+    );
+    let r: Resolution | undefined;
+    expect(() => (r = resolve(p, out({})))).not.toThrow();
+    expect(r!.analogError).toMatch(/c1/);
+    expect(r!.analogError).toMatch(/capacitance/);
+  });
+});

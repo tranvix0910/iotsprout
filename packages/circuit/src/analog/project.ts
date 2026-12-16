@@ -93,7 +93,7 @@ export class AnalogCircuit {
   private readonly logicOutputs = new Map<string, McuPin>();
   private readonly leds: LedProbe[] = [];
   private readonly loads: { part: string; signal: string; ground: string }[] = [];
-  private readonly spec: McuPinSpec = ATMEGA328P;
+  private spec: McuPinSpec = ATMEGA328P;
   private outputs = new Set<string>();
   private pullups = new Set<string>();
   private levels = new Map<string, boolean>();
@@ -127,7 +127,7 @@ export class AnalogCircuit {
     let analogParts = 0;
     let reactive = false;
 
-    for (const part of project.parts) {
+    const addPart = (part: Project["parts"][number]): void => {
       const def = partDef(part.type);
       const node = (pin: string) => (connected(part.id, pin) ? name(part.id, pin) : undefined);
       if (def.board) {
@@ -149,7 +149,7 @@ export class AnalogCircuit {
               net: n,
             });
         }
-        continue;
+        return;
       }
       if (def.analog) {
         analogParts++;
@@ -158,7 +158,7 @@ export class AnalogCircuit {
           if (e instanceof Capacitor || e instanceof Inductor) reactive = true;
           add(e);
         }
-        continue;
+        return;
       }
       if (def.logic) {
         for (const out of def.logic().outputs) {
@@ -168,7 +168,7 @@ export class AnalogCircuit {
           const drive = add(mcuPin(key, n, { mode: "input" }, { ...this.spec, rOut: SUPPLY_OHMS }));
           this.logicOutputs.set(key, drive);
         }
-        continue;
+        return;
       }
       def.behaviors.forEach((b, k) => {
         const id = `${part.id}#${k}`;
@@ -196,10 +196,20 @@ export class AnalogCircuit {
           this.loads.push({ part: part.id, signal: s, ground: g });
         }
       });
+    };
+
+    for (const part of project.parts) {
+      try {
+        addPart(part);
+      } catch (e) {
+        // A bad prop (capacitance 0) fails this part only; resolve() keeps its answer.
+        const m = message(e);
+        this.failure ??= m.startsWith(part.id) ? m : `${part.id}: ${m}`;
+      }
     }
     this.reactive = reactive;
     this.active = analogParts > 0 && this.circuit.elements.length > 0;
-    if (this.active) this.reference();
+    if (this.active && !this.failure) this.reference();
   }
 
   /**

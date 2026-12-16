@@ -153,3 +153,26 @@ Run `pnpm db:migrate` after pulling: the dashboard layout is stored in the `dash
 The browser test `apps/web/e2e/iot.spec.ts` runs a sketch and a dashboard through a real
 broker when the variables above, the compiler and accounts are all set (the `iot-broker`
 CI job does this).
+
+## Site, analytics and error tracking
+
+All optional; with none of these set the site works, sends nothing anywhere, and loads no
+third-party script.
+
+- `SITE_URL`: the public origin, used for canonical links, the sitemap, `robots.txt` and
+  Open Graph images. Read at build time. Defaults to `AUTH_URL`, then
+  `http://localhost:3000`.
+- `DEPLOY_ENV=preview`: every page gets `noindex` and `robots.txt` disallows everything.
+  The preview workflow sets it.
+- **Plausible** (cookieless analytics): set `NEXT_PUBLIC_PLAUSIBLE_DOMAIN` to the site's
+  domain at build time, after adding the site in Plausible. For a self-hosted Plausible
+  also set `NEXT_PUBLIC_PLAUSIBLE_SRC` to its script URL. The CSP allows that origin only
+  when it is set.
+- **Sentry**: `SENTRY_DSN` (runtime) reports server errors and compiler failures seen by
+  `/api/compile` (the compiler has no network, so the web app reports for it);
+  `NEXT_PUBLIC_SENTRY_DSN` (build time) reports browser errors. The SDK is loaded only
+  when a DSN is set. Reports carry no cookies, headers, addresses, request bodies or sketch
+  code.
+
+Production deployment, previews and the security review: [DEPLOY.md](DEPLOY.md),
+[SECURITY.md](SECURITY.md).

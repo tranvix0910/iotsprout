@@ -203,3 +203,83 @@ describe("SimulationHost boards and device models", () => {
     expect(sent.at(-1)).toMatchObject({ type: "error" });
   });
 });
+
+describe("SimulationHost on the Leonardo, Micro, Pro Mini, ATtiny85, Pico W and Nano Connect", () => {
+  const pinsOf = (sent: FromWorker[], pin: string) =>
+    sent.flatMap((m) => (m.type === "pins" ? m.changes : [])).filter((c) => c.pin === pin);
+  const serialOf = (sent: FromWorker[]) =>
+    sent.map((m) => (m.type === "serial" ? m.text : "")).join("");
+  const lastModes = (sent: FromWorker[]) => {
+    const m = sent.filter((x) => x.type === "modes").at(-1);
+    return m?.type === "modes" ? m : undefined;
+  };
+
+  it.each([
+    ["leonardo", "leonardo/blink.hex", "D13"],
+    ["micro", "micro/blink.hex", "D13"],
+    ["promini", "promini/blink.hex", "D13"],
+    ["attiny85", "attiny85/blink.hex", "D1"], // PB1
+  ] as const)("%s Blink (%s) toggles %s", (board, file, pin) => {
+    const { h, sent, frames } = host();
+    h.handle({ type: "load", board, hex: fixtureBytes(file).toString() });
+    frames(40);
+    expect(pinsOf(sent, pin).length).toBeGreaterThanOrEqual(2);
+    expect(lastModes(sent)?.outputs).toContain(pin);
+  });
+
+  it.each([
+    ["picow", "picow/blink.bin", "D25"], // GP25: the core sees no WiFi chip
+    ["nanoconnect", "nanoconnect/blink.bin", "D6"], // GPIO6 is LED_BUILTIN (header D13)
+  ] as const)("%s Blink from a flash image (%s) toggles %s", (board, file, pin) => {
+    const { h, sent, frames } = host();
+    h.handle({ type: "load", board, bin: fixtureBytes(file).toString("base64") });
+    frames(40);
+    expect(pinsOf(sent, pin).length).toBeGreaterThanOrEqual(2);
+  });
+
+  it("Leonardo Serial is the 32U4's USB port", () => {
+    const { h, sent, frames } = host();
+    h.handle({
+      type: "load",
+      board: "leonardo",
+      hex: fixtureBytes("leonardo/serial_echo.hex").toString(),
+    });
+    frames(10);
+    h.handle({ type: "serialIn", text: "ok" });
+    frames(5);
+    expect(serialOf(sent)).toBe("Hello, IoTSprout!\r\nOK");
+  });
+
+  it("ATtiny85 Serial is decoded from its software UART", () => {
+    const { h, sent, frames } = host();
+    h.handle({
+      type: "load",
+      board: "attiny85",
+      hex: fixtureBytes("attiny85/serial_echo.hex").toString(),
+    });
+    frames(2);
+    h.handle({ type: "serialIn", text: "go" });
+    frames(5);
+    expect(serialOf(sent)).toBe("GO");
+  });
+
+  it("Nano RP2040 Connect: A3 is a header pin, not the Pico's VSYS divider", () => {
+    const { h, sent, frames } = host();
+    h.handle({
+      type: "load",
+      board: "nanoconnect",
+      bin: fixtureBytes("nanoconnect/serial_hello.bin").toString("base64"),
+    });
+    frames(30);
+    expect(serialOf(sent)).toContain("Hello, Nano RP2040!");
+    // D2 (GPIO25) has its pull-up on and is copied to D3 (GPIO15).
+    expect(lastModes(sent)?.pullups).toContain("D25");
+    h.handle({ type: "setPin", pin: "D25", high: false });
+    h.handle({ type: "setAnalog", pin: "A0", volts: 2.5 }); // half of the circuit's 5 V scale
+    h.handle({ type: "serialIn", text: "?" });
+    frames(15);
+    expect(pinsOf(sent, "D15").at(-1)?.high).toBe(false);
+    const reading = Number(serialOf(sent).trim().split(/\r?\n/).at(-1));
+    expect(Math.abs(reading - 512)).toBeLessThanOrEqual(3);
+  });
+});

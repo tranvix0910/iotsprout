@@ -31,3 +31,20 @@ export const partPos = (page: Page, id: string) =>
     );
 
 export const scale = async (canvas: Locator) => Number(await canvas.getAttribute("data-scale"));
+
+/** Replaces the sketch in the editor, typing it like a user. */
+export async function typeCode(page: Page, code: string) {
+  await page.getByTestId("code-editor").locator(".view-lines").click();
+  // Monaco picks shortcuts from the user agent; the Desktop Chrome profile is not a Mac.
+  await page.keyboard.press("Control+a");
+  await page.keyboard.press("Delete");
+  await page.keyboard.insertText(code);
+  // Auto-close leaves brackets after the cursor.
+  await page.keyboard.press("Control+Shift+End");
+  await page.keyboard.press("Delete");
+  // Auto-indent may change whitespace; the code itself must be what was typed.
+  const strip = (s: string) => s.replace(/\s+/g, "");
+  await expect
+    .poll(async () => strip(await page.locator(".monaco-editor .view-lines").innerText()))
+    .toBe(strip(code));
+}

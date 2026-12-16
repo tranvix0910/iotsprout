@@ -119,7 +119,7 @@ Every part but the resistor (the playground has its own) is registered in `PARTS
 only then, so digital-only circuits behave as before.
 
 - Board supply pins are sources behind 50 mΩ, GND pins are ground, GPIO pins are `McuPin`s
-  (ATmega328P, or 3.3 V for the RP2040) driven by the sketch's pin modes and levels.
+  (ATmega328P, or 3.3 V for the RP2040 boards and the ESP32) driven by the sketch's pin modes and levels.
 - Playground resistors, LEDs (forward curves per color in `LEDS`), potentiometer and
   photoresistor dividers (10 kΩ) and buzzer/servo signal inputs (10 kΩ) get analog models.
   Logic-part outputs are stiff drivers.

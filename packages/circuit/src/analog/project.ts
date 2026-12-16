@@ -55,9 +55,15 @@ const isClosed = (part: Part, b: Behavior) =>
 export const hasAnalogParts = (project: Project): boolean =>
   project.parts.some((p) => !!partDef(p.type).analog);
 
-/** GPIO electrical figures for a board engine: ATmega328P at 5 V, RP2040 at 3.3 V. */
+/** 3.3 V boards: the RP2040 ones and the ESP32. The rest are 5 V AVRs. */
+const LOW_VOLTAGE = new Set(["rp2040", "picow", "nanoconnect", "esp32"]);
+
+/**
+ * GPIO electrical figures for a board engine: ATmega328P at 5 V (also used for the ATmega32U4
+ * and ATtiny85, whose pins have the same figures), RP2040 at 3.3 V (also used for the ESP32).
+ */
 function pinSpec(engine: string): McuPinSpec {
-  if (engine !== "rp2040") return ATMEGA328P;
+  if (!LOW_VOLTAGE.has(engine)) return ATMEGA328P;
   // RP2040 datasheet, GPIO: VIL max 0.8 V, VIH min 2 V at IOVDD 3.3 V; 12-bit ADC at 3.3 V.
   return {
     ...ATMEGA328P,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { PARTS } from "../parts";
+import { PARTS, partDef } from "../parts";
 import { resolve, type BoardState, type Resolution } from "../resolve";
 import { blinkCircuit, circuit } from "../testing";
 import { ANALOG_PARTS } from "./parts";
@@ -140,6 +140,28 @@ describe("resolve() with analog parts", () => {
     );
     // 5 · 512/1023 = 2.502 V; the capacitor is open in DC.
     expect(resolve(p, out({})).analog.A0).toBeCloseTo(2.502, 2);
+  });
+
+  it("drives a 3.3 V board's pins at 3.3 V: 3.3·1k/(2k + 40 Ω) on A0", () => {
+    const board = partDef("nano-rp2040-connect").board!;
+    const [d2, a0] = [board.simPin("D2")!, board.simPin("A0")!];
+    const p = circuit(
+      [
+        { id: "r1", type: "resistor", props: { resistance: 1000 } },
+        { id: "r2", type: "resistor", props: { resistance: 1000 } },
+        { id: "c1", type: "capacitor-ceramic" },
+      ],
+      [
+        "uno:D2 r1:1",
+        "r1:2 uno:A0",
+        "uno:A0 r2:1",
+        "r2:2 uno:GND.1",
+        "uno:A0 c1:1",
+        "c1:2 uno:GND.2",
+      ],
+      "nano-rp2040-connect",
+    );
+    expect(resolve(p, out({ [d2]: true })).analog[a0]).toBeCloseTo(1.618, 2);
   });
 
   it("keeps the level-based answer and reports the error when the solver fails", () => {

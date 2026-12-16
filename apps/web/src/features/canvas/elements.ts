@@ -15,6 +15,7 @@ export function useWokwiElements(): boolean {
       import("@wokwi/elements"),
       import("./logicElements").then((m) => m.defineLogicElements()),
       import("./analogElements").then((m) => m.defineAnalogElements()),
+      import("./boardElements").then((m) => m.defineBoardElements()),
     ]);
     loading.then(() => live && setReady(true));
     return () => {

@@ -125,14 +125,17 @@ export function drawPico(wireless: boolean): string {
     const anchor = p.x === 0 ? "start" : "end";
     return (
       `<rect x="${x}" y="${p.y - 3}" width="8" height="6" rx="1" fill="#d4af37"/>` +
-      `<text x="${tx}" y="${p.y + 2.5}" font-size="6" text-anchor="${anchor}" ` +
+      `<text x="${tx}" y="${p.y + 1.8}" font-size="5" text-anchor="${anchor}" ` +
       `font-family="Arial, sans-serif" fill="#ffffff">${label}</text>`
     );
   }).join("");
-  const chip = `<rect x="26" y="100" width="28" height="28" fill="#222"/>`;
+  // The middle column between the two label columns (x 28–48) holds the chip, the name and,
+  // on the Pico W, the radio module near the bottom edge, so nothing covers a pin label.
+  const chip = `<rect x="29" y="104" width="22" height="22" fill="#222"/>`;
   const radio = wireless
-    ? `<rect x="22" y="${HEIGHT - 44}" width="36" height="22" fill="#9aa"/>`
+    ? `<rect x="29" y="${HEIGHT - 26}" width="22" height="18" fill="#9aa"/>`
     : "";
+  const nameY = 160;
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" width="${WIDTH}" height="${HEIGHT}" ` +
     `viewBox="0 0 ${WIDTH} ${HEIGHT}">` +
@@ -140,8 +143,10 @@ export function drawPico(wireless: boolean): string {
     `<rect x="26" y="0" width="28" height="${TOP}" rx="2" fill="#b8b8b8"/>` +
     chip +
     radio +
-    `<circle id="led" cx="20" cy="${TOP + 6}" r="3.5" fill="#3b2a00" stroke="#111"/>` +
-    `<text x="${WIDTH / 2}" y="${HEIGHT - 6}" font-size="7" text-anchor="middle" ` +
+    // The on-board LED sits beside the USB connector, above the first row of pads.
+    `<circle id="led" cx="17" cy="${TOP - 1}" r="2.5" fill="#3b2a00" stroke="#111"/>` +
+    `<text x="40" y="${nameY}" font-size="7" text-anchor="middle" ` +
+    `transform="rotate(-90 40 ${nameY})" dominant-baseline="middle" ` +
     `font-family="Arial, sans-serif" fill="#ffffff">${wireless ? "Pico W" : "Pico"}</text>` +
     pads +
     `</svg>`

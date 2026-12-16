@@ -1,6 +1,8 @@
 import type { Db } from "@/db";
+import type { RateLimiter } from "../auth/rateLimit";
+import { clientAddress } from "../editor/compileProxy";
 import { catalog } from "../lessons/catalog";
-import { buildIndex, searchIndex, searchPublicProjects, type SearchResult } from "./search";
+import { buildIndex, searchIndex, searchPublicProjects, words, type SearchResult } from "./search";
 
 let index: ReturnType<typeof buildIndex> | undefined;
 /** Built once per server process: content only changes with a deploy. */
@@ -12,4 +14,18 @@ export async function search(db: Db | undefined, q: string, limit = 20): Promise
   const site = searchIndex(siteIndex(), query, limit);
   const shared = db ? await searchPublicProjects(db, query, Math.min(10, limit)) : [];
   return [...site, ...shared];
+}
+
+/**
+ * GET /api/search?q=. Anyone may search, so project lookups are limited per visitor address;
+ * over the limit the answer has site results only instead of an error.
+ */
+export async function searchRequest(
+  request: Request,
+  db: Db | undefined,
+  lookups: RateLimiter,
+): Promise<Response> {
+  const q = new URL(request.url).searchParams.get("q") ?? "";
+  const withProjects = db && words(q).length > 0 && lookups.hit(clientAddress(request));
+  return Response.json({ results: await search(withProjects ? db : undefined, q, 12) });
 }

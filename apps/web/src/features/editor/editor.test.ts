@@ -90,6 +90,7 @@ describe("compile proxy", () => {
   const req = (body: unknown) =>
     new Request("http://localhost/api/compile", {
       method: "POST",
+      headers: { "content-type": "application/json" },
       body: typeof body === "string" ? body : JSON.stringify(body),
     });
   const upstream = (status: number, body: unknown) => async () =>
@@ -112,6 +113,7 @@ describe("compile proxy", () => {
     // A huge body is refused without parsing it, even without a content-length header.
     const huge = new Request("http://x/api/compile", {
       method: "POST",
+      headers: { "content-type": "application/json" },
       body: new ReadableStream({
         pull(c) {
           c.enqueue(new Uint8Array(64 * 1024));
@@ -197,6 +199,28 @@ describe("compile proxy", () => {
     expect(await res.json()).toEqual({ ok: false, log: "log", errors });
   });
 
+  it("refuses bodies that are not JSON, as a cross-site form would send", async () => {
+    let called = false;
+    const spy = async () => ((called = true), new Response("{}"));
+    const form = new Request("http://localhost/api/compile", {
+      method: "POST",
+      headers: { "content-type": "text/plain" },
+      body: JSON.stringify({ code: "x" }),
+    });
+    expect((await proxyCompile(form, "http://c", spy)).status).toBe(415);
+    expect(called).toBe(false);
+  });
+
+  it("keeps the compiler's own error details on the server", async () => {
+    const res = await proxyCompile(
+      req({ code: "x" }),
+      "http://c",
+      upstream(400, { detail: "Unsupported board: /srv/internal/path" }),
+    );
+    expect(res.status).toBe(502);
+    expect(JSON.stringify(await res.json())).not.toMatch(/srv|Unsupported/);
+  });
+
   it("keeps the compiler's rate-limit message and status", async () => {
     const res = await proxyCompile(
       req({ code: "x" }),
@@ -234,7 +258,7 @@ describe("compile proxy", () => {
     };
     const forged = new Request("http://localhost/api/compile", {
       method: "POST",
-      headers: { "x-forwarded-for": "1.1.1.1, 203.0.113.7" },
+      headers: { "content-type": "application/json", "x-forwarded-for": "1.1.1.1, 203.0.113.7" },
       body: JSON.stringify({ code: "x" }),
     });
     await proxyCompile(forged, "http://c", spy);

@@ -24,6 +24,7 @@ const GROUP_WORDS: Record<string, string> = {
   power: "power",
   logic: "logic gate chip digital",
   wiring: "wiring breadboard",
+  analog: "analog transistor capacitor diode",
   boards: "board microcontroller",
 };
 

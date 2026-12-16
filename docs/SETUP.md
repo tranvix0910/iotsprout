@@ -89,9 +89,49 @@ playground keeps unsaved work in the browser, and Export/Import still work.
    Host header.
 
 Sessions are stored in the `sessions` table; the browser gets only an httpOnly, SameSite=Lax
-session cookie (Secure on HTTPS). Every user has a `role` (`learner` by default; `teacher`
-and `admin` are for Phase 12), changed for now with SQL:
-`UPDATE users SET role = 'teacher' WHERE email = '...';`.
+session cookie (Secure on HTTPS).
+
+### Roles, admins and teachers
+
+Every user has a role: `learner` (the default), `teacher` or `admin`. Set `ADMIN_EMAILS` to a
+comma-separated list of addresses; those accounts are always admins (they cannot be demoted or
+suspended in the app; remove them from the list instead). An admin opens `/admin/users`, finds
+a user and changes their role with a reason. Every admin action (role change, suspension,
+report decision) is written to the audit log at `/admin/audit`, which the app never edits.
+
+- `/admin`: learning statistics (aggregates only). `/admin/users`: search, view a user's
+  courses and projects, suspend or unsuspend. `/admin/reports`: the report queue (dismiss,
+  unpublish, delete the project, suspend the owner).
+- `/teach`: teachers (and admins) create classes. Each class has an 8-character join code and
+  a `/join?code=...` link that work for 30 days; "New code" makes a fresh one, and an archived
+  class takes no new members. A teacher sees only their own classes, their members' progress,
+  checkpoint results, quiz scores and handed-in projects, and can download the results as CSV
+  (cells that a spreadsheet would treat as a formula are prefixed with `'`).
+- Learners join from `/dashboard` or the link, see their assignments and due dates there,
+  start a project assignment (a copy of the starting project) and hand it in.
+- Suspending a user ends their sessions at once, refuses new sign-ins, and hides their public
+  projects and profile everywhere.
+
+Admin and teacher pages and every `/api/admin/*`, `/api/classes/*`, `/api/assignments/*` and
+`/api/submissions/*` route check the role on the server for each request. Signed-out visitors
+are sent to sign-in; signed-in users without the role get 403.
+
+### Profiles, settings and search
+
+`/settings` holds the handle, display name, avatar (initials or the sign-in provider's
+picture), profile visibility and email preferences (all off by default; nothing sends email
+for them yet). The public profile at `/u/<handle>` is off until the learner turns it on; then
+each section (completed courses, public projects) can be hidden. A private, suspended or
+missing profile answers 404. Settings also has "Export my data" (a JSON file with every row
+about the user; OAuth tokens and session ids are left out) and "Delete my account", which
+removes the user's rows from every table and keeps audit-log entries without the user.
+
+Search (`/search`, and Ctrl+K or Cmd+K anywhere with the header) covers courses, lessons,
+parts, starter examples and public projects of users who are not suspended.
+
+Reports are limited to 5 per user per 10 minutes, class join attempts to 10 per user per
+10 minutes, and class and account changes to 60 and 20 per user per minute. Like the other
+limits, these live in the server's memory.
 
 Project writes (save, rename, share, delete, fork) are limited to 30 per user per minute.
 The limit lives in the server's memory, so with several server instances each counts
@@ -109,6 +149,10 @@ Tests that need the database skip themselves when `DATABASE_URL` is unset:
 - `DATABASE_URL=... AUTH_SECRET=test AUTH_EMAIL_OUTBOX=/tmp/outbox.jsonl pnpm --filter
 @iotsprout/web test:e2e` adds the browser tests that sign in by email and save, share,
   fork, import and export projects, and the lesson test that moves progress into an account.
+  With `ADMIN_EMAILS=e2e-admin1@example.com,e2e-admin2@example.com,e2e-admin3@example.com`
+  as well, `e2e/platform.spec.ts` runs the report and moderation flow, statistics, a class
+  with assignments, results and CSV, profiles, data export and account deletion. Restart the
+  dev server between runs: each admin address may request 3 sign-in links per 10 minutes.
 
 ## Courses and lessons
 

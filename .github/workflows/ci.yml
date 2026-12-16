@@ -137,7 +137,8 @@ jobs:
           retention-days: 7
 
   # Accounts and projects against a real PostgreSQL: migrations, the project route tests
-  # (owner isolation, validation, rate limits) and the sign-in, save, share and fork browser tests.
+  # (owner isolation, validation, rate limits) and the sign-in, save, share and fork browser tests,
+  # then the Phase 12 platform routes and browser flows.
   database:
     runs-on: ubuntu-latest
     services:
@@ -155,6 +156,7 @@ jobs:
       DATABASE_URL: postgres://iotsprout:iotsprout@127.0.0.1:5432/iotsprout
       AUTH_SECRET: ci-only-secret-not-for-production
       AUTH_EMAIL_OUTBOX: ${{ github.workspace }}/outbox.jsonl
+      ADMIN_EMAILS: e2e-admin1@example.com,e2e-admin2@example.com,e2e-admin3@example.com
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -173,6 +175,10 @@ jobs:
         run: pnpm --filter @iotsprout/web exec vitest run src/features/lessons
       - name: Lesson progress in the browser, signed in
         run: pnpm --filter @iotsprout/web exec playwright test e2e/lessons.spec.ts
+      - name: Platform routes against the database (roles, moderation, classes, account)
+        run: pnpm --filter @iotsprout/web exec vitest run src/features/admin src/features/classroom src/features/account src/features/profile src/features/search src/features/platform
+      - name: Platform in the browser (moderation, classes, search, profiles)
+        run: pnpm --filter @iotsprout/web exec playwright test e2e/platform.spec.ts
       - if: failure()
         uses: actions/upload-artifact@v4
         with:

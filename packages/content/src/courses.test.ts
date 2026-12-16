@@ -32,7 +32,9 @@ const labels = (cp: Checkpoints) => cp.rules.map((r) => r.label);
 for (const slug of courseSlugs()) {
   const { course, lessons } = loadCourse(slug);
 
-  describe(`course ${slug}`, () => {
+  // Each lesson test runs firmware in the simulator for a few simulated seconds: about 1 s
+  // locally, but over 5 s on a busy CI runner, so allow more than vitest's default.
+  describe(`course ${slug}`, { timeout: 30_000 }, () => {
     it("lists every lesson folder exactly once", () => {
       const dirs = readdirSync(join(lessons[0]!.dir, ".."), { withFileTypes: true })
         .filter((d) => d.isDirectory())

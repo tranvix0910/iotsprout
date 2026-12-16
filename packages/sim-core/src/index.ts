@@ -115,3 +115,4 @@ export { PinLevels } from "./devices/pinLevels";
 export { A4988, type A4988Pins } from "./devices/a4988";
 export { L293d, type BridgeState, type HalfBridge, type L293dPins } from "./devices/l293d";
 export { RelayKs2e, type RelayPins, type RelayTiming } from "./devices/relayKs2e";
+export { Ssd1306I2c, type Ssd1306I2cPins } from "./devices/ssd1306I2c";

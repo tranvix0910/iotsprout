@@ -64,6 +64,13 @@ export {
   type ModelView,
 } from "./devices/models";
 export { DS1307_I2C_ADDRESS, Ds1307 } from "./devices/ds1307";
+export {
+  EPAPER_BUSY_MS,
+  EPAPER_PANELS,
+  Epaper,
+  type EpaperPins,
+  type EpaperSize,
+} from "./devices/epaper";
 export { IrReceiver, IrRemote, NEC_REPEAT, necFrame } from "./devices/ir";
 export { FatImage, MicroSd } from "./devices/microsd";
 export {

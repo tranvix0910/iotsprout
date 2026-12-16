@@ -220,6 +220,20 @@ export const SLIDERS: Record<string, Slider[]> = {
     ["temperature", "Temperature", -40, 85, 0.5, "°C"],
   ],
   "slide-potentiometer": [["value", "Position", 0, 1023, 1, ""]],
+  bmp280: [
+    ["temperature", "Temperature", -40, 85, 0.1, "°C"],
+    ["pressure", "Pressure", 300, 1100, 0.25, "hPa"],
+  ],
+  "photodiode-module": [["lux", "Light", 0, 2000, 10, "lux"]],
+  "gps-neo6m": [
+    ["latitude", "Latitude", -90, 90, 0.00001, "°"],
+    ["longitude", "Longitude", -180, 180, 0.00001, "°"],
+    ["altitude", "Altitude", -100, 5000, 1, "m"],
+    ["speed", "Speed", 0, 200, 0.5, "km/h"],
+    ["course", "Course", 0, 359, 1, "°"],
+    ["satellites", "Satellites", 3, 12, 1, ""],
+  ],
+  ds3231: [["temperature", "Temperature", -40, 85, 0.25, "°C"]],
   "analog-joystick": [
     ["x", "Horizontal", -1, 1, 0.05, ""],
     ["y", "Vertical", -1, 1, 0.05, ""],
@@ -272,6 +286,17 @@ function ModelInputs({
             className="accent-sprout"
           />
           Tilted
+        </label>
+      )}
+      {part.type === "gps-neo6m" && (
+        <label className="flex items-center gap-2 text-stone-300">
+          <input
+            type="checkbox"
+            checked={part.props.fix !== false}
+            onChange={(e) => set("fix", e.target.checked)}
+            className="accent-sprout"
+          />
+          Satellite fix
         </label>
       )}
       {part.type === "dip-switch-8" && (

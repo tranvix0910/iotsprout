@@ -64,6 +64,10 @@ export {
   type ModelView,
 } from "./devices/models";
 export { DS1307_I2C_ADDRESS, Ds1307 } from "./devices/ds1307";
+export { BMP280_CHIP_ID, BMP280_I2C_ADDRESS, Bmp280 } from "./devices/bmp280";
+export { DS3231_I2C_ADDRESS, Ds3231 } from "./devices/ds3231";
+export { Gps, nmeaBurst, nmeaChecksum, type GpsFix } from "./devices/gps";
+export { PhotodiodeModule, photodiodeVolts } from "./devices/photodiode";
 export {
   EPAPER_BUSY_MS,
   EPAPER_PANELS,

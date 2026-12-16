@@ -22,7 +22,11 @@ import {
   keypad4x3,
   rotaryDialer,
 } from "./input";
+import { bmp280 } from "./bmp280";
+import { ds3231 } from "./ds3231";
 import { epaper154, epaper213, epaper290 } from "./epaper";
+import { gpsNeo6m } from "./gps";
+import { photodiodeModule } from "./photodiode";
 import { stepperMotor, biaxialStepper } from "./motors";
 import { ssd1306I2c } from "./oledI2c";
 import { ledBarGraph, ledRing, relay } from "./output";
@@ -81,6 +85,15 @@ export const CATALOG = [
 ];
 
 /** Modules IoTSprout draws itself (`iotsprout-*` elements with a `draw`), by palette group. */
-export const MODULES = [epaper154, epaper213, epaper290, ssd1306I2c];
+export const MODULES = [
+  epaper154,
+  epaper213,
+  epaper290,
+  ssd1306I2c,
+  bmp280,
+  photodiodeModule,
+  gpsNeo6m,
+  ds3231,
+];
 
 export { ntcRatio } from "./sensors";

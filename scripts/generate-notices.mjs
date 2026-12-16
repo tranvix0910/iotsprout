@@ -162,6 +162,12 @@ export const ARDUINO_LIBRARIES = {
     source: "https://github.com/RobTillaart/HX711",
     texts: ["HX711.txt"],
   },
+  "Adafruit BMP280 Library": {
+    license: "MIT",
+    copyright: "Copyright (c) Adafruit Industries",
+    source: "https://github.com/adafruit/Adafruit_BMP280_Library",
+    texts: ["Adafruit-BMP280.txt"],
+  },
   "PulseSensor Playground": {
     license: "MIT",
     copyright: "Copyright (c) 2015-2024 World Famous Electroncs LLC, Brooklyn, New York.",

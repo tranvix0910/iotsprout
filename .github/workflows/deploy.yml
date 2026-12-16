@@ -33,6 +33,9 @@ jobs:
           - name: compiler
             context: services/compiler
             file: services/compiler/Dockerfile
+          - name: esp32-compiler
+            context: services/compiler
+            file: services/compiler/Dockerfile.esp32
           - name: esp32-sim
             context: services/esp32-sim
             file: services/esp32-sim/Dockerfile

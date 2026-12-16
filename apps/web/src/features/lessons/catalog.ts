@@ -62,3 +62,14 @@ export function lessonFacts(courses = catalog()): Map<string, LessonFacts> {
     ),
   );
 }
+
+/** Number of steps per lesson id. */
+export const stepCounts = (courses = catalog()) =>
+  new Map([...lessonFacts(courses)].map(([id, f]) => [id, f.steps]));
+
+/** Lesson titles per lesson id, in course order. */
+export function lessonTitles(courses = catalog()): Map<string, string> {
+  return new Map(
+    courses.flatMap((c) => c.lessons.map((l) => [l.id, l.lesson.meta.title] as const)),
+  );
+}

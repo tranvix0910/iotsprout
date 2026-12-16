@@ -21,7 +21,8 @@ const deps = (hex: string | undefined): CheckDeps & { compile: ReturnType<typeof
   grade: async (req) => ({ ok: true, result: grade(req.project, req.hex, req.checkpoints) }),
 });
 
-describe("Check my work", () => {
+// Grading simulates seconds of the board in-process, which is slow on CI runners.
+describe("Check my work", { timeout: 30_000 }, () => {
   it("passes the solution and lists every check", async () => {
     const r = await checkWork(
       blink.lesson.solution,

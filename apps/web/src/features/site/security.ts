@@ -39,7 +39,8 @@ export function contentSecurityPolicy(env: Env): string {
     `script-src ${list("'self'", "'unsafe-inline'", dev && "'unsafe-eval'", plausible)}`,
     // Monaco and the part web components set inline styles.
     "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' data: blob:",
+    // Profile avatars can be the sign-in provider's picture (GitHub or Google).
+    "img-src 'self' data: blob: https://avatars.githubusercontent.com https://lh3.googleusercontent.com",
     "font-src 'self' data:",
     `connect-src ${list("'self'", plausible, sentry, mqtt, dev && "ws:")}`,
     // The simulator and the editor run in same-origin module workers.

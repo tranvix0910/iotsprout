@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 import { catalog } from "@/features/lessons/catalog";
 import { CourseList } from "@/features/lessons/CourseProgress";
@@ -7,6 +8,7 @@ import { summarize } from "@/features/lessons/summary";
 export const metadata: Metadata = {
   title: "Courses",
   description: "Step-by-step IoT courses: wire a circuit, write the code, run it in the browser.",
+  alternates: { canonical: "/courses" },
 };
 
 export default function CoursesPage() {
@@ -17,6 +19,7 @@ export default function CoursesPage() {
         <h1 className="text-3xl font-bold">Courses</h1>
         <CourseList courses={catalog().map(summarize)} />
       </main>
+      <SiteFooter />
     </>
   );
 }

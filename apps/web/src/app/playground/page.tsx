@@ -5,6 +5,7 @@ import { PlaygroundClient } from "@/features/canvas/PlaygroundClient";
 export const metadata: Metadata = {
   title: "Playground",
   description: "Wire a circuit on an Arduino Uno and watch it run in the browser.",
+  alternates: { canonical: "/playground" },
 };
 
 export default function PlaygroundPage() {

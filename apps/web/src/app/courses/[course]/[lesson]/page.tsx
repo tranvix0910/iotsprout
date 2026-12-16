@@ -26,7 +26,13 @@ export async function generateMetadata(
   props: PageProps<"/courses/[course]/[lesson]">,
 ): Promise<Metadata> {
   const f = await find(props.params);
-  return f ? { title: f.entry.lesson.meta.title, description: f.entry.lesson.meta.summary } : {};
+  return f
+    ? {
+        title: f.entry.lesson.meta.title,
+        description: f.entry.lesson.meta.summary,
+        alternates: { canonical: `/courses/${f.c.course.slug}/${f.entry.slug}` },
+      }
+    : {};
 }
 
 export default function LessonPage(props: PageProps<"/courses/[course]/[lesson]">) {

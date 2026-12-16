@@ -41,7 +41,9 @@ using `MQTT_AUTH_SECRET`:
 Clients send the token as the MQTT **password**. The username is required by MQTT 3.1.1
 when a password is present but its value is ignored; use `token`.
 
-The web app will issue tokens (a later task) with any JWT library, for example:
+The web app issues tokens at `POST /api/mqtt/token` (`apps/web/src/features/iot/token.ts`):
+one-hour tokens for the browser, and 30-day tokens for a real board with `?for=device`. It
+signs them with the same code:
 
 ```ts
 import { signToken } from "@iotsprout/mqtt";

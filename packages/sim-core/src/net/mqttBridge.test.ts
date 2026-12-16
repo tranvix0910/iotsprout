@@ -1,7 +1,7 @@
 import { EventEmitter } from "node:events";
 import { describe, expect, it } from "vitest";
 import type { NetworkModule, NetworkTransport } from "./NetworkModule";
-import { type MqttClientLike, bridgeMqtt } from "./mqttBridge";
+import { type MqttClientLike, bridgeMqtt, mqttTransport } from "./mqttBridge";
 
 class FakeClient extends EventEmitter implements MqttClientLike<Uint8Array> {
   connected = false;
@@ -73,7 +73,9 @@ describe("bridgeMqtt", () => {
   it("delivers only the user's messages, with the prefix stripped", () => {
     const c = new FakeClient();
     const net = bridgeMqtt(c, "alice", id);
+    transport(net).subscribe("cmd");
     c.emit("message", "u/alice/cmd", enc("hi"));
+    c.emit("message", "u/alice/other", enc("not subscribed"));
     c.emit("message", "u/bob/cmd", enc("no"));
     net.connect(true);
     net.write(0x10);
@@ -84,5 +86,26 @@ describe("bridgeMqtt", () => {
 
   it.each(["", "a/b", "+", "#"])("refuses user id %j", (u) => {
     expect(() => bridgeMqtt(new FakeClient(), u, id)).toThrow(/Invalid user id/);
+  });
+
+  it("mqttTransport closes cleanly: unsubscribes and stops delivering", () => {
+    const c = new FakeClient();
+    const got: string[] = [];
+    let up = false;
+    const t = mqttTransport(c, "alice", id, {
+      setConnected: (v) => (up = v),
+      deliver: (topic) => got.push(topic),
+    });
+    t.subscribe("cmd");
+    t.subscribe("cmd");
+    c.emit("connect");
+    c.emit("message", "u/alice/cmd", enc("x"));
+    t.close();
+    c.emit("message", "u/alice/cmd", enc("y"));
+    expect(up).toBe(true);
+    expect(got).toEqual(["cmd"]);
+    expect(c.subs).toEqual(["u/alice/cmd", "u/alice/cmd"]);
+    expect(c.unsubs).toEqual(["u/alice/cmd"]);
+    expect(c.listenerCount("message")).toBe(0);
   });
 });

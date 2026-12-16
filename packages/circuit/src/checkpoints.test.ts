@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { parse } from "yaml";
-import { describeCheckpoint, parseCheckpoints } from "./checkpoints";
+import { describeCheckpoint, needsRun, parseCheckpoints } from "./checkpoints";
 
 describe("checkpoint rules", () => {
   it("parses every rule type with defaults and normalises pin names", () => {
@@ -25,6 +25,35 @@ describe("checkpoint rules", () => {
     ]);
   });
 
+  it("parses the timing-tolerant rules", () => {
+    const cp = parseCheckpoints({
+      runMs: 5000,
+      rules: [
+        { type: "pinPeriod", pin: "13", minMs: 200, maxMs: 3000 },
+        {
+          type: "sequence",
+          fromMs: 1000,
+          steps: [
+            { name: "yellow", parts: { led2: { lit: true } }, minMs: 300, maxMs: 3000 },
+            { pins: { "8": "toggling", A0: "low" }, maxMs: 500 },
+          ],
+        },
+      ],
+    });
+    expect(cp.rules[0]).toMatchObject({ pin: "D13", cycles: 2 });
+    expect(cp.rules[1]).toMatchObject({ steps: [{}, { pins: { D8: "toggling", A0: "low" } }] });
+    expect(cp.rules.map(describeCheckpoint)).toEqual([
+      "D13 repeats every 200–3000 ms",
+      "yellow (300–3000 ms), then D8 toggling, A0 low (at most 500 ms)",
+    ]);
+    expect(needsRun(cp)).toBe(true);
+    expect(
+      needsRun(
+        parseCheckpoints({ rules: [{ type: "partConnected", part: "a", pin: "1", toNet: "GND" }] }),
+      ),
+    ).toBe(false);
+  });
+
   it("accepts scripted inputs and a custom label", () => {
     const cp = parseCheckpoints({
       runMs: 1000,
@@ -47,6 +76,20 @@ describe("checkpoint rules", () => {
     ],
     [{ runMs: 120_000, rules: [{ type: "serialContains", text: "x" }] }, "runMs"],
     [{ rules: [{ type: "partConnected", part: "led1", pin: "A" }] }, "toNet"],
+    [{ rules: [{ type: "pinPeriod", pin: "D13", minMs: 500, maxMs: 100 }] }, "minMs"],
+    [{ rules: [{ type: "sequence", steps: [] }] }, ">=1"],
+    [{ rules: [{ type: "sequence", steps: [{ minMs: 10 }] }] }, "parts or pins"],
+    [{ rules: [{ type: "sequence", steps: [{ pins: { D99: "high" } }] }] }, "D99"],
+    [{ rules: [{ type: "sequence", steps: [{ pins: { D9: "pwm" } }] }] }, "toggling"],
+    [{ rules: [{ type: "sequence", steps: [{ parts: { led1: {} } }] }] }, "lit or active"],
+    [
+      { rules: [{ type: "sequence", steps: [{ pins: { D9: "high" }, minMs: 9, maxMs: 1 }] }] },
+      "minMs",
+    ],
+    [
+      { runMs: 100, rules: [{ type: "sequence", fromMs: 200, steps: [{ pins: { D9: "high" } }] }] },
+      "after runMs",
+    ],
   ])("rejects %j", (data, message) => {
     expect(() => parseCheckpoints(data)).toThrow(message);
   });

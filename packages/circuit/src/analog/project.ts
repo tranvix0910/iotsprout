@@ -97,6 +97,8 @@ export class AnalogCircuit {
   private outputs = new Set<string>();
   private pullups = new Set<string>();
   private levels = new Map<string, boolean>();
+  /** Logic part outputs from the latest frame, kept so every transient step drives them. */
+  private driven: Record<string, boolean> = {};
   private previous = new Map<BoardPin, 0 | 1>();
   private transient: Transient | undefined;
   private last: Solution | undefined;
@@ -250,7 +252,7 @@ export class AnalogCircuit {
   /** Steps a reactive circuit up to simulated time `ms` with the pin levels as they are. */
   private advance(ms: number): void {
     if (!this.active || !this.reactive || this.failure) return;
-    this.drive((p) => !!this.levels.get(p));
+    this.drive((p) => !!this.levels.get(p), this.driven);
     try {
       if (!this.transient) {
         this.transient = new Transient(this.circuit);
@@ -282,8 +284,10 @@ export class AnalogCircuit {
     if (!this.failure) {
       try {
         if (this.reactive) {
+          // Up to `ms` the logic outputs were as last reported; from `ms` on they are new.
           this.advance(ms);
-          this.drive((p) => !!this.levels.get(p), board.driven);
+          this.driven = board.driven ?? {};
+          this.drive((p) => !!this.levels.get(p), this.driven);
           sol = this.last;
         } else return this.dcFrame(board);
       } catch (e) {

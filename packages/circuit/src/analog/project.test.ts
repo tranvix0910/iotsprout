@@ -219,3 +219,21 @@ describe("AnalogCircuit in simulated time", () => {
     expect(new AnalogCircuit(blinkCircuit()).active).toBe(false);
   });
 });
+
+describe("review fixes: AnalogCircuit", () => {
+  it("a logic output keeps driving during transient steps: NOT gate → 1 kΩ → 10 µF reaches 5 V after 10 τ", () => {
+    const p = circuit(
+      [
+        { id: "g1", type: "logic-not" },
+        { id: "r1", type: "resistor", props: { resistance: 1000 } },
+        { id: "c1", type: "capacitor-electrolytic", props: { capacitance: 10e-6 } },
+      ],
+      ["g1:Y r1:1", "r1:2 c1:+", "c1:- uno:GND.1", "r1:2 uno:A0"],
+    );
+    const c = new AnalogCircuit(p);
+    const board: BoardState = { outputs: {}, driven: { "g1:Y": true } };
+    c.frame(0, board);
+    // τ = 1 kΩ × 10 µF = 10 ms; after 100 ms the capacitor is within 5·e^-10 of 5 V.
+    expect(c.frame(100, board).analog.A0).toBeCloseTo(5, 1);
+  });
+});

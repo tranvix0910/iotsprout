@@ -13,6 +13,7 @@ import {
   bjt,
   capacitor,
   diode,
+  isource,
   mosfet,
   opamp,
   optocoupler,
@@ -111,6 +112,29 @@ describe("diodes", () => {
 });
 
 describe("Zener 1N4733 (5.1 V ± 5 % at 49 mA, 7 Ω)", () => {
+  /** Reverse voltage across the Zener with `amps` forced into its cathode. */
+  const vz = (amps: number) => {
+    const c = new Circuit();
+    c.add(isource("I1", "0", "z", amps));
+    c.add(diode("DZ", "0", "z", DIODES["1N4733"]));
+    return solveDc(c).v("z");
+  };
+  /** Small-signal impedance dV/dI around `amps`. */
+  const impedance = (amps: number) => (vz(amps * 1.01) - vz(amps * 0.99)) / (amps * 0.02);
+
+  it("has a sharp knee: 2 mA already holds within 10 % of VZ (datasheet ZZK ≤ 550 Ω at 1 mA)", () => {
+    expect(vz(0.049)).toBeGreaterThan(4.85);
+    expect(vz(0.049)).toBeLessThan(5.36);
+    expect(vz(0.002)).toBeGreaterThan(5.1 * 0.9);
+    expect(vz(0.002)).toBeLessThan(vz(0.049));
+  });
+
+  it("has ZZT ≤ 7 Ω at 49 mA and ZZK ≤ 550 Ω at 1 mA", () => {
+    // The model is fitted to exactly ZZT at IZT; the secant over ±1 % reads within 0.05 Ω.
+    expect(impedance(0.049)).toBeCloseTo(7, 1);
+    expect(impedance(0.001)).toBeLessThanOrEqual(550);
+  });
+
   const zener = (supply: number, load?: number) => {
     const c = new Circuit();
     c.add(vsource("V1", "in", "0", supply));

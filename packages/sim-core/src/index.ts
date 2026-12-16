@@ -107,3 +107,4 @@ export {
   type Bmp280Trim,
   type SimClock,
 } from "./devices/bmp280";
+export { DS3231_I2C_ADDRESS, Ds3231 } from "./devices/ds3231";

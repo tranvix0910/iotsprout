@@ -1,4 +1,5 @@
-import { type AvrRunner, CLOCK_HZ, type SPIDevice } from "../avr/AvrRunner";
+import { CLOCK_HZ, type SPIDevice } from "../avr/AvrRunner";
+import type { ModelRunner } from "./runner";
 import { EPAPER_CODE, type EpaperPins } from "./epaper";
 import { drivenLevel } from "./sevenSegment";
 
@@ -41,7 +42,7 @@ abstract class UcEpaper {
   private generation = 0;
 
   constructor(
-    protected readonly runner: AvrRunner,
+    protected readonly runner: ModelRunner,
     protected readonly pins: EpaperPins,
     size: EpaperUcSize,
   ) {
@@ -162,7 +163,7 @@ export class Uc8179 extends UcEpaper {
     y1: 479,
   };
 
-  constructor(runner: AvrRunner, pins: EpaperPins = {}) {
+  constructor(runner: ModelRunner, pins: EpaperPins = {}) {
     super(runner, pins, "7.5");
     this.defaults();
   }
@@ -271,7 +272,7 @@ export class Acep565 extends UcEpaper {
   /** Colour code per pixel as last written. */
   readonly ram: Uint8Array;
 
-  constructor(runner: AvrRunner, pins: EpaperPins = {}) {
+  constructor(runner: ModelRunner, pins: EpaperPins = {}) {
     super(runner, pins, "5.65");
     this.ram = new Uint8Array(this.width * this.height).fill(1);
     this.defaults();

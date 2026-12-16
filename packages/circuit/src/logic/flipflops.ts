@@ -2,18 +2,32 @@ import type { Component, PinReader } from "./engine";
 import { invert, known, type Logic } from "./values";
 
 /**
- * Watches one clock input for rising edges. A rising edge is the clock reaching 1 after it was
- * last known to be 0; reaching an unknown level after 0 is a possible edge. At power-up the clock
- * has no known level yet, so its first level never counts as an edge.
+ * What a clock input did since the last evaluation:
+ * - "edge": a rising edge, 0 → 1.
+ * - "maybe": 0 → unknown, a possible edge. The owner saves its state from before this.
+ * - "resolve": that unknown level became 1. Exactly one edge happened, so the owner applies it to
+ *   the state saved at "maybe". Unknown → 0 is no resolution: the merged state stays.
+ * At power-up the clock has no known level, so its first level never counts as an edge.
  */
+export type ClockEvent = "edge" | "maybe" | "resolve" | undefined;
+
 export function risingEdge() {
   let last: 0 | 1 | undefined;
-  return (clk: Logic): "edge" | "maybe" | undefined => {
+  let pending = false;
+  return (clk: Logic): ClockEvent => {
     const k = known(clk);
+    if (k === "x") {
+      if (last !== 0 || pending) return undefined;
+      pending = true;
+      return "maybe";
+    }
     const was = last;
-    if (k !== "x") last = k;
-    if (was !== 0) return undefined;
-    return k === 1 ? "edge" : k === "x" ? "maybe" : undefined;
+    last = k;
+    if (pending) {
+      pending = false;
+      return k === 1 ? "resolve" : undefined;
+    }
+    return was === 0 && k === 1 ? "edge" : undefined;
   };
 }
 
@@ -26,6 +40,7 @@ export const maybe = (now: Logic, next: Logic): Logic => (now === next ? now : "
  */
 function flipFlop(data: string[], next: (q: Logic, io: PinReader) => Logic): Component {
   let q: Logic = 0;
+  let before: Logic = 0;
   const edge = risingEdge();
   return {
     inputs: [...data, "CLK"],
@@ -33,7 +48,10 @@ function flipFlop(data: string[], next: (q: Logic, io: PinReader) => Logic): Com
     evaluate(io) {
       const e = edge(io.level("CLK"));
       if (e === "edge") q = next(q, io);
-      else if (e === "maybe") q = maybe(q, next(q, io));
+      else if (e === "maybe") {
+        before = q;
+        q = maybe(q, next(q, io));
+      } else if (e === "resolve") q = next(before, io);
       return { Q: q, QN: invert(q) };
     },
   };
@@ -49,12 +67,20 @@ export const tFlipFlop = () =>
     return t === 1 ? invert(q) : t === 0 ? q : maybe(q, invert(q));
   });
 
-/** JK flip-flop: J sets, K resets, both toggle, neither holds. */
+const jk = (q: Logic, j: 0 | 1, k: 0 | 1): Logic => (j && k ? invert(q) : j ? 1 : k ? 0 : q);
+
+/**
+ * JK flip-flop: J sets, K resets, both toggle, neither holds. An unknown J or K takes both values,
+ * and Q is unknown only if the outcomes differ.
+ */
 export const jkFlipFlop = () =>
   flipFlop(["J", "K"], (q, io) => {
-    const j = known(io.level("J"));
-    const k = known(io.level("K"));
-    if (j === "x" || k === "x") return "x";
-    if (j && k) return invert(q);
-    return j ? 1 : k ? 0 : q;
+    const options = (v: Logic): (0 | 1)[] => {
+      const k = known(v);
+      return k === "x" ? [0, 1] : [k];
+    };
+    const outcomes = options(io.level("J")).flatMap((j) =>
+      options(io.level("K")).map((k) => jk(q, j, k)),
+    );
+    return outcomes.reduce((a, b) => maybe(a, b));
   });

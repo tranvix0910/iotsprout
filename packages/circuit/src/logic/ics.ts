@@ -102,6 +102,7 @@ function hc595(): IcDef {
     make() {
       let sr: Logic[] = Q8.map(() => 0);
       let st: Logic[] = Q8.map(() => 0);
+      let srBefore = sr;
       const shiftEdge = risingEdge();
       const latchEdge = risingEdge();
       return {
@@ -110,15 +111,24 @@ function hc595(): IcDef {
           if (!powered(io)) return floating(outputs);
           const r = latchEdge(io.level("RCLK"));
           const s = shiftEdge(io.level("SRCLK"));
-          if (r === "edge") st = [...sr];
-          else if (r === "maybe") st = st.map((v, i) => maybe(v, sr[i]!));
+          const merge = (a: Logic[], b: Logic[]) => a.map((v, i) => maybe(v, b[i]!));
+          // Storage takes the shift register from before any shift in this evaluation.
+          if (r === "edge" || r === "resolve") st = [...sr];
+          else if (r === "maybe") st = merge(st, sr);
+          const ser = known(io.level("SER"));
+          const shift = (reg: Logic[]) => [ser, ...reg.slice(0, 7)];
+          if (s === "maybe") srBefore = sr;
+          const clocked =
+            s === "edge"
+              ? shift(sr)
+              : s === "resolve"
+                ? shift(srBefore)
+                : s === "maybe"
+                  ? merge(sr, shift(sr))
+                  : sr;
           const clr = known(io.level("SRCLR"));
-          if (clr === 1 && s) {
-            const shifted = [known(io.level("SER")), ...sr.slice(0, 7)];
-            sr = s === "edge" ? shifted : sr.map((v, i) => maybe(v, shifted[i]!));
-          }
-          if (clr === 0) sr = sr.map(() => 0);
-          if (clr === "x") sr = sr.map((v) => maybe(v, 0));
+          const zeros = Q8.map((): Logic => 0);
+          sr = clr === 1 ? clocked : clr === 0 ? zeros : merge(clocked, zeros);
           const oe = known(io.level("OE"));
           const out: Record<string, Logic> = { "QH'": sr[7]! };
           Q8.forEach((q, i) => (out[q] = oe === 0 ? st[i]! : oe === 1 ? "z" : "x"));

@@ -26,12 +26,22 @@ export function hcLevel(volts: number, vcc: number): 0 | 1 | "x" {
 }
 
 /**
- * Typical 74HC14 switching thresholds (SN74HC14: VT+ 2.5 V and VT- 1.6 V at 4.5 V, 3.3 V and
- * 2.0 V at 6 V), linear in VCC between those points and extrapolated outside them.
+ * Typical 74HC14 switching thresholds from the SN74HC14 table: VT+ 1.2 / 2.5 / 3.3 V and
+ * VT- 0.6 / 1.6 / 2.0 V at VCC 2 / 4.5 / 6 V. Linear between rows, and along the end segments
+ * outside 2–6 V (outside the operating range).
  */
+const SCHMITT: [vcc: number, rise: number, fall: number][] = [
+  [2, 1.2, 0.6],
+  [4.5, 2.5, 1.6],
+  [6, 3.3, 2.0],
+];
+
 export function schmittThresholds(vcc: number): { rise: number; fall: number } {
-  const k = (vcc - 4.5) / 1.5;
-  return { rise: 2.5 + 0.8 * k, fall: 1.6 + 0.4 * k };
+  const i = vcc < SCHMITT[1]![0] ? 0 : 1;
+  const [v0, r0, f0] = SCHMITT[i]!;
+  const [v1, r1, f1] = SCHMITT[i + 1]!;
+  const k = (vcc - v0) / (v1 - v0);
+  return { rise: r0 + (r1 - r0) * k, fall: f0 + (f1 - f0) * k };
 }
 
 /** A Schmitt input: switches high at VT+, low at VT-, and keeps `prev` in between. */

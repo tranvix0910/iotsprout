@@ -9,7 +9,7 @@ export function WidgetView({
   publish,
 }: {
   widget: Widget;
-  messages: NetMessage[];
+  messages: readonly NetMessage[];
   publish(payload: string): void;
 }) {
   const mine = messages.filter((m) => m.topic === widget.topic);

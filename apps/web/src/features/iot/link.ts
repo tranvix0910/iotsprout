@@ -58,6 +58,8 @@ const utf8 = new TextDecoder();
 export class IotLink {
   state: LinkState = { mode: "connecting" };
   readonly log: NetMessage[] = [];
+  /** A copy of `log` that changes identity on every message, for React's useSyncExternalStore. */
+  snapshot: readonly NetMessage[] = [];
   readonly ready: Promise<void>;
   private loop = new LoopbackNetwork();
   private client: Client | undefined;
@@ -116,6 +118,9 @@ export class IotLink {
     const t = this.token!;
     const client = await this.deps.connect(t.url, { username: "token", password: t.token });
     client.on("close", () => void this.refresh(client));
+    // A refused token or a dropped socket emits "error"; without a listener it would throw.
+    // The client keeps reconnecting, and the state already shows it as offline.
+    client.on("error", () => {});
     return client;
   }
 
@@ -137,6 +142,7 @@ export class IotLink {
     const m: NetMessage = { topic, payload, text: utf8.decode(payload), retain, at: Date.now() };
     this.log.push(m);
     if (this.log.length > MAX_LOG) this.log.shift();
+    this.snapshot = [...this.log];
     for (const fn of this.listeners) fn(m);
   }
 

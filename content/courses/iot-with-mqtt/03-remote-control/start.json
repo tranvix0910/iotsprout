@@ -1,0 +1,76 @@
+{
+  "version": 1,
+  "board": "arduino-uno",
+  "parts": [
+    {
+      "id": "uno",
+      "type": "arduino-uno",
+      "x": 60,
+      "y": 260,
+      "rotation": 0,
+      "props": {}
+    },
+    {
+      "id": "r1",
+      "type": "resistor",
+      "x": 190,
+      "y": 175,
+      "rotation": 0,
+      "props": {
+        "resistance": 220
+      }
+    },
+    {
+      "id": "led1",
+      "type": "led",
+      "x": 210,
+      "y": 80,
+      "rotation": 0,
+      "props": {
+        "color": "red"
+      }
+    }
+  ],
+  "wires": [
+    {
+      "id": "w1",
+      "from": {
+        "part": "uno",
+        "pin": "9"
+      },
+      "to": {
+        "part": "r1",
+        "pin": "1"
+      },
+      "color": "green",
+      "points": []
+    },
+    {
+      "id": "w2",
+      "from": {
+        "part": "r1",
+        "pin": "2"
+      },
+      "to": {
+        "part": "led1",
+        "pin": "A"
+      },
+      "color": "green",
+      "points": []
+    },
+    {
+      "id": "w3",
+      "from": {
+        "part": "led1",
+        "pin": "C"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "GND.1"
+      },
+      "color": "black",
+      "points": []
+    }
+  ],
+  "code": "// Remote control: switch the LED from the dashboard.\n\nconst int LED = 9;\n\n// Step 2: write onMessage, which switches the LED for \"on\" and \"off\".\n\nvoid setup() {\n  pinMode(LED, OUTPUT);\n  // Step 1: start MQTT and subscribe to \"led\".\n}\n\nvoid loop() {\n  // Step 3: call mqtt.loop() so messages arrive.\n}\n"
+}

@@ -8,6 +8,7 @@ import {
   type Widget,
   type WidgetKind,
 } from "./dashboard";
+import { DeviceCredentials } from "./DeviceCredentials";
 import { WidgetView } from "./widgets";
 import { describeLink, useIotLink, useMessages } from "./useIotLink";
 
@@ -189,6 +190,7 @@ export default function Dashboard() {
           </li>
         ))}
       </ul>
+      <DeviceCredentials />
     </>
   );
 }

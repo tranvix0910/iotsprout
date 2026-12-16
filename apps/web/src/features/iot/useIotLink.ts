@@ -1,13 +1,16 @@
 "use client";
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useSyncExternalStore } from "react";
 import { browserLink, type IotLink, type LinkState, type NetMessage } from "./link";
 
 const CONNECTING: LinkState = { mode: "connecting" };
+const NONE: readonly NetMessage[] = [];
+const noop = () => () => {};
+// The link exists only in the browser; render nothing link-related on the server.
+const clientLink = () => (typeof window === "undefined" ? undefined : browserLink());
 
 /** The shared link and its state; undefined link while rendering on the server. */
 export function useIotLink(): { link: IotLink | undefined; state: LinkState } {
-  const [link, setLink] = useState<IotLink>();
-  useEffect(() => setLink(browserLink()), []);
+  const link = useSyncExternalStore(noop, clientLink, () => undefined);
   const state = useSyncExternalStore(
     (fn) => link?.watch(fn) ?? (() => {}),
     () => link?.state ?? CONNECTING,
@@ -17,14 +20,13 @@ export function useIotLink(): { link: IotLink | undefined; state: LinkState } {
 }
 
 /** The latest messages in the user's space, newest last, re-rendering on each one. */
-export function useMessages(link: IotLink | undefined, max = 50): NetMessage[] {
-  const [messages, setMessages] = useState<NetMessage[]>([]);
-  useEffect(() => {
-    if (!link) return;
-    setMessages(link.log.slice(-max));
-    return link.onMessage(() => setMessages(link.log.slice(-max)));
-  }, [link, max]);
-  return messages;
+export function useMessages(link: IotLink | undefined, max = 50): readonly NetMessage[] {
+  const all = useSyncExternalStore(
+    (fn) => link?.onMessage(fn) ?? (() => {}),
+    () => link?.snapshot ?? NONE,
+    () => NONE,
+  );
+  return all.length > max ? all.slice(-max) : all;
 }
 
 export function describeLink(s: LinkState): string {

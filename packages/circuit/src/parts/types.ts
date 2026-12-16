@@ -31,11 +31,23 @@ export type Behavior =
 export type PartGroup =
   "output" | "input" | "sensors" | "displays" | "motors" | "communication" | "power" | "boards";
 
+/** Boards a project can be built for; each is the type of its board part. */
+export const BOARD_IDS = [
+  "arduino-uno",
+  "arduino-nano",
+  "arduino-mega",
+  "nano-rp2040-connect",
+  "franzininho",
+] as const;
+export type BoardId = (typeof BOARD_IDS)[number];
+
 /** What makes a part a microcontroller board: how its header pins reach the simulator. */
 export interface BoardDef {
   /** Project.board value and compiler board for this part. */
-  id: "arduino-uno" | "arduino-nano" | "arduino-mega";
+  id: BoardId;
   fqbn: string;
+  /** sim-core engine that runs this board's firmware (SimulationHost `board`). */
+  engine: "uno" | "nano" | "mega" | "rp2040" | "attiny85";
   /** Header pin name → simulator pin ("13" → "D13"), or undefined for power and other pins. */
   simPin(pin: string): `D${number}` | `A${number}` | undefined;
   /** Supply voltage of a power pin, or undefined. */
@@ -49,6 +61,8 @@ export interface PartDef {
   /** Tag of the @wokwi/elements web component that draws it. */
   element: string;
   label: string;
+  /** Extra words the palette search matches ("temperature humidity" for the DHT22). */
+  keywords?: string;
   group: PartGroup;
   width: number;
   height: number;

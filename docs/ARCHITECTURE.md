@@ -32,21 +32,37 @@ Later phases
   components at the sizes in `packages/circuit/src/parts`; wires drawn in SVG from pin positions
   in `geometry.ts`, so a wire always ends on the drawn pin.
 - `live.ts` + `useSimulation.ts`: the worker posts pin batches and pin modes; `PinTracker`
-  turns them into `BoardState`, `resolve()` gives part states, and input changes (buttons,
-  knobs) go back to the worker. Servo angle comes from the pulse width, buzzer pitch from the
-  toggle period (played with Web Audio).
+  turns them into `BoardState`, `resolveWithModels()` gives part states (relays switch their
+  contacts), and input changes (buttons, knobs) go back to the worker. Servo angle comes from
+  the pulse width, buzzer pitch from the toggle period (played with Web Audio).
+- Device models: on Run, `modelBindings(project)` traces each model part's pins to the board
+  and is sent with the firmware. The worker's `SimulationHost` attaches each with sim-core
+  `attachModel`, posts each device's `view()` (LCD characters, OLED and TFT pixels, NeoPixel
+  colours, 7-segment digits, stepper angles) about 10 times a second, and routes canvas inputs
+  (`{ type: "input", part, name, value }`: keypad keys, remote codes, sensor sliders) to the
+  device's `input()`, which ignores names and values it does not accept. Pins a device drives
+  are off limits to the page's circuit glue. `PartView.tsx` maps views onto the elements.
+- `Palette.tsx`: every placeable part grouped by `group`, with a search box (combobox): words
+  match label, type, group and `keywords`; arrow keys, Home/End and Enter place a part.
 
 ## Boards
 
-| Board             | Compiler board          | Part type      | Simulator                    |
-| ----------------- | ----------------------- | -------------- | ---------------------------- |
-| Arduino Uno       | `arduino:avr:uno`       | `arduino-uno`  | `new AvrRunner(flash)`       |
-| Arduino Nano      | `arduino:avr:nano`      | `arduino-nano` | `new AvrRunner(flash, NANO)` |
-| Arduino Mega      | `arduino:avr:mega`      | `arduino-mega` | `new AvrRunner(flash, MEGA)` |
-| Raspberry Pi Pico | `rp2040:rp2040:rpipico` | not yet        | `new PicoRunner(bin)`        |
+| Board                       | Compiler board                                | Part type             | Engine     |
+| --------------------------- | --------------------------------------------- | --------------------- | ---------- |
+| Arduino Uno                 | `arduino:avr:uno`                             | `arduino-uno`         | `uno`      |
+| Arduino Nano                | `arduino:avr:nano`                            | `arduino-nano`        | `nano`     |
+| Arduino Mega                | `arduino:avr:mega`                            | `arduino-mega`        | `mega`     |
+| Arduino Nano RP2040 Connect | `rp2040:rp2040:arduino_nano_connect`          | `nano-rp2040-connect` | `rp2040`   |
+| Franzininho (ATtiny85)      | `ATTinyCore:avr:attinyx5:chip=85,clock=16pll` | `franzininho`         | `attiny85` |
+| Raspberry Pi Pico           | `rp2040:rp2040:rpipico`                       | none yet              | `rp2040`   |
 
-Board parts in `packages/circuit` carry a `board` field (sim-pin mapping, supply pins, pins tied
-together on the board), so the resolver and checks work for any board without naming one.
+`Project.board` is one of the board part types. Board parts in `packages/circuit` carry a
+`board` field (id, FQBN, sim-core engine, sim-pin mapping, supply pins, pins tied together on
+the board), so the resolver, checks, compile proxy and run loop work for any board without
+naming one. The browser sends the board id; `/api/compile` maps it to the FQBN. sim-core's
+`createEngine` (`runtime/engines.ts`) puts AvrRunner, PicoRunner and Attiny85Runner behind one
+pin API: on the RP2040 "Dn" is GPIO n and "A0"–"A3" GPIO 26–29; on the ATtiny85 "Dn" is PBn.
+Device models run on the AVR boards; on the RP2040 and ATtiny85 only the resolver's parts do.
 The Mega's ATmega2560 is modelled from its datasheet: ports A–L, Timers 0–5 (16-bit Timers 3–5
 with a C channel), USART0–3 for `Serial`–`Serial3`, and ADC8–ADC15 through MUX5.
 

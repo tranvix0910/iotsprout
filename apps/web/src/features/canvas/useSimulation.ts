@@ -1,8 +1,8 @@
 "use client";
-import type { Resolution } from "@iotsprout/circuit";
-import { SimulatorClient } from "@iotsprout/sim-core";
+import { modelBindings, partDef, type Resolution } from "@iotsprout/circuit";
+import { SimulatorClient, type ModelInputValue, type ModelView } from "@iotsprout/sim-core";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { browserLink } from "../iot/link";
-import { useCallback, useEffect, useRef, useState } from "react";
 import { inputCommands, liveFrame, PinTracker, type LiveFrame } from "./live";
 import type { CanvasStore } from "./store";
 
@@ -56,6 +56,7 @@ export function useSimulation(store: CanvasStore, events: { onSerial?(text: stri
   const [state, setState] = useState<RunState>("stopped");
   const [error, setError] = useState<string>();
   const [frame, setFrame] = useState<LiveFrame>();
+  const [devices, setDevices] = useState<Record<string, ModelView>>({});
   const client = useRef<SimulatorClient | undefined>(undefined);
   const network = useRef<{ close(): void } | undefined>(undefined);
   const tracker = useRef(new PinTracker());
@@ -94,12 +95,16 @@ export function useSimulation(store: CanvasStore, events: { onSerial?(text: stri
     last.current = {};
     tones.current.stop();
     setFrame(undefined);
+    setDevices({});
     setState("stopped");
   }, []);
 
   const start = useCallback(
-    /** With `network`, the sketch's IoTSproutMQTT calls go to the user's MQTT space. */
-    async (hex: string, opts: { network?: boolean } = {}) => {
+    /**
+     * Runs compiled firmware: `hex` on AVR boards, `bin` (base64) on the RP2040. With
+     * `network`, the sketch's IoTSproutMQTT calls go to the user's MQTT space.
+     */
+    async (firmware: { hex?: string; bin?: string }, opts: { network?: boolean } = {}) => {
       stop();
       tones.current.unlock();
       setError(undefined);
@@ -114,6 +119,7 @@ export function useSimulation(store: CanvasStore, events: { onSerial?(text: stri
           update();
         },
         onSerial: (text) => onSerial.current?.(text),
+        onDevices: (views) => setDevices(views),
         onError: (message) => {
           setError(message);
           setState("error");
@@ -121,29 +127,77 @@ export function useSimulation(store: CanvasStore, events: { onSerial?(text: stri
       });
       client.current = c;
       try {
+        const project = store.getState().project;
+        const board = partDef(project.board).board!;
+        // Device models run from the circuit as wired when Run was pressed.
+        const models = modelBindings(project).map(({ part, model, pins, props }) => ({
+          part,
+          model,
+          pins,
+          props,
+        }));
         let transport;
         if (opts.network) {
           transport = await browserLink().attach(c.networkSink);
           if (client.current !== c) return transport.close(); // stopped while connecting
           network.current = transport;
         }
-        await c.load(hex, transport);
+        await c.load({ ...firmware, board: board.engine, models }, transport);
         if (client.current === c) setState("running");
       } catch {
         // onError already reported it
       }
     },
-    [stop, update],
+    [stop, update, store],
   );
 
-  // Circuit edits while running (pressing a button, turning a knob) change the inputs at once.
+  // Circuit edits while running (pressing a button, turning a knob) change the inputs at once,
+  // and a changed prop of a model part (a DHT22's temperature) goes to its device.
   useEffect(
-    () => store.subscribe((s, prev) => s.project !== prev.project && update()),
+    () =>
+      store.subscribe((s, prev) => {
+        if (s.project === prev.project) return;
+        update();
+        const c = client.current;
+        if (!c) return;
+        for (const part of s.project.parts) {
+          const before = prev.project.parts.find((p) => p.id === part.id);
+          if (!before || before.props === part.props || !partDef(part.type).model) continue;
+          for (const [k, v] of Object.entries(part.props))
+            if (before.props[k] !== v) c.input(part.id, k, v);
+        }
+      }),
     [store, update],
   );
   useEffect(() => stop, [stop]);
 
   const writeSerial = useCallback((text: string) => client.current?.writeSerial(text), []);
+  /** A canvas input for a running device model (a key, a sensor value). */
+  const input = useCallback(
+    (part: string, name: string, value: ModelInputValue) =>
+      client.current?.input(part, name, value),
+    [],
+  );
 
-  return { state, error, frame, start, stop, writeSerial, running: state === "running" };
+  // What the canvas draws while running: device outputs over the resolver's part states.
+  const running = state === "running";
+  const live = useMemo(() => {
+    if (!running) return undefined;
+    const merged: Record<string, Record<string, unknown>> = { ...frame?.props };
+    for (const [id, view] of Object.entries(devices)) merged[id] = { ...merged[id], ...view };
+    return merged;
+  }, [running, frame?.props, devices]);
+
+  return {
+    state,
+    error,
+    frame,
+    devices,
+    live,
+    start,
+    stop,
+    writeSerial,
+    input,
+    running,
+  };
 }

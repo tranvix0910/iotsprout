@@ -37,13 +37,24 @@ const wire = (
 };
 
 const uno = part("uno", "arduino-uno", 0, 200);
-const project = (code: string, parts: Part[], wires: Wire[]): Project => ({
+const project = (
+  code: string,
+  parts: Part[],
+  wires: Wire[],
+  board: Project["board"] = "arduino-uno",
+): Project => ({
   version: 1,
-  board: "arduino-uno",
-  parts: [uno, ...parts],
+  board,
+  parts: [board === "arduino-uno" ? uno : part("uno", board, 0, 200), ...parts],
   wires,
   code,
 });
+/** Wires from "a b color" specs, numbered w1, w2… Straight lines; tidy them on the canvas. */
+const wires = (...specs: string[]) =>
+  specs.map((spec, i) => {
+    const [from = "", to = "", color = "green"] = spec.split(" ");
+    return wire(`w${i + 1}`, from, to, color);
+  });
 
 // Wire bend points are in canvas pixels. The board sits at (0, 200): its top header is at
 // y = 209 and its bottom header at y = 391.5. Pin 13 is at x = 125, pin 9 at x = 163.
@@ -360,5 +371,346 @@ export const EXAMPLES: Example[] = [
     ),
   },
 ];
+
+// --- One example per part family run by a device model ---------------------------------------
+
+const LCD = `// LCD: print text on a 16x2 LCD with an I2C backpack (address 0x27), and count seconds.
+#include <Wire.h>
+#include <LiquidCrystal_I2C.h>
+
+LiquidCrystal_I2C lcd(0x27, 16, 2);
+
+void setup() {
+  lcd.init();
+  lcd.backlight();
+  lcd.print("Hello, IoTSprout");
+}
+
+void loop() {
+  lcd.setCursor(0, 1);
+  lcd.print("Uptime: ");
+  lcd.print(millis() / 1000);
+  lcd.print(" s");
+  delay(200);
+}
+`;
+
+const OLED = `// OLED: draw text and shapes on a 128x64 SSD1306 display over I2C (address 0x3C).
+#include <Wire.h>
+#include <Adafruit_GFX.h>
+#include <Adafruit_SSD1306.h>
+
+Adafruit_SSD1306 display(128, 64, &Wire, -1);
+
+void setup() {
+  Serial.begin(9600);
+  if (!display.begin(SSD1306_SWITCHCAPVCC, 0x3C)) {
+    Serial.println("Display not found");
+    for (;;) {}
+  }
+  display.clearDisplay();
+  display.setTextSize(2);
+  display.setTextColor(SSD1306_WHITE);
+  display.setCursor(0, 0);
+  display.print("IoTSprout");
+  display.drawRect(0, 24, 60, 30, SSD1306_WHITE);
+  display.fillCircle(96, 40, 14, SSD1306_WHITE);
+  display.display();
+  Serial.println("Drawn");
+}
+
+void loop() {}
+`;
+
+const KEYPAD = `// Keypad: print each key pressed on the 4x4 membrane keypad.
+#include <Keypad.h>
+
+const byte ROWS = 4;
+const byte COLS = 4;
+char keys[ROWS][COLS] = {
+  {'1', '2', '3', 'A'},
+  {'4', '5', '6', 'B'},
+  {'7', '8', '9', 'C'},
+  {'*', '0', '#', 'D'},
+};
+byte rowPins[ROWS] = {9, 8, 7, 6};
+byte colPins[COLS] = {5, 4, 3, 2};
+Keypad keypad = Keypad(makeKeymap(keys), rowPins, colPins, ROWS, COLS);
+
+void setup() {
+  Serial.begin(9600);
+  Serial.println("Press a key");
+}
+
+void loop() {
+  char key = keypad.getKey();
+  if (key) {
+    Serial.print("Key: ");
+    Serial.println(key);
+  }
+}
+`;
+
+const IR = `// IR remote: decode the remote's buttons with IRremote and print each command.
+#include <IRremote.hpp>
+
+const int IR_PIN = 2;
+
+void setup() {
+  Serial.begin(9600);
+  IrReceiver.begin(IR_PIN);
+  Serial.println("Point the remote and press a button");
+}
+
+void loop() {
+  if (IrReceiver.decode()) {
+    if (!(IrReceiver.decodedIRData.flags & IRDATA_FLAGS_IS_REPEAT)) {
+      Serial.print("Command: 0x");
+      Serial.println(IrReceiver.decodedIRData.command, HEX);
+    }
+    IrReceiver.resume();
+  }
+}
+`;
+
+const DHT = `// DHT22: read temperature and humidity every 2 seconds.
+// Select the sensor to change its readings.
+#include <DHT.h>
+
+DHT dht(2, DHT22);
+
+void setup() {
+  Serial.begin(9600);
+  dht.begin();
+}
+
+void loop() {
+  delay(2000);
+  float t = dht.readTemperature();
+  float h = dht.readHumidity();
+  Serial.print("Temperature: ");
+  Serial.print(t, 1);
+  Serial.print(" C  Humidity: ");
+  Serial.print(h, 1);
+  Serial.println(" %");
+}
+`;
+
+const ULTRASONIC = `// Ultrasonic: measure the distance with an HC-SR04. Select the sensor to move the obstacle.
+const int TRIG = 9;
+const int ECHO = 10;
+
+void setup() {
+  Serial.begin(9600);
+  pinMode(TRIG, OUTPUT);
+  pinMode(ECHO, INPUT);
+}
+
+void loop() {
+  digitalWrite(TRIG, LOW);
+  delayMicroseconds(2);
+  digitalWrite(TRIG, HIGH);
+  delayMicroseconds(10);
+  digitalWrite(TRIG, LOW);
+  unsigned long us = pulseIn(ECHO, HIGH, 30000UL);
+  // Sound travels 0.0343 cm per microsecond (343 m/s), there and back.
+  Serial.print("Distance: ");
+  Serial.print(us * 0.0343 / 2, 0);
+  Serial.println(" cm");
+  delay(250);
+}
+`;
+
+const NEOPIXEL = `// NeoPixel ring: a rainbow chases around a 16-LED ring.
+#include <Adafruit_NeoPixel.h>
+
+const int PIN = 6;
+const int COUNT = 16;
+Adafruit_NeoPixel ring(COUNT, PIN, NEO_GRB + NEO_KHZ800);
+
+void setup() {
+  ring.begin();
+  ring.setBrightness(80);
+}
+
+void loop() {
+  static uint16_t hue = 0;
+  for (int i = 0; i < COUNT; i++) {
+    ring.setPixelColor(i, ring.ColorHSV(hue + i * 65536L / COUNT));
+  }
+  ring.show();
+  hue += 1024;
+  delay(30);
+}
+`;
+
+const STEPPER = `// Stepper: turn a bipolar stepper one full turn each way with the Stepper library.
+#include <Stepper.h>
+
+const int STEPS = 200; // full steps per turn
+Stepper motor(STEPS, 8, 9, 10, 11);
+
+void setup() {
+  Serial.begin(9600);
+  motor.setSpeed(60); // rpm
+}
+
+void loop() {
+  Serial.println("clockwise");
+  motor.step(STEPS);
+  delay(500);
+  Serial.println("counter-clockwise");
+  motor.step(-STEPS);
+  delay(500);
+}
+`;
+
+const PICO_BLINK = `// Pico blink: Arduino-Pico on the Nano RP2040 Connect (an RP2040, like the Raspberry Pi
+// Pico). The built-in LED and the LED on header D2 blink every half second.
+const int LED = D2;
+
+void setup() {
+  pinMode(LED_BUILTIN, OUTPUT);
+  pinMode(LED, OUTPUT);
+  Serial.begin(115200);
+}
+
+void loop() {
+  digitalWrite(LED_BUILTIN, HIGH);
+  digitalWrite(LED, HIGH);
+  Serial.println("on");
+  delay(500);
+  digitalWrite(LED_BUILTIN, LOW);
+  digitalWrite(LED, LOW);
+  Serial.println("off");
+  delay(500);
+}
+`;
+
+EXAMPLES.push(
+  {
+    id: "lcd",
+    title: "LCD (I2C)",
+    summary: "LiquidCrystal_I2C prints a greeting and the uptime on a 16x2 LCD.",
+    project: project(
+      LCD,
+      [part("lcd1", "lcd1602-i2c", 320, 20, { pins: "i2c", address: 0x27 })],
+      wires(
+        "lcd1:GND uno:GND.2 black",
+        "lcd1:VCC uno:5V red",
+        "lcd1:SDA uno:A4",
+        "lcd1:SCL uno:A5 blue",
+      ),
+    ),
+  },
+  {
+    id: "oled",
+    title: "OLED display",
+    summary: "Adafruit_SSD1306 draws text, a rectangle and a circle on a 128x64 OLED.",
+    project: project(
+      OLED,
+      [part("oled1", "ssd1306", 330, 40, { address: 0x3c })],
+      wires(
+        "oled1:GND uno:GND.2 black",
+        "oled1:VIN uno:5V red",
+        "oled1:DATA uno:A4",
+        "oled1:CLK uno:A5 blue",
+      ),
+    ),
+  },
+  {
+    id: "keypad",
+    title: "Keypad",
+    summary: "The Keypad library prints each key you press on the 4x4 keypad.",
+    project: project(
+      KEYPAD,
+      [part("kp1", "membrane-keypad", 330, -120, { columns: "4", connector: true, pressed: "" })],
+      wires(
+        "kp1:R1 uno:9",
+        "kp1:R2 uno:8",
+        "kp1:R3 uno:7",
+        "kp1:R4 uno:6",
+        "kp1:C1 uno:5 blue",
+        "kp1:C2 uno:4 blue",
+        "kp1:C3 uno:3 blue",
+        "kp1:C4 uno:2 blue",
+      ),
+    ),
+  },
+  {
+    id: "ir-remote",
+    title: "IR remote",
+    summary: "IRremote decodes the remote's buttons and prints each NEC command.",
+    project: project(
+      IR,
+      [part("ir1", "ir-receiver", 320, 60), part("remote1", "ir-remote", 420, -20)],
+      wires("ir1:GND uno:GND.1 black", "ir1:VCC uno:5V red", "ir1:DAT uno:2"),
+    ),
+  },
+  {
+    id: "dht22",
+    title: "Temperature and humidity",
+    summary: "The DHT library reads the DHT22 every 2 s. Select the sensor to change its values.",
+    project: project(
+      DHT,
+      [part("dht1", "dht22", 320, 40, { temperature: 24, humidity: 40 })],
+      wires("dht1:VCC uno:5V red", "dht1:SDA uno:2", "dht1:GND uno:GND.1 black"),
+    ),
+  },
+  {
+    id: "ultrasonic",
+    title: "Ultrasonic distance",
+    summary: "pulseIn times the HC-SR04's echo and prints the distance in cm.",
+    project: project(
+      ULTRASONIC,
+      [part("sonar1", "hc-sr04", 300, 40, { distance: 100 })],
+      wires(
+        "sonar1:VCC uno:5V red",
+        "sonar1:TRIG uno:9",
+        "sonar1:ECHO uno:10 blue",
+        "sonar1:GND uno:GND.1 black",
+      ),
+    ),
+  },
+  {
+    id: "neopixel",
+    title: "NeoPixel ring",
+    summary: "Adafruit_NeoPixel chases a rainbow around a 16-LED ring.",
+    project: project(
+      NEOPIXEL,
+      [part("ring1", "led-ring", 320, 20, { pixels: 16 })],
+      wires("ring1:GND uno:GND.1 black", "ring1:VCC uno:5V red", "ring1:DIN uno:6"),
+    ),
+  },
+  {
+    id: "stepper",
+    title: "Stepper motor",
+    summary: "The Stepper library turns the motor one full turn each way.",
+    project: project(
+      STEPPER,
+      [part("motor1", "stepper-motor", 320, -60, { size: "23" })],
+      wires(
+        "motor1:A+ uno:8",
+        "motor1:A- uno:9 blue",
+        "motor1:B+ uno:10 orange",
+        "motor1:B- uno:11 yellow",
+      ),
+    ),
+  },
+  {
+    id: "pico-blink",
+    title: "Pico blink (RP2040)",
+    summary: "Arduino-Pico on the Nano RP2040 Connect blinks the built-in LED and an LED on D2.",
+    project: project(
+      PICO_BLINK,
+      [
+        part("r1", "resistor", 220, 100, { resistance: 220 }),
+        part("led1", "led", 160, 60, { color: "green" }),
+      ],
+      wires("uno:D2 r1:2 orange", "r1:1 led1:A", "led1:C uno:GND.1 black"),
+      "nano-rp2040-connect",
+    ),
+  },
+);
 
 export const exampleById = (id: string) => EXAMPLES.find((e) => e.id === id);

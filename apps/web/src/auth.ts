@@ -9,7 +9,7 @@ import { accounts, sessions, users, verificationTokens, type Role } from "./db/s
 import { pickTransport } from "./features/auth/mail";
 import { authStatus } from "./features/auth/providers";
 import { createRateLimiter } from "./features/auth/rateLimit";
-import { effectiveRole, isSuspended, type UserRow } from "./features/auth/roles";
+import { effectiveRole, isSuspended, maySignIn, type UserRow } from "./features/auth/roles";
 
 /** Sign-in links one address can request per 10 minutes, so the form cannot be used to spam. */
 export const emailLimiter = createRateLimiter({ limit: 3, windowMs: 10 * 60_000 });
@@ -55,17 +55,7 @@ function config(): NextAuthConfig {
     callbacks: {
       // Suspended users get "AccessDenied" for every method; for email links that includes
       // asking for one, since the user row is found by address before anything is sent.
-      async signIn({ user }) {
-        if (isSuspended(user as UserRow)) return false;
-        if (db && user.email && !(user as UserRow).suspendedAt) {
-          const [row] = await db
-            .select({ suspendedAt: users.suspendedAt })
-            .from(users)
-            .where(eq(users.email, user.email));
-          if (isSuspended(row)) return false;
-        }
-        return true;
-      },
+      signIn: ({ user }) => maySignIn(db, user as UserRow),
       session({ session, user }) {
         const row = user as UserRow;
         return {

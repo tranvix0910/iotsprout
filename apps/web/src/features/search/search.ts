@@ -5,28 +5,14 @@ import { projects, users } from "@/db/schema";
 import { likeEscape } from "../admin/repo";
 import { EXAMPLES } from "../examples/examples";
 import type { CourseEntry } from "../lessons/catalog";
+import type { ResultKind, SearchResult } from "./kinds";
 
-export type ResultKind = "course" | "lesson" | "part" | "example" | "project";
-
-export interface SearchResult {
-  kind: ResultKind;
-  title: string;
-  summary: string;
-  href: string;
-}
+export { KIND_LABEL, type ResultKind, type SearchResult } from "./kinds";
 
 interface Doc extends SearchResult {
   /** Searched with less weight than the title. */
   text: string;
 }
-
-export const KIND_LABEL: Record<ResultKind, string> = {
-  course: "Course",
-  lesson: "Lesson",
-  part: "Part",
-  example: "Example",
-  project: "Project",
-};
 
 const GROUP_WORDS: Record<string, string> = {
   output: "output light",

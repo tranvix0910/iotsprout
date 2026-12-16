@@ -87,7 +87,7 @@ export function ProjectBar({
           Sign in to save
         </Link>
       )}
-      {!s.owned && s.account === "signed-in" && (
+      {!s.owned && s.id && s.account === "signed-in" && (
         <button type="button" onClick={() => void s.fork()} disabled={s.busy} className={button}>
           Fork
         </button>

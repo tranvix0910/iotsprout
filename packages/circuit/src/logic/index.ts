@@ -11,4 +11,5 @@ export { dFlipFlop, jkFlipFlop, tFlipFlop } from "./flipflops";
 export { ICS, type IcDef, type IcName } from "./ics";
 export { LOGIC_PARTS, logicPart, type LogicPartDef } from "./parts";
 export { drawPart } from "./drawings";
+export { LogicCircuit } from "./circuit";
 export { hcLevel, schmittLevel, schmittThresholds, type Logic } from "./values";

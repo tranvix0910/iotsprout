@@ -22,6 +22,8 @@ const GROUP_WORDS: Record<string, string> = {
   motors: "motor move",
   communication: "communication",
   power: "power",
+  logic: "logic gate chip digital",
+  wiring: "wiring breadboard",
   boards: "board microcontroller",
 };
 

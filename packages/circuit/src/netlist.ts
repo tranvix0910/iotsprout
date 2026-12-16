@@ -1,3 +1,4 @@
+import { pluggedPins } from "./plugged";
 import { partDef } from "./parts";
 import type { Behavior } from "./parts/types";
 import type { Part, PinRef, Project } from "./schema";
@@ -60,8 +61,9 @@ export function buildNetlist(
   for (const part of project.parts) {
     const def = partDef(part.type);
     for (const pin of def.pins) uf.add(pinKey({ part: part.id, pin: pin.name }));
-    // Pins tied together on the board itself (all GNDs, duplicate headers).
-    for (const [first, ...rest] of def.board?.internal ?? [])
+    // Pins tied together on the board itself (all GNDs, duplicate headers), and breadboard
+    // holes joined by one clip.
+    for (const [first, ...rest] of [...(def.board?.internal ?? []), ...(def.strips ?? [])])
       for (const other of rest) uf.union(`${part.id}:${first}`, `${part.id}:${other}`);
     for (const b of def.behaviors) {
       if (b.kind === "link" && joinBehavior(part, b))
@@ -69,6 +71,8 @@ export function buildNetlist(
     }
   }
   for (const w of project.wires) uf.union(pinKey(w.from), pinKey(w.to));
+  // A leg pushed into a breadboard hole joins that hole's strip.
+  for (const [leg, hole] of pluggedPins(project)) uf.union(leg, hole);
 
   const byRoot = new Map<string, PinKey[]>();
   for (const part of project.parts) {

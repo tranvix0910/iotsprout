@@ -1,20 +1,12 @@
 import { BREADBOARD_FULL, BREADBOARD_MINI, PITCH, type BreadboardDef } from "../breadboard";
-import type { PartDef, PartGroup, PinDef } from "../parts/types";
+import type { PartDef, PinDef } from "../parts/types";
 import type { Component } from "./engine";
 import { dFlipFlop, jkFlipFlop, tFlipFlop } from "./flipflops";
 import { gate, gateInputs, type GateKind } from "./gates";
 import { ICS } from "./ics";
 
-/**
- * A part for the logic engine or the breadboard. Same shape as PartDef, plus the two palette
- * groups the catalog does not have yet, the component the logic engine runs, and the strips a
- * breadboard joins internally. Registering these in PARTS waits for the catalog rewrite.
- */
-export type LogicPartDef = Omit<PartDef, "group"> & {
-  group: PartGroup | "logic" | "wiring";
-  logic?: () => Component;
-  strips?: string[][];
-};
+/** A part for the logic engine or the breadboard: a PartDef with `logic` or `strips`. */
+export type LogicPartDef = PartDef;
 
 const pin = (name: string, x: number, y: number, kind: PinDef["kind"] = "digital"): PinDef => ({
   name,

@@ -52,3 +52,4 @@ export {
   type BreadboardDef,
   type Hole,
 } from "./breadboard";
+export { pinPoint, pluggedPins } from "./plugged";

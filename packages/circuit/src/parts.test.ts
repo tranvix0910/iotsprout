@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { PARTS, ldrRatio, partDef, unoSimPin } from "./parts";
+import { LOGIC_PARTS } from "./logic/parts";
 import { CATALOG } from "./parts/catalog";
 import { BOARD_IDS } from "./parts/types";
 
@@ -11,6 +12,8 @@ const GROUPS = [
   "motors",
   "communication",
   "power",
+  "logic",
+  "wiring",
   "boards",
 ];
 
@@ -81,7 +84,9 @@ describe("part definitions", () => {
       "relay",
     ])
       expect(PARTS).toHaveProperty(type);
-    expect(Object.keys(PARTS)).toHaveLength(55);
+    // 55 parts drawn by @wokwi/elements, plus the logic parts and breadboards (T14.1).
+    expect(Object.keys(PARTS)).toHaveLength(55 + LOGIC_PARTS.length);
+    for (const def of LOGIC_PARTS) expect(PARTS[def.type]).toBe(def);
   });
 
   it("uses every @wokwi/elements component except the boards done elsewhere", () => {
@@ -108,7 +113,9 @@ describe("part definitions", () => {
           .map(([, v]) => v);
         for (const pin of used) expect(names).toContain(pin);
       }
-      expect(def.element).toMatch(/^wokwi-/);
+      expect(def.element).toMatch(
+        def.logic || def.strips || def.group === "wiring" ? /^iotsprout-/ : /^wokwi-/,
+      );
       expect(GROUPS).toContain(def.group);
       expect(def.width).toBeGreaterThan(0);
       expect(def.height).toBeGreaterThan(0);

@@ -1,6 +1,7 @@
 import { AvrRunner } from "../avr/AvrRunner";
 import { loadHex } from "../avr/hex";
 import type { ArduinoPin } from "../avr/pins";
+import { NETWORK_MODULE_ADDRESS, NetworkModule } from "../net/NetworkModule";
 import type { FromWorker, ToWorker } from "./protocol";
 import { Scheduler, type SchedulerOptions } from "./Scheduler";
 
@@ -16,6 +17,9 @@ export class SimulationHost {
   private serial = "";
   private modes = "";
   private lastPost = -Infinity;
+  private network: NetworkModule | undefined;
+  private useNetwork = false;
+  private netConnected = false;
 
   constructor(
     private readonly post: (msg: FromWorker) => void,
@@ -31,8 +35,16 @@ export class SimulationHost {
   }
 
   private dispatch(msg: ToWorker): void {
+    // Connection state can arrive before or between loads; the next module picks it up.
+    if (msg.type === "netConnected") {
+      this.netConnected = msg.connected;
+      this.network?.setConnected(msg.connected);
+      return;
+    }
+    if (msg.type === "netDeliver") return this.network?.deliver(msg.topic, msg.payload);
     if (msg.type === "load") {
       this.hex = msg.hex;
+      this.useNetwork = !!msg.network;
       this.start();
       this.post({ type: "loaded" });
       return;
@@ -64,6 +76,19 @@ export class SimulationHost {
     const runner = new AvrRunner(loadHex(this.hex));
     runner.onArduinoPin((pin, high) => this.pins.push({ pin, high, ms: runner.millis }));
     runner.onSerial((t) => (this.serial += t));
+    this.network = undefined;
+    if (this.useNetwork) {
+      const post = this.post;
+      const net = new NetworkModule({
+        publish: (topic, payload, retain) =>
+          post({ type: "net", op: "publish", topic, payload, retain }),
+        subscribe: (filter) => post({ type: "net", op: "subscribe", filter }),
+        unsubscribe: (filter) => post({ type: "net", op: "unsubscribe", filter }),
+      });
+      net.setConnected(this.netConnected);
+      runner.addI2CDevice(NETWORK_MODULE_ADDRESS, net);
+      this.network = net;
+    }
     this.runner = runner;
     this.pins = [];
     this.serial = "";

@@ -10,6 +10,15 @@ export interface NetworkTransport {
   unsubscribe(filter: string): void;
 }
 
+/** What owns the connection calls on the module: connection state in, messages in. */
+export interface NetworkSink {
+  setConnected(connected: boolean): void;
+  deliver(topic: string, payload: Uint8Array | string): void;
+}
+
+/** Whether a sketch uses the virtual network module (includes the IoTSproutMQTT library). */
+export const usesNetwork = (code: string) => /#include\s*[<"]IoTSproutMQTT\.h[>"]/.test(code);
+
 const CMD = {
   append: 0x01,
   publish: 0x02,
@@ -32,7 +41,7 @@ const encoder = new TextEncoder();
  * The virtual network module a sketch reaches through the IoTSproutMQTT library.
  * The wire protocol is documented in services/compiler/libraries-local/IoTSproutMQTT.
  */
-export class NetworkModule implements I2CDevice {
+export class NetworkModule implements I2CDevice, NetworkSink {
   /** Set by whatever owns the real connection. The sketch reads it as `connected()`. */
   connected = false;
   /** Incoming messages dropped because the inbox was full. */
@@ -46,6 +55,10 @@ export class NetworkModule implements I2CDevice {
   private cursor = 0;
 
   constructor(private readonly transport: NetworkTransport) {}
+
+  setConnected(connected: boolean): void {
+    this.connected = connected;
+  }
 
   /** Queue a message for the sketch; it gets it on its next `mqtt.loop()`. */
   deliver(topic: string, payload: Uint8Array | string): void {

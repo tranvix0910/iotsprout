@@ -1,0 +1,23 @@
+{
+  "about": "Topics are case-sensitive: \"Hello\" is a different topic from \"hello\".",
+  "expect": "fail",
+  "failing": ["The sketch says hello on the topic \"hello\""],
+  "reasonIncludes": ["Nothing was published to \"hello\""],
+  "warnings": [],
+  "project": {
+    "version": 1,
+    "board": "arduino-uno",
+    "parts": [
+      {
+        "id": "uno",
+        "type": "arduino-uno",
+        "x": 60,
+        "y": 260,
+        "rotation": 0,
+        "props": {}
+      }
+    ],
+    "wires": [],
+    "code": "// Hello, MQTT: your first messages to the broker.\n#include <IoTSproutMQTT.h>\n\nIoTSproutMQTT mqtt;\n\nvoid setup() {\n  Serial.begin(9600);\n  mqtt.begin();\n  // Wait until the simulator is connected to the broker.\n  while (!mqtt.connected()) delay(10);\n\n  mqtt.publish(\"Hello\", \"Hello from my Uno!\");\n  // Retained: the broker keeps it and hands it to anyone who subscribes later.\n  mqtt.publish(\"status\", \"online\", true);\n  Serial.println(\"Published!\");\n}\n\nvoid loop() {\n  mqtt.loop();\n}\n"
+  }
+}

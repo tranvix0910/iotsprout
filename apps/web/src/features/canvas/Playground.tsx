@@ -1,11 +1,13 @@
 "use client";
 import { checkCircuit, type Project } from "@iotsprout/circuit";
+import { usesNetwork } from "@iotsprout/sim-core";
 import { useImperativeHandle, useMemo, useRef, useState, type ReactNode, type Ref } from "react";
 import { useStore } from "zustand";
 import { CodeEditor, type CodeEditorHandle } from "../editor/CodeEditor";
 import { compileSketch } from "../editor/compile";
 import type { CompileProblem } from "../editor/problems";
 import { EXAMPLES, exampleById } from "../examples/examples";
+import { NetworkPanel } from "../iot/NetworkPanel";
 import { ProjectBar } from "../projects/ProjectBar";
 import { useProjectSession } from "../projects/useProjectSession";
 import { SerialMonitor } from "../serial/SerialMonitor";
@@ -28,7 +30,7 @@ void loop() {
 }
 `;
 
-type Tab = "serial" | "plotter" | "problems";
+type Tab = "serial" | "plotter" | "problems" | "network";
 
 /** The playground: a saved or example project in the workbench. */
 export default function Playground() {
@@ -195,7 +197,7 @@ export function Workbench({
       setTab("problems");
       return;
     }
-    await sim.start(result.hex);
+    await sim.start(result.hex, { network: usesNetwork(code) });
   };
 
   useImperativeHandle(ref, () => ({
@@ -320,6 +322,7 @@ export function Workbench({
                     ["serial", "Serial monitor"],
                     ["plotter", "Serial plotter"],
                     ["problems", `Problems${problems.length ? ` (${problems.length})` : ""}`],
+                    ["network", "Network"],
                   ] as const
                 ).map(([id, label]) => (
                   <button
@@ -352,6 +355,7 @@ export function Workbench({
                   />
                 )}
                 {tab === "plotter" && <SerialPlotter data={plot} version={serialVersion} />}
+                {tab === "network" && <NetworkPanel />}
                 {tab === "problems" && (
                   <Problems
                     problems={problems}

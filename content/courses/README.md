@@ -109,6 +109,12 @@ start project; the learner keeps building on their own work.
 `checkpoints.json` on the last step. The learner has to pass a step's checks before Next
 (and later steps) unlock; steps with nothing to check unlock at once.
 
+Sketches that include `IoTSproutMQTT.h` are graded against an in-memory broker. Their
+checkpoints can send messages as a dashboard would (an input `{ atMs, topic, payload,
+retain? }`) and check what the sketch did with the rules `mqttPublishes` (`topic`, optional
+`text`, `retain`, `withinMs`) and `mqttSubscribes` (`topic`). Topics are written as the sketch
+writes them, relative to the learner's space. See `iot-with-mqtt` for examples.
+
 A step file exists only where a step has something to check on its own, usually the wiring.
 Steps without one are checked by the lesson's `checkpoints.json` at the end.
 

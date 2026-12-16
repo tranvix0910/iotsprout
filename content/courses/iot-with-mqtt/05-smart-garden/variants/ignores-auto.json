@@ -1,0 +1,166 @@
+{
+  "about": "Never reads \"garden/auto\", so switching automatic watering off from the dashboard does nothing.",
+  "expect": "fail",
+  "failing": ["With automatic watering off, the pump stays off"],
+  "reasonIncludes": ["pump is not inactive at 5800 ms"],
+  "warnings": [],
+  "project": {
+    "version": 1,
+    "board": "arduino-uno",
+    "parts": [
+      {
+        "id": "uno",
+        "type": "arduino-uno",
+        "x": 60,
+        "y": 260,
+        "rotation": 0,
+        "props": {}
+      },
+      {
+        "id": "soil",
+        "type": "potentiometer",
+        "x": 360,
+        "y": 480,
+        "rotation": 0,
+        "props": {
+          "value": 700
+        }
+      },
+      {
+        "id": "pump",
+        "type": "relay",
+        "x": 330,
+        "y": 90,
+        "rotation": 0,
+        "props": {}
+      },
+      {
+        "id": "r1",
+        "type": "resistor",
+        "x": 190,
+        "y": 175,
+        "rotation": 0,
+        "props": {
+          "resistance": 220
+        }
+      },
+      {
+        "id": "led1",
+        "type": "led",
+        "x": 210,
+        "y": 80,
+        "rotation": 0,
+        "props": {
+          "color": "red"
+        }
+      }
+    ],
+    "wires": [
+      {
+        "id": "w1",
+        "from": {
+          "part": "uno",
+          "pin": "9"
+        },
+        "to": {
+          "part": "r1",
+          "pin": "1"
+        },
+        "color": "green",
+        "points": []
+      },
+      {
+        "id": "w2",
+        "from": {
+          "part": "r1",
+          "pin": "2"
+        },
+        "to": {
+          "part": "led1",
+          "pin": "A"
+        },
+        "color": "green",
+        "points": []
+      },
+      {
+        "id": "w3",
+        "from": {
+          "part": "led1",
+          "pin": "C"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "GND.1"
+        },
+        "color": "black",
+        "points": []
+      },
+      {
+        "id": "w4",
+        "from": {
+          "part": "soil",
+          "pin": "GND"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "GND.2"
+        },
+        "color": "black",
+        "points": []
+      },
+      {
+        "id": "w5",
+        "from": {
+          "part": "soil",
+          "pin": "SIG"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "A0"
+        },
+        "color": "green",
+        "points": []
+      },
+      {
+        "id": "w6",
+        "from": {
+          "part": "soil",
+          "pin": "VCC"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "5V"
+        },
+        "color": "red",
+        "points": []
+      },
+      {
+        "id": "w7",
+        "from": {
+          "part": "uno",
+          "pin": "7"
+        },
+        "to": {
+          "part": "pump",
+          "pin": "COIL1"
+        },
+        "color": "blue",
+        "points": []
+      },
+      {
+        "id": "w8",
+        "from": {
+          "part": "pump",
+          "pin": "COIL2"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "GND.3"
+        },
+        "color": "black",
+        "points": []
+      }
+    ],
+    "code": "// Smart garden: soil moisture, a pump relay, MQTT and alerts.\n#include <IoTSproutMQTT.h>\n#include <string.h>\n\nconst int SOIL = A0;       // soil moisture probe (a knob in the simulator)\nconst int PUMP = 7;        // relay coil that switches the pump\nconst int ALERT_LED = 9;   // lights while the soil is very dry\nconst int DRY = 30;        // start watering below this %\nconst int WET = 60;        // stop watering above this %\nconst int VERY_DRY = 20;   // raise an alert below this %\nconst unsigned long EVERY_MS = 500;\n\nIoTSproutMQTT mqtt;\nbool automatic = true;\nbool pumping = false;\nbool alerting = false;\nunsigned long lastRead = 0;\n\nbool is(const uint8_t* payload, unsigned int length, const char* word) {\n  return length == strlen(word) && memcmp(payload, word, length) == 0;\n}\n\nvoid setPump(bool on) {\n  if (on == pumping) return;  // publish only changes\n  pumping = on;\n  digitalWrite(PUMP, on ? HIGH : LOW);\n  mqtt.publish(\"garden/pump\", on ? \"on\" : \"off\", true);\n}\n\nvoid onMessage(const char* topic, const uint8_t* payload, unsigned int length) {\n  if (strcmp(topic, \"garden/auto\") != 0) return;\n  if (is(payload, length, \"on\")) {\n    automatic = true;\n  } else if (is(payload, length, \"off\")) {\n    automatic = false;\n    setPump(false);\n  }\n}\n\nvoid setup() {\n  pinMode(PUMP, OUTPUT);\n  pinMode(ALERT_LED, OUTPUT);\n  Serial.begin(9600);\n  mqtt.begin();\n  while (!mqtt.connected()) delay(10);\n  mqtt.onMessage(onMessage);\n  mqtt.subscribe(\"garden/auto\");\n  mqtt.publish(\"garden/pump\", \"off\", true);\n}\n\nvoid loop() {\n  mqtt.loop();\n  if (millis() - lastRead < EVERY_MS) return;\n  lastRead = millis();\n\n  int moisture = map(analogRead(SOIL), 0, 1023, 0, 100);\n  char text[8];\n  itoa(moisture, text, 10);\n  mqtt.publish(\"garden/moisture\", text);\n  Serial.print(\"moisture: \");\n  Serial.println(moisture);\n\n  // Two thresholds, so the pump does not flick on and off around one value.\n  if (true) {\n    if (moisture < DRY) setPump(true);\n    else if (moisture > WET) setPump(false);\n  }\n\n  bool veryDry = moisture < VERY_DRY;\n  if (veryDry != alerting) {\n    alerting = veryDry;\n    digitalWrite(ALERT_LED, veryDry ? HIGH : LOW);\n    if (veryDry) {\n      char alert[40];\n      snprintf(alert, sizeof alert, \"Soil is very dry: %d%%\", moisture);\n      mqtt.publish(\"garden/alert\", alert, true);\n    } else {\n      mqtt.publish(\"garden/alert\", \"ok\", true);\n    }\n  }\n}\n"
+  }
+}

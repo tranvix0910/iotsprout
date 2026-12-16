@@ -159,6 +159,24 @@ export const Checkpoint = z.discriminatedUnion("type", [
     afterMs: Ms,
   }),
   /**
+   * The sketch publishes to `topic` (relative to the user's space, as the sketch writes it),
+   * with a payload containing `text` if given, by `withinMs` if given.
+   */
+  z.object({
+    ...base,
+    type: z.literal("mqttPublishes"),
+    topic: z.string().min(1),
+    text: z.string().optional(),
+    retain: z.boolean().optional(),
+    withinMs: PositiveMs.optional(),
+  }),
+  /** The sketch has subscribed to a filter that matches `topic` by the end of the run. */
+  z.object({
+    ...base,
+    type: z.literal("mqttSubscribes"),
+    topic: z.string().min(1),
+  }),
+  /**
    * A part shows a state, e.g. `{ part: led1, lit: true }`. With `afterMs` the state is checked
    * at that time; without it, the part must reach the state at some point during the run.
    */
@@ -177,12 +195,26 @@ export const Checkpoint = z.discriminatedUnion("type", [
 ]);
 export type Checkpoint = z.infer<typeof Checkpoint>;
 
-/** Something the grader does to the circuit during the run, e.g. press a button. */
-export const CheckpointInput = z.object({
-  atMs: Ms,
-  part: z.string().min(1),
-  props: z.record(z.string(), z.union([z.string(), z.number(), z.boolean()])),
-});
+/**
+ * Something the grader does during the run: change a part (press a button), or send the
+ * sketch an MQTT message as a dashboard would (topic relative to the user's space).
+ */
+export const CheckpointInput = z.union([
+  z.object({
+    atMs: Ms,
+    part: z.string().min(1),
+    props: z.record(z.string(), z.union([z.string(), z.number(), z.boolean()])),
+  }),
+  z.object({
+    atMs: Ms,
+    topic: z
+      .string()
+      .min(1)
+      .refine((t) => !/[+#]/.test(t), "no wildcards in a topic"),
+    payload: z.string(),
+    retain: z.boolean().default(false),
+  }),
+]);
 export type CheckpointInput = z.infer<typeof CheckpointInput>;
 
 export const Checkpoints = z
@@ -202,7 +234,7 @@ export const Checkpoints = z
       if (r.type === "pinStateAfter" || r.type === "partState")
         late(["rules", i, "afterMs"], r.afterMs);
       if (r.type === "sequence") late(["rules", i, "fromMs"], r.fromMs);
-      if (r.type === "pinToggles" || r.type === "serialContains")
+      if (r.type === "pinToggles" || r.type === "serialContains" || r.type === "mqttPublishes")
         late(["rules", i, "withinMs"], r.withinMs);
     });
   });
@@ -267,6 +299,10 @@ export function describeCheckpoint(rule: Checkpoint): string {
       return `${rule.part} pin ${rule.pin} is connected to ${rule.toNet}`;
     case "pinStateAfter":
       return `${rule.pin} is ${rule.high ? "HIGH" : "LOW"} after ${rule.afterMs} ms`;
+    case "mqttPublishes":
+      return `Publishes${rule.text !== undefined ? ` "${rule.text}"` : ""} to "${rule.topic}"${rule.retain ? " (retained)" : ""}${rule.withinMs ? ` within ${rule.withinMs} ms` : ""}`;
+    case "mqttSubscribes":
+      return `Subscribes to "${rule.topic}"`;
     case "partState": {
       const when = rule.afterMs !== undefined ? ` after ${rule.afterMs} ms` : "";
       return `${rule.part} is ${partWords(rule)}${when}`;

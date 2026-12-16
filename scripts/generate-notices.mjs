@@ -279,9 +279,10 @@ const bodyKey = (body) => body.replace(/\s+/g, " ").trim().toLowerCase();
  * them one stable name so the generated file is the same on every OS. */
 export function stableName(name, pkg) {
   if (!pkg.os && !pkg.cpu) return name;
+  // The OS comes after a "-" (@next/swc-linux-x64-gnu) or is the whole name (@esbuild/linux-x64).
   return name.replace(
-    /-(darwin|linux|linuxmusl|win32|freebsd|android|wasm32|openharmony)(-[a-z0-9]+)*$/,
-    "-<platform>",
+    /([-/])(darwin|linux|linuxmusl|win32|freebsd|android|wasm32|openharmony)(-[a-z0-9]+)*$/,
+    "$1<platform>",
   );
 }
 

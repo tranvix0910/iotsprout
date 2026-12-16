@@ -61,6 +61,7 @@ test("stableName hides the OS and CPU only for platform builds", () => {
   );
   assert.equal(stableName("@next/swc-linux-x64-gnu", platform), "@next/swc-<platform>");
   assert.equal(stableName("@img/sharp-linuxmusl-arm64", platform), "@img/sharp-<platform>");
+  assert.equal(stableName("@esbuild/darwin-arm64", platform), "@esbuild/<platform>");
   assert.equal(stableName("detect-libc", {}), "detect-libc");
 });
 

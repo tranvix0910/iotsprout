@@ -67,4 +67,55 @@ test.describe("modules in the run loop", () => {
     expect(await screenPixel(oled, 64, 20)).toBe(0);
     expect(errors).toEqual([]);
   });
+
+  test("the BMP280's temperature and pressure set in the panel reach the sketch", async ({
+    page,
+  }) => {
+    const { errors, serial } = await run(page, "bmp280");
+    await expect(serial).toContainText("Temperature: 22.00 C  Pressure: 1013.25 hPa", {
+      timeout: 8000,
+    });
+    await page.locator('[data-part="bmp1"]').focus();
+    await page.getByLabel(/^Temperature/).fill("30");
+    await page.getByRole("slider", { name: /^Pressure \(/ }).fill("950");
+    await expect(serial).toContainText("Temperature: 30.00 C  Pressure: 950.00 hPa", {
+      timeout: 8000,
+    });
+    expect(errors).toEqual([]);
+  });
+
+  test("the photodiode's light level changes AO, DO and its LED", async ({ page }) => {
+    const { errors, serial } = await run(page, "photodiode");
+    await expect(serial).toContainText(/Light: (29\d|30\d) lux \(0\.7\d V\) dark/, {
+      timeout: 8000,
+    });
+    await page.locator('[data-part="pd1"]').focus();
+    await page.getByLabel(/^Light/).fill("1500");
+    await expect(serial).toContainText(/Light: 1(49|50)\d lux \(3\.5\d V\) bright/, {
+      timeout: 8000,
+    });
+    const pd = page.locator('[data-part="pd1"] iotsprout-photodiode-module');
+    await expect(pd).toHaveJSProperty("ledSignal", true, { timeout: 5000 });
+    expect(errors).toEqual([]);
+  });
+
+  test("a GPS position set in the panel arrives as NMEA and is printed", async ({ page }) => {
+    const { errors, serial } = await run(page, "gps");
+    await expect(serial).toContainText(/Lat: 48\.858\d\d Lon: 2\.294\d\d Alt: 35\.0 m Sats: 8/, {
+      timeout: 8000,
+    });
+    await page.locator('[data-part="gps1"]').focus();
+    await page.getByLabel(/^Latitude/).fill("-33.8688");
+    await expect(serial).toContainText(/Lat: -33\.868\d\d Lon: 2\.294/, { timeout: 8000 });
+    await page.getByLabel("Satellite fix").uncheck();
+    await expect(serial).toContainText("No fix", { timeout: 8000 });
+    expect(errors).toEqual([]);
+  });
+
+  test("the DS3231 ticks, reports its temperature and fires alarm 1", async ({ page }) => {
+    const { errors, serial } = await run(page, "ds3231");
+    await expect(serial).toContainText(/\d\d:\d\d:\d\d {2}25\.00 C/, { timeout: 8000 });
+    await expect(serial).toContainText("Alarm!", { timeout: 15_000 });
+    expect(errors).toEqual([]);
+  });
 });

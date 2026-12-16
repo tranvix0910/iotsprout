@@ -24,6 +24,10 @@ describe("starter examples", () => {
       "Pico blink (RP2040)",
       "E-paper display",
       "OLED (4-pin I2C)",
+      "Pressure sensor (BMP280)",
+      "Photodiode light sensor",
+      "GPS (NEO-6M)",
+      "Real-time clock (DS3231)",
     ]);
   });
 

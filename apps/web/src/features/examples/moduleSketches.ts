@@ -153,3 +153,178 @@ void loop() {
   delay(200);
 }
 `;
+
+export const BMP280 = `// BMP280: read temperature, pressure and altitude over I2C (address 0x76) twice a second.
+// Select the sensor to change the weather.
+#include <Wire.h>
+#include <Adafruit_BMP280.h>
+
+Adafruit_BMP280 bmp;
+
+void setup() {
+  Serial.begin(9600);
+  if (!bmp.begin(0x76)) {
+    Serial.println("BMP280 not found");
+    for (;;) {}
+  }
+}
+
+void loop() {
+  Serial.print("Temperature: ");
+  Serial.print(bmp.readTemperature(), 2);
+  Serial.print(" C  Pressure: ");
+  Serial.print(bmp.readPressure() / 100.0, 2);
+  Serial.print(" hPa  Altitude: ");
+  Serial.print(bmp.readAltitude(1013.25), 1);
+  Serial.println(" m");
+  delay(500);
+}
+`;
+
+export const PHOTODIODE = `// Photodiode: AO on A0 rises in proportion to light (about 2.35 V at 1000 lux), and DO on
+// pin 2 goes LOW when it is brighter than the module's trimmer. Select it to change the light.
+const float VOLTS_PER_LUX = 2.35 / 1000;
+
+void setup() {
+  Serial.begin(9600);
+  pinMode(2, INPUT);
+  pinMode(LED_BUILTIN, OUTPUT);
+}
+
+void loop() {
+  float volts = analogRead(A0) * 5.0 / 1023;
+  bool bright = digitalRead(2) == LOW;
+  digitalWrite(LED_BUILTIN, bright ? LOW : HIGH); // a night light
+  Serial.print("Light: ");
+  Serial.print(volts / VOLTS_PER_LUX, 0);
+  Serial.print(" lux (");
+  Serial.print(volts, 2);
+  Serial.print(" V) ");
+  Serial.println(bright ? "bright" : "dark");
+  delay(250);
+}
+`;
+
+export const GPS = `// GPS: read the NEO-6M's NMEA sentences on Serial (GPS TX to the board's RX, pin 0) and print
+// the position from each $GPGGA sentence whose checksum is right. Select the module to move it.
+char line[100];
+byte len = 0;
+
+// Field n (0 = sentence name) of a comma-separated sentence, copied into out.
+void field(const char *s, int n, char *out, int size) {
+  while (n > 0 && *s) {
+    if (*s++ == ',') n--;
+  }
+  int i = 0;
+  while (*s && *s != ',' && *s != '*' && i < size - 1) out[i++] = *s++;
+  out[i] = 0;
+}
+
+bool checksumOk(const char *s) {
+  byte x = 0;
+  for (s++; *s && *s != '*'; s++) x ^= *s;
+  return *s == '*' && strtol(s + 1, NULL, 16) == x;
+}
+
+// ddmm.mmmmm and N/S (or dddmm.mmmmm and E/W) to signed decimal degrees.
+float toDegrees(const char *value, const char *hemisphere) {
+  float v = atof(value);
+  int d = int(v / 100);
+  float deg = d + (v - d * 100) / 60;
+  return (hemisphere[0] == 'S' || hemisphere[0] == 'W') ? -deg : deg;
+}
+
+void handle(const char *s) {
+  if (strncmp(s, "$GPGGA", 6) != 0 || !checksumOk(s)) return;
+  char time[12], lat[14], ns[2], lon[14], ew[2], quality[2], sats[4], alt[10];
+  field(s, 1, time, sizeof time);
+  field(s, 2, lat, sizeof lat);
+  field(s, 3, ns, sizeof ns);
+  field(s, 4, lon, sizeof lon);
+  field(s, 5, ew, sizeof ew);
+  field(s, 6, quality, sizeof quality);
+  field(s, 7, sats, sizeof sats);
+  field(s, 9, alt, sizeof alt);
+  if (quality[0] == '0') {
+    Serial.println("No fix");
+    return;
+  }
+  Serial.print("Lat: ");
+  Serial.print(toDegrees(lat, ns), 5);
+  Serial.print(" Lon: ");
+  Serial.print(toDegrees(lon, ew), 5);
+  Serial.print(" Alt: ");
+  Serial.print(alt);
+  Serial.print(" m Sats: ");
+  Serial.print(atoi(sats));
+  Serial.print(" UTC: ");
+  Serial.println(time);
+}
+
+void setup() {
+  Serial.begin(9600);
+  Serial.println("Waiting for GPS");
+}
+
+void loop() {
+  while (Serial.available()) {
+    char c = Serial.read();
+    if (c == '\\n') {
+      line[len] = 0;
+      handle(line);
+      len = 0;
+    } else if (c != '\\r' && len < sizeof line - 1) {
+      line[len++] = c;
+    }
+  }
+}
+`;
+
+export const DS3231 = `// DS3231: print the time and the chip's temperature each second. Alarm 1 fires 3 s after
+// start and pulls INT/SQW (pin 2) LOW until the sketch clears it.
+#include <RTClib.h>
+
+RTC_DS3231 rtc;
+
+void print2(int n) {
+  if (n < 10) Serial.print('0');
+  Serial.print(n);
+}
+
+void setup() {
+  Serial.begin(9600);
+  pinMode(2, INPUT_PULLUP);
+  if (!rtc.begin()) {
+    Serial.println("DS3231 not found");
+    for (;;) {}
+  }
+  if (rtc.lostPower()) rtc.adjust(DateTime(F(__DATE__), F(__TIME__)));
+  rtc.disable32K();
+  rtc.clearAlarm(1);
+  rtc.clearAlarm(2);
+  rtc.disableAlarm(2);
+  rtc.writeSqwPinMode(DS3231_OFF); // INT/SQW is the alarm interrupt
+  rtc.setAlarm1(rtc.now() + TimeSpan(3), DS3231_A1_Second);
+}
+
+void loop() {
+  static uint8_t last = 60;
+  DateTime now = rtc.now();
+  if (now.second() != last) {
+    last = now.second();
+    print2(now.hour());
+    Serial.print(':');
+    print2(now.minute());
+    Serial.print(':');
+    print2(now.second());
+    Serial.print("  ");
+    Serial.print(rtc.getTemperature(), 2);
+    Serial.println(" C");
+  }
+  if (digitalRead(2) == LOW) {
+    Serial.println("Alarm!");
+    rtc.clearAlarm(1);
+  }
+  delay(50);
+}
+`;

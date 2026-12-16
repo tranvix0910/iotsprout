@@ -1,12 +1,16 @@
 import type { AvrRunner, SPIDevice } from "../avr/AvrRunner";
 import type { ArduinoPin } from "../avr/pins";
 import { AnalogSensorModule, GasSensor } from "./analogSensor";
+import { BMP280_I2C_ADDRESS, Bmp280 } from "./bmp280";
 import { Dht22 } from "./dht22";
 import { HcSr04 } from "./hcsr04";
 import { MembraneKeypad } from "./keypad";
 import { Lcd1602 } from "./lcd1602";
 import { Ssd1306 } from "./ssd1306";
 import { DS1307_I2C_ADDRESS, Ds1307 } from "./ds1307";
+import { DS3231_I2C_ADDRESS, Ds3231 } from "./ds3231";
+import { Gps } from "./gps";
+import { PhotodiodeModule } from "./photodiode";
 import { EPAPER_PANELS, Epaper, type EpaperSize } from "./epaper";
 import { FlameSensor } from "./flameSensor";
 import { HeartBeatSensor } from "./heartBeat";
@@ -272,6 +276,24 @@ export const DEVICE_MODELS: Record<string, Factory> = {
       view: () => ({ pixels: panel.panel }),
     };
   },
+  // GY-BMP280 module: I2C on SDA/SCL (address 0x76, 0x77 with SDO high), or SPI with SCL as
+  // SCK, SDA as MOSI, SDO as MISO and CSB as chip select.
+  bmp280: (runner, b) => {
+    const bus = runner.board.buses;
+    const csb = boardPin(b, "CSB");
+    const spi = csb && boardPin(b, "SCL") === bus.sck && boardPin(b, "SDA") === bus.mosi;
+    const sensor = new Bmp280(runner, spi ? csb : undefined);
+    const ranges = { temperature: [-40, 85], pressure: [300, 1100] } satisfies Record<
+      string,
+      [number, number]
+    >;
+    sensor.temperature = clamp(num(b.props.temperature, 22), -40, 85);
+    sensor.pressure = clamp(num(b.props.pressure, 1013.25), 300, 1100);
+    if (spi) joinSpi(runner, sensor.transfer);
+    else if (onI2c(runner, b))
+      runner.addI2CDevice(BMP280_I2C_ADDRESS | (b.pins.SDO === "high" ? 1 : 0), sensor);
+    return { device: sensor, input: numbers(sensor, ranges) };
+  },
   dht22: (runner, b) => {
     const pin = boardPin(b, "SDA");
     const dht = pin ? new Dht22(runner, pin) : { temperature: 24, humidity: 40 };
@@ -369,6 +391,62 @@ export const DEVICE_MODELS: Record<string, Factory> = {
     const rtc = new Ds1307(runner, sqw, startTime(b.props.initTime));
     if (onI2c(runner, b)) runner.addI2CDevice(DS1307_I2C_ADDRESS, rtc);
     return { device: rtc, drives: sqw ? [sqw] : [] };
+  },
+  ds3231: (runner, b) => {
+    const sqw = boardPin(b, "SQW");
+    const rtc = new Ds3231(runner, sqw, startTime(b.props.initTime));
+    rtc.temperature = clamp(num(b.props.temperature, 25), -40, 85);
+    if (onI2c(runner, b)) runner.addI2CDevice(DS3231_I2C_ADDRESS, rtc);
+    return {
+      device: rtc,
+      drives: defined(sqw),
+      input: numbers(rtc, { temperature: [-40, 85] }),
+    };
+  },
+  // GY-NEO6MV2: NMEA from TX once a second; `time` is the UTC start ("now" or an ISO date).
+  "gps-neo6m": (runner, b) => {
+    const tx = boardPin(b, "TX");
+    const start = typeof b.props.time === "string" && b.props.time !== "now" ? b.props.time : "";
+    const date = start ? new Date(start) : new Date();
+    const gps = new Gps(
+      runner,
+      tx,
+      Number.isNaN(date.getTime()) ? new Date() : date,
+      count(b.props.baud, 9600, 1200, 115200),
+    );
+    const ranges = {
+      latitude: [-90, 90],
+      longitude: [-180, 180],
+      altitude: [-500, 9000],
+      speed: [0, 1000],
+      course: [0, 360],
+      satellites: [0, 12],
+    } satisfies Record<string, [number, number]>;
+    for (const k of Object.keys(ranges) as (keyof typeof ranges)[])
+      gps[k] = clamp(num(b.props[k], gps[k]), ranges[k][0], ranges[k][1]);
+    if (typeof b.props.fix === "boolean") gps.fix = b.props.fix;
+    const setNumber = numbers(gps, ranges);
+    return {
+      device: gps,
+      drives: defined(tx),
+      input: (name, value) => {
+        if (name === "fix" && typeof value === "boolean") gps.fix = value;
+        else setNumber(name, value);
+      },
+      // The module's LED blinks once a second while it has a fix.
+      view: () => ({ fixLed: gps.fix && runner.millis % 1000 < 200 }),
+    };
+  },
+  "photodiode-module": (runner, b) => {
+    const pins = { ao: analogPin(b, "AO"), do: boardPin(b, "DO") };
+    const device = new PhotodiodeModule(runner, pins, clamp(num(b.props.threshold, 1), 0, 5));
+    device.lux = clamp(num(b.props.lux, 300), 0, 2000);
+    return {
+      device,
+      drives: defined(pins.do, pins.ao),
+      input: numbers(device, { lux: [0, 2000] }),
+      view: () => ({ ledPower: true, ledSignal: device.triggered }),
+    };
   },
   microsd: (runner, b) => {
     const sd = new MicroSd(runner, source(b, "CS"));

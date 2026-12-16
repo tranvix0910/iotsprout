@@ -752,6 +752,73 @@ EXAMPLES.push(
       ),
     ),
   },
+  {
+    id: "bmp280",
+    title: "Pressure sensor (BMP280)",
+    summary:
+      "The Adafruit BMP280 library prints temperature, pressure and altitude. Select the sensor to change them.",
+    project: project(
+      MODULE.BMP280,
+      [part("bmp1", "bmp280", 330, 60, { temperature: 22, pressure: 1013.25 })],
+      wires(
+        "bmp1:VCC uno:5V red",
+        "bmp1:GND uno:GND.2 black",
+        "bmp1:SCL uno:A5 blue",
+        "bmp1:SDA uno:A4",
+        "bmp1:CSB uno:5V red",
+        "bmp1:SDO uno:GND.3 black",
+      ),
+    ),
+  },
+  {
+    id: "photodiode",
+    title: "Photodiode light sensor",
+    summary:
+      "analogRead turns the photodiode's AO into lux; DO switches the built-in LED. Select it to change the light.",
+    project: project(
+      MODULE.PHOTODIODE,
+      [part("pd1", "photodiode-module", 320, 60, { lux: 300, threshold: 1 })],
+      wires(
+        "pd1:VCC uno:5V red",
+        "pd1:GND uno:GND.2 black",
+        "pd1:DO uno:2",
+        "pd1:AO uno:A0 orange",
+      ),
+    ),
+  },
+  {
+    id: "gps",
+    title: "GPS (NEO-6M)",
+    summary:
+      "The sketch parses the module's NMEA $GPGGA sentences and prints the position. Select it to move it.",
+    project: project(
+      MODULE.GPS,
+      [part("gps1", "gps-neo6m", 330, 40, { latitude: 48.85837, longitude: 2.294481 })],
+      wires(
+        "gps1:VCC uno:5V red",
+        "gps1:GND uno:GND.2 black",
+        "gps1:TX uno:0 yellow",
+        "gps1:RX uno:1 blue",
+      ),
+    ),
+  },
+  {
+    id: "ds3231",
+    title: "Real-time clock (DS3231)",
+    summary:
+      "RTClib prints the time and temperature each second; alarm 1 pulls INT/SQW low after 3 s.",
+    project: project(
+      MODULE.DS3231,
+      [part("rtc1", "ds3231", 330, 60, { initTime: "now", temperature: 25 })],
+      wires(
+        "rtc1:GND uno:GND.2 black",
+        "rtc1:VCC uno:5V red",
+        "rtc1:SDA uno:A4",
+        "rtc1:SCL uno:A5 blue",
+        "rtc1:SQW uno:2 orange",
+      ),
+    ),
+  },
 );
 
 export const exampleById = (id: string) => EXAMPLES.find((e) => e.id === id);

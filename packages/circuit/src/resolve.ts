@@ -136,7 +136,9 @@ export function resolve(project: Project, board: BoardState): Resolution {
         if (b.channel) state.channels = { ...state.channels, [b.channel]: on };
         else state.lit = on;
       } else if (b.kind === "load") {
-        state.active = anodeHigh(part, b.signal) && reachesGround(part, b.ground);
+        const on = anodeHigh(part, b.signal) && reachesGround(part, b.ground);
+        if (b.channel) state.channels = { ...state.channels, [b.channel]: on };
+        else state.active = on;
       } else if (b.kind === "divider") {
         const powered = reachesHigh(part, b.high) && reachesGround(part, b.low);
         const volts = powered ? 5 * Math.min(1, Math.max(0, b.ratio(part))) : 0;

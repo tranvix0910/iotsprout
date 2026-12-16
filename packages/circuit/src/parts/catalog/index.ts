@@ -22,11 +22,14 @@ import {
   keypad4x3,
   rotaryDialer,
 } from "./input";
+import { a4988 } from "./a4988";
 import { bmp280 } from "./bmp280";
 import { ds3231 } from "./ds3231";
 import { epaper154, epaper213, epaper290 } from "./epaper";
 import { gpsNeo6m } from "./gps";
+import { l293d } from "./l293d";
 import { photodiodeModule } from "./photodiode";
+import { relayModule1, relayModule2 } from "./relayModule";
 import { stepperMotor, biaxialStepper } from "./motors";
 import { ssd1306I2c } from "./oledI2c";
 import { ledBarGraph, ledRing, relay } from "./output";
@@ -94,6 +97,11 @@ export const MODULES = [
   photodiodeModule,
   gpsNeo6m,
   ds3231,
+  relayModule1,
+  relayModule2,
+  a4988,
+  l293d,
 ];
 
 export { ntcRatio } from "./sensors";
+export { relayModuleOn } from "./relayModule";

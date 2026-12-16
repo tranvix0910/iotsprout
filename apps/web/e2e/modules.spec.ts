@@ -118,4 +118,47 @@ test.describe("modules in the run loop", () => {
     await expect(serial).toContainText("Alarm!", { timeout: 15_000 });
     expect(errors).toEqual([]);
   });
+
+  test("the A4988 turns the motor shaft on STEP pulses", async ({ page }) => {
+    const { errors, serial } = await run(page, "a4988");
+    await expect(serial).toContainText("forward one turn", { timeout: 8000 });
+    const drv = page.locator('[data-part="drv1"] iotsprout-a4988');
+    await expect(drv).toHaveJSProperty("driving", true, { timeout: 5000 });
+    await expect(drv).toHaveJSProperty("mode", "full step");
+    // The shaft moves away from 0° while the sketch steps.
+    await expect
+      .poll(() => drv.evaluate((el) => Number((el as unknown as { angle: number }).angle)), {
+        timeout: 5000,
+      })
+      .toBeGreaterThan(10);
+    expect(errors).toEqual([]);
+  });
+
+  test("the L293D runs motor 1 at the PWM speed and reverses it", async ({ page }) => {
+    const { errors, serial } = await run(page, "l293d");
+    const hb = page.locator('[data-part="hb1"] iotsprout-l293d');
+    await expect(serial).toContainText("forward 255", { timeout: 10_000 });
+    await expect(hb).toHaveJSProperty("motor1Speed", "+100%", { timeout: 5000 });
+    await expect(serial).toContainText("backward 255", { timeout: 10_000 });
+    await expect(hb).toHaveJSProperty("motor1Speed", "-100%", { timeout: 5000 });
+    expect(await hb.evaluate((el) => (el as unknown as { motor2Speed: string }).motor2Speed)).toBe(
+      "0%",
+    );
+    expect(errors).toEqual([]);
+  });
+
+  test("the relay module switches each LED through its NO contact", async ({ page }) => {
+    const { errors, serial } = await run(page, "relay-module");
+    const relay = page.locator('[data-part="relay1"] iotsprout-relay-module-2');
+    const led1 = page.locator('[data-part="led1"] wokwi-led');
+    const led2 = page.locator('[data-part="led2"] wokwi-led');
+    await expect(serial).toContainText("relay 1 on", { timeout: 8000 });
+    await expect(relay).toHaveJSProperty("energized1", true, { timeout: 5000 });
+    await expect(led1).toHaveJSProperty("value", true);
+    await expect(serial).toContainText("relay 2 on", { timeout: 8000 });
+    await expect(relay).toHaveJSProperty("energized2", true, { timeout: 5000 });
+    await expect(led2).toHaveJSProperty("value", true);
+    await expect(led1).toHaveJSProperty("value", false);
+    expect(errors).toEqual([]);
+  });
 });

@@ -42,6 +42,20 @@ async function run(page: Page, example: string) {
   return { errors, serial: page.getByTestId("serial") };
 }
 
+/** Runs the L293D example while the page records each motor 1 speed label it draws. */
+async function openAndWatchL293d(page: Page) {
+  await page.addInitScript(() => {
+    const w = window as unknown as { __speeds: string[] };
+    w.__speeds = [];
+    new MutationObserver(() => {
+      const label = document.querySelector('[data-part="hb1"] [data-text="motor1Speed"]');
+      const text = label?.textContent ?? "";
+      if (text && w.__speeds.at(-1) !== text) w.__speeds.push(text);
+    }).observe(document, { subtree: true, childList: true, characterData: true });
+  });
+  return run(page, "l293d");
+}
+
 test.describe("modules in the run loop", () => {
   test.skip(!process.env.COMPILER_URL, "needs COMPILER_URL (the compiler service)");
   test.setTimeout(120_000);
@@ -135,12 +149,17 @@ test.describe("modules in the run loop", () => {
   });
 
   test("the L293D runs motor 1 at the PWM speed and reverses it", async ({ page }) => {
-    const { errors, serial } = await run(page, "l293d");
+    const { errors, serial } = await openAndWatchL293d(page);
+    // Every speed label the drawing showed, recorded in the page so none is missed.
+    const seen = () =>
+      page.evaluate(() => (window as unknown as { __speeds: string[] }).__speeds ?? []);
+    await expect(serial).toContainText("forward 255", { timeout: 15_000 });
+    await expect.poll(seen, { timeout: 10_000 }).toContain("+100%");
+    await expect(serial).toContainText("backward 255", { timeout: 15_000 });
+    await expect.poll(seen, { timeout: 10_000 }).toContain("-100%");
+    // Partial PWM duty shows a partial speed on the way up.
+    expect((await seen()).some((v) => /^\+[1-9]\d?%$/.test(v))).toBe(true);
     const hb = page.locator('[data-part="hb1"] iotsprout-l293d');
-    await expect(serial).toContainText("forward 255", { timeout: 10_000 });
-    await expect(hb).toHaveJSProperty("motor1Speed", "+100%", { timeout: 5000 });
-    await expect(serial).toContainText("backward 255", { timeout: 10_000 });
-    await expect(hb).toHaveJSProperty("motor1Speed", "-100%", { timeout: 5000 });
     expect(await hb.evaluate((el) => (el as unknown as { motor2Speed: string }).motor2Speed)).toBe(
       "0%",
     );

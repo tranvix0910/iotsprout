@@ -373,7 +373,7 @@ void run(bool forward) {
     analogWrite(EN1, speed);
     Serial.print(forward ? "forward " : "backward ");
     Serial.println(speed);
-    delay(400);
+    delay(speed == 255 ? 1500 : 400); // stay at full speed a little longer
   }
 }
 

@@ -1,4 +1,4 @@
-import type { AvrRunner } from "../avr/AvrRunner";
+import type { ModelRunner } from "./runner";
 import type { ArduinoPin } from "../avr/pins";
 import type { PinSource } from "./sevenSegment";
 
@@ -33,7 +33,7 @@ export class L293d {
   readonly speeds = [0, 0];
 
   constructor(
-    private readonly runner: AvrRunner,
+    private readonly runner: ModelRunner,
     private readonly bridges: [L293dBridgePins, L293dBridgePins],
     private readonly powered = true,
     /** Full-speed motor rpm, for the shaft angle drawn on the canvas. */

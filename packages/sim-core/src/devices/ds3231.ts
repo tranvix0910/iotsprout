@@ -1,4 +1,5 @@
-import { type AvrRunner, CLOCK_HZ } from "../avr/AvrRunner";
+import { CLOCK_HZ } from "../avr/AvrRunner";
+import type { ModelRunner } from "./runner";
 import type { I2CDevice } from "../avr/i2c";
 import type { ArduinoPin } from "../avr/pins";
 
@@ -70,7 +71,7 @@ export class Ds3231 implements I2CDevice {
   private convUntil = -1;
 
   constructor(
-    private readonly runner: AvrRunner,
+    private readonly runner: ModelRunner,
     private readonly sqw?: ArduinoPin,
     start: Date = new Date(),
   ) {

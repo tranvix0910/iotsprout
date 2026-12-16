@@ -1,4 +1,5 @@
-import { type AvrRunner, CLOCK_HZ } from "../avr/AvrRunner";
+import { CLOCK_HZ } from "../avr/AvrRunner";
+import type { ModelRunner } from "./runner";
 import type { ArduinoPin } from "../avr/pins";
 
 const BIAS = 2.5; // V: the electret preamp output sits mid-supply in silence
@@ -18,7 +19,7 @@ export class SoundSensor {
   private readonly toggle = () => this.reschedule(true);
 
   constructor(
-    private readonly runner: AvrRunner,
+    private readonly runner: ModelRunner,
     private readonly pins: { aout?: ArduinoPin; dout?: ArduinoPin },
     threshold = 3,
   ) {

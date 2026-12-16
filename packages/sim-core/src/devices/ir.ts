@@ -1,4 +1,5 @@
-import { type AvrRunner, CLOCK_HZ } from "../avr/AvrRunner";
+import { CLOCK_HZ } from "../avr/AvrRunner";
+import type { ModelRunner } from "./runner";
 import type { ArduinoPin } from "../avr/pins";
 
 const us = (n: number) => Math.round((n * CLOCK_HZ) / 1e6);
@@ -32,7 +33,7 @@ export function necFrame(address: number, command: number): number[] {
 export const NEC_REPEAT = [LEADER_MARK, REPEAT_SPACE, BIT_MARK];
 
 /** IR receivers in range of a remote, per simulated board. */
-const receivers = new WeakMap<AvrRunner, Set<IrReceiver>>();
+const receivers = new WeakMap<ModelRunner, Set<IrReceiver>>();
 
 /**
  * A 38 kHz IR receiver module (TSOP38238 / VS1838B style). It demodulates the carrier, so DAT
@@ -44,7 +45,7 @@ export class IrReceiver {
   private busy = false;
 
   constructor(
-    private readonly runner: AvrRunner,
+    private readonly runner: ModelRunner,
     private readonly dat: ArduinoPin | undefined,
   ) {
     if (dat) runner.setPin(dat, true);
@@ -92,7 +93,7 @@ export class IrRemote {
   held: number | undefined;
   private generation = 0;
 
-  constructor(private readonly runner: AvrRunner) {}
+  constructor(private readonly runner: ModelRunner) {}
 
   /** Press a key; `command` is its NEC command byte. */
   press(command: number): void {

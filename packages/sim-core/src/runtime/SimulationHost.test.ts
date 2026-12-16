@@ -263,6 +263,19 @@ describe("SimulationHost on the Leonardo, Micro, Pro Mini, ATtiny85, Pico W and 
     expect(serialOf(sent)).toBe("GO");
   });
 
+  it("attaches device models on the Pico and keeps the page off the pins they drive", () => {
+    const { h, sent, frames } = host();
+    h.handle({
+      type: "load",
+      board: "rp2040",
+      bin: fixtureBytes("pico/dht22.bin").toString("base64"),
+      models: [{ part: "dht", model: "dht22", pins: { SDA: "D2" }, props: { temperature: 19 } }],
+    });
+    h.handle({ type: "setPin", pin: "D2", high: false }); // would jam the data line
+    frames(180);
+    expect(serialOf(sent)).toContain("T=19.0 H=40.0");
+  });
+
   it("Nano RP2040 Connect: A3 is a header pin, not the Pico's VSYS divider", () => {
     const { h, sent, frames } = host();
     h.handle({

@@ -62,6 +62,10 @@ export async function isolatedDb(url: string): Promise<{ db: Db; drop(): Promise
   const u = new URL(url);
   u.pathname = `/${name}`;
   const db = createDb(u.toString());
+  // drop() force-closes connections that are still shutting down; that error is expected.
+  db.$client.on("error", (e: Error & { code?: string }) => {
+    if (e.code !== "57P01") throw e;
+  });
   await migrate(db, { migrationsFolder: join(process.cwd(), "drizzle") });
   return {
     db,

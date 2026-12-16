@@ -41,6 +41,7 @@ export const arduinoUno: PartDef = {
   board: {
     id: "arduino-uno",
     fqbn: "arduino:avr:uno",
+    engine: "uno",
     simPin: unoSimPin,
     supply: unoSupply,
     internal: [["GND.1", "GND.2", "GND.3"]],

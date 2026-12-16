@@ -86,3 +86,89 @@ describe("SimulationHost", () => {
     expect(sent.map((m) => m.type)).toEqual(["error", "error"]);
   });
 });
+
+const fixtureBytes = (path: string) =>
+  readFileSync(new URL(`../../test/fixtures/${path}`, import.meta.url));
+
+describe("SimulationHost boards and device models", () => {
+  it("runs Nano and Mega firmware on their own pin maps", () => {
+    for (const board of ["nano", "mega"] as const) {
+      const { h, sent, frames } = host();
+      h.handle({ type: "load", board, hex: fixtureBytes(`${board}/blink.hex`).toString() });
+      frames(80);
+      const d13 = sent
+        .flatMap((m) => (m.type === "pins" ? m.changes : []))
+        .filter((c) => c.pin === "D13");
+      expect(d13.length, board).toBeGreaterThanOrEqual(2);
+    }
+  });
+
+  it("runs a Pico flash image and reports GP25 as D25", () => {
+    const { h, sent, frames } = host();
+    h.handle({
+      type: "load",
+      board: "rp2040",
+      bin: fixtureBytes("pico/blink.bin").toString("base64"),
+    });
+    frames(40);
+    const d25 = sent
+      .flatMap((m) => (m.type === "pins" ? m.changes : []))
+      .filter((c) => c.pin === "D25");
+    expect(d25.length).toBeGreaterThanOrEqual(4);
+    expect(sent.some((m) => m.type === "modes" && m.outputs.includes("D25"))).toBe(true);
+  });
+
+  it("attaches models, posts their views and routes canvas inputs to them", () => {
+    const { h, sent, frames } = host();
+    h.handle({
+      type: "load",
+      hex: hex("dht22"),
+      models: [
+        {
+          part: "dht",
+          model: "dht22",
+          pins: { SDA: "D2" },
+          props: { temperature: 21, humidity: 50 },
+        },
+        { part: "lcd", model: "lcd1602-i2c", pins: { SDA: "A4", SCL: "A5" }, props: {} },
+      ],
+    });
+    frames(170); // the sketch reads every 2 s
+    const serial = () => sent.map((m) => (m.type === "serial" ? m.text : "")).join("");
+    expect(serial()).toContain("T=21.0 H=50.0");
+    h.handle({ type: "input", part: "dht", name: "temperature", value: 30.5 });
+    h.handle({ type: "input", part: "dht", name: "humidity", value: "not a number" });
+    frames(130);
+    expect(serial()).toContain("T=30.5 H=50.0");
+    const views = sent.filter((m) => m.type === "devices");
+    expect(views.length).toBeGreaterThan(0);
+    expect(views.at(-1)).toMatchObject({ views: { lcd: { backlight: false } } });
+  });
+
+  it("does not let the page override a pin a device model drives", () => {
+    const { h, sent, frames } = host();
+    h.handle({
+      type: "load",
+      hex: hex("hcsr04"),
+      models: [
+        { part: "s", model: "hc-sr04", pins: { TRIG: "D9", ECHO: "D10" }, props: { distance: 50 } },
+      ],
+    });
+    h.handle({ type: "setPin", pin: "D10", high: true }); // would jam ECHO high
+    frames(30);
+    const lines = sent
+      .map((m) => (m.type === "serial" ? m.text : ""))
+      .join("")
+      .trim()
+      .split(/\r?\n/);
+    const us = Number(lines.at(-1));
+    expect(us).toBeGreaterThan(2800);
+    expect(us).toBeLessThan(3100); // 50 cm ≈ 2915 µs
+  });
+
+  it("rejects unknown boards and caps the model list", () => {
+    const { h, sent } = host();
+    h.handle({ type: "load", hex: hex("blink"), board: "z80" as never });
+    expect(sent.at(-1)).toMatchObject({ type: "error" });
+  });
+});

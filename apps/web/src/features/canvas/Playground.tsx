@@ -1,5 +1,12 @@
 "use client";
-import { checkCircuit, type Part, type Project } from "@iotsprout/circuit";
+import {
+  BOARD_IDS,
+  checkCircuit,
+  partDef,
+  type BoardId,
+  type Part,
+  type Project,
+} from "@iotsprout/circuit";
 import { useImperativeHandle, useMemo, useRef, useState, type ReactNode, type Ref } from "react";
 import { useStore } from "zustand";
 import { CodeEditor, type CodeEditorHandle } from "../editor/CodeEditor";
@@ -156,12 +163,84 @@ export function Workbench({
 
   const onPartInput = (part: Part): PartInput | undefined => {
     const s = store.getState();
-    if (part.type === "pushbutton")
-      return { press: (pressed) => s.setProp(part.id, "pressed", pressed, { history: false }) };
-    if (part.type === "potentiometer") return { input: (v) => s.setProp(part.id, "value", v) };
-    if (part.type === "slide-switch") return { input: (v) => s.setProp(part.id, "position", v) };
-    return undefined;
+    const live = (key: string, value: string | number | boolean) =>
+      s.setProp(part.id, key, value, { history: false });
+    switch (part.type) {
+      case "pushbutton":
+      case "pushbutton-6mm":
+        return { press: (pressed) => live("pressed", pressed) };
+      case "potentiometer":
+      case "slide-potentiometer":
+        return { input: (v) => s.setProp(part.id, "value", v) };
+      case "slide-switch":
+        return { input: (v) => s.setProp(part.id, "position", v) };
+      case "analog-joystick":
+        return {
+          press: (pressed) => live("pressed", pressed),
+          event: (name, el) => {
+            if (name !== "input" || !(el instanceof HTMLElement)) return;
+            const j = el as HTMLElement & { xValue?: number; yValue?: number };
+            live("x", Number(j.xValue ?? 0));
+            live("y", Number(j.yValue ?? 0));
+          },
+        };
+      case "dip-switch-8":
+        return {
+          event: (name, index) => {
+            if (name !== "switch-change" || typeof index !== "number") return;
+            const bits = Number(
+              store.getState().project.parts.find((p) => p.id === part.id)?.props.bits ?? 0,
+            );
+            s.setProp(part.id, "bits", bits ^ (1 << index));
+          },
+        };
+      case "membrane-keypad":
+      case "membrane-keypad-4x3":
+        return {
+          event: (name, detail) => {
+            const key = (detail as { key?: unknown } | undefined)?.key;
+            if (typeof key !== "string") return;
+            const held = String(
+              store.getState().project.parts.find((p) => p.id === part.id)?.props.pressed ?? "",
+            );
+            if (name === "button-press" && !held.includes(key)) live("pressed", held + key);
+            if (name === "button-release") live("pressed", held.replace(key, ""));
+          },
+        };
+      case "ir-remote":
+        return {
+          event: (name, detail) => {
+            const code = (detail as { irCode?: unknown } | undefined)?.irCode;
+            if (name === "button-press" && typeof code === "number")
+              sim.input(part.id, "press", code);
+            if (name === "button-release") sim.input(part.id, "press", -1);
+          },
+        };
+      case "rotary-encoder":
+        return {
+          press: (pressed) => live("pressed", pressed),
+          event: (name) => {
+            if (name === "rotate-cw") sim.input(part.id, "turn", 1);
+            if (name === "rotate-ccw") sim.input(part.id, "turn", -1);
+          },
+        };
+      case "rotary-dialer":
+        return {
+          event: (name, detail) => {
+            const digit = (detail as { digit?: unknown } | undefined)?.digit;
+            if (name === "dial" && typeof digit === "number") sim.input(part.id, "dial", digit);
+          },
+        };
+      default:
+        return undefined;
+    }
   };
+  // Device outputs (LCD text, pixels, angles) over the resolver's part states.
+  const live = useMemo(() => {
+    const merged: Record<string, Record<string, unknown>> = { ...sim.frame?.props };
+    for (const [id, view] of Object.entries(sim.devices)) merged[id] = { ...merged[id], ...view };
+    return sim.running ? merged : undefined;
+  }, [sim.frame?.props, sim.devices, sim.running]);
 
   const stop = () => {
     abort.current?.abort();
@@ -185,7 +264,7 @@ export function Workbench({
     abort.current = ctrl;
     let result;
     try {
-      result = await compileSketch(code, ctrl.signal);
+      result = await compileSketch(code, ctrl.signal, store.getState().project.board);
     } catch {
       return; // stopped while compiling
     }
@@ -202,7 +281,7 @@ export function Workbench({
       setTab("problems");
       return;
     }
-    await sim.start(result.hex);
+    await sim.start(result);
   };
 
   useImperativeHandle(ref, () => ({
@@ -229,7 +308,10 @@ export function Workbench({
       <aside className="flex shrink-0 flex-col gap-4 overflow-y-auto border-b border-stone-800 p-3 lg:w-60 lg:border-r lg:border-b-0">
         <h2 className="text-sm font-semibold text-stone-300">Parts</h2>
         {ready && <Palette store={store} />}
-        <PropertiesPanel store={store} />
+        <PropertiesPanel
+          store={store}
+          onAction={sim.running ? (part, name) => sim.input(part, name, true) : undefined}
+        />
         <section aria-labelledby="warnings-h" className="flex flex-col gap-2 text-sm">
           <h2 id="warnings-h" className="font-semibold text-stone-100">
             Circuit check
@@ -263,6 +345,22 @@ export function Workbench({
         {header}
         <div className="flex flex-wrap items-center gap-3 border-b border-stone-800 px-4 py-2 text-sm">
           {toolbar}
+          <label htmlFor="board" className="text-stone-300">
+            Board
+          </label>
+          <select
+            id="board"
+            value={project.board}
+            disabled={busy}
+            onChange={(e) => store.getState().setBoard(e.target.value as BoardId)}
+            className="rounded-md border border-stone-600 bg-stone-900 px-2 py-1 text-stone-100 disabled:opacity-60"
+          >
+            {BOARD_IDS.map((b) => (
+              <option key={b} value={b}>
+                {partDef(b).label}
+              </option>
+            ))}
+          </select>
           {busy ? (
             <button type="button" onClick={stop} className={buttonClass}>
               Stop
@@ -302,12 +400,7 @@ export function Workbench({
         <div className="flex min-h-0 flex-1 flex-col xl:flex-row">
           <main className="relative min-h-[50vh] min-w-0 flex-1 xl:min-h-0">
             {ready ? (
-              <Canvas
-                store={store}
-                running={sim.running}
-                live={sim.frame?.props}
-                onPartInput={onPartInput}
-              />
+              <Canvas store={store} running={sim.running} live={live} onPartInput={onPartInput} />
             ) : (
               <p className="p-4 text-stone-400">Loading parts…</p>
             )}

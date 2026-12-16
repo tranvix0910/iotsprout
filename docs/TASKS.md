@@ -388,28 +388,35 @@ Rules that apply to every task:
 
 ## Phase 10: More hardware
 
-- [ ] **T10.1 I2C LCD 16x2** ([#71](https://github.com/tranvix0910/iotsprout/issues/71))
+- [x] **T10.1 I2C LCD 16x2** ([#71](https://github.com/tranvix0910/iotsprout/issues/71))
   - Depends on: T2.11
   - Done when: `LiquidCrystal_I2C` text appears on the canvas LCD. Size: M
+  - Result: the `lcd1602-i2c` part names the `lcd1602-i2c` model; the playground attaches it on Run (on any board's hardware I2C pins) and draws its characters, cursor and backlight on the element. The "LCD (I2C)" starter example compiles with the real compiler and shows its text in `examples.compile.test.ts` and in the browser (`e2e/catalog.spec.ts`).
 
-- [ ] **T10.2 SSD1306 OLED** ([#72](https://github.com/tranvix0910/iotsprout/issues/72))
+- [x] **T10.2 SSD1306 OLED** ([#72](https://github.com/tranvix0910/iotsprout/issues/72))
   - Done when: an Adafruit_SSD1306 sketch draws text and shapes on the canvas display. Size: M
+  - Result: the `ssd1306` model posts its 128x64 pixels, which `PartView` writes into the element's canvas. The "OLED display" example's circle, rectangle and text are checked in the simulator and as canvas pixels in Playwright.
 
-- [ ] **T10.3 DHT22 temperature and humidity sensor** ([#73](https://github.com/tranvix0910/iotsprout/issues/73))
+- [x] **T10.3 DHT22 temperature and humidity sensor** ([#73](https://github.com/tranvix0910/iotsprout/issues/73))
   - Done when: the sensor's values are adjustable on the canvas and read correctly by the DHT library. Size: M
+  - Result: temperature and humidity sliders in the properties panel; each change is saved in the project and sent to the running `Dht22`. The DHT library reads 24.0/40.0, then −5.5/87.0 after a change (`examples.compile.test.ts`), and a slider change reaches the running sketch in Playwright.
 
-- [ ] **T10.4 NeoPixel (WS2812) strip** ([#74](https://github.com/tranvix0910/iotsprout/issues/74))
+- [x] **T10.4 NeoPixel (WS2812) strip** ([#74](https://github.com/tranvix0910/iotsprout/issues/74))
   - Done when: colors set by Adafruit_NeoPixel show on the canvas strip. Size: M
+  - Result: single NeoPixels, rings and matrices run `Ws2812Strip` and their colours are drawn with the elements' `setPixel` (or r/g/b). The "NeoPixel ring" rainbow is checked in the simulator and as ring colours in the browser.
 
-- [ ] **T10.5 HC-SR04 ultrasonic sensor** ([#75](https://github.com/tranvix0910/iotsprout/issues/75))
+- [x] **T10.5 HC-SR04 ultrasonic sensor** ([#75](https://github.com/tranvix0910/iotsprout/issues/75))
   - Done when: the distance set on the canvas produces the matching echo pulse width. Size: S
+  - Result: a distance slider (2–400 cm) drives the `hc-sr04` model; the worker never lets the circuit glue override ECHO. The "Ultrasonic distance" example prints the slider's distance to within 1 cm, in the simulator and in Playwright.
 
-- [ ] **T10.6 Raspberry Pi Pico (RP2040)** ([#76](https://github.com/tranvix0910/iotsprout/issues/76))
+- [x] **T10.6 Raspberry Pi Pico (RP2040)** ([#76](https://github.com/tranvix0910/iotsprout/issues/76))
   - Files: `packages/sim-core/src/rp2040/`
   - Done when: an Arduino-Pico Blink and Serial sketch runs with rp2040js, and the compiler supports the `rp2040:rp2040:rpipico` board. Size: L
+  - Result: `PicoRunner` (PR #103) runs Blink and Serial fixtures; the compiler builds `rp2040:rp2040:rpipico` and now `rp2040:rp2040:arduino_nano_connect`. In the playground the Nano RP2040 Connect is a selectable board: Run compiles for it and the worker runs `PicoRunner`. The "Pico blink (RP2040)" example blinks the built-in and an external LED and prints on Serial, in Vitest and Playwright. Left for later: a part for the bare Raspberry Pi Pico (@wokwi/elements 1.9.2 has no Pico element) and device models on the RP2040.
 
-- [ ] **T10.7 Arduino Nano and Mega boards** ([#77](https://github.com/tranvix0910/iotsprout/issues/77))
+- [x] **T10.7 Arduino Nano and Mega boards** ([#77](https://github.com/tranvix0910/iotsprout/issues/77))
   - Done when: both boards appear in the palette with correct pin maps and run the starter examples. Size: M
+  - Result: a Board picker (Uno, Nano, Mega, Nano RP2040 Connect, Franzininho) swaps the board part in place and keeps the wires its header has; the compile proxy maps the board to its FQBN and the worker runs the matching engine. Blink, Button, Potentiometer and Traffic light compile for the Nano and the Mega and behave as on the Uno (`examples.compile.test.ts`).
 
 ---
 
@@ -470,9 +477,10 @@ Phase 7 (lessons).
   - One search across courses, lessons, parts, starter examples and public projects; a results page and a Cmd/Ctrl+K quick search, fully keyboard accessible.
   - Done when: results are relevant for 20 sample queries in a test (e.g. "servo", "button", "lcd", "traffic light"); private projects never appear; search is fast with 10k public projects.
 
-- [ ] **T12.9 Search: part palette filter** ([#98](https://github.com/tranvix0910/iotsprout/issues/98))
+- [x] **T12.9 Search: part palette filter** ([#98](https://github.com/tranvix0910/iotsprout/issues/98))
   - Filter the canvas parts palette by name and group as the learner types (the catalog now has 55 parts).
   - Done when: typing filters instantly, arrow keys and Enter place a part, and a Playwright test covers it.
+  - Result: the palette lists every placeable part under its group (Output, Input, Sensors, Displays, Motors, Communication) with a search box: every typed word must match a part's label, type, group or keywords, so the list narrows on each keystroke. The box is a combobox: arrow keys, Home and End move the highlight and Enter places the part; Escape clears. `e2e/catalog.spec.ts` covers filtering and keyboard placement.
 
 - [ ] **T12.10 Learner profiles** ([#99](https://github.com/tranvix0910/iotsprout/issues/99))
   - Opt-in public profile at `/u/[handle]`: display name, avatar, completed courses, certificates (Phase 8), public projects. Off by default; each section can be hidden.
@@ -490,9 +498,8 @@ Phase 7 (lessons).
 
 Work that already landed on `integration/all-phases` without a task in this file: a part for
 every `@wokwi/elements` 1.9.2 component, sim-core device models for the parts the resolver cannot
-express, more boards, and a first ESP32 attempt. All of it is engine and data work. **The
-playground does not attach device models yet**: the simulator Worker runs only the Uno with the
-resolver, so in the browser these parts draw on the canvas but stay inert. That glue is T13.7.
+express, more boards, and a first ESP32 attempt. T13.6 and T13.7 then brought it into the
+playground: every board is selectable, and device models run in the browser on the AVR boards.
 
 - [x] **T13.1 Part definitions for every @wokwi/elements component** ([PR #104](https://github.com/tranvix0910/iotsprout/pull/104))
   - Result: 38 new part definitions in `packages/circuit/src/parts/catalog/`; `PARTS` has 55 parts with the boards from T10.7. Every part has a palette `group`, and 27 name a sim-core `model`. Behaviours reuse the resolver's kinds where they fit (segments and LED bars as diodes; DIP switch, keypad, tilt switch and relay contacts as links; joystick, slide pot and NTC as dividers). `parts.test.ts` checks that every 1.9.2 element except the ESP32 DevKit has a part, with unique pins inside its bounds; `catalog.e2e.test.ts` runs firmware for the 7-segment displays, DIP switch, membrane keypad, joystick, slide pot, LED bar, NTC, tilt switch, relay and 6 mm button.
@@ -509,12 +516,14 @@ resolver, so in the browser these parts draw on the canvas but stay inert. That 
 - [x] **T13.5 Device models, batch 4: sensors** ([PR #108](https://github.com/tranvix0910/iotsprout/pull/108))
   - Result: `FlameSensor`, `SoundSensor`, `HeartBeatSensor`, `Mpu6050` (no FIFO, DMP or INT pin) and `Hx711`. `AvrRunner.setAnalog` accepts a function sampled at each conversion. `analog-sensor-module` is one model: `ppm` selects the MQ-2, `volts` the generic module, otherwise the flame sensor. Tested with Adafruit MPU6050, HX711 and PulseSensor Playground firmware (`sensors.test.ts`, `models4.e2e.test.ts`).
 
-- [ ] **T13.6 Boards: Pico, Nano, Mega and the catalog boards** ([PR #103](https://github.com/tranvix0910/iotsprout/pull/103))
-  - Status: partial. T10.6 and the engine side of T10.7 are done (details in PR #103): `PicoRunner` on rp2040js with a generated boot ROM, `NANO` and `MEGA` configs for `AvrRunner`, and a `BoardDef` on board parts so the netlist, resolver, checks and `modelBindings` work for any board. The compiler accepts `rp2040:rp2040:rpipico` and the ATTinyCore Franzininho board. Left: the playground still compiles and runs only the Uno (`compileProxy.ts` fixes the board), although the Nano and Mega now appear in the palette; the Nano RP2040 Connect part names an `rp2040` model that nothing attaches; there is no Raspberry Pi Pico part.
+- [x] **T13.6 Boards: Pico, Nano, Mega and the catalog boards** ([PR #103](https://github.com/tranvix0910/iotsprout/pull/103))
+  - Result: the engine side came in PR #103. The playground side: `Project.board` covers every board part (Uno, Nano, Mega, Nano RP2040 Connect, Franzininho); each `BoardDef` names its FQBN and sim-core engine; the compile proxy maps the board id to the FQBN (clients never send one); sim-core `createEngine` puts `AvrRunner`, `PicoRunner` and `Attiny85Runner` behind one pin API. The Nano RP2040 Connect header maps to its GPIOs from the Arduino-Pico variant.
+  - Status of the bare Raspberry Pi Pico: no part, because @wokwi/elements 1.9.2 has no Pico element; the compiler and `PicoRunner` support it.
 
 - [ ] **T13.7 Device models in the playground**
-  - Status: not started. The simulator Worker and `live.ts` need to call `modelBindings` and `attachModel`, send device outputs (LCD text, pixels, stepper angle) to the canvas elements, and send canvas inputs (remote keys, PIR motion, sensor sliders) to the devices.
   - Done when: each catalog part with a model runs its fixture sketch in the browser, covered by a Playwright test.
+  - Status: mostly done. On Run, `modelBindings` goes with the firmware; `SimulationHost` attaches each model, posts its `view()` about 10 times a second and routes `input` messages (keypad keys, remote codes, dial digits, encoder turns, PIR motion, sensor sliders) to it; pins a device drives are off limits to the page. Models now also cover the LCD 16x2 I2C, SSD1306, DHT22, single NeoPixel, HC-SR04 and the membrane keypads, and work on the Nano and Mega buses. Properties panel inputs: temperature, humidity, distance, gas, flame, loudness and pitch, heart rate, weight, acceleration and rotation, slide pot, joystick, tilt, DIP switches, PIR motion. Nine starter examples (LCD, OLED, keypad, IR, DHT22, ultrasonic, NeoPixel, stepper, Pico blink) compile with the real compiler and are checked in `examples.compile.test.ts`; `e2e/catalog.spec.ts` runs the LCD, OLED, NeoPixel ring, keypad, IR remote, DHT22, HC-SR04 and Pico in the browser. The remaining models (ILI9341, DS1307, microSD, rotary encoder and dialer, sound, heart beat, MPU6050, HX711) are covered by their firmware tests in sim-core and circuit but not by a browser test each.
+  - Left: a browser test for each of those remaining models, and device models on the RP2040 and ATtiny85 boards (only the resolver's parts run there).
 
 - [ ] **T13.8 ESP32 simulation** (branch `catalog-esp32`, work in progress)
   - Status: partial and unverified. Merged as an earlier agent saved it: `services/compiler/Dockerfile.esp32` (a separate image with arduino-esp32 3.3.13; the compiler returns a merged `flash` image and links a pin-reporting harness), `services/esp32-sim` (a FastAPI service that drives QEMU as a separate, unmodified GPL executable), and sim-core `Esp32Client`. Unit tests pass. The integration tests in `services/esp32-sim/tests` and `Esp32Client.integration.test.ts` skip unless `ESP32_COMPILER_URL` and `ESP32_SIM_URL` are set, and nobody has run them yet. No ESP32 part, CI job or playground support.

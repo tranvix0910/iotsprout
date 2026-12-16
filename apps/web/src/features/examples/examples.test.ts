@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { EXAMPLES } from "./examples";
 
 describe("starter examples", () => {
-  it("has the 8 starter examples", () => {
+  it("has the 8 beginner examples and one per device family", () => {
     expect(EXAMPLES.map((e) => e.title)).toEqual([
       "Blink",
       "Button",
@@ -13,6 +13,15 @@ describe("starter examples", () => {
       "Servo",
       "Buzzer melody",
       "Traffic light",
+      "LCD (I2C)",
+      "OLED display",
+      "Keypad",
+      "IR remote",
+      "Temperature and humidity",
+      "Ultrasonic distance",
+      "NeoPixel ring",
+      "Stepper motor",
+      "Pico blink (RP2040)",
     ]);
   });
 

@@ -1,8 +1,17 @@
+import { BOARD_IDS, partDef, type BoardId } from "@iotsprout/circuit";
 import type { CompileProblem } from "./problems";
 
 /** What the browser gets back from POST /api/compile. */
 export type CompileResult =
-  | { ok: true; hex: string; log: string; errors: CompileProblem[]; cached: boolean }
+  /** `hex` for AVR boards; `bin` (base64 flash image) for the RP2040. */
+  | {
+      ok: true;
+      hex?: string;
+      bin?: string;
+      log: string;
+      errors: CompileProblem[];
+      cached: boolean;
+    }
   | { ok: false; log: string; errors: CompileProblem[]; message?: string };
 
 /** Same limit as services/compiler (MAX_SKETCH_BYTES). */
@@ -14,8 +23,9 @@ const fail = (status: number, message: string) =>
 
 /**
  * Checks a compile request from the browser and forwards it to the compiler service.
- * The compiler's address stays on the server; only { code } is accepted from the client
- * and the board is fixed to the Uno.
+ * The compiler's address stays on the server. The client sends { code, board } where board is a
+ * project board id ("arduino-uno", default); the server maps it to the FQBN, so a client can
+ * never pick a compiler board outside that list.
  */
 export async function proxyCompile(
   request: Request,
@@ -29,12 +39,20 @@ export async function proxyCompile(
   const raw = await readLimited(request, MAX_SKETCH_BYTES * 6 + 1024);
   if (raw === undefined) return fail(413, "The sketch is too long (64 KB at most).");
   let code: unknown;
+  let board: unknown;
   try {
-    code = (JSON.parse(raw) as { code?: unknown } | null)?.code;
+    ({ code, board = "arduino-uno" } =
+      (JSON.parse(raw) as {
+        code?: unknown;
+        board?: unknown;
+      } | null) ?? {});
   } catch {
     return fail(400, 'Send JSON like { "code": "..." }.');
   }
   if (typeof code !== "string") return fail(400, "code must be a string.");
+  if (typeof board !== "string" || !(BOARD_IDS as readonly string[]).includes(board))
+    return fail(400, `board must be one of ${BOARD_IDS.join(", ")}.`);
+  const fqbn = partDef(board as BoardId).board!.fqbn;
   if (new TextEncoder().encode(code).length > MAX_SKETCH_BYTES)
     return fail(413, "The sketch is too long (64 KB at most).");
 
@@ -43,7 +61,7 @@ export async function proxyCompile(
     upstream = await fetchImpl(new URL("/compile", compilerUrl), {
       method: "POST",
       headers: { "content-type": "application/json", "x-forwarded-for": clientAddress(request) },
-      body: JSON.stringify({ code, board: "arduino:avr:uno" }),
+      body: JSON.stringify({ code, board: fqbn }),
       signal: AbortSignal.timeout(TIMEOUT_MS),
       cache: "no-store",
     });
@@ -55,6 +73,7 @@ export async function proxyCompile(
     | {
         ok?: boolean;
         hex?: string | null;
+        bin?: string | null;
         log?: string;
         errors?: CompileProblem[];
         cached?: boolean;
@@ -71,10 +90,10 @@ export async function proxyCompile(
     );
 
   const result: CompileResult =
-    body.ok && body.hex
+    body.ok && (body.hex || body.bin)
       ? {
           ok: true,
-          hex: body.hex,
+          ...(body.hex ? { hex: body.hex } : { bin: body.bin! }),
           log: body.log ?? "",
           errors: body.errors ?? [],
           cached: !!body.cached,

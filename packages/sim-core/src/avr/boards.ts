@@ -62,6 +62,8 @@ export interface AvrBoard<Pin extends string = string> {
   adc: ADCConfig;
   spi: SPIConfig;
   twi: TWIConfig;
+  /** Board pins of the hardware I2C and SPI buses, for devices that need them wired. */
+  buses: { sda: Pin; scl: Pin; mosi: Pin; miso: Pin; sck: Pin };
 }
 
 // --- ATmega328P: Uno and Nano ------------------------------------------------------------------
@@ -95,6 +97,7 @@ export const UNO: AvrBoard<UnoPin> = {
   fqbn: "arduino:avr:uno",
   ...atmega328,
   pins: UNO_PINS,
+  buses: { sda: "A4", scl: "A5", mosi: "D11", miso: "D12", sck: "D13" },
 };
 
 export const NANO: AvrBoard<NanoPin> = {
@@ -102,6 +105,7 @@ export const NANO: AvrBoard<NanoPin> = {
   fqbn: "arduino:avr:nano",
   ...atmega328,
   pins: { ...UNO_PINS, A6: { adc: 6 }, A7: { adc: 7 } },
+  buses: { sda: "A4", scl: "A5", mosi: "D11", miso: "D12", sck: "D13" },
 };
 
 // --- ATmega2560: Mega --------------------------------------------------------------------------
@@ -366,6 +370,7 @@ export const MEGA: AvrBoard<MegaPin> = {
   },
   spi: { ...spiConfig, spiInterrupt: vec(24) },
   twi: { ...twiConfig, twiInterrupt: vec(39) },
+  buses: { sda: "D20", scl: "D21", mosi: "D51", miso: "D50", sck: "D52" },
 };
 
 export const AVR_BOARDS = { uno: UNO, nano: NANO, mega: MEGA } as const;

@@ -16,18 +16,114 @@ export function elementProps(part: Part): Record<string, unknown> {
     case "buzzer":
       return { hasSignal: false };
     case "arduino-uno":
+    case "arduino-nano":
+    case "arduino-mega":
       return { led13: false };
+    case "nano-rp2040-connect":
+      return { ledBuiltIn: false };
+    case "franzininho":
+      return { led1: false };
     case "resistor":
       return { value: String(p.resistance ?? 220) };
     case "pushbutton":
+    case "pushbutton-6mm":
       return { color: p.color ?? "red", pressed: p.pressed === true };
     case "potentiometer":
       return { value: Number(p.value ?? 0) };
+    case "slide-potentiometer":
+      return { value: Number(p.value ?? 0), max: Number(p.max ?? 1023) };
     case "slide-switch":
       return { value: Number(p.position ?? 0) };
+    case "analog-joystick":
+      return { xValue: Number(p.x ?? 0), yValue: Number(p.y ?? 0), pressed: p.pressed === true };
+    case "dip-switch-8": {
+      const bits = Number(p.bits ?? 0);
+      return { values: Array.from({ length: 8 }, (_, i) => (bits >> i) & 1) };
+    }
+    case "lcd1602-i2c":
+    case "lcd2004-i2c":
+    case "lcd1602":
+    case "lcd2004":
+      return {
+        pins: p.pins ?? "full",
+        characters: blank(part.type.startsWith("lcd2004") ? 80 : 32),
+        backlight: false,
+        cursor: false,
+        blink: false,
+      };
+    case "7segment":
+    case "7segment-cc":
+      return { digits: 1, values: new Array(8).fill(0), colonValue: false };
+    case "7segment-4":
+    case "7segment-4-cc":
+      return {
+        digits: Number(p.digits ?? 4),
+        colon: p.colon !== false,
+        values: new Array(8 * Number(p.digits ?? 4)).fill(0),
+        colonValue: false,
+      };
+    case "led-bar-graph":
+      return { color: p.color ?? "red", values: new Array(10).fill(0) };
+    case "neopixel":
+      return { r: 0, g: 0, b: 0 };
+    case "neopixel-matrix":
+      return { rows: Number(p.rows ?? 8), cols: Number(p.cols ?? 8) };
+    case "led-ring":
+      return { pixels: Number(p.pixels ?? 16) };
+    case "stepper-motor":
+      return { size: Number(p.size ?? 23), angle: 0 };
+    case "biaxial-stepper":
+      return { outerHandAngle: 0, innerHandAngle: 0 };
+    case "membrane-keypad":
+    case "membrane-keypad-4x3":
+      return { columns: p.columns ?? "4", connector: p.connector !== false };
+    case "hx711":
+      return { type: p.type ?? "50kg" };
+    case "flame-sensor":
+      return { ledPower: false, ledSignal: false };
+    case "gas-sensor":
+      return { ledPower: false, ledD0: false };
     default:
       return {};
   }
+}
+
+const blank = (n: number) => new Uint8Array(n).fill(0x20);
+
+/**
+ * Applies one property to an element. Device views carry pixel buffers that the elements take
+ * through methods, not properties: NeoPixel strips (`pixels` as a list), the OLED (`pixels` as
+ * one byte per pixel) and the TFT (`rgba`, drawn on its canvas).
+ */
+function apply(el: HTMLElement & Record<string, unknown>, key: string, value: unknown) {
+  if (key === "pixels" && Array.isArray(value)) {
+    const set = el.setPixel as ((...a: unknown[]) => void) | undefined;
+    if (!set) return;
+    const cols = Number(el.cols ?? 0);
+    value.forEach((rgb, i) =>
+      cols ? set.call(el, Math.floor(i / cols), i % cols, rgb) : set.call(el, i, rgb),
+    );
+    return;
+  }
+  if (key === "pixels" && value instanceof Uint8Array && el.imageData instanceof ImageData) {
+    const data = el.imageData.data;
+    for (let i = 0; i < value.length; i++) {
+      const v = value[i] ? 255 : 0;
+      data.set([v, v, v, 255], i * 4);
+    }
+    (el.redraw as () => void)?.call(el);
+    return;
+  }
+  if (key === "rgba" && value instanceof Uint8ClampedArray) {
+    const canvas = el.canvas as HTMLCanvasElement | null | undefined;
+    const ctx = canvas?.getContext("2d");
+    if (!canvas || !ctx) return;
+    const image = ctx.createImageData(canvas.width, canvas.height);
+    image.data.set(value.subarray(0, image.data.length));
+    ctx.putImageData(image, 0, 0);
+    return;
+  }
+  if (el[key] !== value) el[key] = value;
 }
 
 export interface PartInput {
@@ -35,7 +131,12 @@ export interface PartInput {
   press?(pressed: boolean): void;
   /** Knob or switch moved; value in the element's own units. */
   input?(value: number): void;
+  /** Any other element event (keypad keys, remote buttons, dial, encoder turns). */
+  event?(name: string, detail: unknown): void;
 }
+
+/** Element events forwarded to PartInput.event besides press/release and input. */
+const EVENTS = ["rotate-cw", "rotate-ccw", "dial", "switch-change"];
 
 /**
  * Draws one part with its @wokwi/elements web component, at the part's own size so the pin
@@ -57,9 +158,9 @@ export function PartView({
   // React sets known properties on custom elements; assigning them directly also covers
   // values React would otherwise write as string attributes.
   useEffect(() => {
-    const el = ref.current as unknown as Record<string, unknown> | null;
+    const el = ref.current as (HTMLElement & Record<string, unknown>) | null;
     if (!el) return;
-    for (const [k, v] of Object.entries(props)) if (el[k] !== v) el[k] = v;
+    for (const [k, v] of Object.entries(props)) apply(el, k, v);
   });
 
   const input = useRef(onInput);
@@ -69,19 +170,30 @@ export function PartView({
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const down = () => input.current?.press?.(true);
-    const up = () => input.current?.press?.(false);
-    const change = (e: Event) => {
-      const value = (e as CustomEvent<number>).detail;
-      if (typeof value === "number") input.current?.input?.(value);
+    const detail = (e: Event) => (e as CustomEvent).detail;
+    const down = (e: Event) => {
+      input.current?.press?.(true);
+      input.current?.event?.("button-press", detail(e));
     };
+    const up = (e: Event) => {
+      input.current?.press?.(false);
+      input.current?.event?.("button-release", detail(e));
+    };
+    const change = (e: Event) => {
+      const value = detail(e);
+      if (typeof value === "number") input.current?.input?.(value);
+      input.current?.event?.("input", el);
+    };
+    const other = (e: Event) => input.current?.event?.(e.type, detail(e));
     el.addEventListener("button-press", down);
     el.addEventListener("button-release", up);
     el.addEventListener("input", change);
+    for (const name of EVENTS) el.addEventListener(name, other);
     return () => {
       el.removeEventListener("button-press", down);
       el.removeEventListener("button-release", up);
       el.removeEventListener("input", change);
+      for (const name of EVENTS) el.removeEventListener(name, other);
     };
   }, []);
 

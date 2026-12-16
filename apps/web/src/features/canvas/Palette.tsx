@@ -116,7 +116,12 @@ export function Palette({ store }: { store: CanvasStore }) {
           if (!parts.length) return null;
           return (
             <div key={group} role="group" aria-labelledby={`${id}-g-${group}`}>
-              <h3 id={`${id}-g-${group}`} className="mb-1 text-xs font-semibold text-stone-400">
+              {/* Inside a listbox only options may be exposed; the group carries the name. */}
+              <h3
+                id={`${id}-g-${group}`}
+                role="presentation"
+                className="mb-1 text-xs font-semibold text-stone-400"
+              >
                 {heading}
               </h3>
               <div className="flex gap-2 overflow-x-auto lg:grid lg:grid-cols-2">
@@ -167,8 +172,10 @@ function PaletteItem({
       onClick={onAdd}
       className={`flex h-24 w-24 shrink-0 cursor-grab flex-col items-center justify-between rounded-md border bg-stone-900 p-2 text-center text-xs text-stone-200 hover:border-sprout lg:w-auto ${active ? "border-sprout ring-1 ring-sprout" : "border-stone-700"}`}
     >
+      {/* inert: the part's web component has focusable controls of its own. */}
       <span
         aria-hidden
+        inert
         className="pointer-events-none flex h-12 items-center justify-center overflow-hidden"
         style={{ width: THUMB }}
       >

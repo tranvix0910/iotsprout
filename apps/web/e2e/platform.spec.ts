@@ -60,11 +60,14 @@ test.describe("search (no account needed)", () => {
     await page.goto("/courses");
     await expect(page.getByRole("main").getByRole("heading", { name: "Courses" })).toBeVisible();
     const box = page.getByRole("combobox", { name: "Quick search" });
-    // The shortcut works once the header has hydrated.
-    await expect(async () => {
-      await page.keyboard.press("ControlOrMeta+k");
-      await expect(box).toBeFocused({ timeout: 500 });
-    }).toPass();
+    // The shortcut works once the page's header has hydrated; each page has its own header,
+    // so every open waits for it.
+    const openSearch = () =>
+      expect(async () => {
+        await page.keyboard.press("ControlOrMeta+k");
+        await expect(box).toBeFocused({ timeout: 500 });
+      }).toPass();
+    await openSearch();
     await box.fill("servo");
     const options = page.getByRole("listbox", { name: "Results" }).getByRole("option");
     await expect(options.first()).toContainText("Servo");
@@ -72,9 +75,13 @@ test.describe("search (no account needed)", () => {
     await expect(options.first()).toHaveAttribute("aria-selected", "true");
     await box.press("Enter");
     await expect(page).toHaveURL(/\/courses\/arduino-basics\/09-servo/);
+    // The lesson page has its own header; wait for it, or the shortcut reaches the old one.
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Arduino Basics: Servo" }),
+    ).toBeVisible();
 
     // Enter with nothing picked opens the results page.
-    await page.keyboard.press("ControlOrMeta+k");
+    await openSearch();
     await box.fill("traffic light");
     await expect(options.first()).toContainText(/traffic light/i);
     await box.press("Enter");

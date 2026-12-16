@@ -68,7 +68,7 @@ async function Users({
               {u.suspendedAt && (
                 <span className="rounded bg-red-400/20 px-1.5 text-xs text-red-300">suspended</span>
               )}
-              <span className="ml-auto text-xs text-stone-500">joined {fmtDate(u.createdAt)}</span>
+              <span className="ml-auto text-xs text-stone-400">joined {fmtDate(u.createdAt)}</span>
             </li>
           ))}
         </ul>

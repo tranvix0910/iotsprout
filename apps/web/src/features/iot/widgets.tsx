@@ -43,7 +43,7 @@ export function WidgetView({
           <figcaption data-testid="value" className="font-mono text-xl text-stone-100">
             {v === undefined ? "–" : `${v}${widget.unit}`}
           </figcaption>
-          <span className="text-xs text-stone-500">
+          <span className="text-xs text-stone-400">
             {widget.min}–{widget.max}
             {widget.unit}
           </span>
@@ -120,7 +120,7 @@ export function WidgetView({
         <p data-testid="value" className="font-mono text-lg break-words text-stone-100">
           {last ? last.text : "–"}
           {last && (
-            <span className="ml-2 text-xs text-stone-500">
+            <span className="ml-2 text-xs text-stone-400">
               {new Date(last.at).toLocaleTimeString()}
             </span>
           )}

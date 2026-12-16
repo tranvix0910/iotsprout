@@ -1,14 +1,32 @@
 import {
   conductiveNetlist,
   describeCheckpoint,
+  describeStep,
+  needsRun,
   partDef,
   pinKey,
+  SEQUENCE_GAP_MS,
+  stepRange,
+  TOGGLE_WINDOW_MS,
   type Checkpoint,
   type Checkpoints,
   type PartState,
+  type PinActivity,
   type Project,
+  type SequenceStep,
 } from "@iotsprout/circuit";
-import { ARDUINO_PINS, AvrRunner, loadHex, type ArduinoPin } from "@iotsprout/sim-core";
+import {
+  ARDUINO_PINS,
+  AvrRunner,
+  LoopbackNetwork,
+  NETWORK_MODULE_ADDRESS,
+  NetworkModule,
+  loadHex,
+  topicMatches,
+  usesNetwork,
+  type ArduinoPin,
+  type LoopbackMessage,
+} from "@iotsprout/sim-core";
 import { CircuitGlue, isOutput, outputLevel } from "./glue";
 
 export interface RuleResult {
@@ -30,29 +48,44 @@ export interface GradeOptions {
   stepMs?: number;
 }
 
+interface Edge {
+  t: number;
+  high: boolean;
+}
+
 /** Everything observed during a run that rules are evaluated against. */
 interface Trace {
   serial: { text: string; at: number[] };
-  /** Times each output pin changed level. */
-  toggles: Map<ArduinoPin, number[]>;
+  /** Each level change of an output pin: when, and the new level. */
+  toggles: Map<ArduinoPin, Edge[]>;
   /** Board pin output levels at each sample time (undefined: not an output). */
   levels: Map<number, Partial<Record<ArduinoPin, boolean>>>;
   /** Part states at each sample time. */
   parts: Map<number, Record<string, PartState>>;
   runMs: number;
+  /** MQTT traffic through the in-memory broker, with the time of each message. */
+  mqtt: { messages: (LoopbackMessage & { at: number })[]; subscriptions: Set<string> } | undefined;
 }
 
 /**
  * Run the learner's compiled sketch headless against their circuit for `checkpoints.runMs` of
  * simulated time and evaluate every rule. Deterministic: only simulated time is used.
+ * `hex` may be undefined when every rule is about wiring (`needsRun` is false).
  */
 export function grade(
   project: Project,
-  hex: string,
+  hex: string | undefined,
   checkpoints: Checkpoints,
   options: GradeOptions = {},
 ): GradeResult {
-  const trace = run(project, hex, checkpoints, options.stepMs ?? 1);
+  let trace: Trace;
+  if (needsRun(checkpoints)) {
+    if (hex === undefined) throw new Error("These checkpoints need the compiled sketch");
+    trace = run(project, hex, checkpoints, options.stepMs ?? 1);
+  } else {
+    const none = { serial: { text: "", at: [] }, toggles: new Map(), levels: new Map() };
+    trace = { ...none, parts: new Map(), runMs: checkpoints.runMs, mqtt: undefined };
+  }
   const results = checkpoints.rules.map((rule) => {
     const { passed, reason } = evaluate(rule, project, trace);
     return { rule, description: describeCheckpoint(rule), passed, reason };
@@ -63,10 +96,20 @@ export function grade(
 function run(project: Project, hex: string, cp: Checkpoints, stepMs: number): Trace {
   if (!(stepMs > 0)) throw new Error("stepMs must be positive");
   for (const input of cp.inputs)
-    if (!project.parts.some((p) => p.id === input.part))
+    if ("part" in input && !project.parts.some((p) => p.id === input.part))
       throw new Error(`Checkpoint input refers to unknown part "${input.part}"`);
 
   const runner = new AvrRunner(loadHex(hex));
+  // Sketches using IoTSproutMQTT get a broker in memory, so MQTT lessons grade offline.
+  let loop: LoopbackNetwork | undefined;
+  const messages: (LoopbackMessage & { at: number })[] = [];
+  if (usesNetwork(project.code)) {
+    loop = new LoopbackNetwork();
+    const net = new NetworkModule(loop);
+    loop.attach(net);
+    loop.onMessage((m) => messages.push({ ...m, at: runner.millis }));
+    runner.addI2CDevice(NETWORK_MODULE_ADDRESS, net);
+  }
   const glue = new CircuitGlue(runner);
   const trace: Trace = {
     serial: { text: "", at: [] },
@@ -74,6 +117,7 @@ function run(project: Project, hex: string, cp: Checkpoints, stepMs: number): Tr
     levels: new Map(),
     parts: new Map(),
     runMs: cp.runMs,
+    mqtt: loop && { messages, subscriptions: loop.subscriptions },
   };
 
   runner.onSerial((text) => {
@@ -87,7 +131,7 @@ function run(project: Project, hex: string, cp: Checkpoints, stepMs: number): Tr
     if (isOutput(runner, pin)) {
       const times = trace.toggles.get(pin) ?? [];
       if (times.length === 0) trace.toggles.set(pin, times);
-      times.push(runner.millis);
+      times.push({ t: runner.millis, high: outputLevel(runner, pin) });
     }
   });
 
@@ -106,7 +150,12 @@ function run(project: Project, hex: string, cp: Checkpoints, stepMs: number): Tr
     if (t > now) runner.runFor(t - now);
     now = t;
     while (inputs[0] && inputs[0].atMs <= t) {
-      const { part, props } = inputs.shift()!;
+      const input = inputs.shift()!;
+      if (!("part" in input)) {
+        loop?.send(input.topic, input.payload, input.retain);
+        continue;
+      }
+      const { part, props } = input;
       current = {
         ...current,
         parts: current.parts.map((p) =>
@@ -151,7 +200,7 @@ function evaluate(rule: Checkpoint, project: Project, trace: Trace) {
       const toggles = trace.toggles.get(rule.pin) ?? [];
       let best = 0;
       for (let lo = 0, hi = 0; hi < toggles.length; hi++) {
-        while (toggles[hi]! - toggles[lo]! > rule.withinMs) lo++;
+        while (toggles[hi]!.t - toggles[lo]!.t > rule.withinMs) lo++;
         best = Math.max(best, hi - lo + 1);
       }
       if (best >= rule.minTimes)
@@ -164,6 +213,12 @@ function evaluate(rule: Checkpoint, project: Project, trace: Trace) {
         `${rule.pin} toggled only ${best} times within ${ms(rule.withinMs)} (needs ${rule.minTimes}). Check your delay() values.`,
       );
     }
+
+    case "pinPeriod":
+      return pinPeriod(rule, trace);
+
+    case "sequence":
+      return sequence(rule, project, trace);
 
     case "pinStateAfter": {
       const level = trace.levels.get(rule.afterMs)?.[rule.pin];
@@ -179,6 +234,54 @@ function evaluate(rule: Checkpoint, project: Project, trace: Trace) {
 
     case "partConnected":
       return connected(rule, project);
+
+    case "mqttPublishes": {
+      if (!trace.mqtt) return fail(noNetwork);
+      const own = trace.mqtt.messages.filter((m) => m.from === "sketch");
+      const onTopic = own.filter((m) => m.topic === rule.topic);
+      const hit = onTopic.find(
+        (m) =>
+          (rule.text === undefined || utf8.decode(m.payload).includes(rule.text)) &&
+          (rule.retain === undefined || m.retain === rule.retain),
+      );
+      if (!hit) {
+        if (!own.length)
+          return fail(
+            `The sketch never published anything. Wait for mqtt.connected() and call mqtt.publish("${rule.topic}", ...).`,
+          );
+        if (!onTopic.length)
+          return fail(
+            `Nothing was published to "${rule.topic}". The sketch published to: ${[...new Set(own.map((m) => `"${m.topic}"`))].slice(0, 5).join(", ")}`,
+          );
+        const sample = utf8.decode(onTopic.at(-1)!.payload);
+        if (rule.retain && !onTopic.some((m) => m.retain))
+          return fail(
+            `"${rule.topic}" is published without retain. Pass true as the last argument.`,
+          );
+        return fail(
+          `"${rule.topic}" never got a message containing "${rule.text}". Last message: "${clip(sample)}"`,
+        );
+      }
+      if (rule.withinMs !== undefined && hit.at > rule.withinMs)
+        return fail(
+          `The first matching message on "${rule.topic}" came at ${ms(hit.at)}, later than ${ms(rule.withinMs)}`,
+        );
+      return ok(
+        `Published "${clip(utf8.decode(hit.payload))}" to "${rule.topic}" at ${ms(hit.at)}`,
+      );
+    }
+
+    case "mqttSubscribes": {
+      if (!trace.mqtt) return fail(noNetwork);
+      const subs = [...trace.mqtt.subscriptions];
+      const match = subs.find((f) => topicMatches(f, rule.topic));
+      if (match) return ok(`Subscribed to "${match}", which receives "${rule.topic}"`);
+      return fail(
+        subs.length
+          ? `No subscription receives "${rule.topic}". The sketch subscribed to: ${subs.map((f) => `"${f}"`).join(", ")}`
+          : `The sketch never subscribed. Call mqtt.subscribe("${rule.topic}") after mqtt.connected().`,
+      );
+    }
 
     case "partState": {
       if (!project.parts.some((p) => p.id === rule.part))
@@ -204,6 +307,132 @@ function evaluate(rule: Checkpoint, project: Project, trace: Trace) {
       );
     }
   }
+}
+
+function pinPeriod(rule: Extract<Checkpoint, { type: "pinPeriod" }>, trace: Trace) {
+  const rises = (trace.toggles.get(rule.pin) ?? []).filter((e) => e.high).map((e) => e.t);
+  const periods = rises.slice(1).map((t, i) => t - rises[i]!);
+  const range = `${ms(rule.minMs)}–${ms(rule.maxMs)}`;
+  if (periods.length === 0)
+    return fail(
+      rises.length === 0
+        ? `${rule.pin} never switched on as an output. Check pinMode(${pinNumber(rule.pin)}, OUTPUT) and digitalWrite.`
+        : `${rule.pin} switched on only once during the ${ms(trace.runMs)} run. It should repeat every ${range}.`,
+    );
+  let best = 0;
+  let run = 0;
+  for (const p of periods) {
+    run = p >= rule.minMs && p <= rule.maxMs ? run + 1 : 0;
+    best = Math.max(best, run);
+  }
+  const typical = [...periods].sort((a, b) => a - b)[Math.floor(periods.length / 2)]!;
+  if (best >= rule.cycles) return ok(`${rule.pin} repeated every ${ms(typical)}`);
+  if (typical < rule.minMs || typical > rule.maxMs)
+    return fail(
+      `${rule.pin} repeats every ${ms(typical)}, but it should be every ${range}. Check your delay() values.`,
+    );
+  return fail(
+    `${rule.pin} repeated every ${range} only ${best} times in a row (needs ${rule.cycles}). Check your delay() values.`,
+  );
+}
+
+/** Index of the first edge after `t`. */
+function edgeAfter(edges: Edge[], t: number) {
+  let lo = 0;
+  let hi = edges.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (edges[mid]!.t <= t) lo = mid + 1;
+    else hi = mid;
+  }
+  return lo;
+}
+
+/** What an output pin did at `t` (see `PinActivity`). */
+function activity(trace: Trace, pin: ArduinoPin, t: number): PinActivity {
+  const now = trace.levels.get(t)?.[pin];
+  if (now === undefined) return "low";
+  const edges = trace.toggles.get(pin) ?? [];
+  const changes = edgeAfter(edges, t) - edgeAfter(edges, t - TOGGLE_WINDOW_MS);
+  return changes >= 2 ? "toggling" : now ? "high" : "low";
+}
+
+function stepHolds(step: SequenceStep, trace: Trace, t: number): boolean {
+  const parts = trace.parts.get(t) ?? {};
+  for (const [id, want] of Object.entries(step.parts ?? {})) {
+    const s = parts[id];
+    if (want.lit !== undefined && (s?.lit ?? false) !== want.lit) return false;
+    if (want.active !== undefined && (s?.active ?? false) !== want.active) return false;
+  }
+  for (const [pin, want] of Object.entries(step.pins ?? {}) as [ArduinoPin, PinActivity][])
+    if (activity(trace, pin, t) !== want) return false;
+  return true;
+}
+
+/**
+ * Walks the run once: waits for step 0, then stays in step k while it holds and moves to step
+ * k + 1 when that one starts. A short moment where neither holds is a transition.
+ */
+function sequence(rule: Extract<Checkpoint, { type: "sequence" }>, project: Project, trace: Trace) {
+  for (const s of rule.steps)
+    for (const id of Object.keys(s.parts ?? {}))
+      if (!project.parts.some((p) => p.id === id))
+        return fail(`There is no part "${id}" in the circuit`);
+  const times = [...trace.parts.keys()]
+    .filter((t) => t >= (rule.fromMs ?? 0))
+    .sort((a, b) => a - b);
+  const { steps } = rule;
+  const name = (k: number) => `"${describeStep(steps[k]!)}"`;
+  const tooShort = (k: number, lasted: number) =>
+    fail(
+      `${name(k)} lasted only ${ms(lasted)}, it should last ${stepRange(steps[k]!)}. Check your delay() values.`,
+    );
+  let k = -1;
+  let start = 0;
+  let seen = 0;
+  // A first step already on at the first sample started earlier, so its length is unknown.
+  let cut = false;
+  for (const t of times) {
+    if (k < 0) {
+      if (stepHolds(steps[0]!, trace, t)) [k, start, seen, cut] = [0, t, t, t === times[0]];
+      continue;
+    }
+    const step = steps[k]!;
+    if (stepHolds(step, trace, t)) {
+      seen = t;
+      if (step.maxMs !== undefined && t - start > step.maxMs)
+        return fail(
+          `${name(k)} lasted longer than ${ms(step.maxMs)} (from ${ms(start)}). Check your delay() values.`,
+        );
+      continue;
+    }
+    const lasted = t - start;
+    if (k === steps.length - 1) {
+      if (step.minMs !== undefined && seen - start < step.minMs) return tooShort(k, seen - start);
+      break;
+    }
+    if (stepHolds(steps[k + 1]!, trace, t)) {
+      if (step.minMs !== undefined && lasted < step.minMs && !(k === 0 && cut))
+        return tooShort(k, lasted);
+      [k, start, seen] = [k + 1, t, t];
+      continue;
+    }
+    if (t - seen > SEQUENCE_GAP_MS)
+      return fail(
+        `After ${name(k)} (${ms(seen - start)}), the next state should be ${name(k + 1)}, but at ${ms(t)} it was neither.`,
+      );
+  }
+  if (k < 0)
+    return fail(
+      `${name(0)} never happened${rule.fromMs ? ` after ${ms(rule.fromMs)}` : ""} during the ${ms(trace.runMs)} run.`,
+    );
+  const last = steps[k]!;
+  if (k < steps.length - 1)
+    return fail(
+      `The run ended in ${name(k)}; ${name(k + 1)} never came. ${last.maxMs !== undefined ? `It should last at most ${ms(last.maxMs)}.` : ""}`.trim(),
+    );
+  if (last.minMs !== undefined && seen - start < last.minMs) return tooShort(k, seen - start);
+  return ok(`Saw all ${steps.length} states in order`);
 }
 
 function connected(rule: Extract<Checkpoint, { type: "partConnected" }>, project: Project) {
@@ -234,5 +463,8 @@ function targetPin(toNet: string, project: Project) {
   return name ? { part: part.id, pin: name } : undefined;
 }
 
+const utf8 = new TextDecoder();
+const noNetwork =
+  "The sketch does not use MQTT. Add #include <IoTSproutMQTT.h> and call mqtt.begin() in setup().";
 const pinNumber = (pin: ArduinoPin) => (pin[0] === "D" ? pin.slice(1) : pin);
 const clip = (s: string) => (s.length > 60 ? `${s.slice(0, 60)}…` : s);

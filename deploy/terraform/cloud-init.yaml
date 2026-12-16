@@ -1,0 +1,29 @@
+#cloud-config
+# Runs once on the first boot of the droplet (main.tf).
+package_update: true
+package_upgrade: true
+# Docker from Ubuntu's own archive, so unattended-upgrades patches it with the OS.
+packages: [docker.io, docker-compose-v2, unattended-upgrades, fail2ban]
+
+users:
+  - name: deploy
+    groups: [docker]
+    shell: /bin/bash
+    ssh_authorized_keys: ["${deploy_key}"]
+
+write_files:
+  - path: /etc/ssh/sshd_config.d/10-iotsprout.conf
+    content: |
+      PasswordAuthentication no
+      KbdInteractiveAuthentication no
+      PermitRootLogin no
+  - path: /etc/docker/daemon.json
+    content: |
+      { "log-driver": "local", "live-restore": true }
+
+runcmd:
+  - systemctl enable --now docker
+  - usermod -aG docker deploy
+  - install -d -o deploy -g deploy -m 750 /opt/iotsprout
+  - systemctl restart ssh
+  - systemctl enable --now unattended-upgrades fail2ban

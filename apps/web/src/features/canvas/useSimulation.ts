@@ -1,7 +1,8 @@
 "use client";
 import { modelBindings, partDef, type Resolution } from "@iotsprout/circuit";
 import { SimulatorClient, type ModelInputValue, type ModelView } from "@iotsprout/sim-core";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { browserLink } from "../iot/link";
 import { inputCommands, liveFrame, PinTracker, type LiveFrame } from "./live";
 import type { CanvasStore } from "./store";
 
@@ -57,6 +58,7 @@ export function useSimulation(store: CanvasStore, events: { onSerial?(text: stri
   const [frame, setFrame] = useState<LiveFrame>();
   const [devices, setDevices] = useState<Record<string, ModelView>>({});
   const client = useRef<SimulatorClient | undefined>(undefined);
+  const network = useRef<{ close(): void } | undefined>(undefined);
   const tracker = useRef(new PinTracker());
   const last = useRef<{ resolution?: Resolution; key?: string }>({});
   const tones = useRef(new Tones());
@@ -87,6 +89,8 @@ export function useSimulation(store: CanvasStore, events: { onSerial?(text: stri
   const stop = useCallback(() => {
     client.current?.dispose();
     client.current = undefined;
+    network.current?.close();
+    network.current = undefined;
     tracker.current.reset();
     last.current = {};
     tones.current.stop();
@@ -96,8 +100,11 @@ export function useSimulation(store: CanvasStore, events: { onSerial?(text: stri
   }, []);
 
   const start = useCallback(
-    /** Runs compiled firmware: `hex` on AVR boards, `bin` (base64) on the RP2040. */
-    async (firmware: { hex?: string; bin?: string }) => {
+    /**
+     * Runs compiled firmware: `hex` on AVR boards, `bin` (base64) on the RP2040. With
+     * `network`, the sketch's IoTSproutMQTT calls go to the user's MQTT space.
+     */
+    async (firmware: { hex?: string; bin?: string }, opts: { network?: boolean } = {}) => {
       stop();
       tones.current.unlock();
       setError(undefined);
@@ -129,7 +136,13 @@ export function useSimulation(store: CanvasStore, events: { onSerial?(text: stri
           pins,
           props,
         }));
-        await c.load({ ...firmware, board: board.engine, models });
+        let transport;
+        if (opts.network) {
+          transport = await browserLink().attach(c.networkSink);
+          if (client.current !== c) return transport.close(); // stopped while connecting
+          network.current = transport;
+        }
+        await c.load({ ...firmware, board: board.engine, models }, transport);
         if (client.current === c) setState("running");
       } catch {
         // onError already reported it
@@ -166,15 +179,25 @@ export function useSimulation(store: CanvasStore, events: { onSerial?(text: stri
     [],
   );
 
+  // What the canvas draws while running: device outputs over the resolver's part states.
+  const running = state === "running";
+  const live = useMemo(() => {
+    if (!running) return undefined;
+    const merged: Record<string, Record<string, unknown>> = { ...frame?.props };
+    for (const [id, view] of Object.entries(devices)) merged[id] = { ...merged[id], ...view };
+    return merged;
+  }, [running, frame?.props, devices]);
+
   return {
     state,
     error,
     frame,
     devices,
+    live,
     start,
     stop,
     writeSerial,
     input,
-    running: state === "running",
+    running,
   };
 }

@@ -100,7 +100,15 @@ separately.
 Lesson progress follows the same rule. Signed-in learners' finished steps are stored in the
 `progress` table; without accounts (or signed out) they stay in the browser's localStorage,
 and move into the account at the next sign-in. Progress updates are limited to 120 per user
-per minute.
+per minute. Quiz scores are kept the same way; in the account the server scores the answers
+itself and keeps the best result.
+
+Course certificates need accounts: they are stored in the `certificates` table and issued
+only when the account's saved progress covers every step of the course. Without
+`DATABASE_URL` the course page asks learners to sign in, and `/certificates/<id>` finds
+nothing. Anyone with a certificate's link can view it; ids are random UUIDs, so
+certificates cannot be listed. Run `pnpm db:migrate` after upgrading (migration 0003 adds
+the quiz columns and the certificates table).
 
 Tests that need the database skip themselves when `DATABASE_URL` is unset:
 
@@ -108,7 +116,8 @@ Tests that need the database skip themselves when `DATABASE_URL` is unset:
   including the ones that prove a user cannot read, change or delete someone else's project.
 - `DATABASE_URL=... AUTH_SECRET=test AUTH_EMAIL_OUTBOX=/tmp/outbox.jsonl pnpm --filter
 @iotsprout/web test:e2e` adds the browser tests that sign in by email and save, share,
-  fork, import and export projects, and the lesson test that moves progress into an account.
+  fork, import and export projects, the lesson test that moves progress into an account,
+  and the certificate test.
 
 ## Courses and lessons
 
@@ -131,3 +140,48 @@ you work on those.
 3. Build and run the image as shown in `services/mqtt/README.md`.
 
 Details, including the token format clients use: [services/mqtt/README.md](../services/mqtt/README.md).
+
+### Connecting the web app
+
+The web app issues broker tokens to signed-in learners (`POST /api/mqtt/token`), so it needs
+accounts (`DATABASE_URL`, `AUTH_SECRET`, a sign-in method) and these variables:
+
+| Variable           | Meaning                                                                          |
+| ------------------ | -------------------------------------------------------------------------------- |
+| `MQTT_AUTH_SECRET` | The broker's secret, at least 32 characters                                      |
+| `MQTT_WS_URL`      | Where browsers connect: `wss://<host>/mqtt` (`ws://127.0.0.1:8080/mqtt` locally) |
+| `MQTT_TLS_HOST`    | Optional. Host real boards connect to; shown with their credentials              |
+| `MQTT_TLS_PORT`    | Optional, default `8883`                                                         |
+
+Without them, or for signed-out visitors, the playground's Network tab and the dashboard
+still work: messages go through an in-page broker and never leave the browser. Browser tokens
+last one hour; the board credentials on the dashboard last 30 days.
+
+Run `pnpm db:migrate` after pulling: the dashboard layout is stored in the `dashboards` table.
+
+The browser test `apps/web/e2e/iot.spec.ts` runs a sketch and a dashboard through a real
+broker when the variables above, the compiler and accounts are all set (the `iot-broker`
+CI job does this).
+
+## Site, analytics and error tracking
+
+All optional; with none of these set the site works, sends nothing anywhere, and loads no
+third-party script.
+
+- `SITE_URL`: the public origin, used for canonical links, the sitemap, `robots.txt` and
+  Open Graph images. Read at build time. Defaults to `AUTH_URL`, then
+  `http://localhost:3000`.
+- `DEPLOY_ENV=preview`: every page gets `noindex` and `robots.txt` disallows everything.
+  The preview workflow sets it.
+- **Plausible** (cookieless analytics): set `NEXT_PUBLIC_PLAUSIBLE_DOMAIN` to the site's
+  domain at build time, after adding the site in Plausible. For a self-hosted Plausible
+  also set `NEXT_PUBLIC_PLAUSIBLE_SRC` to its script URL. The CSP allows that origin only
+  when it is set.
+- **Sentry**: `SENTRY_DSN` (runtime) reports server errors and compiler failures seen by
+  `/api/compile` (the compiler has no network, so the web app reports for it);
+  `NEXT_PUBLIC_SENTRY_DSN` (build time) reports browser errors. The SDK is loaded only
+  when a DSN is set. Reports carry no cookies, headers, addresses, request bodies or sketch
+  code.
+
+Production deployment, previews and the security review: [DEPLOY.md](DEPLOY.md),
+[SECURITY.md](SECURITY.md).

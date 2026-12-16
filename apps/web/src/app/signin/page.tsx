@@ -7,7 +7,7 @@ import { SiteHeader } from "@/components/SiteHeader";
 import { signInWith } from "@/features/auth/actions";
 import { safeCallback, signInError } from "@/features/auth/callback";
 
-export const metadata: Metadata = { title: "Sign in" };
+export const metadata: Metadata = { title: "Sign in", robots: { index: false } };
 
 export default function SignInPage(props: PageProps<"/signin">) {
   return (

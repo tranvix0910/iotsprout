@@ -1,0 +1,33 @@
+{
+  "runMs": 10,
+  "rules": [
+    {
+      "type": "partConnected",
+      "part": "soil",
+      "pin": "SIG",
+      "toNet": "uno:A0",
+      "label": "The soil probe's SIG pin goes to A0"
+    },
+    {
+      "type": "partConnected",
+      "part": "pump",
+      "pin": "COIL1",
+      "toNet": "uno:7",
+      "label": "The pump relay's coil goes to pin 7"
+    },
+    {
+      "type": "partConnected",
+      "part": "pump",
+      "pin": "COIL2",
+      "toNet": "GND",
+      "label": "The other end of the coil goes to GND"
+    },
+    {
+      "type": "partConnected",
+      "part": "led1",
+      "pin": "A",
+      "toNet": "uno:9",
+      "label": "The alert LED goes to pin ~9 through the resistor"
+    }
+  ]
+}

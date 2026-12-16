@@ -8,7 +8,7 @@ import { getDb } from "@/db";
 import { ProjectList } from "@/features/projects/ProjectList";
 import { listProjects } from "@/features/projects/repo";
 
-export const metadata: Metadata = { title: "My projects" };
+export const metadata: Metadata = { title: "My projects", robots: { index: false } };
 
 export default function ProjectsPage() {
   return (

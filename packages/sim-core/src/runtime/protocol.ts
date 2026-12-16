@@ -28,6 +28,8 @@ export type ToWorker =
       board?: SimBoard;
       /** Device models to attach after each (re)start. */
       models?: ModelSpec[];
+      /** Attach the virtual network module (sketches using IoTSproutMQTT). */
+      network?: boolean;
     }
   | { type: "pause" }
   | { type: "resume" }
@@ -37,7 +39,17 @@ export type ToWorker =
   | { type: "setAnalog"; pin: SimPin; volts: number }
   | { type: "serialIn"; text: string }
   /** A canvas input for a device model, e.g. { part: "dht1", name: "temperature", value: 30 }. */
-  | { type: "input"; part: string; name: string; value: ModelInputValue };
+  | { type: "input"; part: string; name: string; value: ModelInputValue }
+  /** The page's broker connection went up or down. */
+  | { type: "netConnected"; connected: boolean }
+  /** A message for the sketch, topic relative to the user's space. */
+  | { type: "netDeliver"; topic: string; payload: Uint8Array };
+
+/** What the sketch did on the virtual network module, for the page to carry out. */
+export type NetOp =
+  | { op: "publish"; topic: string; payload: Uint8Array; retain: boolean }
+  | { op: "subscribe"; filter: string }
+  | { op: "unsubscribe"; filter: string };
 
 /** Messages from the simulation worker to the page. Pin and serial events are batched per tick. */
 export type FromWorker =
@@ -48,6 +60,7 @@ export type FromWorker =
   /** Sent when the sketch changes a pin's direction or pull-up (pinMode). */
   | { type: "modes"; outputs: SimPin[]; pullups: SimPin[] }
   | { type: "serial"; text: string }
+  | ({ type: "net" } & NetOp)
   /** What each device model shows (LCD text, pixels, angles), keyed by part id. */
   | { type: "devices"; views: Record<string, ModelView> }
   | { type: "status"; running: boolean; simulatedMs: number; speed: number };

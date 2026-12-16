@@ -25,7 +25,7 @@ export { ARDUINO_PINS, adcChannelOf, pinOf, type ArduinoPin, type PortName } fro
 export { Scheduler, type SchedulerOptions, type Steppable } from "./runtime/Scheduler";
 export { SimulationHost } from "./runtime/SimulationHost";
 export { SimulatorClient, type SimulatorEvents } from "./runtime/SimulatorClient";
-export type { FromWorker, ModelSpec, PinChange, SimPin, ToWorker } from "./runtime/protocol";
+export type { FromWorker, ModelSpec, NetOp, PinChange, SimPin, ToWorker } from "./runtime/protocol";
 export {
   SIM_BOARDS,
   createEngine,
@@ -84,8 +84,22 @@ export {
   type PicoPinListener,
   type PicoSerialPort,
 } from "./rp2040/PicoRunner";
-export { NETWORK_MODULE_ADDRESS, NetworkModule, type NetworkTransport } from "./net/NetworkModule";
-export { bridgeMqtt, type MqttClientLike } from "./net/mqttBridge";
+export {
+  NETWORK_MODULE_ADDRESS,
+  NetworkModule,
+  usesNetwork,
+  type NetworkSink,
+  type NetworkTransport,
+} from "./net/NetworkModule";
+export {
+  USER_TOPIC_ID,
+  bridgeMqtt,
+  mqttTransport,
+  type MqttClientLike,
+  type MqttTransport,
+} from "./net/mqttBridge";
+export { LoopbackNetwork, type LoopbackMessage } from "./net/LoopbackNetwork";
+export { topicMatches, validFilter, validTopic } from "./net/topics";
 export {
   Esp32Client,
   type Esp32Board,

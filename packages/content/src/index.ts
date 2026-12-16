@@ -42,16 +42,25 @@ export const LessonMeta = z.object({
 });
 export type LessonMeta = z.infer<typeof LessonMeta>;
 
+const OptionIndex = z.number().int().nonnegative();
+
 export const QuizQuestion = z
   .object({
     question: z.string().min(1),
-    options: z.array(z.string().min(1)).min(2),
-    /** Index of the right option, from 0. */
-    answer: z.number().int().nonnegative(),
+    options: z.array(z.string().min(1)).min(2).max(20),
+    /**
+     * Index of the right option, from 0 (single choice), or a list of indexes when several
+     * options are right (multiple choice: the learner must pick exactly those).
+     */
+    answer: z.union([OptionIndex, z.array(OptionIndex).min(1)]),
     explanation: z.string().min(1),
   })
-  .refine((q) => q.answer < q.options.length, {
+  .refine((q) => [q.answer].flat().every((a) => a < q.options.length), {
     message: "answer must be the index of one of the options",
+    path: ["answer"],
+  })
+  .refine((q) => !Array.isArray(q.answer) || new Set(q.answer).size === q.answer.length, {
+    message: "answer lists an option twice",
     path: ["answer"],
   });
 export type QuizQuestion = z.infer<typeof QuizQuestion>;
@@ -87,6 +96,14 @@ export interface Built {
   fresh: boolean;
 }
 
+/** What lesson.md embeds, resolved from the lesson folder (see content/courses/README.md). */
+export interface Embeds {
+  /** ` ```simulator ` blocks: project name ("solution", "variants/x") → project and firmware. */
+  simulators: Record<string, { project: Project; hex: string }>;
+  /** `![alt](images/x.svg)`: path → data: URL, so pages need no extra route to serve it. */
+  images: Record<string, string>;
+}
+
 export interface Lesson {
   dir: string;
   meta: LessonMeta;
@@ -100,6 +117,7 @@ export interface Lesson {
   variants: Record<string, Variant>;
   /** Precompiled firmware, keyed "start", "solution" or "variants/<name>". */
   built: Record<string, Built | undefined>;
+  embeds: Embeds;
 }
 
 export const codeHash = (code: string) => createHash("sha256").update(code, "utf8").digest("hex");
@@ -187,7 +205,61 @@ export function loadLesson(dir: string): Lesson {
   for (const [name, v] of Object.entries(variants))
     built[`variants/${name}`] = readBuilt(join(variantsDir, name), v.project.code);
 
-  return { dir, ...md, steps, start, solution, checkpoints, variants, built };
+  const projects: Record<string, Project> = { start, solution };
+  for (const [name, v] of Object.entries(variants)) projects[`variants/${name}`] = v.project;
+  const embeds = readEmbeds(dir, [md.intro, ...md.steps.map((s) => s.body)], projects, built);
+
+  return { dir, ...md, steps, start, solution, checkpoints, variants, built, embeds };
+}
+
+const IMAGE_TYPES: Record<string, string> = {
+  svg: "image/svg+xml",
+  png: "image/png",
+  jpg: "image/jpeg",
+  webp: "image/webp",
+};
+export const MAX_IMAGE_BYTES = 300_000;
+/** ` ```simulator ` followed by one line naming a project of the lesson. */
+export const SIMULATOR_BLOCK = /^```simulator\n([^\n]*)\n```$/gm;
+const IMAGE_REF = /!\[[^\]]*\]\(([^)\s]*)[^)]*\)/g;
+
+/**
+ * Finds the simulators and images lesson.md embeds and checks each one: simulators name a
+ * project of this lesson with up-to-date firmware; images are files in its images/ folder.
+ * Nothing outside the lesson folder can be referenced, so content cannot load remote files.
+ */
+function readEmbeds(
+  dir: string,
+  texts: string[],
+  projects: Record<string, Project>,
+  built: Lesson["built"],
+): Embeds {
+  const file = join(dir, "lesson.md");
+  const embeds: Embeds = { simulators: {}, images: {} };
+  for (const text of texts) {
+    for (const [, raw] of text.matchAll(SIMULATOR_BLOCK)) {
+      const name = raw!.trim();
+      const project = projects[name];
+      const hex = built[name];
+      if (!project)
+        throw new Error(`${file}: simulator "${name}" is not start, solution or variants/<name>`);
+      if (!hex?.fresh)
+        throw new Error(`${file}: simulator "${name}" has no up-to-date .hex. Run build-content`);
+      embeds.simulators[name] = { project, hex: hex.hex };
+    }
+    for (const [, src] of text.matchAll(IMAGE_REF)) {
+      const m = /^images\/[a-z0-9]+(?:-[a-z0-9]+)*\.(svg|png|jpg|webp)$/.exec(src!);
+      if (!m)
+        throw new Error(`${file}: image "${src}" must be images/<name>.svg, .png, .jpg or .webp`);
+      const path = join(dir, src!);
+      if (!existsSync(path)) throw new Error(`${file}: image ${src} does not exist`);
+      const bytes = readFileSync(path);
+      if (bytes.length > MAX_IMAGE_BYTES)
+        throw new Error(`${file}: image ${src} is over ${MAX_IMAGE_BYTES / 1000} kB`);
+      embeds.images[src!] = `data:${IMAGE_TYPES[m[1]!]};base64,${bytes.toString("base64")}`;
+    }
+  }
+  return embeds;
 }
 
 export function loadCourse(slug: string, root = COURSES_DIR) {

@@ -1,5 +1,5 @@
 {
-  "runMs": 3400,
+  "runMs": 5000,
   "rules": [
     {
       "type": "partConnected",
@@ -18,8 +18,8 @@
     {
       "type": "pinToggles",
       "pin": "D8",
-      "minTimes": 100,
-      "withinMs": 250,
+      "minTimes": 20,
+      "withinMs": 50,
       "label": "Pin 8 vibrates fast enough to make a sound"
     },
     {
@@ -29,67 +29,121 @@
       "label": "The buzzer plays"
     },
     {
-      "type": "pinToggles",
-      "pin": "D8",
-      "minTimes": 1200,
-      "withinMs": 3000,
-      "label": "All seven notes play, one after another"
-    },
-    {
-      "type": "pinStateAfter",
-      "pin": "D8",
-      "high": false,
-      "afterMs": 350,
-      "label": "There is a quiet gap after the first note"
-    },
-    {
-      "type": "pinStateAfter",
-      "pin": "D8",
-      "high": false,
-      "afterMs": 750,
-      "label": "There is a quiet gap after the second note"
-    },
-    {
-      "type": "pinStateAfter",
-      "pin": "D8",
-      "high": false,
-      "afterMs": 1150,
-      "label": "There is a quiet gap after the third note"
-    },
-    {
-      "type": "pinStateAfter",
-      "pin": "D8",
-      "high": false,
-      "afterMs": 2900,
-      "label": "The buzzer is quiet during the rest (2900 ms)"
-    },
-    {
-      "type": "pinStateAfter",
-      "pin": "D8",
-      "high": false,
-      "afterMs": 3000,
-      "label": "The buzzer is quiet during the rest (3000 ms)"
-    },
-    {
-      "type": "pinStateAfter",
-      "pin": "D8",
-      "high": false,
-      "afterMs": 3100,
-      "label": "The buzzer is quiet during the rest (3100 ms)"
-    },
-    {
-      "type": "pinStateAfter",
-      "pin": "D8",
-      "high": false,
-      "afterMs": 3200,
-      "label": "The buzzer is quiet during the rest (3200 ms)"
-    },
-    {
-      "type": "pinStateAfter",
-      "pin": "D8",
-      "high": false,
-      "afterMs": 3300,
-      "label": "The buzzer is quiet during the rest (3300 ms)"
+      "type": "sequence",
+      "steps": [
+        {
+          "name": "note 1",
+          "pins": {
+            "D8": "toggling"
+          },
+          "minMs": 50,
+          "maxMs": 1000
+        },
+        {
+          "name": "quiet gap after note 1",
+          "pins": {
+            "D8": "low"
+          },
+          "minMs": 20,
+          "maxMs": 600
+        },
+        {
+          "name": "note 2",
+          "pins": {
+            "D8": "toggling"
+          },
+          "minMs": 50,
+          "maxMs": 1000
+        },
+        {
+          "name": "quiet gap after note 2",
+          "pins": {
+            "D8": "low"
+          },
+          "minMs": 20,
+          "maxMs": 600
+        },
+        {
+          "name": "note 3",
+          "pins": {
+            "D8": "toggling"
+          },
+          "minMs": 50,
+          "maxMs": 1000
+        },
+        {
+          "name": "quiet gap after note 3",
+          "pins": {
+            "D8": "low"
+          },
+          "minMs": 20,
+          "maxMs": 600
+        },
+        {
+          "name": "note 4",
+          "pins": {
+            "D8": "toggling"
+          },
+          "minMs": 50,
+          "maxMs": 1000
+        },
+        {
+          "name": "quiet gap after note 4",
+          "pins": {
+            "D8": "low"
+          },
+          "minMs": 20,
+          "maxMs": 600
+        },
+        {
+          "name": "note 5",
+          "pins": {
+            "D8": "toggling"
+          },
+          "minMs": 50,
+          "maxMs": 1000
+        },
+        {
+          "name": "quiet gap after note 5",
+          "pins": {
+            "D8": "low"
+          },
+          "minMs": 20,
+          "maxMs": 600
+        },
+        {
+          "name": "note 6",
+          "pins": {
+            "D8": "toggling"
+          },
+          "minMs": 50,
+          "maxMs": 1000
+        },
+        {
+          "name": "quiet gap after note 6",
+          "pins": {
+            "D8": "low"
+          },
+          "minMs": 20,
+          "maxMs": 600
+        },
+        {
+          "name": "note 7",
+          "pins": {
+            "D8": "toggling"
+          },
+          "minMs": 50,
+          "maxMs": 1000
+        },
+        {
+          "name": "rest after the tune",
+          "pins": {
+            "D8": "low"
+          },
+          "minMs": 500
+        }
+      ],
+      "label": "Seven notes play with a short quiet gap after each, then a rest"
     }
   ]
 }

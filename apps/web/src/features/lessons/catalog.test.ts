@@ -2,7 +2,7 @@ import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:f
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { CONTENT_ROOT, loadCatalog, stepCounts } from "./catalog";
+import { CONTENT_ROOT, loadCatalog, lessonFacts } from "./catalog";
 
 const tmp: string[] = [];
 /** A copy of the real content with one file changed. */
@@ -27,7 +27,7 @@ describe("course catalog", () => {
         expect(s.hint, `${l.id} step ${s.number}`).toBeTruthy();
         expect(s.body).not.toMatch(/\*\*Hint/);
       }
-    expect(stepCounts().get("arduino-basics/01-blink")).toBe(3);
+    expect(lessonFacts().get("arduino-basics/01-blink")?.steps).toBe(3);
   });
 
   // The pages read the catalog while prerendering, so each of these fails `next build`.

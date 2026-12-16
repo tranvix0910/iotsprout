@@ -1,4 +1,5 @@
 import type { ModelInputValue, ModelView } from "../devices/models";
+import type { NetworkSink, NetworkTransport } from "../net/NetworkModule";
 import type { Firmware, SimBoard } from "./engines";
 import type { FromWorker, ModelSpec, PinChange, SimPin, ToWorker } from "./protocol";
 
@@ -14,6 +15,18 @@ export interface SimulatorEvents {
 /** Page-side handle to a simulation running in a Web Worker. */
 export class SimulatorClient {
   private ready: Promise<void> | undefined;
+  private network: NetworkTransport | undefined;
+
+  /** Hand this to whatever owns the real connection: it reaches the sketch's module. */
+  readonly networkSink: NetworkSink = {
+    setConnected: (connected) => this.send({ type: "netConnected", connected }),
+    deliver: (topic, payload) =>
+      this.send({
+        type: "netDeliver",
+        topic,
+        payload: typeof payload === "string" ? new TextEncoder().encode(payload) : payload,
+      }),
+  };
 
   constructor(
     private readonly worker: Pick<Worker, "postMessage" | "terminate" | "addEventListener">,
@@ -33,16 +46,23 @@ export class SimulatorClient {
   private resolveLoad: (() => void) | undefined;
   private rejectLoad: ((e: Error) => void) | undefined;
 
-  /** Load firmware: a HEX string for the Uno, or firmware for any board with its models. */
-  load(firmware: string | (Firmware & { board?: SimBoard; models?: ModelSpec[] })): Promise<void> {
+  /**
+   * Load firmware: a HEX string for the Uno, or firmware for any board with its models. With
+   * `network`, the sketch's IoTSproutMQTT calls are carried out there.
+   */
+  load(
+    firmware: string | (Firmware & { board?: SimBoard; models?: ModelSpec[] }),
+    network?: NetworkTransport,
+  ): Promise<void> {
+    this.network = network;
     this.ready = new Promise((resolve, reject) => {
       this.resolveLoad = resolve;
       this.rejectLoad = reject;
     });
     this.send(
       typeof firmware === "string"
-        ? { type: "load", hex: firmware }
-        : { type: "load", ...firmware },
+        ? { type: "load", hex: firmware, network: !!network }
+        : { type: "load", ...firmware, network: !!network },
     );
     return this.ready;
   }
@@ -81,6 +101,12 @@ export class SimulatorClient {
         return this.events.onSerial?.(msg.text);
       case "devices":
         return this.events.onDevices?.(msg.views);
+      case "net": {
+        const n = this.network;
+        if (msg.op === "publish") return n?.publish(msg.topic, msg.payload, msg.retain);
+        if (msg.op === "subscribe") return n?.subscribe(msg.filter);
+        return n?.unsubscribe(msg.filter);
+      }
       case "status":
         return this.events.onStatus?.(msg);
     }

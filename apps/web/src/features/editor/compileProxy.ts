@@ -31,6 +31,8 @@ export async function proxyCompile(
   request: Request,
   compilerUrl: string | undefined,
   fetchImpl: typeof fetch = fetch,
+  /** Error tracking for compiler failures; the sandboxed compiler cannot reach Sentry itself. */
+  report: (message: string) => void = () => {},
 ): Promise<Response> {
   if (!compilerUrl)
     return fail(503, "The compiler is not configured. Set COMPILER_URL on the server.");
@@ -65,7 +67,8 @@ export async function proxyCompile(
       signal: AbortSignal.timeout(TIMEOUT_MS),
       cache: "no-store",
     });
-  } catch {
+  } catch (e) {
+    report(`Compiler unreachable: ${e instanceof Error ? e.message : String(e)}`);
     return fail(502, "Could not reach the compiler. Try again in a moment.");
   }
 
@@ -80,14 +83,17 @@ export async function proxyCompile(
         detail?: unknown;
       }
     | undefined;
-  if (!upstream.ok || !body)
+  if (!upstream.ok || !body) {
     // 429 (rate limit) and 503 (busy) carry a message meant for the learner.
+    if (upstream.status !== 429 && upstream.status !== 503)
+      report(`Compiler failed with HTTP ${upstream.status}`);
     return fail(
       upstream.status === 429 || upstream.status === 503 ? upstream.status : 502,
       typeof body?.detail === "string"
         ? body.detail
         : `The compiler failed (HTTP ${upstream.status}).`,
     );
+  }
 
   const result: CompileResult =
     body.ok && (body.hex || body.bin)

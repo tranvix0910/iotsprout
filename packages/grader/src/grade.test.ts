@@ -240,3 +240,134 @@ describe("grade: bad references", () => {
     expect(() => grade(blinkCircuit(), hex("blink"), cp)).toThrow('unknown part "btn"');
   });
 });
+
+describe("grade: timing-tolerant rules", () => {
+  const blinkAny = (min: number, max: number, cycles = 2) =>
+    parseCheckpoints({
+      runMs: 3500,
+      rules: [{ type: "pinPeriod", pin: "D13", minMs: min, maxMs: max, cycles }],
+    });
+
+  it("pinPeriod accepts a blink period inside the range", () => {
+    const [res] = grade(blinkCircuit(), hex("blink"), blinkAny(200, 3000)).results;
+    expect(res!.passed).toBe(true);
+    expect(res!.reason).toMatch(/^D13 repeated every 100\d ms$/);
+  });
+
+  it("pinPeriod explains a period outside the range", () => {
+    const [res] = grade(blinkCircuit(), hex("blink"), blinkAny(100, 400)).results;
+    expect(res!.passed).toBe(false);
+    expect(res!.reason).toMatch(/repeats every 100\d ms, but it should be every 100 ms–400 ms/);
+  });
+
+  it("pinPeriod explains a pin that never switches", () => {
+    const [res] = grade(blinkCircuit(), hex("blink_no_pinmode"), blinkAny(200, 3000)).results;
+    expect(res!.reason).toContain("never switched on as an output");
+  });
+
+  it("pinPeriod needs enough cycles", () => {
+    const [res] = grade(blinkCircuit(), hex("blink"), blinkAny(200, 3000, 5)).results;
+    expect(res!.passed).toBe(false);
+    expect(res!.reason).toContain("only 3 times in a row (needs 5)");
+  });
+
+  const on = { parts: { led1: { lit: true } } };
+  const off = { parts: { led1: { lit: false } } };
+  const seq = (steps: unknown[], runMs = 3000) =>
+    parseCheckpoints({ runMs, rules: [{ type: "sequence", steps }] });
+
+  it("sequence passes on, off, on with durations in range", () => {
+    const r = grade(
+      blinkCircuit(),
+      hex("blink"),
+      seq([
+        { ...on, minMs: 200, maxMs: 2000 },
+        { ...off, minMs: 200, maxMs: 2000 },
+        { ...on, minMs: 200, maxMs: 2000 },
+      ]),
+    );
+    expect(failures(r)).toEqual([]);
+    expect(r.results[0]!.description).toBe(
+      "led1 lit (200–2000 ms), then led1 off (200–2000 ms), then led1 lit (200–2000 ms)",
+    );
+  });
+
+  it("sequence names the step that is too short or too long", () => {
+    const short = grade(
+      blinkCircuit(),
+      hex("blink"),
+      seq([on, { ...off, name: "LED off", minMs: 800 }, on]),
+    );
+    expect(short.results[0]!.reason).toMatch(
+      /^"LED off" lasted only 50\d ms, it should last at least 800 ms/,
+    );
+    const long = grade(blinkCircuit(), hex("blink"), seq([on, { ...off, maxMs: 300 }, on]));
+    expect(long.results[0]!.reason).toContain('"led1 off" lasted longer than 300 ms');
+  });
+
+  it("sequence explains a state that never comes", () => {
+    const r = grade(blinkCircuit(), hex("blink_no_pinmode"), seq([on, off]));
+    expect(r.results[0]!.reason).toBe('"led1 lit" never happened during the 3000 ms run.');
+    const tooFew = grade(blinkCircuit(), hex("blink"), seq([on, off, on, off, on, off, on], 2000));
+    expect(tooFew.results[0]!.reason).toMatch(
+      /^The run ended in "led1 \w+"; "led1 \w+" never came/,
+    );
+  });
+
+  it("sequence reports a wrong next state", () => {
+    const two = circuit(
+      [
+        { id: "r1", type: "resistor" },
+        { id: "led1", type: "led" },
+        { id: "r2", type: "resistor" },
+        { id: "led2", type: "led" },
+      ],
+      [
+        "uno:13 r1:1",
+        "r1:2 led1:A",
+        "led1:C uno:GND.1",
+        "uno:12 r2:1",
+        "r2:2 led2:A",
+        "led2:C uno:GND.2",
+      ],
+    );
+    const r = grade(
+      two,
+      hex("blink"),
+      seq([on, { parts: { led1: { lit: false }, led2: { lit: true } } }]),
+    );
+    expect(r.results[0]!.reason).toMatch(
+      /^After "led1 lit" \(\d+ ms\), the next state should be "led1 off, led2 lit", but at \d+ ms it was neither\.$/,
+    );
+  });
+
+  it("sequence tells PWM and tone() apart from steady levels", () => {
+    const pwm = readFileSync(
+      new URL("../../sim-core/test/fixtures/pwm_levels.hex", import.meta.url),
+      "utf8",
+    );
+    const cp = parseCheckpoints({
+      runMs: 450,
+      rules: [
+        {
+          type: "sequence",
+          steps: [
+            { pins: { D9: "low" }, minMs: 80, maxMs: 120 },
+            { pins: { D9: "toggling" }, minMs: 180, maxMs: 220 },
+            { pins: { D9: "high" }, minMs: 50 },
+          ],
+        },
+      ],
+    });
+    expect(failures(grade(blinkCircuit(), pwm, cp))).toEqual([]);
+  });
+
+  it("wiring-only checkpoints grade without firmware", () => {
+    const cp = parseCheckpoints({
+      runMs: 10,
+      rules: [{ type: "partConnected", part: "led1", pin: "A", toNet: "uno:13" }],
+    });
+    expect(grade(blinkCircuit(), undefined, cp).passed).toBe(true);
+    expect(() => grade(blinkCircuit(), undefined, blinkAny(1, 2))).toThrow("compiled sketch");
+  });
+});

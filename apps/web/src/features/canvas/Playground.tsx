@@ -1,18 +1,13 @@
 "use client";
-import {
-  BOARD_IDS,
-  checkCircuit,
-  partDef,
-  type BoardId,
-  type Part,
-  type Project,
-} from "@iotsprout/circuit";
+import { BOARD_IDS, checkCircuit, partDef, type BoardId, type Project } from "@iotsprout/circuit";
+import { usesNetwork } from "@iotsprout/sim-core";
 import { useImperativeHandle, useMemo, useRef, useState, type ReactNode, type Ref } from "react";
 import { useStore } from "zustand";
 import { CodeEditor, type CodeEditorHandle } from "../editor/CodeEditor";
 import { compileSketch } from "../editor/compile";
 import type { CompileProblem } from "../editor/problems";
 import { EXAMPLES, exampleById } from "../examples/examples";
+import { NetworkPanel } from "../iot/NetworkPanel";
 import { ProjectBar } from "../projects/ProjectBar";
 import { useProjectSession } from "../projects/useProjectSession";
 import { SerialMonitor } from "../serial/SerialMonitor";
@@ -21,7 +16,7 @@ import { parsePlotLine, PlotData, SerialLog } from "../serial/serial";
 import { Canvas } from "./Canvas";
 import { useWokwiElements } from "./elements";
 import { Palette } from "./Palette";
-import type { PartInput } from "./PartView";
+import { partInputs } from "./PartView";
 import { PropertiesPanel } from "./PropertiesPanel";
 import { createCanvasStore, emptyProject, type CanvasStore } from "./store";
 import { useSimulation } from "./useSimulation";
@@ -35,7 +30,7 @@ void loop() {
 }
 `;
 
-type Tab = "serial" | "plotter" | "problems";
+type Tab = "serial" | "plotter" | "problems" | "network";
 
 /** The playground: a saved or example project in the workbench. */
 export default function Playground() {
@@ -161,86 +156,7 @@ export function Workbench({
     [project, sim.frame?.board],
   );
 
-  const onPartInput = (part: Part): PartInput | undefined => {
-    const s = store.getState();
-    const live = (key: string, value: string | number | boolean) =>
-      s.setProp(part.id, key, value, { history: false });
-    switch (part.type) {
-      case "pushbutton":
-      case "pushbutton-6mm":
-        return { press: (pressed) => live("pressed", pressed) };
-      case "potentiometer":
-      case "slide-potentiometer":
-        return { input: (v) => s.setProp(part.id, "value", v) };
-      case "slide-switch":
-        return { input: (v) => s.setProp(part.id, "position", v) };
-      case "analog-joystick":
-        return {
-          press: (pressed) => live("pressed", pressed),
-          event: (name, el) => {
-            if (name !== "input" || !(el instanceof HTMLElement)) return;
-            const j = el as HTMLElement & { xValue?: number; yValue?: number };
-            live("x", Number(j.xValue ?? 0));
-            live("y", Number(j.yValue ?? 0));
-          },
-        };
-      case "dip-switch-8":
-        return {
-          event: (name, index) => {
-            if (name !== "switch-change" || typeof index !== "number") return;
-            const bits = Number(
-              store.getState().project.parts.find((p) => p.id === part.id)?.props.bits ?? 0,
-            );
-            s.setProp(part.id, "bits", bits ^ (1 << index));
-          },
-        };
-      case "membrane-keypad":
-      case "membrane-keypad-4x3":
-        return {
-          event: (name, detail) => {
-            const key = (detail as { key?: unknown } | undefined)?.key;
-            if (typeof key !== "string") return;
-            const held = String(
-              store.getState().project.parts.find((p) => p.id === part.id)?.props.pressed ?? "",
-            );
-            if (name === "button-press" && !held.includes(key)) live("pressed", held + key);
-            if (name === "button-release") live("pressed", held.replace(key, ""));
-          },
-        };
-      case "ir-remote":
-        return {
-          event: (name, detail) => {
-            const code = (detail as { irCode?: unknown } | undefined)?.irCode;
-            if (name === "button-press" && typeof code === "number")
-              sim.input(part.id, "press", code);
-            if (name === "button-release") sim.input(part.id, "press", -1);
-          },
-        };
-      case "rotary-encoder":
-        return {
-          press: (pressed) => live("pressed", pressed),
-          event: (name) => {
-            if (name === "rotate-cw") sim.input(part.id, "turn", 1);
-            if (name === "rotate-ccw") sim.input(part.id, "turn", -1);
-          },
-        };
-      case "rotary-dialer":
-        return {
-          event: (name, detail) => {
-            const digit = (detail as { digit?: unknown } | undefined)?.digit;
-            if (name === "dial" && typeof digit === "number") sim.input(part.id, "dial", digit);
-          },
-        };
-      default:
-        return undefined;
-    }
-  };
-  // Device outputs (LCD text, pixels, angles) over the resolver's part states.
-  const live = useMemo(() => {
-    const merged: Record<string, Record<string, unknown>> = { ...sim.frame?.props };
-    for (const [id, view] of Object.entries(sim.devices)) merged[id] = { ...merged[id], ...view };
-    return sim.running ? merged : undefined;
-  }, [sim.frame?.props, sim.devices, sim.running]);
+  const onPartInput = partInputs(store, sim.input);
 
   const stop = () => {
     abort.current?.abort();
@@ -281,7 +197,7 @@ export function Workbench({
       setTab("problems");
       return;
     }
-    await sim.start(result);
+    await sim.start(result, { network: usesNetwork(code) });
   };
 
   useImperativeHandle(ref, () => ({
@@ -400,7 +316,12 @@ export function Workbench({
         <div className="flex min-h-0 flex-1 flex-col xl:flex-row">
           <main className="relative min-h-[50vh] min-w-0 flex-1 xl:min-h-0">
             {ready ? (
-              <Canvas store={store} running={sim.running} live={live} onPartInput={onPartInput} />
+              <Canvas
+                store={store}
+                running={sim.running}
+                live={sim.live}
+                onPartInput={onPartInput}
+              />
             ) : (
               <p className="p-4 text-stone-400">Loading parts…</p>
             )}
@@ -420,6 +341,7 @@ export function Workbench({
                     ["serial", "Serial monitor"],
                     ["plotter", "Serial plotter"],
                     ["problems", `Problems${problems.length ? ` (${problems.length})` : ""}`],
+                    ["network", "Network"],
                   ] as const
                 ).map(([id, label]) => (
                   <button
@@ -452,6 +374,7 @@ export function Workbench({
                   />
                 )}
                 {tab === "plotter" && <SerialPlotter data={plot} version={serialVersion} />}
+                {tab === "network" && <NetworkPanel />}
                 {tab === "problems" && (
                   <Problems
                     problems={problems}

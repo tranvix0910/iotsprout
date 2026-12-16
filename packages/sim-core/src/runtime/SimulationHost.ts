@@ -1,4 +1,5 @@
 import { attachModel, type ModelInstance } from "../devices/models";
+import { NETWORK_MODULE_ADDRESS, NetworkModule } from "../net/NetworkModule";
 import { createEngine, SIM_BOARDS, type Engine, type SimBoard } from "./engines";
 import type { FromWorker, ModelSpec, SimPin, ToWorker } from "./protocol";
 import { Scheduler, type SchedulerOptions } from "./Scheduler";
@@ -15,7 +16,11 @@ const MAX_SERIAL_IN = 4096;
  */
 export class SimulationHost {
   private engine: Engine | undefined;
-  private load_: { board: SimBoard; hex?: string; bin?: string; models: ModelSpec[] } | undefined;
+  private load_:
+    | { board: SimBoard; hex?: string; bin?: string; models: ModelSpec[]; network: boolean }
+    | undefined;
+  private network: NetworkModule | undefined;
+  private netConnected = false;
   private scheduler: Scheduler | undefined;
   private devices = new Map<string, ModelInstance>();
   /** Pins a device model drives; the page's circuit glue must not override them. */
@@ -40,11 +45,18 @@ export class SimulationHost {
   }
 
   private dispatch(msg: ToWorker): void {
+    // Connection state can arrive before or between loads; the next module picks it up.
+    if (msg.type === "netConnected") {
+      this.netConnected = msg.connected;
+      this.network?.setConnected(msg.connected);
+      return;
+    }
+    if (msg.type === "netDeliver") return this.network?.deliver(msg.topic, msg.payload);
     if (msg.type === "load") {
       const board = msg.board ?? "uno";
       if (!SIM_BOARDS.includes(board)) throw new Error(`Unknown board "${String(board)}"`);
       const models = Array.isArray(msg.models) ? msg.models.slice(0, MAX_MODELS) : [];
-      this.load_ = { board, hex: msg.hex, bin: msg.bin, models };
+      this.load_ = { board, hex: msg.hex, bin: msg.bin, models, network: !!msg.network };
       this.start();
       this.post({ type: "loaded" });
       return;
@@ -88,6 +100,21 @@ export class SimulationHost {
     this.engine = engine;
     this.devices = new Map();
     this.driven = new Set();
+    this.network = undefined;
+    // shortcut: the network module sits on the AVR's I2C bus only; port it when an RP2040
+    // lesson needs MQTT.
+    if (load.network && engine.avr) {
+      const post = this.post;
+      const net = new NetworkModule({
+        publish: (topic, payload, retain) =>
+          post({ type: "net", op: "publish", topic, payload, retain }),
+        subscribe: (filter) => post({ type: "net", op: "subscribe", filter }),
+        unsubscribe: (filter) => post({ type: "net", op: "unsubscribe", filter }),
+      });
+      net.setConnected(this.netConnected);
+      engine.avr.addI2CDevice(NETWORK_MODULE_ADDRESS, net);
+      this.network = net;
+    }
     // shortcut: device models run on the AVR boards only; the RP2040 and ATtiny85 get the
     // resolver's parts (LEDs, buttons, knobs). Port a model to them when a lesson needs it.
     if (engine.avr)

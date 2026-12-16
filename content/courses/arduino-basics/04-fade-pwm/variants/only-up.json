@@ -1,8 +1,8 @@
 {
   "about": "The sketch only fades up. The LED jumps from bright straight back to dark instead of fading down.",
   "expect": "fail",
-  "failing": ["The LED is fully on at the top of the fade"],
-  "reasonIncludes": ["led1 is not lit at 525 ms"],
+  "failing": ["The LED fades up to fully on, then down to fully off"],
+  "reasonIncludes": ["the next state should be \"pin 9 fully on\""],
   "project": {
     "version": 1,
     "board": "arduino-uno",

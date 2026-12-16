@@ -73,7 +73,7 @@ Each note plays for 300 ms. The `delay(400)` waits for the note to end plus 100 
 
 What you should see: "Twinkle, Twinkle, Little Star", then a pause, then again.
 
-When you check your work, the checker listens at fixed moments, so keep these exact numbers: 300 ms per note, `delay(400)` after each note, and `delay(1000)` at the end.
+When you check your work, the checker listens for seven notes, each followed by a short quiet gap, and a rest after the tune. Other note lengths and tempos pass too, as long as the gaps stay.
 
 **Hint:** If you only hear one short note each time round, the `delay(400)` is missing: each `tone()` replaces the one before it at once, so only the last note is heard. If the notes blur together with no gaps, give `tone()` its third value, the duration.
 

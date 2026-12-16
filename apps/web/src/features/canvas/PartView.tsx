@@ -1,6 +1,7 @@
 "use client";
 import { partDef, type Part } from "@iotsprout/circuit";
 import { useEffect, useRef } from "react";
+import type { CanvasStore } from "./store";
 
 /**
  * Element properties that show a part's saved settings, with live outputs off. Live state is
@@ -206,4 +207,88 @@ export function PartView({
       style={{ display: "block", width: def.width, height: def.height }}
     />
   );
+}
+
+/** Sends a one-off input to a running device model (sim-core `ModelInstance.input`). */
+export type SendInput = (part: string, name: string, value: string | number | boolean) => void;
+
+/**
+ * How a running sketch's inputs are operated on the canvas. Buttons, knobs, switches and
+ * keypads change part props (the resolver and the device models read them); remote keys, dial
+ * digits and encoder turns are one-off events sent straight to the part's device model.
+ */
+export function partInputs(
+  store: CanvasStore,
+  send: SendInput = () => {},
+): (part: Part) => PartInput | undefined {
+  return (part) => {
+    const s = store.getState();
+    const live = (key: string, value: string | number | boolean) =>
+      s.setProp(part.id, key, value, { history: false });
+    const prop = (key: string) =>
+      store.getState().project.parts.find((p) => p.id === part.id)?.props[key];
+    switch (part.type) {
+      case "pushbutton":
+      case "pushbutton-6mm":
+        return { press: (pressed) => live("pressed", pressed) };
+      case "potentiometer":
+      case "slide-potentiometer":
+        return { input: (v) => s.setProp(part.id, "value", v) };
+      case "slide-switch":
+        return { input: (v) => s.setProp(part.id, "position", v) };
+      case "analog-joystick":
+        return {
+          press: (pressed) => live("pressed", pressed),
+          event: (name, el) => {
+            if (name !== "input" || !(el instanceof HTMLElement)) return;
+            const j = el as HTMLElement & { xValue?: number; yValue?: number };
+            live("x", Number(j.xValue ?? 0));
+            live("y", Number(j.yValue ?? 0));
+          },
+        };
+      case "dip-switch-8":
+        return {
+          event: (name, index) => {
+            if (name !== "switch-change" || typeof index !== "number") return;
+            s.setProp(part.id, "bits", Number(prop("bits") ?? 0) ^ (1 << index));
+          },
+        };
+      case "membrane-keypad":
+      case "membrane-keypad-4x3":
+        return {
+          event: (name, detail) => {
+            const key = (detail as { key?: unknown } | undefined)?.key;
+            if (typeof key !== "string") return;
+            const held = String(prop("pressed") ?? "");
+            if (name === "button-press" && !held.includes(key)) live("pressed", held + key);
+            if (name === "button-release") live("pressed", held.replace(key, ""));
+          },
+        };
+      case "ir-remote":
+        return {
+          event: (name, detail) => {
+            const code = (detail as { irCode?: unknown } | undefined)?.irCode;
+            if (name === "button-press" && typeof code === "number") send(part.id, "press", code);
+            if (name === "button-release") send(part.id, "press", -1);
+          },
+        };
+      case "rotary-encoder":
+        return {
+          press: (pressed) => live("pressed", pressed),
+          event: (name) => {
+            if (name === "rotate-cw") send(part.id, "turn", 1);
+            if (name === "rotate-ccw") send(part.id, "turn", -1);
+          },
+        };
+      case "rotary-dialer":
+        return {
+          event: (name, detail) => {
+            const digit = (detail as { digit?: unknown } | undefined)?.digit;
+            if (name === "dial" && typeof digit === "number") send(part.id, "dial", digit);
+          },
+        };
+      default:
+        return undefined;
+    }
+  };
 }

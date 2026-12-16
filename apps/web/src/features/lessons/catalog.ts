@@ -1,5 +1,6 @@
 import { join } from "node:path";
 import { courseSlugs, loadCourse, type Course, type Lesson } from "@iotsprout/content";
+import type { LessonFacts } from "./handlers";
 import { splitHint } from "./hint";
 
 /** content/courses, read from the repo. `next build` and `next start` run in apps/web. */
@@ -53,7 +54,11 @@ export const catalog = () => (cached ??= loadCatalog());
 
 export const findCourse = (slug: string) => catalog().find((c) => c.course.slug === slug);
 
-/** Number of steps per lesson id, for checking progress the browser sends. */
-export function stepCounts(courses = catalog()): Map<string, number> {
-  return new Map(courses.flatMap((c) => c.lessons.map((l) => [l.id, l.steps.length] as const)));
+/** Steps and quiz per lesson id, for checking and scoring progress the browser sends. */
+export function lessonFacts(courses = catalog()): Map<string, LessonFacts> {
+  return new Map(
+    courses.flatMap((c) =>
+      c.lessons.map((l) => [l.id, { steps: l.steps.length, quiz: l.lesson.quiz }] as const),
+    ),
+  );
 }

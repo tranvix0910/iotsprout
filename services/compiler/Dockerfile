@@ -46,8 +46,12 @@ COPY --chown=compiler libraries-local /home/compiler/Arduino/libraries
 RUN arduino-cli lib list | grep -q IoTSproutMQTT
 
 WORKDIR /srv
-COPY --chown=compiler pyproject.toml ./
-RUN pip install --user --no-cache-dir "fastapi>=0.115" "uvicorn[standard]>=0.30"
+COPY --chown=compiler pyproject.toml uv.lock ./
+# Exactly the versions in uv.lock (hash-checked), so the image matches what pip-audit checked.
+RUN pip install --user --no-cache-dir uv==0.11.27 \
+ && ~/.local/bin/uv export --locked --no-dev --no-emit-project --format requirements-txt -o /tmp/req.txt \
+ && pip install --user --no-cache-dir --require-hashes -r /tmp/req.txt \
+ && pip uninstall -y uv && rm /tmp/req.txt
 COPY --chown=compiler app ./app
 
 # Root filesystem is read-only at runtime; /tmp is the only writable mount.

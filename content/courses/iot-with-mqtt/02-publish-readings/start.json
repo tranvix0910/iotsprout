@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "board": "arduino-uno",
+  "parts": [
+    {
+      "id": "uno",
+      "type": "arduino-uno",
+      "x": 60,
+      "y": 260,
+      "rotation": 0,
+      "props": {}
+    },
+    {
+      "id": "pot",
+      "type": "potentiometer",
+      "x": 360,
+      "y": 480,
+      "rotation": 0,
+      "props": {
+        "value": 0
+      }
+    }
+  ],
+  "wires": [],
+  "code": "// Publish readings: send the knob's position to the broker twice a second.\n// Step 1: wire the knob to A0, 5V and GND.\n\nvoid setup() {\n  // Step 2: start MQTT and wait until it is connected.\n}\n\nvoid loop() {\n  // Step 3: every 500 ms, read A0, turn it into 0 to 100 and publish it on \"knob\".\n}\n"
+}

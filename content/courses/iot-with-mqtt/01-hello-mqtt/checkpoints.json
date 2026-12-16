@@ -1,0 +1,19 @@
+{
+  "runMs": 500,
+  "rules": [
+    {
+      "type": "mqttPublishes",
+      "topic": "hello",
+      "text": "Hello",
+      "withinMs": 300,
+      "label": "The sketch says hello on the topic \"hello\""
+    },
+    {
+      "type": "mqttPublishes",
+      "topic": "status",
+      "text": "online",
+      "retain": true,
+      "label": "It publishes a retained \"online\" on \"status\""
+    }
+  ]
+}

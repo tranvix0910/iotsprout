@@ -33,6 +33,7 @@ Packages with `<platform>` in the name ship a separate build for each operating 
 | @babel/helper-validator-option | 7.29.17 | MIT | Copyright (c) 2014-present Sebastian McKenzie and other contributors | https://github.com/babel/babel | [2](#license-text-2) |
 | @babel/helpers | 7.29.19 | MIT | Copyright (c) 2014-present Sebastian McKenzie and other contributors; Copyright (c) 2014-present, Facebook, Inc. (ONLY ./src/helpers/regenerator* files) | https://github.com/babel/babel | [2](#license-text-2) |
 | @babel/parser | 7.29.19 | MIT | Copyright (C) 2012-2014 by various contributors (see AUTHORS) | https://github.com/babel/babel | [3](#license-text-3) |
+| @babel/runtime | 7.29.19 | MIT | Copyright (c) 2014-present Sebastian McKenzie and other contributors | https://github.com/babel/babel | [2](#license-text-2) |
 | @babel/template | 7.29.17 | MIT | Copyright (c) 2014-present Sebastian McKenzie and other contributors | https://github.com/babel/babel | [2](#license-text-2) |
 | @babel/traverse | 7.29.18 | MIT | Copyright (c) 2014-present Sebastian McKenzie and other contributors | https://github.com/babel/babel | [2](#license-text-2) |
 | @babel/types | 7.29.18 | MIT | Copyright (c) 2014-present Sebastian McKenzie and other contributors | https://github.com/babel/babel | [2](#license-text-2) |
@@ -115,6 +116,7 @@ Packages with `<platform>` in the name ship a separate build for each operating 
 | @types/trusted-types | 2.0.7 | MIT | Copyright (c) Microsoft Corporation. | https://github.com/DefinitelyTyped/DefinitelyTyped | [16](#license-text-16) |
 | @types/unist | 2.0.11 | MIT | Copyright (c) Microsoft Corporation. | https://github.com/DefinitelyTyped/DefinitelyTyped | [16](#license-text-16) |
 | @types/unist | 3.0.3 | MIT | Copyright (c) Microsoft Corporation. | https://github.com/DefinitelyTyped/DefinitelyTyped | [16](#license-text-16) |
+| @types/ws | 8.18.2 | MIT | Copyright (c) Microsoft Corporation. | https://github.com/DefinitelyTyped/DefinitelyTyped | [16](#license-text-16) |
 | @typescript-eslint/eslint-plugin | 8.75.0 | MIT | Copyright (c) 2019 typescript-eslint and other contributors | https://github.com/typescript-eslint/typescript-eslint | [2](#license-text-2) |
 | @typescript-eslint/parser | 8.75.0 | MIT | Copyright (c) 2019 typescript-eslint and other contributors | https://github.com/typescript-eslint/typescript-eslint | [2](#license-text-2) |
 | @typescript-eslint/project-service | 8.75.0 | MIT | Copyright (c) 2025 typescript-eslint and other contributors | https://github.com/typescript-eslint/typescript-eslint | [2](#license-text-2) |
@@ -143,8 +145,10 @@ Packages with `<platform>` in the name ship a separate build for each operating 
 | baseline-browser-mapping | 2.11.44 | Apache-2.0 | Not stated in the package | https://github.com/web-platform-dx/baseline-browser-mapping | [4](#license-text-4) |
 | bl | 6.1.6 | MIT | Copyright (c) 2013-2019 bl contributors | https://github.com/rvagg/bl | [19](#license-text-19) |
 | brace-expansion | 5.1.4 | MIT | Copyright Julian Gruber \<julian@juliangruber.com\> | https://github.com/juliangruber/brace-expansion | [20](#license-text-20) |
+| broker-factory | 3.1.16 | MIT | Copyright (c) 2026 Christoph Guttandin | https://github.com/chrisguttandin/broker-factory | [2](#license-text-2) |
 | browserslist | 4.29.6 | MIT | Copyright 2014 Andrey Sitnik \<andrey@sitnik.es\> and other contributors | https://github.com/browserslist/browserslist | [9](#license-text-9) |
 | buffer | 6.0.3 | MIT | Copyright (c) Feross Aboukhadijeh, and other contributors. | https://github.com/feross/buffer | [9](#license-text-9) |
+| buffer-from | 1.1.2 | MIT | Copyright (c) 2016, 2018 Linus Unnebäck | https://github.com/LinusU/buffer-from | [2](#license-text-2) |
 | cacheable | 2.5.0 | MIT | MIT License & © Jared Wray | https://github.com/jaredwray/cacheable | [3](#license-text-3) |
 | caniuse-lite | 1.0.30001833 | CC-BY-4.0 | Ben Briggs | https://github.com/browserslist/caniuse-lite | [21](#license-text-21) |
 | ccount | 2.0.1 | MIT | Copyright (c) 2015 Titus Wormer \<tituswormer@gmail.com\> | https://github.com/wooorm/ccount | [17](#license-text-17) |
@@ -154,7 +158,9 @@ Packages with `<platform>` in the name ship a separate build for each operating 
 | character-reference-invalid | 2.0.1 | MIT | Copyright (c) 2015 Titus Wormer \<tituswormer@gmail.com\> | https://github.com/wooorm/character-reference-invalid | [17](#license-text-17) |
 | client-only | 0.0.1 | MIT | Not stated in the package | https://reactjs.org/ | No license file in the package; see source |
 | comma-separated-tokens | 2.0.3 | MIT | Copyright (c) 2016 Titus Wormer \<tituswormer@gmail.com\> | https://github.com/wooorm/comma-separated-tokens | [17](#license-text-17) |
+| commist | 3.2.0 | MIT | Copyright (c) 2014-2022 Matteo Collina | https://github.com/mcollina/commist | [9](#license-text-9) |
 | commondir | 1.0.1 | MIT | Copyright (c) 2013 James Halliday (mail@substack.net) | http://github.com/substack/node-commondir | [22](#license-text-22) |
+| concat-stream | 2.0.0 | MIT | Copyright (c) 2013 Max Ogden | http://github.com/maxogden/concat-stream | [22](#license-text-22) |
 | convert-source-map | 2.0.0 | MIT | Copyright 2013 Thorsten Lorenz. | https://github.com/thlorenz/convert-source-map | [23](#license-text-23) |
 | cross-spawn | 7.1.2 | MIT | Copyright (c) 2018 Made With MOXY Lda \<hello@moxy.studio\> | https://github.com/moxystudio/node-cross-spawn | [9](#license-text-9) |
 | csstype | 3.2.4 | MIT | Copyright (c) 2017-2018 Fredrik Nicol | https://github.com/frenic/csstype | [3](#license-text-3) |
@@ -187,6 +193,7 @@ Packages with `<platform>` in the name ship a separate build for each operating 
 | fast-deep-equal | 3.1.3 | MIT | Copyright (c) 2017 Evgeny Poberezkin | https://github.com/epoberezkin/fast-deep-equal | [2](#license-text-2) |
 | fast-json-stable-stringify | 2.1.0 | MIT | Copyright (c) 2017 Evgeny Poberezkin; Copyright (c) 2013 James Halliday | https://github.com/epoberezkin/fast-json-stable-stringify | [24](#license-text-24) |
 | fast-levenshtein | 2.0.6 | MIT | Copyright (c) 2013 [Ramesh Nair](http://www.hiddentao.com/) | https://github.com/hiddentao/fast-levenshtein | [33](#license-text-33) |
+| fast-unique-numbers | 9.0.27 | MIT | Copyright (c) 2026 Christoph Guttandin | https://github.com/chrisguttandin/fast-unique-numbers | [2](#license-text-2) |
 | fastparallel | 2.4.1 | ISC | Copyright (c) 2015, Matteo Collina \<matteo.collina@gmail.com\> | https://github.com/mcollina/fastparallel | [27](#license-text-27) |
 | fdir | 6.5.0 | MIT | Copyright 2023 Abdullah Atta | https://github.com/thecodrr/fdir | [3](#license-text-3) |
 | file-entry-cache | 11.1.5 | MIT | MIT License & © Jared Wray | https://github.com/jaredwray/cacheable | [3](#license-text-3) |
@@ -199,6 +206,7 @@ Packages with `<platform>` in the name ship a separate build for each operating 
 | hashery | 1.5.1 | MIT | Copyright (c) 2025 Jared Wray | https://github.com/jaredwray/hashery | [2](#license-text-2) |
 | hast-util-to-jsx-runtime | 2.3.7 | MIT | Copyright (c) Titus Wormer \<tituswormer@gmail.com\> | https://github.com/syntax-tree/hast-util-to-jsx-runtime | [17](#license-text-17) |
 | hast-util-whitespace | 3.0.0 | MIT | Copyright (c) 2016 Titus Wormer \<tituswormer@gmail.com\> | https://github.com/syntax-tree/hast-util-whitespace | [17](#license-text-17) |
+| help-me | 5.0.0 | MIT | Copyright (c) 2014-2022 Matteo Collina | https://github.com/mcollina/help-me | [9](#license-text-9) |
 | hookified | 1.15.1 | MIT | MIT License & © Jared Wray | https://github.com/jaredwray/hookified | [3](#license-text-3) |
 | hookified | 2.2.0 | MIT | MIT License & © Jared Wray | https://github.com/jaredwray/hookified | [3](#license-text-3) |
 | html-url-attributes | 3.0.1 | MIT | Copyright (c) Titus Wormer | https://github.com/rehypejs/rehype-minify/tree/main/packages/html-url-attributes | [36](#license-text-36) |
@@ -208,6 +216,7 @@ Packages with `<platform>` in the name ship a separate build for each operating 
 | imurmurhash | 0.1.4 | MIT | Jens Taylor | https://github.com/jensyt/imurmurhash-js | No license file in the package; see source |
 | inherits | 2.0.4 | ISC | Copyright (c) Isaac Z. Schlueter | https://github.com/isaacs/inherits | [35](#license-text-35) |
 | inline-style-parser | 0.2.9 | MIT | Copyright (c) 2012 TJ Holowaychuk \<tj@vision-media.ca\> | https://github.com/remarkablemark/inline-style-parser | [17](#license-text-17) |
+| ip-address | 10.7.7 | MIT | Copyright (C) 2011 by Beau Gunderson | https://github.com/beaugunderson/ip-address | [3](#license-text-3) |
 | is-alphabetical | 2.0.1 | MIT | Copyright (c) 2016 Titus Wormer \<tituswormer@gmail.com\> | https://github.com/wooorm/is-alphabetical | [17](#license-text-17) |
 | is-alphanumerical | 2.0.1 | MIT | Copyright (c) 2016 Titus Wormer \<tituswormer@gmail.com\> | https://github.com/wooorm/is-alphanumerical | [17](#license-text-17) |
 | is-decimal | 2.0.1 | MIT | Copyright (c) 2016 Titus Wormer \<tituswormer@gmail.com\> | https://github.com/wooorm/is-decimal | [17](#license-text-17) |
@@ -233,6 +242,7 @@ Packages with `<platform>` in the name ship a separate build for each operating 
 | lit-html | 3.3.3 | BSD-3-Clause | Copyright (c) 2017 Google LLC. All rights reserved. | https://github.com/lit/lit | [8](#license-text-8) |
 | locate-path | 6.0.0 | MIT | Copyright (c) Sindre Sorhus \<sindresorhus@gmail.com\> (https://sindresorhus.com) | https://github.com/sindresorhus/locate-path | [2](#license-text-2) |
 | longest-streak | 3.1.0 | MIT | Copyright (c) 2015 Titus Wormer \<mailto:tituswormer@gmail.com\> | https://github.com/wooorm/longest-streak | [17](#license-text-17) |
+| lru-cache | 10.4.3 | ISC | Copyright (c) 2010-2023 Isaac Z. Schlueter and Contributors | https://github.com/isaacs/node-lru-cache | [35](#license-text-35) |
 | lru-cache | 11.6.0 | BlueOak-1.0.0 | Isaac Z. Schlueter | https://www.npmjs.com/package/lru-cache | [7](#license-text-7) |
 | lru-cache | 5.1.1 | ISC | Copyright (c) Isaac Z. Schlueter and Contributors | https://github.com/isaacs/node-lru-cache | [35](#license-text-35) |
 | magic-string | 0.30.21 | MIT | Copyright 2018 Rich Harris | https://github.com/Rich-Harris/magic-string | [3](#license-text-3) |
@@ -283,18 +293,20 @@ Packages with `<platform>` in the name ship a separate build for each operating 
 | micromark-util-symbol | 2.0.1 | MIT | Copyright (c) Titus Wormer \<tituswormer@gmail.com\> | https://github.com/micromark/micromark/tree/main/packages/micromark-util-symbol | [17](#license-text-17) |
 | micromark-util-types | 2.0.3 | MIT | Copyright (c) Titus Wormer \<tituswormer@gmail.com\> | https://github.com/micromark/micromark/tree/main/packages/micromark-util-types | [17](#license-text-17) |
 | minimatch | 11.0.13 | BlueOak-1.0.0 | Isaac Z. Schlueter | https://www.npmjs.com/package/minimatch | [42](#license-text-42) |
+| minimist | 1.2.8 | MIT | James Halliday | https://github.com/minimistjs/minimist | [24](#license-text-24) |
 | minipass | 7.1.3 | BlueOak-1.0.0 | Isaac Z. Schlueter | https://github.com/isaacs/minipass | [7](#license-text-7) |
 | monaco-editor | 0.58.0 | MIT | Copyright (c) 2016 - present Microsoft Corporation | https://github.com/microsoft/monaco-editor | [9](#license-text-9) |
 | mqemitter | 7.1.0 | ISC | Copyright (c) 2014-2025, Matteo Collina \<hello@matteocollina.com\> | https://github.com/mcollina/mqemitter | [1](#license-text-1) |
-| mqtt-packet | 10.0.0 | MIT | Copyright (c) 2014-2017 mqtt-packet contributors | https://github.com/mqttjs/mqtt-packet | [43](#license-text-43) |
-| mqtt-packet | 9.0.2 | MIT | Copyright (c) 2014-2017 mqtt-packet contributors | https://github.com/mqttjs/mqtt-packet | [43](#license-text-43) |
+| mqtt | 5.16.1 | MIT | Copyright (c) 2015-2016 MQTT.js contributors; Copyright 2011-2014 by Adam Rudd | https://github.com/mqttjs/MQTT.js | [43](#license-text-43) |
+| mqtt-packet | 10.0.0 | MIT | Copyright (c) 2014-2017 mqtt-packet contributors | https://github.com/mqttjs/mqtt-packet | [44](#license-text-44) |
+| mqtt-packet | 9.0.2 | MIT | Copyright (c) 2014-2017 mqtt-packet contributors | https://github.com/mqttjs/mqtt-packet | [44](#license-text-44) |
 | ms | 2.1.3 | MIT | Copyright (c) 2020 Vercel, Inc. | https://github.com/vercel/ms | [9](#license-text-9) |
 | nanoid | 3.3.20 | MIT | Copyright 2017 Andrey Sitnik \<andrey@sitnik.ru\> | https://github.com/ai/nanoid | [9](#license-text-9) |
 | natural-compare | 1.4.0 | MIT | Lauri Rooden | https://github.com/litejs/natural-compare-lite | No license file in the package; see source |
 | next | 16.5.1 | MIT | Copyright (c) 2025 Vercel, Inc. | https://github.com/vercel/next.js | [9](#license-text-9) |
 | next-auth | 5.0.0-beta.32 | ISC | Copyright (c) 2022-2024, Balázs Orbán | https://github.com/nextauthjs/next-auth | [1](#license-text-1) |
 | node-releases | 2.0.69 | MIT | Copyright (c) 2017 Sergey Rubanov (https://github.com/chicoxyzzy) | https://github.com/chicoxyzzy/node-releases | [22](#license-text-22) |
-| nodemailer | 10.6.7 | MIT-0 | Copyright (c) 2011-2023 Andris Reinman | https://github.com/nodemailer/nodemailer | [44](#license-text-44) |
+| nodemailer | 10.6.7 | MIT-0 | Copyright (c) 2011-2023 Andris Reinman | https://github.com/nodemailer/nodemailer | [45](#license-text-45) |
 | oauth4webapi | 3.8.9 | MIT | Copyright (c) 2022 Filip Skokan | https://github.com/panva/oauth4webapi | [9](#license-text-9) |
 | optionator | 0.9.4 | MIT | Copyright (c) George Zahariev | https://github.com/gkz/optionator | [3](#license-text-3) |
 | oxc-parser | 0.152.0 | MIT | Copyright (c) 2024-present VoidZero Inc. & Contributors; Copyright (c) 2023 Boshen | https://github.com/oxc-project/oxc | [2](#license-text-2) |
@@ -307,7 +319,7 @@ Packages with `<platform>` in the name ship a separate build for each operating 
 | pg | 8.23.1 | MIT | Copyright (c) 2010 - 2021 Brian Carlson | https://github.com/brianc/node-postgres | [2](#license-text-2) |
 | pg-cloudflare | 1.4.1 | MIT | Copyright (c) 2010 - 2021 Brian Carlson | https://github.com/brianc/node-postgres | [2](#license-text-2) |
 | pg-connection-string | 2.14.1 | MIT | Copyright (c) 2014 Iced Development | https://github.com/brianc/node-postgres | [9](#license-text-9) |
-| pg-int8 | 1.0.1 | ISC | Copyright © 2017, Charmander \<~@charmander.me\> | https://github.com/charmander/pg-int8 | [45](#license-text-45) |
+| pg-int8 | 1.0.1 | ISC | Copyright © 2017, Charmander \<~@charmander.me\> | https://github.com/charmander/pg-int8 | [46](#license-text-46) |
 | pg-pool | 3.14.0 | MIT | Copyright (c) 2017 Brian M. Carlson | https://github.com/brianc/node-postgres | [2](#license-text-2) |
 | pg-protocol | 1.16.1 | MIT | Copyright (c) 2010 - 2021 Brian Carlson | https://github.com/brianc/node-postgres | [2](#license-text-2) |
 | pg-types | 2.2.0 | MIT | Brian M. Carlson | https://github.com/brianc/node-pg-types | No license file in the package; see source |
@@ -326,7 +338,7 @@ Packages with `<platform>` in the name ship a separate build for each operating 
 | preact-render-to-string | 6.5.11 | MIT | Copyright (c) 2015 Jason Miller | https://github.com/preactjs/preact-render-to-string | [9](#license-text-9) |
 | prelude-ls | 1.2.1 | MIT | Copyright (c) George Zahariev | https://github.com/gkz/prelude-ls | [3](#license-text-3) |
 | process | 0.11.10 | MIT | Copyright (c) 2013 Roman Shtylman \<shtylman@gmail.com\> | https://github.com/shtylman/node-process | [17](#license-text-17) |
-| process-nextick-args | 2.0.1 | MIT | Copyright (c) 2015 Calvin Metcalf | https://github.com/calvinmetcalf/process-nextick-args | [46](#license-text-46) |
+| process-nextick-args | 2.0.1 | MIT | Copyright (c) 2015 Calvin Metcalf | https://github.com/calvinmetcalf/process-nextick-args | [47](#license-text-47) |
 | property-information | 7.2.0 | MIT | Copyright (c) Titus Wormer \<mailto:tituswormer@gmail.com\> | https://github.com/wooorm/property-information | [17](#license-text-17) |
 | punycode | 2.3.1 | MIT | Copyright Mathias Bynens \<https://mathiasbynens.be/\> | https://github.com/mathiasbynens/punycode.js | [3](#license-text-3) |
 | qified | 0.10.1 | MIT | MIT License & © Jared Wray | https://github.com/jaredwray/qified | [3](#license-text-3) |
@@ -334,38 +346,44 @@ Packages with `<platform>` in the name ship a separate build for each operating 
 | react | 19.3.1 | MIT | Copyright (c) Meta Platforms, Inc. and affiliates. | https://github.com/react/react | [2](#license-text-2) |
 | react-dom | 19.3.1 | MIT | Copyright (c) Meta Platforms, Inc. and affiliates. | https://github.com/react/react | [2](#license-text-2) |
 | react-markdown | 10.1.0 | MIT | Copyright (c) Espen Hovlandsdal | https://github.com/remarkjs/react-markdown | [9](#license-text-9) |
-| readable-stream | 4.8.0 | MIT | Copyright Node.js contributors. All rights reserved.; Copyright Joyent, Inc. and other Node contributors. All rights reserved. | https://github.com/nodejs/readable-stream | [47](#license-text-47) |
+| readable-stream | 3.6.2 | MIT | Copyright Node.js contributors. All rights reserved.; Copyright Joyent, Inc. and other Node contributors. All rights reserved. | https://github.com/nodejs/readable-stream | [48](#license-text-48) |
+| readable-stream | 4.8.0 | MIT | Copyright Node.js contributors. All rights reserved.; Copyright Joyent, Inc. and other Node contributors. All rights reserved. | https://github.com/nodejs/readable-stream | [48](#license-text-48) |
 | remark-gfm | 4.0.1 | MIT | Copyright (c) Titus Wormer \<tituswormer@gmail.com\> | https://github.com/remarkjs/remark-gfm | [17](#license-text-17) |
 | remark-parse | 11.0.0 | MIT | Copyright (c) 2014 Titus Wormer \<tituswormer@gmail.com\> | https://github.com/remarkjs/remark/tree/main/packages/remark-parse | [36](#license-text-36) |
 | remark-rehype | 11.1.2 | MIT | Copyright (c) Titus Wormer \<tituswormer@gmail.com\> | https://github.com/remarkjs/remark-rehype | [17](#license-text-17) |
 | remark-stringify | 11.0.0 | MIT | Copyright (c) 2014 Titus Wormer \<tituswormer@gmail.com\> | https://github.com/remarkjs/remark/tree/main/packages/remark-stringify | [36](#license-text-36) |
 | reusify | 1.1.0 | MIT | Copyright (c) 2015-2024 Matteo Collina | https://github.com/mcollina/reusify | [9](#license-text-9) |
-| rolldown | 1.4.0 | MIT | Copyright (c) 2024-present VoidZero Inc. & Contributors | https://github.com/rolldown/rolldown | [48](#license-text-48) |
+| rfdc | 1.4.1 | MIT | Copyright 2019 "David Mark Clements \<david.mark.clements@gmail.com\>" | https://github.com/davidmarkclements/rfdc | [3](#license-text-3) |
+| rolldown | 1.4.0 | MIT | Copyright (c) 2024-present VoidZero Inc. & Contributors | https://github.com/rolldown/rolldown | [49](#license-text-49) |
 | rollup | 4.71.0 | MIT | Copyright (c) 2017 [these people](https://github.com/rollup/rollup/graphs/contributors); \> Copyright © 2020-2024 Unicode, Inc.; \> Copyright © 2015, Simonas Kazlauskas; \> Copyright © 2018, Simonas Kazlauskas; \> Copyright © 1991-2023 Unicode, Inc.; \> ICU 1.8.1 to ICU 57.1 © 1995-2016 International Business Machines Corporation and others. | https://github.com/rollup/rollup | [12](#license-text-12) |
 | rp2040js | 1.4.3 | MIT | Copyright (c) 2021 Uri Shaked | https://github.com/wokwi/rp2040js | [9](#license-text-9) |
 | safe-buffer | 5.2.1 | MIT | Copyright (c) Feross Aboukhadijeh | https://github.com/feross/safe-buffer | [9](#license-text-9) |
 | scheduler | 0.28.0 | MIT | Copyright (c) Meta Platforms, Inc. and affiliates. | https://github.com/react/react | [2](#license-text-2) |
 | semver | 6.3.2 | ISC | Copyright (c) Isaac Z. Schlueter and Contributors | https://github.com/npm/node-semver | [35](#license-text-35) |
 | semver | 7.8.6 | ISC | Copyright (c) Isaac Z. Schlueter and Contributors | https://github.com/npm/node-semver | [35](#license-text-35) |
-| sentry | 0.50.0 | FSL-1.1-Apache-2.0 | Copyright 2025 Functional Software, Inc. dba Sentry | https://github.com/getsentry/toolkit | [49](#license-text-49) |
+| sentry | 0.50.0 | FSL-1.1-Apache-2.0 | Copyright 2025 Functional Software, Inc. dba Sentry | https://github.com/getsentry/toolkit | [50](#license-text-50) |
 | sharp | 0.35.6 | Apache-2.0 | Lovell Fuller | https://github.com/lovell/sharp | [6](#license-text-6) |
 | shebang-command | 2.0.0 | MIT | Copyright (c) Kevin Mårtensson \<kevinmartensson@gmail.com\> (github.com/kevva) | https://github.com/kevva/shebang-command | [2](#license-text-2) |
 | shebang-regex | 3.0.0 | MIT | Copyright (c) Sindre Sorhus \<sindresorhus@gmail.com\> (sindresorhus.com) | https://github.com/sindresorhus/shebang-regex | [2](#license-text-2) |
-| source-map-js | 1.3.0 | BSD-3-Clause | Copyright (c) 2009-2011, Mozilla Foundation and contributors | https://github.com/7rulnik/source-map-js | [50](#license-text-50) |
+| smart-buffer | 4.2.0 | MIT | Copyright (c) 2013-2017 Josh Glazebrook | https://github.com/JoshGlazebrook/smart-buffer | [9](#license-text-9) |
+| socks | 2.8.11 | MIT | Copyright (c) 2013 Josh Glazebrook | https://github.com/JoshGlazebrook/socks | [9](#license-text-9) |
+| source-map-js | 1.3.0 | BSD-3-Clause | Copyright (c) 2009-2011, Mozilla Foundation and contributors | https://github.com/7rulnik/source-map-js | [51](#license-text-51) |
 | space-separated-tokens | 2.0.2 | MIT | Copyright (c) 2016 Titus Wormer \<tituswormer@gmail.com\> | https://github.com/wooorm/space-separated-tokens | [17](#license-text-17) |
 | split2 | 4.2.0 | ISC | Copyright (c) 2014-2018, Matteo Collina \<hello@matteocollina.com\> | https://github.com/mcollina/split2 | [27](#license-text-27) |
 | state-local | 1.0.7 | MIT | Copyright (c) 2020 Suren Atoyan | https://github.com/suren-atoyan/state-local | [2](#license-text-2) |
-| string_decoder | 1.4.0 | MIT | Copyright Node.js contributors. All rights reserved.; Copyright Joyent, Inc. and other Node contributors. All rights reserved. | https://github.com/nodejs/string_decoder | [47](#license-text-47) |
+| string_decoder | 1.4.0 | MIT | Copyright Node.js contributors. All rights reserved.; Copyright Joyent, Inc. and other Node contributors. All rights reserved. | https://github.com/nodejs/string_decoder | [48](#license-text-48) |
 | stringify-entities | 4.0.5 | MIT | Copyright (c) Titus Wormer \<mailto:tituswormer@gmail.com\> | https://github.com/wooorm/stringify-entities | [17](#license-text-17) |
 | style-to-object | 2.0.2 | MIT | Copyright (c) 2017 Menglin "Mark" Xu \<mark@remarkablemark.org\> | https://github.com/remarkablemark/style-to-object | [9](#license-text-9) |
 | styled-jsx | 5.1.6 | MIT | Copyright (c) 2016-present Vercel, Inc. | https://github.com/vercel/styled-jsx | [2](#license-text-2) |
 | tinyglobby | 0.2.17 | MIT | Copyright (c) 2024 Madeline Gurriarán | https://github.com/SuperchupuDev/tinyglobby | [2](#license-text-2) |
 | trim-lines | 3.0.1 | MIT | Copyright (c) 2015 Titus Wormer \<mailto:tituswormer@gmail.com\> | https://github.com/wooorm/trim-lines | [17](#license-text-17) |
 | trough | 2.2.0 | MIT | Copyright (c) 2016 Titus Wormer \<tituswormer@gmail.com\> | https://github.com/wooorm/trough | [36](#license-text-36) |
-| ts-api-utils | 2.5.0 | MIT | JoshuaKGoldberg | https://github.com/JoshuaKGoldberg/ts-api-utils | [51](#license-text-51) |
+| ts-api-utils | 2.5.0 | MIT | JoshuaKGoldberg | https://github.com/JoshuaKGoldberg/ts-api-utils | [52](#license-text-52) |
+| tslib | 2.9.1 | 0BSD | Copyright (c) Microsoft Corporation. | https://github.com/Microsoft/tslib | [53](#license-text-53) |
 | tsx | 4.23.16 | MIT | Copyright (c) Hiroki Osame \<hiroki.osame@gmail.com\> | https://github.com/privatenumber/tsx | [2](#license-text-2) |
 | type-check | 0.4.0 | MIT | Copyright (c) George Zahariev | https://github.com/gkz/type-check | [3](#license-text-3) |
-| typescript | 5.9.3 | Apache-2.0 | Microsoft Corp. | https://github.com/microsoft/TypeScript | [52](#license-text-52) |
+| typedarray | 0.0.6 | MIT | Copyright (c) 2010, Linden Research, Inc.; Copyright (c) 2012, Joshua Bell | https://github.com/substack/typedarray | [54](#license-text-54) |
+| typescript | 5.9.3 | Apache-2.0 | Microsoft Corp. | https://github.com/microsoft/TypeScript | [55](#license-text-55) |
 | typescript-eslint | 8.75.0 | MIT | Copyright (c) 2019 typescript-eslint and other contributors | https://github.com/typescript-eslint/typescript-eslint | [2](#license-text-2) |
 | undici-types | 6.21.0 | MIT | Copyright (c) Matteo Collina and Undici contributors | https://github.com/nodejs/undici | [2](#license-text-2) |
 | unified | 11.0.5 | MIT | Copyright (c) 2015 Titus Wormer \<tituswormer@gmail.com\> | https://github.com/unifiedjs/unified | [36](#license-text-36) |
@@ -375,13 +393,18 @@ Packages with `<platform>` in the name ship a separate build for each operating 
 | unist-util-visit | 5.2.0 | MIT | Copyright (c) Titus Wormer \<tituswormer@gmail.com\> | https://github.com/syntax-tree/unist-util-visit | [17](#license-text-17) |
 | unist-util-visit-parents | 6.1.0 | MIT | Copyright (c) Titus Wormer \<tituswormer@gmail.com\> | https://github.com/syntax-tree/unist-util-visit-parents | [17](#license-text-17) |
 | update-browserslist-db | 1.4.0 | MIT | Copyright 2022 Andrey Sitnik \<andrey@sitnik.es\> and other contributors | https://github.com/browserslist/update-db | [9](#license-text-9) |
-| uri-js | 4.4.1 | BSD-2-Clause | Copyright 2011 Gary Court. All rights reserved. | http://github.com/garycourt/uri-js | [53](#license-text-53) |
+| uri-js | 4.4.1 | BSD-2-Clause | Copyright 2011 Gary Court. All rights reserved. | http://github.com/garycourt/uri-js | [56](#license-text-56) |
+| util-deprecate | 1.0.2 | MIT | Copyright (c) 2014 Nathan Rajlich \<nathan@tootallnate.net\> | https://github.com/TooTallNate/util-deprecate | [36](#license-text-36) |
 | vfile | 6.0.3 | MIT | Copyright (c) 2015 Titus Wormer \<tituswormer@gmail.com\> | https://github.com/vfile/vfile | [36](#license-text-36) |
 | vfile-message | 4.0.4 | MIT | Copyright (c) Titus Wormer \<tituswormer@gmail.com\> | https://github.com/vfile/vfile-message | [17](#license-text-17) |
-| vite | 8.4.3 | MIT | Copyright (c) 2019-present, VoidZero Inc. and Vite contributors; \> Copyright © 2025-PRESENT Kevin Deng (https://github.com/sxzz) | https://github.com/vitejs/vite | [54](#license-text-54) |
-| web-vitals | 6.2.3 | Apache-2.0 | Copyright 2020 Google LLC | https://github.com/GoogleChrome/web-vitals | [55](#license-text-55) |
+| vite | 8.4.3 | MIT | Copyright (c) 2019-present, VoidZero Inc. and Vite contributors; \> Copyright © 2025-PRESENT Kevin Deng (https://github.com/sxzz) | https://github.com/vitejs/vite | [57](#license-text-57) |
+| web-vitals | 6.2.3 | Apache-2.0 | Copyright 2020 Google LLC | https://github.com/GoogleChrome/web-vitals | [58](#license-text-58) |
 | which | 2.0.2 | ISC | Copyright (c) Isaac Z. Schlueter and Contributors | https://github.com/isaacs/node-which | [35](#license-text-35) |
 | word-wrap | 1.2.5 | MIT | Copyright (c) 2014-2016, Jon Schlinkert | https://github.com/jonschlinkert/word-wrap | [9](#license-text-9) |
+| worker-factory | 7.0.51 | MIT | Copyright (c) 2026 Christoph Guttandin | https://github.com/chrisguttandin/worker-factory | [2](#license-text-2) |
+| worker-timers | 8.0.36 | MIT | Copyright (c) 2026 Christoph Guttandin | https://github.com/chrisguttandin/worker-timers | [2](#license-text-2) |
+| worker-timers-broker | 8.0.19 | MIT | Copyright (c) 2026 Christoph Guttandin | https://github.com/chrisguttandin/worker-timers-broker | [2](#license-text-2) |
+| worker-timers-worker | 9.0.16 | MIT | Copyright (c) 2026 Christoph Guttandin | https://github.com/chrisguttandin/worker-timers-worker | [2](#license-text-2) |
 | ws | 8.23.2 | MIT | Copyright (c) 2011 Einar Otto Stangvik \<einaros@gmail.com\>; Copyright (c) 2013 Arnout Kazemier and contributors; Copyright (c) 2016 Luigi Pinca and contributors | https://github.com/websockets/ws | [3](#license-text-3) |
 | xtend | 4.0.2 | MIT | Copyright (c) 2012-2014 Raynos. | https://github.com/Raynos/xtend | [9](#license-text-9) |
 | yallist | 3.1.1 | ISC | Copyright (c) Isaac Z. Schlueter and Contributors | https://github.com/isaacs/yallist | [35](#license-text-35) |
@@ -397,35 +420,35 @@ When you run a sketch, our compiler turns your sketch into **firmware**: the pro
 
 | Name | Version | License | Copyright | Source | License text |
 | --- | --- | --- | --- | --- | --- |
-| Arduino AVR Boards core (includes Wire, SPI, SoftwareSerial, EEPROM, HID) | latest at image build (not pinned) | LGPL-2.1-or-later (HID: ISC-style; SPI: GPL-2.0 or LGPL-2.1) | Copyright (c) 2005-2013 Arduino Team, David A. Mellis, Nicholas Zambetti and others | https://github.com/arduino/ArduinoCore-avr | [56](#license-text-56) |
-| avr-libc (C library linked into firmware) | installed with the core | BSD-3-Clause | Copyright (c) 2002-2007 Marek Michalkiewicz, Joerg Wunsch and others | https://github.com/avrdudes/avr-libc | [57](#license-text-57) |
+| Arduino AVR Boards core (includes Wire, SPI, SoftwareSerial, EEPROM, HID) | latest at image build (not pinned) | LGPL-2.1-or-later (HID: ISC-style; SPI: GPL-2.0 or LGPL-2.1) | Copyright (c) 2005-2013 Arduino Team, David A. Mellis, Nicholas Zambetti and others | https://github.com/arduino/ArduinoCore-avr | [59](#license-text-59) |
+| avr-libc (C library linked into firmware) | installed with the core | BSD-3-Clause | Copyright (c) 2002-2007 Marek Michalkiewicz, Joerg Wunsch and others | https://github.com/avrdudes/avr-libc | [60](#license-text-60) |
 | avr-gcc and libgcc (compiler and its runtime library) | installed with the core | GPL-3.0-or-later WITH GCC-exception-3.1 | Copyright (C) 2017 Free Software Foundation, Inc. | https://gcc.gnu.org | None |
-| ATTinyCore (ATtiny85 for the Franzininho board) | latest at image build (not pinned) | LGPL-2.1 | Spence Konde and contributors; based on Arduino core code by David A. Mellis and others | https://github.com/SpenceKonde/ATTinyCore | [56](#license-text-56) |
-| Arduino-Pico core for the Raspberry Pi Pico | latest at image build (not pinned) | LGPL-2.1 | Copyright (c) 2021 Earle F. Philhower, III and contributors | https://github.com/earlephilhower/arduino-pico | [56](#license-text-56) |
-| Raspberry Pi Pico SDK (linked into firmware) | installed with the core | BSD-3-Clause | Copyright 2020 (c) 2020 Raspberry Pi (Trading) Ltd. | https://github.com/raspberrypi/pico-sdk | [58](#license-text-58) |
+| ATTinyCore (ATtiny85 for the Franzininho board) | latest at image build (not pinned) | LGPL-2.1 | Spence Konde and contributors; based on Arduino core code by David A. Mellis and others | https://github.com/SpenceKonde/ATTinyCore | [59](#license-text-59) |
+| Arduino-Pico core for the Raspberry Pi Pico | latest at image build (not pinned) | LGPL-2.1 | Copyright (c) 2021 Earle F. Philhower, III and contributors | https://github.com/earlephilhower/arduino-pico | [59](#license-text-59) |
+| Raspberry Pi Pico SDK (linked into firmware) | installed with the core | BSD-3-Clause | Copyright 2020 (c) 2020 Raspberry Pi (Trading) Ltd. | https://github.com/raspberrypi/pico-sdk | [61](#license-text-61) |
 | arm-none-eabi gcc, libgcc and newlib (pico-quick-toolchain) | installed with the core | GPL-3.0-or-later WITH GCC-exception-3.1; newlib: BSD-style | Free Software Foundation, Inc.; Red Hat, Inc. and newlib contributors | https://github.com/earlephilhower/pico-quick-toolchain | None |
-| Servo | 1.3.0 | LGPL-2.1-or-later | Copyright (c) 2009 Michael Margolis | https://github.com/arduino-libraries/Servo | [56](#license-text-56) |
+| Servo | 1.3.0 | LGPL-2.1-or-later | Copyright (c) 2009 Michael Margolis | https://github.com/arduino-libraries/Servo | [59](#license-text-59) |
 | LiquidCrystal I2C | 1.1.2 | No license published by the author | Frank de Brabander (author in library.properties); based on work by DFRobot | https://github.com/marcoschwartz/LiquidCrystal_I2C | None |
-| DHT sensor library | 1.4.7 | MIT | Copyright (c) 2020 Adafruit Industries | https://github.com/adafruit/DHT-sensor-library | [59](#license-text-59) |
-| Adafruit NeoPixel | 1.16.0 | LGPL-3.0-or-later | Phil Burgess for Adafruit Industries | https://github.com/adafruit/Adafruit_NeoPixel | [60](#license-text-60), [61](#license-text-61) |
-| Adafruit SSD1306 | 2.5.18 | BSD-3-Clause | Copyright (c) 2012, Adafruit Industries | https://github.com/adafruit/Adafruit_SSD1306 | [62](#license-text-62) |
-| Keypad | 3.1.1 | LGPL-2.1 | Mark Stanley, Alexander Brevig (header of src/Keypad.cpp) | https://github.com/Chris--A/Keypad | [56](#license-text-56), [61](#license-text-61) |
-| SevSeg | 3.7.0 | MIT | Copyright (c) 2020 Dean Reading | https://github.com/DeanIsMe/SevSeg | [63](#license-text-63) |
-| LiquidCrystal | 1.0.7 | LGPL-2.1-or-later | Copyright (C) 2006-2008 Hans-Christoph Steiner; Copyright (c) 2010 Arduino LLC (README.adoc) | https://github.com/arduino-libraries/LiquidCrystal | [56](#license-text-56) |
+| DHT sensor library | 1.4.7 | MIT | Copyright (c) 2020 Adafruit Industries | https://github.com/adafruit/DHT-sensor-library | [62](#license-text-62) |
+| Adafruit NeoPixel | 1.16.0 | LGPL-3.0-or-later | Phil Burgess for Adafruit Industries | https://github.com/adafruit/Adafruit_NeoPixel | [63](#license-text-63), [64](#license-text-64) |
+| Adafruit SSD1306 | 2.5.18 | BSD-3-Clause | Copyright (c) 2012, Adafruit Industries | https://github.com/adafruit/Adafruit_SSD1306 | [65](#license-text-65) |
+| Keypad | 3.1.1 | LGPL-2.1 | Mark Stanley, Alexander Brevig (header of src/Keypad.cpp) | https://github.com/Chris--A/Keypad | [59](#license-text-59), [64](#license-text-64) |
+| SevSeg | 3.7.0 | MIT | Copyright (c) 2020 Dean Reading | https://github.com/DeanIsMe/SevSeg | [66](#license-text-66) |
+| LiquidCrystal | 1.0.7 | LGPL-2.1-or-later | Copyright (C) 2006-2008 Hans-Christoph Steiner; Copyright (c) 2010 Arduino LLC (README.adoc) | https://github.com/arduino-libraries/LiquidCrystal | [59](#license-text-59) |
 | Adafruit ILI9341 | 1.7.1 | MIT | Limor Fried/Ladyada for Adafruit Industries (README.md; no license file) | https://github.com/adafruit/Adafruit_ILI9341 | None |
-| IRremote | 4.7.1 | MIT | (c) Copyright 2009 Ken Shirriff; (c) Copyright 2016 Rafi Khan; (c) Copyright 2020-2022 Armin Joachimsmeyer et al. | https://github.com/Arduino-IRremote/Arduino-IRremote | [64](#license-text-64) |
-| RTClib | 2.1.4 | MIT | Copyright (c) 2019 Adafruit Industries | https://github.com/adafruit/RTClib | [65](#license-text-65) |
-| SdFat | 2.3.0 | MIT | Copyright (c) 2011..2020 Bill Greiman | https://github.com/greiman/SdFat | [66](#license-text-66) |
-| Stepper | 1.1.3 | LGPL-2.1-or-later | Tom Igoe, Sebastian Gassner, David Mellis and others (header of src/Stepper.cpp) | https://github.com/arduino-libraries/Stepper | [56](#license-text-56) |
-| Adafruit MPU6050 | 2.2.9 | BSD-3-Clause | Copyright (c) 2019 Bryan Siepert for Adafruit Industries | https://github.com/adafruit/Adafruit_MPU6050 | [67](#license-text-67) |
-| HX711 | 0.7.0 | MIT | Copyright (c) 2019-2026 Rob Tillaart; Copyright (c) 2018 Bogdan Necula | https://github.com/RobTillaart/HX711 | [68](#license-text-68) |
-| PulseSensor Playground | 2.5.0 | MIT | Copyright (c) 2015-2024 World Famous Electroncs LLC, Brooklyn, New York. | https://github.com/WorldFamousElectronics/PulseSensorPlayground | [69](#license-text-69) |
+| IRremote | 4.7.1 | MIT | (c) Copyright 2009 Ken Shirriff; (c) Copyright 2016 Rafi Khan; (c) Copyright 2020-2022 Armin Joachimsmeyer et al. | https://github.com/Arduino-IRremote/Arduino-IRremote | [67](#license-text-67) |
+| RTClib | 2.1.4 | MIT | Copyright (c) 2019 Adafruit Industries | https://github.com/adafruit/RTClib | [68](#license-text-68) |
+| SdFat | 2.3.0 | MIT | Copyright (c) 2011..2020 Bill Greiman | https://github.com/greiman/SdFat | [69](#license-text-69) |
+| Stepper | 1.1.3 | LGPL-2.1-or-later | Tom Igoe, Sebastian Gassner, David Mellis and others (header of src/Stepper.cpp) | https://github.com/arduino-libraries/Stepper | [59](#license-text-59) |
+| Adafruit MPU6050 | 2.2.9 | BSD-3-Clause | Copyright (c) 2019 Bryan Siepert for Adafruit Industries | https://github.com/adafruit/Adafruit_MPU6050 | [70](#license-text-70) |
+| HX711 | 0.7.0 | MIT | Copyright (c) 2019-2026 Rob Tillaart; Copyright (c) 2018 Bogdan Necula | https://github.com/RobTillaart/HX711 | [71](#license-text-71) |
+| PulseSensor Playground | 2.5.0 | MIT | Copyright (c) 2015-2024 World Famous Electroncs LLC, Brooklyn, New York. | https://github.com/WorldFamousElectronics/PulseSensorPlayground | [72](#license-text-72) |
 | Adafruit Unified Sensor (needed by DHT sensor library) | latest at image build (not pinned) | Apache-2.0 | Copyright (C) 2008 The Android Open Source Project; Adafruit Industries | https://github.com/adafruit/Adafruit_Sensor | [4](#license-text-4) |
-| Adafruit GFX Library (needed by Adafruit SSD1306) | latest at image build (not pinned) | BSD-2-Clause | Copyright (c) 2012 Adafruit Industries | https://github.com/adafruit/Adafruit-GFX-Library | [70](#license-text-70) |
-| Adafruit BusIO (needed by Adafruit SSD1306) | latest at image build (not pinned) | MIT | Copyright (c) 2017 Adafruit Industries | https://github.com/adafruit/Adafruit_BusIO | [71](#license-text-71) |
-| Adafruit STMPE610 (needed by Adafruit ILI9341) | latest at image build (not pinned) | MIT | Copyright (c) 2018 Adafruit Industries | https://github.com/adafruit/Adafruit_STMPE610 | [72](#license-text-72) |
-| Adafruit TouchScreen (needed by Adafruit ILI9341) | latest at image build (not pinned) | BSD-3-Clause | Copyright (c) 2019 Limor Fried for Adafruit Industries | https://github.com/adafruit/Adafruit_TouchScreen | [73](#license-text-73) |
-| Adafruit TSC2007 (needed by Adafruit ILI9341) | latest at image build (not pinned) | BSD-3-Clause | Copyright (c) 2022 Limor Fried (Adafruit Industries) | https://github.com/adafruit/Adafruit_TSC2007 | [74](#license-text-74) |
+| Adafruit GFX Library (needed by Adafruit SSD1306) | latest at image build (not pinned) | BSD-2-Clause | Copyright (c) 2012 Adafruit Industries | https://github.com/adafruit/Adafruit-GFX-Library | [73](#license-text-73) |
+| Adafruit BusIO (needed by Adafruit SSD1306) | latest at image build (not pinned) | MIT | Copyright (c) 2017 Adafruit Industries | https://github.com/adafruit/Adafruit_BusIO | [74](#license-text-74) |
+| Adafruit STMPE610 (needed by Adafruit ILI9341) | latest at image build (not pinned) | MIT | Copyright (c) 2018 Adafruit Industries | https://github.com/adafruit/Adafruit_STMPE610 | [75](#license-text-75) |
+| Adafruit TouchScreen (needed by Adafruit ILI9341) | latest at image build (not pinned) | BSD-3-Clause | Copyright (c) 2019 Limor Fried for Adafruit Industries | https://github.com/adafruit/Adafruit_TouchScreen | [76](#license-text-76) |
+| Adafruit TSC2007 (needed by Adafruit ILI9341) | latest at image build (not pinned) | BSD-3-Clause | Copyright (c) 2022 Limor Fried (Adafruit Industries) | https://github.com/adafruit/Adafruit_TSC2007 | [77](#license-text-77) |
 
 The compiler itself is arduino-cli 1.6.0 (GPL-3.0, Copyright ARDUINO SA, https://github.com/arduino/arduino-cli). It runs on our server and is not part of your firmware.
 
@@ -6313,7 +6336,7 @@ The MIT License (MIT)
 
 ---------------------------------------
 
-*mqtt-packet contributors listed at <https://github.com/mqttjs/mqtt-packet#contributors>*
+*MQTT.js contributors listed at <https://github.com/mqttjs/MQTT.js#contributors>*
 
 Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
 
@@ -6323,6 +6346,25 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 ```
 
 ### License text 44
+
+First used by a package licensed MIT.
+
+```text
+The MIT License (MIT)
+=====================
+
+---------------------------------------
+
+*mqtt-packet contributors listed at <https://github.com/mqttjs/mqtt-packet#contributors>*
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+```
+
+### License text 45
 
 First used by a package licensed MIT-0.
 
@@ -6343,7 +6385,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### License text 45
+### License text 46
 
 First used by a package licensed ISC.
 
@@ -6361,7 +6403,7 @@ OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR
 PERFORMANCE OF THIS SOFTWARE.
 ```
 
-### License text 46
+### License text 47
 
 First used by a package licensed MIT.
 
@@ -6385,7 +6427,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.**
 ```
 
-### License text 47
+### License text 48
 
 First used by a package licensed MIT.
 
@@ -6437,7 +6479,7 @@ IN THE SOFTWARE.
 """
 ```
 
-### License text 48
+### License text 49
 
 First used by a package licensed MIT.
 
@@ -6467,7 +6509,7 @@ end of terms and conditions
 The licenses of externally maintained libraries from which parts of the Software is derived are listed [here](https://github.com/rolldown/rolldown/blob/main/THIRD-PARTY-LICENSE).
 ```
 
-### License text 49
+### License text 50
 
 First used by a package licensed FSL-1.1-Apache-2.0.
 
@@ -6579,7 +6621,7 @@ specific language governing permissions and limitations under the License.
 <!-- packages/cli/LICENSE.md is a copy of ../LICENSE.md (the canonical source in this repo). Both files must remain byte-identical. -->
 ```
 
-### License text 50
+### License text 51
 
 First used by a package licensed BSD-3-Clause.
 
@@ -6612,7 +6654,7 @@ OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
-### License text 51
+### License text 52
 
 First used by a package licensed MIT.
 
@@ -6639,7 +6681,64 @@ TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
 SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-### License text 52
+### License text 53
+
+First used by a package licensed 0BSD.
+
+```text
+Permission to use, copy, modify, and/or distribute this software for any
+purpose with or without fee is hereby granted.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH
+REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY
+AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT,
+INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM
+LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR
+OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR
+PERFORMANCE OF THIS SOFTWARE.
+```
+
+### License text 54
+
+First used by a package licensed MIT.
+
+```text
+/*
+
+ Permission is hereby granted, free of charge, to any person obtaining a copy
+ of this software and associated documentation files (the "Software"), to deal
+ in the Software without restriction, including without limitation the rights
+ to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ copies of the Software, and to permit persons to whom the Software is
+ furnished to do so, subject to the following conditions:
+
+ The above copyright notice and this permission notice shall be included in
+ all copies or substantial portions of the Software.
+
+ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+ THE SOFTWARE.
+ $/LicenseInfo$
+ */
+
+// Original can be found at:
+//   https://bitbucket.org/lindenlab/llsd
+// Modifications by Joshua Bell inexorabletash@gmail.com
+//   https://github.com/inexorabletash/polyfill
+
+// ES3/ES5 implementation of the Krhonos Typed Array Specification
+//   Ref: http://www.khronos.org/registry/typedarray/specs/latest/
+//   Date: 2011-02-01
+//
+// Variations:
+//  * Allows typed_array.get/set() as alias for subscripts (typed_array[])
+```
+
+### License text 55
 
 First used by a package licensed Apache-2.0.
 
@@ -6701,7 +6800,7 @@ If the Work includes a "NOTICE" text file as part of its distribution, then any 
 END OF TERMS AND CONDITIONS
 ```
 
-### License text 53
+### License text 56
 
 First used by a package licensed BSD-2-Clause.
 
@@ -6717,7 +6816,7 @@ THIS SOFTWARE IS PROVIDED BY GARY COURT "AS IS" AND ANY EXPRESS OR IMPLIED WARRA
 The views and conclusions contained in the software and documentation are those of the authors and should not be interpreted as representing official policies, either expressed or implied, of Gary Court.
 ```
 
-### License text 54
+### License text 57
 
 First used by a package licensed MIT.
 
@@ -9011,7 +9110,7 @@ Repository: https://github.com/sveltejs/zimmerframe
 > SOFTWARE.
 ```
 
-### License text 55
+### License text 58
 
 First used by a package licensed Apache-2.0.
 
@@ -9217,7 +9316,7 @@ First used by a package licensed Apache-2.0.
    limitations under the License.
 ```
 
-### License text 56
+### License text 59
 
 First used by a package licensed LGPL-2.1-or-later (HID: ISC-style; SPI: GPL-2.0 or LGPL-2.1).
 
@@ -9728,7 +9827,7 @@ necessary.  Here is a sample; alter the names:
 That's all there is to it!
 ```
 
-### License text 57
+### License text 60
 
 First used by a package licensed BSD-3-Clause.
 
@@ -9799,7 +9898,7 @@ All rights reserved.
 *******************************************************************************
 ```
 
-### License text 58
+### License text 61
 
 First used by a package licensed BSD-3-Clause.
 
@@ -9827,7 +9926,7 @@ WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWIS
 THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
-### License text 59
+### License text 62
 
 First used by a package licensed MIT.
 
@@ -9854,7 +9953,7 @@ OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE
 OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-### License text 60
+### License text 63
 
 First used by a package licensed LGPL-3.0-or-later.
 
@@ -10026,7 +10125,7 @@ permanent authorization for you to choose that version for the
 Library.
 ```
 
-### License text 61
+### License text 64
 
 First used by a package licensed LGPL-3.0-or-later.
 
@@ -10707,7 +10806,7 @@ Public License instead of this License.  But first, please read
 <https://www.gnu.org/licenses/why-not-lgpl.html>.
 ```
 
-### License text 62
+### License text 65
 
 First used by a package licensed BSD-3-Clause.
 
@@ -10740,7 +10839,7 @@ ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
-### License text 63
+### License text 66
 
 First used by a package licensed MIT.
 
@@ -10768,7 +10867,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### License text 64
+### License text 67
 
 First used by a package licensed MIT.
 
@@ -10800,7 +10899,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### License text 65
+### License text 68
 
 First used by a package licensed MIT.
 
@@ -10828,7 +10927,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### License text 66
+### License text 69
 
 First used by a package licensed MIT.
 
@@ -10856,7 +10955,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### License text 67
+### License text 70
 
 First used by a package licensed BSD-3-Clause.
 
@@ -10889,7 +10988,7 @@ ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
-### License text 68
+### License text 71
 
 First used by a package licensed MIT.
 
@@ -10918,7 +11017,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### License text 69
+### License text 72
 
 First used by a package licensed MIT.
 
@@ -10946,7 +11045,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### License text 70
+### License text 73
 
 First used by a package licensed BSD-2-Clause.
 
@@ -10977,7 +11076,7 @@ ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
 POSSIBILITY OF SUCH DAMAGE.
 ```
 
-### License text 71
+### License text 74
 
 First used by a package licensed MIT.
 
@@ -11005,7 +11104,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### License text 72
+### License text 75
 
 First used by a package licensed MIT.
 
@@ -11033,7 +11132,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### License text 73
+### License text 76
 
 First used by a package licensed BSD-3-Clause.
 
@@ -11066,7 +11165,7 @@ ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
-### License text 74
+### License text 77
 
 First used by a package licensed BSD-3-Clause.
 

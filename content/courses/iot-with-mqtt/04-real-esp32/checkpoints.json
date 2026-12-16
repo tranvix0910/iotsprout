@@ -1,0 +1,38 @@
+{
+  "runMs": 2300,
+  "inputs": [
+    {
+      "atMs": 1500,
+      "topic": "board/led",
+      "payload": "on"
+    }
+  ],
+  "rules": [
+    {
+      "type": "mqttPublishes",
+      "topic": "board/status",
+      "text": "online",
+      "retain": true,
+      "withinMs": 300,
+      "label": "It says \"online\" (retained) on \"board/status\""
+    },
+    {
+      "type": "mqttPublishes",
+      "topic": "board/uptime",
+      "text": "2",
+      "label": "It publishes its uptime in seconds on \"board/uptime\""
+    },
+    {
+      "type": "mqttSubscribes",
+      "topic": "board/led",
+      "label": "It subscribes to \"board/led\""
+    },
+    {
+      "type": "partState",
+      "part": "led1",
+      "lit": true,
+      "afterMs": 2000,
+      "label": "\"on\" on \"board/led\" turns the LED on"
+    }
+  ]
+}

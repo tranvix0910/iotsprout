@@ -30,6 +30,8 @@ export function contentSecurityPolicy(env: Env): string {
   const https = originOf(env.SITE_URL)?.startsWith("https:") ?? false;
   const plausible = originOf(plausibleScript(env));
   const sentry = sentryOrigin(env.NEXT_PUBLIC_SENTRY_DSN);
+  // The MQTT broker's WebSocket, when it is on another host than the site (features/iot).
+  const mqtt = /^wss?:\/\//.test(env.MQTT_WS_URL ?? "") ? originOf(env.MQTT_WS_URL) : undefined;
   const list = (...items: (string | false | undefined)[]) => items.filter(Boolean).join(" ");
   const directives = [
     "default-src 'self'",
@@ -39,7 +41,7 @@ export function contentSecurityPolicy(env: Env): string {
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob:",
     "font-src 'self' data:",
-    `connect-src ${list("'self'", plausible, sentry, dev && "ws:")}`,
+    `connect-src ${list("'self'", plausible, sentry, mqtt, dev && "ws:")}`,
     // The simulator and the editor run in same-origin module workers.
     "worker-src 'self' blob:",
     "object-src 'none'",

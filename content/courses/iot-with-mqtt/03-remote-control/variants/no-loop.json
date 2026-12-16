@@ -1,0 +1,83 @@
+{
+  "about": "Forgets mqtt.loop(), so the messages wait forever and the LED never changes.",
+  "expect": "fail",
+  "failing": ["\"on\" on \"led\" turns the LED on", "It reports the new state on \"led/state\""],
+  "reasonIncludes": ["led1 is not lit at 600 ms"],
+  "warnings": [],
+  "project": {
+    "version": 1,
+    "board": "arduino-uno",
+    "parts": [
+      {
+        "id": "uno",
+        "type": "arduino-uno",
+        "x": 60,
+        "y": 260,
+        "rotation": 0,
+        "props": {}
+      },
+      {
+        "id": "r1",
+        "type": "resistor",
+        "x": 190,
+        "y": 175,
+        "rotation": 0,
+        "props": {
+          "resistance": 220
+        }
+      },
+      {
+        "id": "led1",
+        "type": "led",
+        "x": 210,
+        "y": 80,
+        "rotation": 0,
+        "props": {
+          "color": "red"
+        }
+      }
+    ],
+    "wires": [
+      {
+        "id": "w1",
+        "from": {
+          "part": "uno",
+          "pin": "9"
+        },
+        "to": {
+          "part": "r1",
+          "pin": "1"
+        },
+        "color": "green",
+        "points": []
+      },
+      {
+        "id": "w2",
+        "from": {
+          "part": "r1",
+          "pin": "2"
+        },
+        "to": {
+          "part": "led1",
+          "pin": "A"
+        },
+        "color": "green",
+        "points": []
+      },
+      {
+        "id": "w3",
+        "from": {
+          "part": "led1",
+          "pin": "C"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "GND.1"
+        },
+        "color": "black",
+        "points": []
+      }
+    ],
+    "code": "// Remote control: switch the LED from the dashboard.\n#include <IoTSproutMQTT.h>\n#include <string.h>\n\nconst int LED = 9;\n\nIoTSproutMQTT mqtt;\n\n// True when the payload is exactly `word`. Payloads are bytes with a length, not strings.\nbool is(const uint8_t* payload, unsigned int length, const char* word) {\n  return length == strlen(word) && memcmp(payload, word, length) == 0;\n}\n\nvoid onMessage(const char* topic, const uint8_t* payload, unsigned int length) {\n  if (strcmp(topic, \"led\") != 0) return;\n  if (is(payload, length, \"on\")) {\n    digitalWrite(LED, HIGH);\n    mqtt.publish(\"led/state\", \"on\", true);\n  } else if (is(payload, length, \"off\")) {\n    digitalWrite(LED, LOW);\n    mqtt.publish(\"led/state\", \"off\", true);\n  }\n}\n\nvoid setup() {\n  pinMode(LED, OUTPUT);\n  mqtt.begin();\n  while (!mqtt.connected()) delay(10);\n  mqtt.onMessage(onMessage);\n  mqtt.subscribe(\"led\");\n}\n\nvoid loop() {\n}\n"
+  }
+}

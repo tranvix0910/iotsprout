@@ -23,7 +23,7 @@ describe("SimulatorClient", () => {
     const loading = client.load(":00000001FF");
     w.reply({ type: "loaded" });
     await expect(loading).resolves.toBeUndefined();
-    expect(w.sent[0]).toEqual({ type: "load", hex: ":00000001FF" });
+    expect(w.sent[0]).toEqual({ type: "load", hex: ":00000001FF", network: false });
   });
 
   it("rejects load on a worker error", async () => {
@@ -53,5 +53,27 @@ describe("SimulatorClient", () => {
       { type: "setPin", pin: "D2", high: false },
       { type: "setAnalog", pin: "A0", volts: 2.5 },
     ]);
+  });
+
+  it("routes the sketch's network calls to the transport and the sink to the worker", () => {
+    const w = fakeWorker();
+    const client = new SimulatorClient(w.worker);
+    const calls: string[] = [];
+    void client.load("hex", {
+      publish: (t, p, r) => calls.push(`pub ${t} ${p.length} ${r}`),
+      subscribe: (f) => calls.push(`sub ${f}`),
+      unsubscribe: (f) => calls.push(`unsub ${f}`),
+    });
+    w.reply({ type: "net", op: "subscribe", filter: "cmd" });
+    w.reply({ type: "net", op: "publish", topic: "t", payload: new Uint8Array(2), retain: true });
+    w.reply({ type: "net", op: "unsubscribe", filter: "cmd" });
+    client.networkSink.setConnected(true);
+    client.networkSink.deliver("cmd", "ok");
+    expect(calls).toEqual(["sub cmd", "pub t 2 true", "unsub cmd"]);
+    expect(w.sent.slice(1)).toEqual([
+      { type: "netConnected", connected: true },
+      { type: "netDeliver", topic: "cmd", payload: new TextEncoder().encode("ok") },
+    ]);
+    expect(w.sent[0]).toMatchObject({ network: true });
   });
 });

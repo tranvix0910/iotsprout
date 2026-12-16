@@ -166,7 +166,7 @@ jobs:
       - run: pnpm db:migrate
       - name: Migrations match the schema
         run: pnpm --filter @iotsprout/web db:generate && git diff --exit-code apps/web/drizzle && test -z "$(git status --porcelain apps/web/drizzle)"
-      - run: pnpm --filter @iotsprout/web exec vitest run src/features/projects src/features/auth
+      - run: pnpm --filter @iotsprout/web exec vitest run src/features/projects src/features/auth src/features/iot
       - run: pnpm --filter @iotsprout/web exec playwright install --with-deps chromium
       - run: pnpm --filter @iotsprout/web exec playwright test e2e/accounts.spec.ts
       - name: Lesson progress against the database
@@ -198,6 +198,71 @@ jobs:
           docker logs mqtt; exit 1
       - name: TLS handshake succeeds with the configured certificate
         run: echo | openssl s_client -connect 127.0.0.1:8883 -CAfile cert.pem -verify_return_error
+
+  # A simulated sketch and the device dashboard talking through the real broker (T11.2, T11.3):
+  # the broker image, PostgreSQL for accounts, and the sandboxed compiler for the sketch.
+  iot-broker:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17.11-alpine
+        env:
+          POSTGRES_USER: iotsprout
+          POSTGRES_PASSWORD: iotsprout
+          POSTGRES_DB: iotsprout
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U iotsprout" --health-interval 2s --health-timeout 5s
+          --health-retries 20
+    env:
+      DATABASE_URL: postgres://iotsprout:iotsprout@127.0.0.1:5432/iotsprout
+      AUTH_SECRET: ci-only-secret-not-for-production
+      AUTH_EMAIL_OUTBOX: ${{ github.workspace }}/outbox.jsonl
+      MQTT_AUTH_SECRET: ci-secret-that-is-at-least-32-characters
+      MQTT_WS_URL: ws://127.0.0.1:8080/mqtt
+      COMPILER_URL: http://127.0.0.1:8010
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: docker build -f services/mqtt/Dockerfile -t iotsprout-mqtt .
+      - run: docker build -t iotsprout-compiler services/compiler
+      - name: Start the broker and the sandboxed compiler
+        run: |
+          openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj /CN=localhost \
+            -addext subjectAltName=IP:127.0.0.1 -keyout key.pem -out cert.pem
+          docker run -d --name mqtt --read-only --cap-drop ALL \
+            -p 127.0.0.1:8883:8883 -p 127.0.0.1:8080:8080 \
+            -e MQTT_AUTH_SECRET -e MQTT_TLS_CERT="$(cat cert.pem)" -e MQTT_TLS_KEY="$(cat key.pem)" \
+            iotsprout-mqtt
+          docker network create --internal sandbox
+          docker network create edge
+          docker run -d --name compiler --network sandbox --network-alias compiler \
+            --read-only --tmpfs /tmp:size=256m --cap-drop ALL \
+            --security-opt no-new-privileges:true --pids-limit 128 --memory 1g --cpus 1 \
+            -e RATE_LIMIT_PER_MIN=500 iotsprout-compiler
+          docker run -d --name gateway --network edge -p 127.0.0.1:8010:8000 \
+            --read-only --cap-drop ALL \
+            alpine/socat:1.8.0.3 TCP-LISTEN:8000,fork,reuseaddr TCP:compiler:8000
+          docker network connect sandbox gateway
+          for i in $(seq 1 30); do
+            curl -sf http://127.0.0.1:8080/health && curl -sf http://127.0.0.1:8010/health && exit 0
+            sleep 1
+          done
+          docker logs mqtt; docker logs compiler; exit 1
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm db:migrate
+      - run: pnpm --filter @iotsprout/web exec playwright install --with-deps chromium
+      - run: pnpm --filter @iotsprout/web exec playwright test e2e/iot.spec.ts
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: iot-broker-traces
+          path: apps/web/test-results/
+          retention-days: 7
 
   # content/legal/third-party-notices.md is generated; fail when a dependency or the compiler's
   # library list changed without regenerating it (run "pnpm notices").

@@ -19,6 +19,20 @@ describe("content security policy", () => {
     expect(csp).not.toContain("upgrade-insecure-requests");
   });
 
+  it("allows the MQTT broker's WebSocket origin only when it is configured", () => {
+    const csp = contentSecurityPolicy({
+      NODE_ENV: "production",
+      MQTT_WS_URL: "wss://mqtt.iotsprout.example/mqtt",
+    });
+    expect(directive(csp, "connect-src")).toEqual(["'self'", "wss://mqtt.iotsprout.example"]);
+    expect(
+      directive(
+        contentSecurityPolicy({ NODE_ENV: "production", MQTT_WS_URL: "nope" }),
+        "connect-src",
+      ),
+    ).toEqual(["'self'"]);
+  });
+
   it("allows eval and the HMR socket only in development", () => {
     const csp = contentSecurityPolicy({ NODE_ENV: "development" });
     expect(directive(csp, "script-src")).toContain("'unsafe-eval'");

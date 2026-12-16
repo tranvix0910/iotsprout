@@ -18,7 +18,8 @@ Report a vulnerability through a private GitHub security advisory on this reposi
       headers" (browser), and `curl -I` through Caddy returned all of them.
 - [x] **CSP**: `default-src 'self'`; `object-src 'none'`; `base-uri 'self'`;
       `frame-ancestors 'none'`; `form-action` limited to self and the two OAuth providers;
-      `connect-src` is self plus the Plausible and Sentry origins only when configured;
+      `connect-src` is self plus the Plausible, Sentry and MQTT WebSocket origins only when
+      configured;
       `'unsafe-eval'` and `ws:` only in development.
       Evidence: the landing page (live simulator in a worker), the playground (Monaco,
       the part web components) and the legal pages load with **no console errors or CSP

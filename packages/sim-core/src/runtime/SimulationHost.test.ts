@@ -85,4 +85,35 @@ describe("SimulationHost", () => {
     h.handle({ type: "load", hex: "not hex" });
     expect(sent.map((m) => m.type)).toEqual(["error", "error"]);
   });
+
+  it("carries a networked sketch's MQTT calls to the page and back", () => {
+    const { h, sent, frames } = host();
+    h.handle({ type: "netConnected", connected: true });
+    h.handle({ type: "load", hex: hex("mqtt_echo"), network: true });
+    frames(4);
+    const ops = () => sent.flatMap((m) => (m.type === "net" ? [m] : []));
+    expect(ops().map((m) => m.op)).toEqual(["subscribe", "publish"]);
+    expect(ops()[1]).toMatchObject({ topic: "status", retain: true });
+    h.handle({ type: "netDeliver", topic: "cmd", payload: new TextEncoder().encode("hi") });
+    frames(4);
+    const echo = ops().find((m) => m.op === "publish" && m.topic === "echo");
+    expect(echo && new TextDecoder().decode((echo as { payload: Uint8Array }).payload)).toBe("hi");
+  });
+
+  it("a sketch waits while the page is offline, and has no module without network", () => {
+    const { h, sent, frames } = host();
+    h.handle({ type: "load", hex: hex("mqtt_echo"), network: true });
+    frames(4);
+    expect(sent.some((m) => m.type === "net")).toBe(false);
+    h.handle({ type: "netConnected", connected: true });
+    frames(4);
+    expect(sent.some((m) => m.type === "net")).toBe(true);
+
+    const other = host();
+    other.h.handle({ type: "netConnected", connected: true });
+    other.h.handle({ type: "load", hex: hex("mqtt_echo") });
+    other.frames(4);
+    const serial = other.sent.map((m) => (m.type === "serial" ? m.text : "")).join("");
+    expect(serial).toContain("no network module");
+  });
 });

@@ -24,11 +24,13 @@ ARG DEPLOY_ENV=production
 ARG NEXT_PUBLIC_PLAUSIBLE_DOMAIN
 ARG NEXT_PUBLIC_PLAUSIBLE_SRC
 ARG NEXT_PUBLIC_SENTRY_DSN
+# Only for the CSP, when the broker's WebSocket is on another host than the site.
+ARG MQTT_WS_URL
 ENV NEXT_TELEMETRY_DISABLED=1 SITE_URL=$SITE_URL DEPLOY_ENV=$DEPLOY_ENV \
     NEXT_PUBLIC_PLAUSIBLE_DOMAIN=$NEXT_PUBLIC_PLAUSIBLE_DOMAIN \
     NEXT_PUBLIC_PLAUSIBLE_SRC=$NEXT_PUBLIC_PLAUSIBLE_SRC \
     NEXT_PUBLIC_SENTRY_DSN=$NEXT_PUBLIC_SENTRY_DSN
-RUN pnpm --filter @iotsprout/web build
+RUN MQTT_WS_URL=$MQTT_WS_URL pnpm --filter @iotsprout/web build
 # The migration runner (packages/migrate) with only its own dependencies, from the lockfile.
 RUN pnpm --filter @iotsprout/migrate deploy --prod --legacy --ignore-scripts /migrate \
  && cp -r apps/web/drizzle /migrate/drizzle

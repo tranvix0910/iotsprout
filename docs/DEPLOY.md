@@ -119,7 +119,8 @@ Everything here needs your accounts; nothing in the repo does it for you.
    `DATABASE_URL`, `AUTH_SECRET` (`openssl rand -base64 33`), `AUTH_URL`, the sign-in
    providers ([SETUP.md](SETUP.md)), and optionally `SENTRY_DSN`. For MQTT put a
    certificate for the host in `/opt/iotsprout/mqtt-certs/{cert,key}.pem` and set
-   `MQTT_AUTH_SECRET` and `COMPOSE_PROFILES=mqtt`. For previews set `PREVIEW_DOMAIN`,
+   `MQTT_AUTH_SECRET`, `MQTT_WS_URL=wss://<host>/mqtt`, `MQTT_TLS_HOST=<host>` and
+   `COMPOSE_PROFILES=mqtt`. For previews set `PREVIEW_DOMAIN`,
    `PREVIEW_DATABASE_ADMIN_URL` (`terraform output -raw database_admin_url`) and
    `PREVIEW_AUTH_SECRET`.
 
@@ -135,7 +136,9 @@ Everything here needs your accounts; nothing in the repo does it for you.
    | `GHCR_PULL_TOKEN`    | a read-only `read:packages` token, if the packages are private |
 
    Repository variables: `DEPLOY_ENABLED=true`, `SITE_URL` (`https://<host>`), and
-   optionally `PLAUSIBLE_DOMAIN`, `PLAUSIBLE_SRC`, `SENTRY_DSN_BROWSER`; for previews
+   optionally `PLAUSIBLE_DOMAIN`, `PLAUSIBLE_SRC`, `SENTRY_DSN_BROWSER`, and
+   `MQTT_WS_URL` if the broker's WebSocket is on another host than the site (the CSP is
+   built with it; the default `wss://<host>/mqtt` through Caddy needs nothing); for previews
    `PREVIEW_ENABLED=true` and `PREVIEW_DOMAIN`. Add a required reviewer to `production`
    if releases should wait for approval.
 

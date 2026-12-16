@@ -123,7 +123,7 @@ export class AnalogCircuit {
       return id !== undefined && (grounds.has(id) || (net.nets[id]?.pins.length ?? 0) > 1);
     };
     const add = <T extends Element>(e: T): T => this.circuit.add(e);
-    const supplied = new Set<string>();
+    const supplied = new Map<string, { pin: string; volts: number }>();
     let analogParts = 0;
     let reactive = false;
 
@@ -134,14 +134,26 @@ export class AnalogCircuit {
         this.spec = pinSpec(def.board.engine);
         for (const pin of def.pins) {
           const n = node(pin.name);
-          if (n === undefined || n === "0") continue;
+          if (n === undefined) continue;
           const volts = def.board.supply(pin.name);
           if (volts !== undefined) {
-            if (!supplied.has(n))
+            // A supply pin on ground, or two supplies of different voltage on one net, is a
+            // short the real board would not survive; the same supply twice is just one net.
+            const other = supplied.get(n);
+            if (n === "0" || (other && other.volts !== volts)) {
+              const to = n === "0" ? "GND" : `${other!.pin} (${other!.volts} V)`;
+              throw new AnalogError(
+                "invalid",
+                `Short circuit: ${pin.name} (${volts} V) is wired straight to ${to}`,
+              );
+            }
+            if (!other) {
               add(vsource(`${part.id}:${pin.name}`, n, "0", volts, SUPPLY_OHMS));
-            supplied.add(n);
+              supplied.set(n, { pin: pin.name, volts });
+            }
             continue;
           }
+          if (n === "0") continue;
           const sim = def.board.simPin(pin.name);
           if (sim && !this.pins.has(sim))
             this.pins.set(sim, {

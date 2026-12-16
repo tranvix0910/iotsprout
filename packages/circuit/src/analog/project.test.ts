@@ -252,4 +252,17 @@ describe("review fixes: errors", () => {
     expect(r!.analogError).toMatch(/c1/);
     expect(r!.analogError).toMatch(/capacitance/);
   });
+
+  it.each([
+    ["5V wired to GND", "uno:5V uno:GND.1", /5V.*GND|GND.*5V/],
+    ["5V wired to 3.3V", "uno:5V uno:3.3V", /5V.*3\.3V|3\.3V.*5V/],
+  ])("reports a supply short: %s", (_name, wire, names) => {
+    const p = circuit(
+      [{ id: "c1", type: "capacitor-ceramic" }],
+      [wire, "uno:5V c1:1", "c1:2 uno:GND.2"],
+    );
+    const r = resolve(p, out({}));
+    expect(r.analogError).toMatch(/short/i);
+    expect(r.analogError).toMatch(names);
+  });
 });

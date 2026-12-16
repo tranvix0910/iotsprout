@@ -102,6 +102,33 @@ services:
     depends_on: [esp32-sim]
     profiles: [esp32]
 
+  # ESP32 sketches compile in their own image (the Espressif toolchains), sandboxed like the
+  # AVR compiler. The web app reaches it at ESP32_COMPILER_URL (deploy/env.example).
+  esp32-compiler:
+    <<: *hardened
+    image: ${IMAGE_PREFIX}/esp32-compiler:${IMAGE_TAG}
+    environment:
+      RATE_LIMIT_PER_MIN: ${COMPILER_RATE_LIMIT_PER_MIN:-10}
+      MAX_CONCURRENT_COMPILES: ${COMPILER_MAX_CONCURRENT:-2}
+      TRUST_PROXY_HEADER: x-forwarded-for
+    # The ESP32 toolchain runs helper binaries from its build folder, so /tmp needs exec.
+    tmpfs: ["/tmp:size=1g,exec"]
+    pids_limit: 256
+    mem_limit: 2g
+    cpus: 2
+    networks:
+      sandbox:
+        aliases: [esp32-compiler]
+    profiles: [esp32]
+
+  esp32-compiler-gateway:
+    <<: *hardened
+    image: alpine/socat:1.8.0.3
+    command: TCP-LISTEN:8000,fork,reuseaddr TCP:esp32-compiler:8000
+    networks: [sandbox, edge]
+    depends_on: [esp32-compiler]
+    profiles: [esp32]
+
   mqtt:
     <<: *hardened
     image: ${IMAGE_PREFIX}/mqtt:${IMAGE_TAG}

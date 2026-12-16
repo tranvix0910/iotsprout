@@ -64,7 +64,10 @@ const resistorPart: AnalogPartDef = {
   pins: twoLead("1", "2"),
   defaults: { resistance: 1000 },
   presets: {
-    resistance: { unit: "Ω", values: [100, 220, 330, 470, 1000, 2200, 4700, 10e3, 47e3, 100e3] },
+    resistance: {
+      unit: "Ω",
+      values: [100, 220, 330, 470, 1000, 2200, 4700, 10e3, 22e3, 47e3, 100e3, 1e6],
+    },
   },
   svg: (p) => resistorSvg(num(p.resistance, 1000)),
   elements: (id, p, n) => [resistor(id, n("1"), n("2"), num(p.resistance, 1000))],
@@ -81,7 +84,9 @@ const ceramicPart: AnalogPartDef = {
     { name: "2", x: 17, y: 40 },
   ],
   defaults: { capacitance: 100e-9 },
-  presets: { capacitance: { unit: "F", values: [10e-12, 100e-12, 1e-9, 10e-9, 100e-9, 1e-6] } },
+  presets: {
+    capacitance: { unit: "F", values: [10e-12, 22e-12, 100e-12, 1e-9, 10e-9, 100e-9, 1e-6] },
+  },
   svg: (p) => ceramicSvg(num(p.capacitance, 100e-9)),
   elements: (id, p, n) => [capacitor(id, n("1"), n("2"), num(p.capacitance, 100e-9))],
 };

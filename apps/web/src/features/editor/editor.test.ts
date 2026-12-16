@@ -287,6 +287,10 @@ describe("ESP32 session URL", () => {
     expect(
       esp32Session({ ESP32_SIM_URL: "wss://sim.example.org", ESP32_COMPILER_URL: "http://c" }),
     ).toEqual({ url: "wss://sim.example.org/session" });
+    // Behind Caddy the service lives under /esp32 (deploy/Caddyfile); the prefix must stay.
+    expect(
+      esp32Session({ ESP32_SIM_URL: "wss://iotsprout.example/esp32", ESP32_COMPILER_URL: "c" }),
+    ).toEqual({ url: "wss://iotsprout.example/esp32/session" });
   });
 
   it("signs a 60 s ticket when ESP32_SESSION_SECRET is set", async () => {

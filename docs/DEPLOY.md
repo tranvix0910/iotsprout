@@ -6,16 +6,17 @@ variables below are set.
 
 ## Target: one VM with Docker, plus managed PostgreSQL
 
-| Piece            | Where                                                      | Defined in                      |
-| ---------------- | ---------------------------------------------------------- | ------------------------------- |
-| Web app          | Container on the VM, behind Caddy                          | `apps/web/Dockerfile`           |
-| Compiler         | Container on the VM, internal network only, socat gateway  | `services/compiler/Dockerfile`  |
-| ESP32 simulator  | Same, optional (`esp32` profile)                           | `services/esp32-sim/Dockerfile` |
-| MQTT broker      | Container on the VM, optional (`mqtt` profile)             | `services/mqtt/Dockerfile`      |
-| TLS and routing  | Caddy on the VM (automatic Let's Encrypt certificates)     | `deploy/Caddyfile`              |
-| PostgreSQL       | DigitalOcean Managed PostgreSQL 17, daily backups and PITR | `deploy/terraform/main.tf`      |
-| VM, firewall, IP | DigitalOcean droplet (4 vCPU, 8 GB), reserved IP           | `deploy/terraform/`             |
-| Images           | GitHub Container Registry (`ghcr.io/<owner>/iotsprout/*`)  | `.github/workflows/deploy.yml`  |
+| Piece            | Where                                                      | Defined in                           |
+| ---------------- | ---------------------------------------------------------- | ------------------------------------ |
+| Web app          | Container on the VM, behind Caddy                          | `apps/web/Dockerfile`                |
+| Compiler         | Container on the VM, internal network only, socat gateway  | `services/compiler/Dockerfile`       |
+| ESP32 simulator  | Same, optional (`esp32` profile)                           | `services/esp32-sim/Dockerfile`      |
+| ESP32 compiler   | Same, optional (`esp32` profile)                           | `services/compiler/Dockerfile.esp32` |
+| MQTT broker      | Container on the VM, optional (`mqtt` profile)             | `services/mqtt/Dockerfile`           |
+| TLS and routing  | Caddy on the VM (automatic Let's Encrypt certificates)     | `deploy/Caddyfile`                   |
+| PostgreSQL       | DigitalOcean Managed PostgreSQL 17, daily backups and PITR | `deploy/terraform/main.tf`           |
+| VM, firewall, IP | DigitalOcean droplet (4 vCPU, 8 GB), reserved IP           | `deploy/terraform/`                  |
+| Images           | GitHub Container Registry (`ghcr.io/<owner>/iotsprout/*`)  | `.github/workflows/deploy.yml`       |
 
 Why this target and not the alternatives:
 
@@ -120,7 +121,9 @@ Everything here needs your accounts; nothing in the repo does it for you.
    providers ([SETUP.md](SETUP.md)), and optionally `SENTRY_DSN`. For MQTT put a
    certificate for the host in `/opt/iotsprout/mqtt-certs/{cert,key}.pem` and set
    `MQTT_AUTH_SECRET`, `MQTT_WS_URL=wss://<host>/mqtt`, `MQTT_TLS_HOST=<host>` and
-   `COMPOSE_PROFILES=mqtt`. For previews set `PREVIEW_DOMAIN`,
+   `COMPOSE_PROFILES=mqtt`. For ESP32 boards add `esp32` to `COMPOSE_PROFILES` and set
+   `ESP32_COMPILER_URL=http://esp32-compiler-gateway:8000`, `ESP32_SIM_URL=wss://<host>/esp32`
+   and `ESP32_SESSION_SECRET` (`openssl rand -hex 32`). For previews set `PREVIEW_DOMAIN`,
    `PREVIEW_DATABASE_ADMIN_URL` (`terraform output -raw database_admin_url`) and
    `PREVIEW_AUTH_SECRET`.
 

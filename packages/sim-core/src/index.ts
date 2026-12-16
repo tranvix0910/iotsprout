@@ -76,11 +76,19 @@ export { A4988, a4988Microsteps, type A4988Pins } from "./devices/a4988";
 export { L293d, type DriverOutput, type L293dBridgePins } from "./devices/l293d";
 export {
   EPAPER_BUSY_MS,
+  EPAPER_CODE,
   EPAPER_PANELS,
   Epaper,
   type EpaperPins,
   type EpaperSize,
 } from "./devices/epaper";
+export {
+  Acep565,
+  EPAPER_UC_BUSY_MS,
+  EPAPER_UC_PANELS,
+  Uc8179,
+  type EpaperUcSize,
+} from "./devices/epaperUc";
 export { IrReceiver, IrRemote, NEC_REPEAT, necFrame } from "./devices/ir";
 export { FatImage, MicroSd } from "./devices/microsd";
 export {

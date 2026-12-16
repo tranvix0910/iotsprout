@@ -32,12 +32,32 @@ describe("modules drawn by IoTSprout", () => {
       "epaper-154": [200, 200],
       "epaper-213": [122, 250],
       "epaper-290": [128, 296],
+      "epaper-213-bwr": [122, 250],
+      "epaper-290-bwr": [128, 296],
+      "epaper-420": [400, 300],
+      "epaper-565": [600, 448],
+      "epaper-750": [800, 480],
       "ssd1306-i2c": [128, 64],
     };
     for (const [type, [w, h]] of Object.entries(sizes)) {
       const def = MODULES.find((d) => d.type === type)!;
       expect(def.draw!()).toContain(`data-screen="" width="${w}" height="${h}"`);
     }
+  });
+});
+
+describe("e-paper module keywords", () => {
+  // Controllers per module: SSD1680 (2.13"/2.9" B/W/R), SSD1683 (Waveshare 4.2" V2),
+  // UC8179 (7.5" V2), the ACeP driver (5.65" (F)). Palette search finds a module by its chip.
+  it.each([
+    ["epaper-213-bwr", "ssd1680"],
+    ["epaper-290-bwr", "ssd1680"],
+    ["epaper-420", "ssd1683"],
+    ["epaper-565", "acep"],
+    ["epaper-750", "uc8179"],
+  ])("%s names its controller %s", (type, chip) => {
+    const def = MODULES.find((d) => d.type === type)!;
+    expect(def.keywords).toContain(chip);
   });
 });
 

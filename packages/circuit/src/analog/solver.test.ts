@@ -8,6 +8,9 @@ import {
   DIODES,
   inductor,
   isource,
+  mcuPin,
+  OPAMPS,
+  opamp,
   resistor,
   solveDc,
   vsource,
@@ -177,5 +180,45 @@ describe("errors instead of hangs or NaN", () => {
     c.add(vsource("V1", "a", "0", () => Number.NaN));
     c.add(resistor("R1", "a", "0", 1));
     expect(errorOf(() => solveDc(c)).code).toBe("invalid");
+  });
+});
+
+describe("review fixes", () => {
+  it("an ideal op-amp buffer fed through 10 MΩ is not singular and follows its input", () => {
+    // No input current, so no drop across 10 MΩ: OUT = IN+ = 1 V.
+    const c = new Circuit();
+    c.add(vsource("VP", "vp", "0", 5));
+    c.add(vsource("VN", "vn", "0", -5));
+    c.add(vsource("VI", "src", "0", 1));
+    c.add(resistor("RS", "src", "plus", 10e6));
+    c.add(
+      opamp("U1", { plus: "plus", minus: "out", out: "out", vPos: "vp", vNeg: "vn" }, OPAMPS.ideal),
+    );
+    c.add(resistor("RL", "out", "0", 10e3));
+    const r = solveDc(c);
+    expect(r.v("out")).toBeCloseTo(1, 3);
+    expect(r.v("plus")).toBeCloseTo(1, 3);
+  });
+
+  it("a Solution keeps its numbers after the elements are solved again or a pin is changed", () => {
+    // 5 V pin (25 Ω) into 975 Ω: 5 mA.
+    const pin = mcuPin("D2", "a", { mode: "output", level: 1 });
+    const r1 = resistor("R1", "a", "0", 975);
+    const first = new Circuit();
+    first.add(pin);
+    first.add(r1);
+    const s1 = solveDc(first);
+    expect(s1.i("R1")).toBeCloseTo(0.005, 6);
+    // The same elements in another circuit, in another order, with another node first.
+    const second = new Circuit();
+    second.add(vsource("VX", "b", "0", 1));
+    second.add(resistor("RX", "b", "0", 1));
+    second.add(r1);
+    second.add(pin);
+    solveDc(second);
+    pin.setDrive({ mode: "output", level: 0 });
+    expect(s1.i("R1")).toBeCloseTo(0.005, 6);
+    expect(s1.i("D2")).toBeCloseTo(0.005, 6);
+    expect(s1.v("a")).toBeCloseTo(4.875, 6);
   });
 });

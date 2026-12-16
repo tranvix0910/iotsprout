@@ -264,4 +264,18 @@ describe("ESP32 session URL", () => {
       esp32Session({ ESP32_SIM_URL: "wss://sim.example.org", ESP32_COMPILER_URL: "http://c" }),
     ).toEqual({ url: "wss://sim.example.org/session" });
   });
+
+  it("signs a 60 s ticket when ESP32_SESSION_SECRET is set", async () => {
+    const { createHmac } = await import("node:crypto");
+    const { esp32Session } = await import("./esp32");
+    const env = {
+      ESP32_SIM_URL: "wss://sim.example.org",
+      ESP32_COMPILER_URL: "http://c",
+      ESP32_SESSION_SECRET: "s".repeat(32),
+    };
+    const { url } = esp32Session(env, 1_000_000_000);
+    const ticket = new URL(url!).searchParams.get("ticket")!;
+    const mac = createHmac("sha256", "s".repeat(32)).update("1000060").digest("hex");
+    expect(ticket).toBe(`1000060.${mac}`);
+  });
 });

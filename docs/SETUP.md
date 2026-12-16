@@ -74,7 +74,10 @@ everything else works.
 3. Set `ESP32_COMPILER_URL=http://127.0.0.1:8020` and `ESP32_SIM_URL=ws://127.0.0.1:8030`.
    The browser connects to `ESP32_SIM_URL` itself, so in production it must be the public
    `wss://` address of the service (behind a TLS proxy). Set `ALLOWED_ORIGINS` on the service to
-   the site's origin so other sites cannot open sessions.
+   the site's origin so other sites cannot open sessions, and set the same random secret as
+   `ESP32_SESSION_SECRET` on the web app and `SESSION_SECRET` on the service: `/api/esp32` then
+   hands out a ticket that is good for 60 s, and the service refuses sessions without one
+   (scripts that fake an `Origin` header included). Both unset: any client can open a session.
 
 The service's limits are env vars: `MAX_SESSIONS` (4), `SESSION_TIMEOUT_S` (600, wall clock per
 session), `IDLE_TIMEOUT_S` (120). See `services/esp32-sim/README.md`.

@@ -1,6 +1,9 @@
 """Unit tests that need no QEMU: the harness protocol, image checks and session limits."""
 
+import hashlib
+import hmac
 import importlib
+import time
 
 import pytest
 from fastapi.testclient import TestClient
@@ -117,3 +120,32 @@ def test_max_sessions_turns_extra_clients_away(monkeypatch):
         first.receive_json()
         with client.websocket_connect("/session") as second:
             assert "busy" in second.receive_json()["message"]
+
+
+def _ticket(secret: str, expiry: int) -> str:
+    return (
+        f"{expiry}." + hmac.new(secret.encode(), str(expiry).encode(), hashlib.sha256).hexdigest()
+    )
+
+
+def test_session_tickets():
+    secret = "s" * 32
+    now = 1_000_000
+    assert main.ticket_ok("anything", secret="")  # no secret: open (development)
+    assert main.ticket_ok(_ticket(secret, now + 60), secret, now)
+    assert not main.ticket_ok(_ticket(secret, now - 1), secret, now)  # expired
+    assert not main.ticket_ok(_ticket(secret, now + 3600), secret, now)  # too far ahead
+    assert not main.ticket_ok(_ticket("other" * 8, now + 60), secret, now)
+    assert not main.ticket_ok("", secret, now)
+    assert not main.ticket_ok("x.y", secret, now)
+
+
+def test_sessions_need_a_ticket_when_a_secret_is_set(monkeypatch):
+    monkeypatch.setattr(main, "SESSION_SECRET", "s" * 32)
+    with TestClient(main.app) as client:
+        with pytest.raises(WebSocketDisconnect), client.websocket_connect("/session") as ws:
+            ws.receive_json()
+        ticket = _ticket("s" * 32, int(time.time()) + 60)
+        with client.websocket_connect(f"/session?ticket={ticket}") as ws:
+            ws.send_json({"type": "status"})
+            assert ws.receive_json()["type"] == "error"  # accepted, but nothing loaded

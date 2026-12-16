@@ -315,6 +315,8 @@ export function readPackage(dir, license) {
   const author = authorName(pkg.author);
   return {
     name: stableName(pkg.name, pkg),
+    // Only kept for packages limited to some OSes that stableName cannot rename.
+    os: stableName(pkg.name, pkg) === pkg.name && Array.isArray(pkg.os) ? pkg.os : undefined,
     version: pkg.version,
     license,
     copyright: copyright.length ? [...new Set(copyright)] : author ? [author] : [],
@@ -324,6 +326,10 @@ export function readPackage(dir, license) {
   };
 }
 
+/** npm's `os` field: allowed names, or `!name` for excluded ones. */
+export const runsOnLinux = (os) =>
+  !os.includes("!linux") && (os.includes("linux") || os.every((o) => o.startsWith("!")));
+
 /** @param {Record<string, {paths: string[]}[]>} byLicense output of `pnpm licenses list --json` */
 export function collectNpm(byLicense, read = readPackage) {
   const entries = new Map();
@@ -331,6 +337,10 @@ export function collectNpm(byLicense, read = readPackage) {
     for (const p of pkgs) {
       for (const dir of p.paths) {
         const e = read(dir, license);
+        // Builds for one OS without an OS in their name (fsevents) exist only on that OS;
+        // list what ships on Linux, so the file is the same wherever it is generated.
+        if (e.os && !runsOnLinux(e.os)) continue;
+        delete e.os;
         const key = `${e.name}@${e.version}`;
         const prev = entries.get(key);
         if (prev) {

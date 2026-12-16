@@ -14,6 +14,7 @@ import {
   parseDockerfile,
   parseLibraries,
   readPackage,
+  runsOnLinux,
   render,
   sourceUrl,
   stableName,
@@ -106,6 +107,22 @@ test("collectNpm merges paths of one version and sorts by name", () => {
     list.map((e) => e.name),
     ["alpha", "zeta"],
   );
+});
+
+test("collectNpm leaves out builds that never run on Linux", () => {
+  const mac = fakePackage({
+    "package.json": { name: "fsevents", version: "2.3.3", os: ["darwin"] },
+    LICENSE: MIT("F"),
+  });
+  const any = fakePackage({ "package.json": { name: "chokidar", version: "4.0.0" } });
+  assert.deepEqual(
+    collectNpm({ MIT: [{ paths: [mac] }, { paths: [any] }] }).map((e) => e.name),
+    ["chokidar"],
+  );
+  assert.equal(runsOnLinux(["linux", "darwin"]), true);
+  assert.equal(runsOnLinux(["!win32"]), true);
+  assert.equal(runsOnLinux(["!linux"]), false);
+  assert.equal(runsOnLinux(["darwin"]), false);
 });
 
 const DOCKERFILE = `FROM python

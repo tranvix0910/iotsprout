@@ -14,7 +14,8 @@ import { partDef } from "./parts";
 import type { Behavior } from "./parts/types";
 import type { Part, Project } from "./schema";
 
-export type BoardPin = `D${number}` | `A${number}`;
+/** A board pin as the simulator names it: "D13" on Arduinos, "GP25" on RP2040, "GPIO2" on ESP32. */
+export type BoardPin = string;
 
 export interface BoardState {
   /** Output level of each board pin the sketch drives. Pins not listed are inputs. */
@@ -98,6 +99,7 @@ export function resolve(project: Project, board: BoardState): Resolution {
   const cSrc = drivenNets(project, conductive, board);
 
   const netLevels = direct.nets.map((n) => levelOf(n.id, dSrc));
+  const vcc = project.parts.map((p) => partDef(p.type).board?.vcc).find(Boolean) ?? 5;
   const parts: Record<string, PartState> = {};
   const analog: Partial<Record<BoardPin, number>> = {};
   const at = (net: Netlist, part: Part, pin: string) =>
@@ -129,7 +131,7 @@ export function resolve(project: Project, board: BoardState): Resolution {
         state.active = anodeHigh(part, b.signal) && reachesGround(part, b.ground);
       } else if (b.kind === "divider") {
         const powered = reachesHigh(part, b.high) && reachesGround(part, b.low);
-        const volts = powered ? 5 * Math.min(1, Math.max(0, b.ratio(part))) : 0;
+        const volts = powered ? vcc * Math.min(1, Math.max(0, b.ratio(part))) : 0;
         for (const pin of boardPinsOn(project, direct, at(direct, part, b.out)))
           analog[pin] = volts;
       }

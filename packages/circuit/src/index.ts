@@ -9,6 +9,7 @@ export {
   unoSimPin,
   unoSupply,
 } from "./parts";
+export { BOARD_IDS, type BoardId } from "./parts";
 export type { Behavior, BoardDef, PartDef, PartGroup, PinDef, PinKind } from "./parts";
 export { buildNetlist, parsePinKey, pinKey, type Net, type Netlist, type PinKey } from "./netlist";
 export {

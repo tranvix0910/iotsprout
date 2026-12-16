@@ -9,12 +9,16 @@ export {
 } from "./avr/AvrRunner";
 export {
   AVR_BOARDS,
+  LEONARDO,
   MEGA,
+  MICRO,
   NANO,
+  PRO_MINI,
   UNO,
   type AvrBoard,
   type AvrPinDef,
   type AvrPortName,
+  type LeonardoPin,
   type MegaPin,
   type NanoPin,
   type UnoPin,
@@ -25,7 +29,8 @@ export { ARDUINO_PINS, adcChannelOf, pinOf, type ArduinoPin, type PortName } fro
 export { Scheduler, type SchedulerOptions, type Steppable } from "./runtime/Scheduler";
 export { SimulationHost } from "./runtime/SimulationHost";
 export { SimulatorClient, type SimulatorEvents } from "./runtime/SimulatorClient";
-export type { FromWorker, NetOp, PinChange, ToWorker } from "./runtime/protocol";
+export type { FromWorker, NetOp, PinChange, SimPin, ToWorker } from "./runtime/protocol";
+export { SIM_BOARDS, createRunner, type Runner, type SimBoard } from "./runtime/boards";
 export { Dht22, dht22Frame } from "./devices/dht22";
 export { HcSr04, echoMicros } from "./devices/hcsr04";
 export { LCD_I2C_ADDRESS, Lcd1602 } from "./devices/lcd1602";
@@ -70,6 +75,8 @@ export { BiaxialStepper, StepperMotor, type StepperPins } from "./devices/steppe
 export {
   PICO_PINS,
   PicoRunner,
+  RP2040_BOARDS,
+  type Rp2040Board,
   type PicoPin,
   type PicoPinListener,
   type PicoSerialPort,

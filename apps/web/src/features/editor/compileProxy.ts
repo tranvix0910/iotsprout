@@ -1,40 +1,64 @@
+import { BOARD_IDS, boardOf, type BoardId } from "@iotsprout/circuit";
 import type { CompileProblem } from "./problems";
 
-/** What the browser gets back from POST /api/compile. */
+/**
+ * What the browser gets back from POST /api/compile. `hex` is the firmware the simulator loads:
+ * Intel HEX for AVR boards, or a base64 flash image for RP2040 and ESP32 boards.
+ */
 export type CompileResult =
   | { ok: true; hex: string; log: string; errors: CompileProblem[]; cached: boolean }
   | { ok: false; log: string; errors: CompileProblem[]; message?: string };
 
+/** Compiler addresses from the server environment. ESP32 boards use their own compiler image. */
+export interface Compilers {
+  avr: string | undefined;
+  esp32?: string | undefined;
+}
+
 /** Same limit as services/compiler (MAX_SKETCH_BYTES). */
 export const MAX_SKETCH_BYTES = 64 * 1024;
-const TIMEOUT_MS = 45_000;
+const TIMEOUT_MS = 100_000; // the first RP2040 compile in a fresh container builds its core
+const ESP32_TIMEOUT_MS = 150_000;
 
 const fail = (status: number, message: string) =>
   Response.json({ ok: false, log: "", errors: [], message } satisfies CompileResult, { status });
 
 /**
  * Checks a compile request from the browser and forwards it to the compiler service.
- * The compiler's address stays on the server; only { code } is accepted from the client
- * and the board is fixed to the Uno.
+ * The compiler's address stays on the server. The client sends { code, board? }: `board` is a
+ * board part type ("arduino-uno", "esp32-devkit-v1"), mapped here to the compiler's board, so
+ * the client never names an arbitrary FQBN. It defaults to the Uno.
  */
 export async function proxyCompile(
   request: Request,
-  compilerUrl: string | undefined,
+  compilers: string | undefined | Compilers,
   fetchImpl: typeof fetch = fetch,
 ): Promise<Response> {
-  if (!compilerUrl)
-    return fail(503, "The compiler is not configured. Set COMPILER_URL on the server.");
+  const urls = typeof compilers === "object" ? compilers : { avr: compilers };
 
   // JSON escaping can grow the code up to 6x, so the body limit is above MAX_SKETCH_BYTES.
   const raw = await readLimited(request, MAX_SKETCH_BYTES * 6 + 1024);
   if (raw === undefined) return fail(413, "The sketch is too long (64 KB at most).");
   let code: unknown;
+  let board: unknown;
   try {
-    code = (JSON.parse(raw) as { code?: unknown } | null)?.code;
+    ({ code, board = "arduino-uno" } = (JSON.parse(raw) as Record<string, unknown> | null) ?? {});
   } catch {
     return fail(400, 'Send JSON like { "code": "..." }.');
   }
   if (typeof code !== "string") return fail(400, "code must be a string.");
+  if (typeof board !== "string" || !(BOARD_IDS as readonly string[]).includes(board))
+    return fail(400, "Unknown board.");
+  const def = boardOf(board as BoardId)!;
+  const esp32 = def.sim === "esp32";
+  const compilerUrl = esp32 ? urls.esp32 : urls.avr;
+  if (!compilerUrl)
+    return fail(
+      503,
+      esp32
+        ? "ESP32 boards are not set up on this server (ESP32_COMPILER_URL)."
+        : "The compiler is not configured. Set COMPILER_URL on the server.",
+    );
   if (new TextEncoder().encode(code).length > MAX_SKETCH_BYTES)
     return fail(413, "The sketch is too long (64 KB at most).");
 
@@ -43,8 +67,9 @@ export async function proxyCompile(
     upstream = await fetchImpl(new URL("/compile", compilerUrl), {
       method: "POST",
       headers: { "content-type": "application/json", "x-forwarded-for": clientAddress(request) },
-      body: JSON.stringify({ code, board: "arduino:avr:uno" }),
-      signal: AbortSignal.timeout(TIMEOUT_MS),
+      body: JSON.stringify({ code, board: def.fqbn }),
+      // An ESP32 compile in a fresh container builds the whole core first.
+      signal: AbortSignal.timeout(esp32 ? ESP32_TIMEOUT_MS : TIMEOUT_MS),
       cache: "no-store",
     });
   } catch {
@@ -55,6 +80,8 @@ export async function proxyCompile(
     | {
         ok?: boolean;
         hex?: string | null;
+        bin?: string | null;
+        flash?: string | null;
         log?: string;
         errors?: CompileProblem[];
         cached?: boolean;
@@ -70,11 +97,12 @@ export async function proxyCompile(
         : `The compiler failed (HTTP ${upstream.status}).`,
     );
 
+  const firmware = body.hex || body.bin || body.flash;
   const result: CompileResult =
-    body.ok && body.hex
+    body.ok && firmware
       ? {
           ok: true,
-          hex: body.hex,
+          hex: firmware,
           log: body.log ?? "",
           errors: body.errors ?? [],
           cached: !!body.cached,

@@ -123,13 +123,22 @@ describe("compile proxy", () => {
     expect(called).toBe(false);
   });
 
-  it("forwards only the code, with the board fixed to the Uno", async () => {
+  it("forwards the code and the board part's FQBN, the Uno by default", async () => {
     let sent: { url: string; body: unknown } | undefined;
     const spy = async (url: string | URL | Request, init?: RequestInit) => {
       sent = { url: String(url), body: JSON.parse(String(init?.body)) };
       return new Response(JSON.stringify({ ok: true, hex: ":00000001FF", log: "", errors: [] }));
     };
-    const res = await proxyCompile(req({ code: "x", board: "evil" }), "http://c:8000", spy);
+    expect((await proxyCompile(req({ code: "x", board: "evil" }), "http://c", spy)).status).toBe(
+      400,
+    );
+    expect(
+      (await proxyCompile(req({ code: "x", board: "arduino:avr:uno" }), "http://c", spy)).status,
+    ).toBe(400);
+    expect(sent).toBeUndefined();
+    await proxyCompile(req({ code: "x", board: "franzininho" }), "http://c:8000", spy);
+    expect(sent?.body).toEqual({ code: "x", board: "ATTinyCore:avr:attinyx5:chip=85,clock=16pll" });
+    const res = await proxyCompile(req({ code: "x" }), "http://c:8000", spy);
     expect(sent).toEqual({
       url: "http://c:8000/compile",
       body: { code: "x", board: "arduino:avr:uno" },
@@ -141,6 +150,33 @@ describe("compile proxy", () => {
       errors: [],
       cached: false,
     });
+  });
+
+  it("sends ESP32 boards to the ESP32 compiler and returns its flash image as the firmware", async () => {
+    let url = "";
+    const spy = async (u: string | URL | Request) => {
+      url = String(u);
+      return new Response(JSON.stringify({ ok: true, flash: "6QAB", log: "", errors: [] }));
+    };
+    const off = await proxyCompile(req({ code: "x", board: "esp32-devkit-v1" }), "http://c", spy);
+    expect(off.status).toBe(503);
+    expect((await off.json()).message).toMatch(/ESP32_COMPILER_URL/);
+    const res = await proxyCompile(
+      req({ code: "x", board: "esp32-devkit-v1" }),
+      { avr: "http://c", esp32: "http://e" },
+      spy,
+    );
+    expect(url).toBe("http://e/compile");
+    expect(await res.json()).toMatchObject({ ok: true, hex: "6QAB" });
+  });
+
+  it("returns an RP2040 flash image (bin) as the firmware", async () => {
+    const res = await proxyCompile(
+      req({ code: "x", board: "nano-rp2040-connect" }),
+      "http://c",
+      upstream(200, { ok: true, hex: null, bin: "AAEC", log: "", errors: [] }),
+    );
+    expect(await res.json()).toMatchObject({ ok: true, hex: "AAEC" });
   });
 
   it("passes compile errors through", async () => {
@@ -186,5 +222,19 @@ describe("compile proxy", () => {
       throw new TypeError("fetch failed");
     };
     expect((await proxyCompile(req({ code: "x" }), "http://c", down)).status).toBe(502);
+  });
+});
+
+describe("ESP32 session URL", () => {
+  it("is off unless both the simulator and its compiler are configured", async () => {
+    const { esp32Session } = await import("./esp32");
+    expect(esp32Session({})).toEqual({ url: null });
+    expect(esp32Session({ ESP32_SIM_URL: "ws://sim:8090" })).toEqual({ url: null });
+    expect(esp32Session({ ESP32_SIM_URL: "http://sim", ESP32_COMPILER_URL: "http://c" })).toEqual({
+      url: null,
+    });
+    expect(
+      esp32Session({ ESP32_SIM_URL: "wss://sim.example.org", ESP32_COMPILER_URL: "http://c" }),
+    ).toEqual({ url: "wss://sim.example.org/session" });
   });
 });

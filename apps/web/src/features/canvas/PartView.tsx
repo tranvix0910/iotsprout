@@ -16,7 +16,15 @@ export function elementProps(part: Part): Record<string, unknown> {
     case "buzzer":
       return { hasSignal: false };
     case "arduino-uno":
+    case "arduino-leonardo":
+    case "arduino-nano":
+    case "arduino-mega":
       return { led13: false };
+    case "franzininho":
+    case "esp32-devkit-v1":
+      return { led1: false };
+    case "nano-rp2040-connect":
+      return { ledBuiltIn: false };
     case "resistor":
       return { value: String(p.resistance ?? 220) };
     case "pushbutton":

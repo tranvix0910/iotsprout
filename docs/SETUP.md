@@ -42,6 +42,47 @@ Tests that need the compiler skip themselves when `COMPILER_URL` is unset:
 - `COMPILER_URL=http://127.0.0.1:8010 pnpm --filter @iotsprout/web test:e2e` adds the
   playground run-loop browser tests.
 
+## ESP32 boards (optional)
+
+ESP32 boards need two more services: the ESP32 compiler (a separate image, about 770 MB, with
+the arduino-esp32 core) and `services/esp32-sim`, which runs sketches in Espressif's QEMU.
+Without `ESP32_COMPILER_URL` and `ESP32_SIM_URL` the board selector hides the ESP32 boards and
+everything else works.
+
+1. Build the images: `docker build -f services/compiler/Dockerfile.esp32 -t iotsprout-esp32-compiler services/compiler`
+   and `docker build -t iotsprout-esp32-sim services/esp32-sim`.
+2. Run both in the sandbox network from the compiler steps, each behind its own gateway (the
+   ESP32 compiler needs an executable `/tmp`):
+
+   ```sh
+   docker run -d --name iotsprout-esp32-compiler --network iotsprout-sandbox \
+     --network-alias esp32-compiler --read-only --tmpfs /tmp:size=1g,exec --cap-drop ALL \
+     --security-opt no-new-privileges:true --pids-limit 256 --memory 2g --cpus 2 \
+     iotsprout-esp32-compiler
+   docker run -d --name iotsprout-esp32-sim --network iotsprout-sandbox --network-alias esp32-sim \
+     --read-only --tmpfs /tmp:size=256m --cap-drop ALL --security-opt no-new-privileges:true \
+     --pids-limit 256 --memory 2g --cpus 2 iotsprout-esp32-sim
+   for gw in "8020 esp32-compiler" "8030 esp32-sim"; do
+     set -- $gw
+     docker run -d --name iotsprout-gw-$2 --network iotsprout-edge -p 127.0.0.1:$1:8000 \
+       --read-only --cap-drop ALL \
+       alpine/socat:1.8.0.3 TCP-LISTEN:8000,fork,reuseaddr TCP:$2:8000
+     docker network connect iotsprout-sandbox iotsprout-gw-$2
+   done
+   ```
+
+3. Set `ESP32_COMPILER_URL=http://127.0.0.1:8020` and `ESP32_SIM_URL=ws://127.0.0.1:8030`.
+   The browser connects to `ESP32_SIM_URL` itself, so in production it must be the public
+   `wss://` address of the service (behind a TLS proxy). Set `ALLOWED_ORIGINS` on the service to
+   the site's origin so other sites cannot open sessions.
+
+The service's limits are env vars: `MAX_SESSIONS` (4), `SESSION_TIMEOUT_S` (600, wall clock per
+session), `IDLE_TIMEOUT_S` (120). See `services/esp32-sim/README.md`.
+
+Tests: `ESP32_COMPILER_URL=http://127.0.0.1:8020 ESP32_SIM_URL=http://127.0.0.1:8030 uv run pytest -m integration`
+in `services/esp32-sim` (run the sim with `-e SESSION_TIMEOUT_S=20` for the time-limit test),
+and `e2e/boards.spec.ts` in `apps/web` with `ESP32_SIM_URL=ws://127.0.0.1:8030`.
+
 ## Accounts and saved projects
 
 Sign-in (Auth.js) and saved projects need PostgreSQL. Without `DATABASE_URL` and

@@ -184,3 +184,53 @@ describe("Franzininho (ATtiny85, ATTinyCore)", () => {
     expect(usi.readPin("PB0")).toBe(false);
   });
 });
+
+describe("Franzininho Blink and Serial", () => {
+  const load = (name: string) =>
+    new Attiny85Runner(
+      readFileSync(new URL(`../../test/fixtures/attiny85/${name}.hex`, import.meta.url), "utf8"),
+    );
+
+  it("Blink toggles the LED on PB1 every 100 ms", () => {
+    const tiny = load("blink");
+    const at: number[] = [];
+    tiny.onPin((pin) => pin === "PB1" && at.push(tiny.millis));
+    tiny.runFor(1000);
+    expect(at.length).toBeGreaterThanOrEqual(9);
+    for (const [a, b] of at.slice(1).map((t, i) => [at[i]!, t] as const))
+      expect(Math.abs(b - a - 100)).toBeLessThan(1.5);
+  });
+
+  it("decodes the software UART on PB0 at 9600 baud", () => {
+    const tiny = load("serial_hello");
+    let out = "";
+    tiny.onSerial((t) => (out += t), 9600);
+    tiny.runFor(650);
+    expect(out).toBe("Hello, ATtiny!\r\n1\r\n2\r\n3\r\n");
+  });
+
+  it("decodes 115200 baud, including 0x00 and 0xFF bytes", () => {
+    const tiny = load("serial_fast");
+    let out = "";
+    tiny.onSerial((t) => (out += t), 115200);
+    tiny.runFor(20);
+    expect(out).toBe("Fast: 0x55 U, 0x00 and 0xFF bytes follow\r\n\u0000ÿ\r\n");
+  });
+});
+
+describe("Franzininho Serial input", () => {
+  it("reads bits sent to PB1 and echoes them", () => {
+    const tiny = new Attiny85Runner(
+      readFileSync(
+        new URL("../../test/fixtures/attiny85/serial_echo.hex", import.meta.url),
+        "utf8",
+      ),
+    );
+    let out = "";
+    tiny.onSerial((t) => (out += t), 9600);
+    tiny.runFor(10);
+    tiny.writeSerial("hi!");
+    tiny.runFor(20);
+    expect(out).toBe("HI!");
+  });
+});

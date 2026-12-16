@@ -152,7 +152,7 @@ describe("batch 1 models through the circuit glue", () => {
   });
 
   it("the Franzininho board model runs its sketch on the part's PB pins", () => {
-    const board = BOARD_MODELS[PARTS["franzininho"]!.model as keyof typeof BOARD_MODELS];
+    const board = BOARD_MODELS[PARTS["franzininho"]!.board!.sim as keyof typeof BOARD_MODELS];
     const hex = readFileSync(
       new URL("../../sim-core/test/fixtures/attiny85/tiny_io.hex", import.meta.url),
       "utf8",

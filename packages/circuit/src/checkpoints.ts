@@ -29,7 +29,7 @@ export type CheckpointPin =
 /** "D13", "13" or "A0" → the simulator's pin name ("D13", "A0"). */
 const BoardPin = z.string().transform((s, ctx): CheckpointPin => {
   const sim = unoSimPin(/^D\d+$/.test(s) ? s.slice(1) : s);
-  if (sim && SIM_PINS.includes(sim)) return sim as CheckpointPin;
+  if (sim && (SIM_PINS as string[]).includes(sim)) return sim as CheckpointPin;
   ctx.addIssue({ code: "custom", message: `Unknown board pin "${s}" (use D0–D13 or A0–A5)` });
   return z.NEVER;
 });

@@ -1,10 +1,10 @@
-import type { ArduinoPin } from "../avr/pins";
 import type { NetworkSink, NetworkTransport } from "../net/NetworkModule";
-import type { FromWorker, PinChange, ToWorker } from "./protocol";
+import type { SimBoard } from "./boards";
+import type { FromWorker, PinChange, SimPin, ToWorker } from "./protocol";
 
 export interface SimulatorEvents {
   onPins?(changes: PinChange[], ms: number): void;
-  onModes?(modes: { outputs: ArduinoPin[]; pullups: ArduinoPin[] }): void;
+  onModes?(modes: { outputs: SimPin[]; pullups: SimPin[] }): void;
   onSerial?(text: string): void;
   onStatus?(status: { running: boolean; simulatedMs: number; speed: number }): void;
   onError?(message: string): void;
@@ -44,23 +44,26 @@ export class SimulatorClient {
   private resolveLoad: (() => void) | undefined;
   private rejectLoad: ((e: Error) => void) | undefined;
 
-  /** Loads firmware. With `network`, the sketch's IoTSproutMQTT calls are carried out there. */
-  load(hex: string, network?: NetworkTransport): Promise<void> {
+  /**
+   * Loads firmware (Intel HEX, or a base64 flash image for RP2040 boards) for `board`, the Uno
+   * by default. With `network`, the sketch's IoTSproutMQTT calls are carried out there.
+   */
+  load(hex: string, network?: NetworkTransport, board?: SimBoard): Promise<void> {
     this.network = network;
     this.ready = new Promise((resolve, reject) => {
       this.resolveLoad = resolve;
       this.rejectLoad = reject;
     });
-    this.send({ type: "load", hex, network: !!network });
+    this.send({ type: "load", hex, board, network: !!network });
     return this.ready;
   }
 
   pause = () => this.send({ type: "pause" });
   resume = () => this.send({ type: "resume" });
   reset = () => this.send({ type: "reset" });
-  setPin = (pin: ArduinoPin, high: boolean) => this.send({ type: "setPin", pin, high });
-  releasePin = (pin: ArduinoPin) => this.send({ type: "releasePin", pin });
-  setAnalog = (pin: ArduinoPin, volts: number) => this.send({ type: "setAnalog", pin, volts });
+  setPin = (pin: SimPin, high: boolean) => this.send({ type: "setPin", pin, high });
+  releasePin = (pin: SimPin) => this.send({ type: "releasePin", pin });
+  setAnalog = (pin: SimPin, volts: number) => this.send({ type: "setAnalog", pin, volts });
   writeSerial = (text: string) => this.send({ type: "serialIn", text });
 
   dispose(): void {

@@ -1,8 +1,6 @@
-import { AvrRunner } from "../avr/AvrRunner";
-import { loadHex } from "../avr/hex";
-import type { ArduinoPin } from "../avr/pins";
 import { NETWORK_MODULE_ADDRESS, NetworkModule } from "../net/NetworkModule";
-import type { FromWorker, ToWorker } from "./protocol";
+import { createRunner, type Runner, type SimBoard } from "./boards";
+import type { FromWorker, PinChange, ToWorker } from "./protocol";
 import { Scheduler, type SchedulerOptions } from "./Scheduler";
 
 /**
@@ -10,10 +8,11 @@ import { Scheduler, type SchedulerOptions } from "./Scheduler";
  * in Node; worker.ts only wires it to postMessage.
  */
 export class SimulationHost {
-  private runner: AvrRunner | undefined;
+  private runner: Runner | undefined;
   private hex = "";
+  private board: SimBoard = "uno";
   private scheduler: Scheduler | undefined;
-  private pins: { pin: ArduinoPin; high: boolean; ms: number }[] = [];
+  private pins: PinChange[] = [];
   private serial = "";
   private modes = "";
   private lastPost = -Infinity;
@@ -44,6 +43,7 @@ export class SimulationHost {
     if (msg.type === "netDeliver") return this.network?.deliver(msg.topic, msg.payload);
     if (msg.type === "load") {
       this.hex = msg.hex;
+      this.board = msg.board ?? "uno";
       this.useNetwork = !!msg.network;
       this.start();
       this.post({ type: "loaded" });
@@ -73,11 +73,11 @@ export class SimulationHost {
   }
 
   private start(): void {
-    const runner = new AvrRunner(loadHex(this.hex));
-    runner.onArduinoPin((pin, high) => this.pins.push({ pin, high, ms: runner.millis }));
+    const runner = createRunner(this.board, this.hex);
+    runner.onPin((pin, high) => this.pins.push({ pin, high, ms: runner.millis }));
     runner.onSerial((t) => (this.serial += t));
     this.network = undefined;
-    if (this.useNetwork) {
+    if (this.useNetwork && runner.addI2CDevice) {
       const post = this.post;
       const net = new NetworkModule({
         publish: (topic, payload, retain) =>
@@ -86,7 +86,7 @@ export class SimulationHost {
         unsubscribe: (filter) => post({ type: "net", op: "unsubscribe", filter }),
       });
       net.setConnected(this.netConnected);
-      runner.addI2CDevice(NETWORK_MODULE_ADDRESS, net);
+      runner.addI2CDevice!(NETWORK_MODULE_ADDRESS, net);
       this.network = net;
     }
     this.runner = runner;

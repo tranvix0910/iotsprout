@@ -4,7 +4,8 @@ import { PART_MIME } from "./Canvas";
 import { PartView } from "./PartView";
 import type { CanvasStore } from "./store";
 
-const PALETTE = Object.keys(PARTS).filter((t) => t !== "arduino-uno");
+// Boards are picked with the board selector, not dragged in: a circuit has exactly one.
+const PALETTE = Object.keys(PARTS).filter((t) => !PARTS[t]!.board);
 const THUMB = 56;
 
 /** Parts sidebar. Drag a part onto the canvas, or press Enter on it to add it near the top left. */

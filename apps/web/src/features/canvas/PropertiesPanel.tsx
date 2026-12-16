@@ -133,7 +133,7 @@ export function PropertiesPanel({ store }: { store: CanvasStore }) {
       <p className="text-xs text-stone-400">
         Rotation {part.rotation}°. Press R to rotate, arrow keys to move.
       </p>
-      {part.type !== "arduino-uno" && (
+      {!partDef(part.type).board && (
         <DeleteButton onClick={() => s.deletePart(part.id)} label="Delete part" />
       )}
     </section>

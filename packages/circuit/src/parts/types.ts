@@ -31,17 +31,41 @@ export type Behavior =
 export type PartGroup =
   "output" | "input" | "sensors" | "displays" | "motors" | "communication" | "power" | "boards";
 
+/** Board part types; each is also a valid Project.board. */
+export const BOARD_IDS = [
+  "arduino-uno",
+  "arduino-nano",
+  "arduino-mega",
+  "arduino-leonardo",
+  "franzininho",
+  "nano-rp2040-connect",
+  "esp32-devkit-v1",
+] as const;
+export type BoardId = (typeof BOARD_IDS)[number];
+
 /** What makes a part a microcontroller board: how its header pins reach the simulator. */
 export interface BoardDef {
   /** Project.board value and compiler board for this part. */
-  id: "arduino-uno" | "arduino-nano" | "arduino-mega";
+  id: BoardId;
   fqbn: string;
-  /** Header pin name → simulator pin ("13" → "D13"), or undefined for power and other pins. */
-  simPin(pin: string): `D${number}` | `A${number}` | undefined;
+  /**
+   * Which simulator runs it: a sim-core board id for the in-browser Worker ("uno", "pico", ...)
+   * or "esp32" for the esp32-sim service.
+   */
+  sim: string;
+  /** Logic level in volts: 5 for the AVR Arduinos, 3.3 for RP2040 and ESP32 boards. */
+  vcc: number;
+  /**
+   * Header pin name → simulator pin ("13" → "D13" on the Uno, "GP25" on the Pico, "D2" →
+   * "GPIO2" on the ESP32), or undefined for power and other pins.
+   */
+  simPin(pin: string): string | undefined;
   /** Supply voltage of a power pin, or undefined. */
   supply(pin: string): number | undefined;
   /** Groups of header pins wired together on the board itself (all GNDs, duplicate headers). */
   internal: string[][];
+  /** The on-board LED: the element property that lights it and the simulator pin driving it. */
+  led?: { prop: string; pin: string };
 }
 
 export interface PartDef {

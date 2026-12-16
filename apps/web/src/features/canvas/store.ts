@@ -1,4 +1,11 @@
-import { partDef, type Part, type PinRef, type Project, type Wire } from "@iotsprout/circuit";
+import {
+  partDef,
+  type BoardId,
+  type Part,
+  type PinRef,
+  type Project,
+  type Wire,
+} from "@iotsprout/circuit";
 import { createStore } from "zustand/vanilla";
 import type { Point } from "./geometry";
 
@@ -27,6 +34,11 @@ export interface CanvasState {
   /** `history: false` for live input (pressing a button while running). */
   setProp(id: string, key: string, value: PropValue, opts?: { history?: boolean }): void;
   addWire(from: PinRef, to: PinRef, points?: Point[]): string | undefined;
+  /**
+   * Swaps the board for another one in place. Wires to header pins the new board also has stay;
+   * the others are removed. One undo step.
+   */
+  setBoard(board: BoardId): void;
   setWireColor(id: string, color: string): void;
   deleteWire(id: string): void;
   deleteSelection(): void;
@@ -124,7 +136,7 @@ export function createCanvasStore(initial: Project = emptyProject()) {
       deletePart(id) {
         // The board is the circuit's anchor; it cannot be removed.
         edit((p) =>
-          p.parts.some((x) => x.id === id && x.type !== "arduino-uno")
+          p.parts.some((x) => x.id === id && !partDef(x.type).board)
             ? {
                 ...p,
                 parts: p.parts.filter((x) => x.id !== id),
@@ -162,6 +174,21 @@ export function createCanvasStore(initial: Project = emptyProject()) {
         edit((p) => ({ ...p, wires: [...p.wires, wire] }));
         set({ selection: { kind: "wire", id } });
         return id;
+      },
+
+      setBoard(board) {
+        edit((p) => {
+          const old = p.parts.find((x) => partDef(x.type).board);
+          if (!old || old.type === board) return p;
+          const pins = new Set(partDef(board).pins.map((x) => x.name));
+          const keep = (r: PinRef) => r.part !== old.id || pins.has(r.pin);
+          return {
+            ...p,
+            board,
+            parts: p.parts.map((x) => (x === old ? { ...x, type: board, props: {} } : x)),
+            wires: p.wires.filter((w) => keep(w.from) && keep(w.to)),
+          };
+        });
       },
 
       setWireColor: (id, color) =>

@@ -3,13 +3,13 @@ import {
   partDef,
   pinKey,
   resolve,
-  unoSimPin,
-  type BoardPin,
   type BoardState,
   type Project,
   type Resolution,
 } from "@iotsprout/circuit";
-import type { ArduinoPin, PinChange } from "@iotsprout/sim-core";
+import type { PinChange, SimPin } from "@iotsprout/sim-core";
+
+type ArduinoPin = SimPin;
 
 /** A pin that toggled within this window counts as driven (PWM, tone), not as a steady level. */
 const ACTIVE_MS = 30;
@@ -69,9 +69,8 @@ export class PinTracker {
   /** Board outputs for resolve(). A toggling pin counts as HIGH so a PWM LED or a buzzer is on. */
   board(): BoardState {
     const outputs: BoardState["outputs"] = {};
-    for (const pin of this.outputs)
-      outputs[pin as BoardPin] = !!this.pins.get(pin)?.high || this.toggling(pin);
-    return { outputs, pullups: [...this.pullups] as BoardPin[] };
+    for (const pin of this.outputs) outputs[pin] = !!this.pins.get(pin)?.high || this.toggling(pin);
+    return { outputs, pullups: [...this.pullups] };
   }
 
   /** Width of the last HIGH pulse in ms, if the pin is pulsing. */
@@ -117,8 +116,8 @@ function boardPinsOf(project: Project, part: string, pin: string): ArduinoPin[] 
   return (net.nets[id]?.pins ?? []).flatMap((key) => {
     const [p = "", name = ""] = key.split(/:(.*)/s);
     const board = project.parts.find((x) => x.id === p);
-    const sim = board?.type === "arduino-uno" ? unoSimPin(name) : undefined;
-    return sim ? [sim as ArduinoPin] : [];
+    const sim = board && partDef(board.type).board?.simPin(name);
+    return sim ? [sim] : [];
   });
 }
 
@@ -137,7 +136,8 @@ export function liveFrame(project: Project, tracker: PinTracker): LiveFrame {
         ledGreen: s?.channels?.green ? 1 : 0,
         ledBlue: s?.channels?.blue ? 1 : 0,
       };
-    else if (part.type === "arduino-uno") props[part.id] = { led13: !!board.outputs.D13 };
+    else if (def.board?.led)
+      props[part.id] = { [def.board.led.prop]: !!board.outputs[def.board.led.pin] };
     else if (part.type === "buzzer" || part.type === "servo") {
       const load = def.behaviors.find((b) => b.kind === "load");
       const pins = load && s?.active ? boardPinsOf(project, part.id, load.signal) : [];
@@ -165,13 +165,13 @@ export function inputCommands(
 )[] {
   const out: ReturnType<typeof inputCommands> = [];
   const pins = new Set([...Object.keys(prev?.inputs ?? {}), ...Object.keys(next.inputs)]);
-  for (const pin of pins as Set<ArduinoPin>) {
-    const a = prev?.inputs[pin as BoardPin];
-    const b = next.inputs[pin as BoardPin];
+  for (const pin of pins) {
+    const a = prev?.inputs[pin];
+    const b = next.inputs[pin];
     if (a === b) continue;
     out.push(b === undefined ? { type: "releasePin", pin } : { type: "setPin", pin, high: b });
   }
   for (const [pin, volts] of Object.entries(next.analog) as [ArduinoPin, number][])
-    if (prev?.analog[pin as BoardPin] !== volts) out.push({ type: "setAnalog", pin, volts });
+    if (prev?.analog[pin] !== volts) out.push({ type: "setAnalog", pin, volts });
   return out;
 }

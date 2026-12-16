@@ -1,7 +1,22 @@
 "use client";
-import { checkCircuit, type Part, type Project } from "@iotsprout/circuit";
+import {
+  BOARD_IDS,
+  checkCircuit,
+  partDef,
+  type BoardId,
+  type Part,
+  type Project,
+} from "@iotsprout/circuit";
 import { usesNetwork } from "@iotsprout/sim-core";
-import { useImperativeHandle, useMemo, useRef, useState, type ReactNode, type Ref } from "react";
+import {
+  useEffect,
+  useImperativeHandle,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+  type Ref,
+} from "react";
 import { useStore } from "zustand";
 import { CodeEditor, type CodeEditorHandle } from "../editor/CodeEditor";
 import { compileSketch } from "../editor/compile";
@@ -137,6 +152,21 @@ export function Workbench({
   const [compileLog, setCompileLog] = useState("");
   const [tab, setTab] = useState<Tab>("serial");
   const editor = useRef<CodeEditorHandle>(null);
+  // ESP32 boards need the esp32-sim service; list them only when the server has it.
+  const [esp32, setEsp32] = useState(false);
+  useEffect(() => {
+    let live = true;
+    void fetch("/api/esp32")
+      .then((r) => r.json() as Promise<{ url: string | null }>)
+      .then((b) => live && setEsp32(!!b.url))
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, []);
+  const boards = BOARD_IDS.filter(
+    (id) => esp32 || partDef(id).board!.sim !== "esp32" || id === project.board,
+  );
   const abort = useRef<AbortController | undefined>(undefined);
 
   const [log] = useState(() => new SerialLog());
@@ -187,7 +217,7 @@ export function Workbench({
     abort.current = ctrl;
     let result;
     try {
-      result = await compileSketch(code, ctrl.signal);
+      result = await compileSketch(code, ctrl.signal, project.board);
     } catch {
       return; // stopped while compiling
     }
@@ -204,7 +234,7 @@ export function Workbench({
       setTab("problems");
       return;
     }
-    await sim.start(result.hex, { network: usesNetwork(code) });
+    await sim.start(result.hex, { network: usesNetwork(code), board: project.board });
   };
 
   useImperativeHandle(ref, () => ({
@@ -265,6 +295,22 @@ export function Workbench({
         {header}
         <div className="flex flex-wrap items-center gap-3 border-b border-stone-800 px-4 py-2 text-sm">
           {toolbar}
+          <label htmlFor="board" className="text-stone-300">
+            Board
+          </label>
+          <select
+            id="board"
+            value={project.board}
+            disabled={busy}
+            onChange={(e) => store.getState().setBoard(e.target.value as BoardId)}
+            className="rounded-md border border-stone-600 bg-stone-900 px-2 py-1 text-stone-100"
+          >
+            {boards.map((id) => (
+              <option key={id} value={id}>
+                {partDef(id).label}
+              </option>
+            ))}
+          </select>
           {busy ? (
             <button type="button" onClick={stop} className={buttonClass}>
               Stop

@@ -404,12 +404,14 @@ Rules that apply to every task:
 - [ ] **T10.5 HC-SR04 ultrasonic sensor** ([#75](https://github.com/tranvix0910/iotsprout/issues/75))
   - Done when: the distance set on the canvas produces the matching echo pulse width. Size: S
 
-- [ ] **T10.6 Raspberry Pi Pico (RP2040)** ([#76](https://github.com/tranvix0910/iotsprout/issues/76))
+- [x] **T10.6 Raspberry Pi Pico (RP2040)** ([#76](https://github.com/tranvix0910/iotsprout/issues/76))
   - Files: `packages/sim-core/src/rp2040/`
   - Done when: an Arduino-Pico Blink and Serial sketch runs with rp2040js, and the compiler supports the `rp2040:rp2040:rpipico` board. Size: L
+  - Result: `PicoRunner` runs Arduino-Pico Blink, USB and UART Serial, GPIO, ADC and PWM sketches (`PicoRunner.test.ts`); the compiler builds `rp2040:rp2040:rpipico`, `rpipicow` and `arduino_nano_connect` (integration tests). The Worker runs RP2040 boards through `createRunner`. @wokwi/elements has no Pico drawing, so the plain Pico has no canvas part; the Nano RP2040 Connect part runs in the playground (T13.6).
 
-- [ ] **T10.7 Arduino Nano and Mega boards** ([#77](https://github.com/tranvix0910/iotsprout/issues/77))
+- [x] **T10.7 Arduino Nano and Mega boards** ([#77](https://github.com/tranvix0910/iotsprout/issues/77))
   - Done when: both boards appear in the palette with correct pin maps and run the starter examples. Size: M
+  - Result: the playground's Board selector (boards are picked there, not dragged from the palette, since a circuit has one board) switches the project to the Nano or Mega, keeping wires to pins the new board also has. `/api/compile` builds for the board and the Worker runs it (`SimulationHost.test.ts`); pin maps and the starter sketches are tested in `boards.test.ts` (sim-core and circuit).
 
 ---
 
@@ -497,6 +499,7 @@ every `@wokwi/elements` 1.9.2 component, sim-core device models for the parts th
 express, more boards, and a first ESP32 attempt. All of it is engine and data work. **The
 playground does not attach device models yet**: the simulator Worker runs only the Uno with the
 resolver, so in the browser these parts draw on the canvas but stay inert. That glue is T13.7.
+(Boards are no longer limited to the Uno: see T13.6.)
 
 - [x] **T13.1 Part definitions for every @wokwi/elements component** ([PR #104](https://github.com/tranvix0910/iotsprout/pull/104))
   - Result: 38 new part definitions in `packages/circuit/src/parts/catalog/`; `PARTS` has 55 parts with the boards from T10.7. Every part has a palette `group`, and 27 name a sim-core `model`. Behaviours reuse the resolver's kinds where they fit (segments and LED bars as diodes; DIP switch, keypad, tilt switch and relay contacts as links; joystick, slide pot and NTC as dividers). `parts.test.ts` checks that every 1.9.2 element except the ESP32 DevKit has a part, with unique pins inside its bounds; `catalog.e2e.test.ts` runs firmware for the 7-segment displays, DIP switch, membrane keypad, joystick, slide pot, LED bar, NTC, tilt switch, relay and 6 mm button.
@@ -513,16 +516,23 @@ resolver, so in the browser these parts draw on the canvas but stay inert. That 
 - [x] **T13.5 Device models, batch 4: sensors** ([PR #108](https://github.com/tranvix0910/iotsprout/pull/108))
   - Result: `FlameSensor`, `SoundSensor`, `HeartBeatSensor`, `Mpu6050` (no FIFO, DMP or INT pin) and `Hx711`. `AvrRunner.setAnalog` accepts a function sampled at each conversion. `analog-sensor-module` is one model: `ppm` selects the MQ-2, `volts` the generic module, otherwise the flame sensor. Tested with Adafruit MPU6050, HX711 and PulseSensor Playground firmware (`sensors.test.ts`, `models4.e2e.test.ts`).
 
-- [ ] **T13.6 Boards: Pico, Nano, Mega and the catalog boards** ([PR #103](https://github.com/tranvix0910/iotsprout/pull/103))
-  - Status: partial. T10.6 and the engine side of T10.7 are done (details in PR #103): `PicoRunner` on rp2040js with a generated boot ROM, `NANO` and `MEGA` configs for `AvrRunner`, and a `BoardDef` on board parts so the netlist, resolver, checks and `modelBindings` work for any board. The compiler accepts `rp2040:rp2040:rpipico` and the ATTinyCore Franzininho board. Left: the playground still compiles and runs only the Uno (`compileProxy.ts` fixes the board), although the Nano and Mega now appear in the palette; the Nano RP2040 Connect part names an `rp2040` model that nothing attaches; there is no Raspberry Pi Pico part.
+- [x] **T13.6 Boards: Pico, Nano, Mega and the catalog boards** ([PR #103](https://github.com/tranvix0910/iotsprout/pull/103), track esp32-boards)
+  - Result: every board part runs in the playground. The Board selector sets `Project.board`; `/api/compile` maps the part to its FQBN (the client never sends one); `useSimulation` runs the firmware in the Worker through `createRunner(board, firmware)` or, for the ESP32, in esp32-sim. New boards, each with compiler FQBN, integration test and Blink and Serial tests on the real compiler's output:
+    - Arduino Leonardo and Micro (ATmega32U4, `LEONARDO`/`MICRO`): ports B–F, Timers 0, 1, 3, USART1 as `Serial1`, ADC with MUX5, and `avr/usb.ts`, a USB device controller with a host that opens the CDC port, so `Serial` (USB) prints and reads. The Leonardo has a part on the Uno drawing (same R3 header; @wokwi/elements has no Leonardo). Timer 4 (PWM on pins 6 and 13) is not emulated. The Micro has no drawing and no part.
+    - Arduino Pro Mini 5 V/16 MHz (`PRO_MINI`, the Nano's ATmega328P): engine and compiler only, no drawing.
+    - Franzininho / ATtiny85 with ATTinyCore 1.5.2 (LGPL-2.1, checked in the image's `LICENSE.md`): now a board part. `Attiny85Runner` decodes ATTinyCore's software-UART `Serial` (TX on PB0) and drives RX on PB1 through a modelled analog comparator.
+    - Raspberry Pi Pico W (`picow`): Blink and USB Serial run; the runner reports a Pico's VSYS reading on GP29, so the core drives `LED_BUILTIN` on GP25. There is no CYW43 radio: `WiFi.begin()` never connects and blocks for its timeout. No drawing, no part.
+    - Nano RP2040 Connect: the part now has a `board` (header → GPIO map from the Arduino-Pico variant); A6 and A7 belong to the WiFi module and are not mapped.
+    - Pico 2: not possible. rp2040js 1.4.3 emulates only the RP2040, not the RP2350.
+  - Pin positions of the Nano RP2040 Connect, Franzininho and ESP32 DevKit parts were re-measured with Playwright from the rendered @wokwi/elements 1.9.2 elements (`el.pinInfo`, svg size) and match. Browser: `e2e/boards.spec.ts` runs Blink and Serial on the Leonardo, Nano RP2040 Connect and Franzininho against the real compiler.
 
 - [ ] **T13.7 Device models in the playground**
   - Status: not started. The simulator Worker and `live.ts` need to call `modelBindings` and `attachModel`, send device outputs (LCD text, pixels, stepper angle) to the canvas elements, and send canvas inputs (remote keys, PIR motion, sensor sliders) to the devices.
   - Done when: each catalog part with a model runs its fixture sketch in the browser, covered by a Playwright test.
 
-- [ ] **T13.8 ESP32 simulation** (branch `catalog-esp32`, work in progress)
-  - Status: partial and unverified. Merged as an earlier agent saved it: `services/compiler/Dockerfile.esp32` (a separate image with arduino-esp32 3.3.13; the compiler returns a merged `flash` image and links a pin-reporting harness), `services/esp32-sim` (a FastAPI service that drives QEMU as a separate, unmodified GPL executable), and sim-core `Esp32Client`. Unit tests pass. The integration tests in `services/esp32-sim/tests` and `Esp32Client.integration.test.ts` skip unless `ESP32_COMPILER_URL` and `ESP32_SIM_URL` are set, and nobody has run them yet. No ESP32 part, CI job or playground support.
+- [x] **T13.8 ESP32 simulation** (track esp32-boards)
   - Done when: both ESP32 images build in CI, the integration tests pass against them, and an ESP32 DevKit part runs Blink in the playground.
+  - Result: `services/compiler/Dockerfile.esp32` (arduino-esp32 3.3.13) builds `esp32:esp32:esp32`, `esp32s3` and `esp32c3` to a merged flash image and links a GPIO harness; `services/esp32-sim` runs it in Espressif's QEMU (official release binary, unmodified, GPL-2.0, in its own container, over unix sockets only). QEMU's GPIO model does not expose pin levels, so pin output, PWM, tones, inputs, interrupts and analog values go through the harness on UART1; register-level and ESP-IDF driver GPIO is not seen, and there is no WiFi. Sandbox: internal network with no route out, read-only root, no capabilities, pids/memory/CPU caps, per-QEMU rlimits, wall-clock and idle limits per session, `MAX_SESSIONS`, origin allow-list. The CI job `esp32-integration` builds both images, checks the sandbox, and runs the 14 integration tests (Blink timing, Serial in/out on all three chips, button interrupt and potentiometer, reset, tone, pause/resume, bad messages, oversized message, garbage firmware, max sessions, time limit, dropped connection), sim-core's `Esp32Client` tests, and `e2e/boards.spec.ts`, where the ESP32 DevKit part runs Blink on GPIO2 and Serial in the playground. The playground offers ESP32 boards only when `ESP32_COMPILER_URL` and `ESP32_SIM_URL` are set (`GET /api/esp32`). The ESP32-S3 and C3 run in the service but have no drawing and no part.
 
 ---
 

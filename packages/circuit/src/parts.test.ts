@@ -68,11 +68,13 @@ const ELEMENTS_1_9_2 = [
 ].map((t) => `wokwi-${t}`);
 
 describe("part definitions", () => {
-  it("covers the beginner parts, the Phase 10 devices, the catalog and the three AVR boards", () => {
+  it("covers the beginner parts, the Phase 10 devices, the catalog and the boards", () => {
     for (const type of [
       "arduino-uno",
       "arduino-nano",
       "arduino-mega",
+      "arduino-leonardo",
+      "esp32-devkit-v1",
       "led",
       "lcd1602-i2c",
       "hc-sr04",
@@ -80,15 +82,12 @@ describe("part definitions", () => {
       "relay",
     ])
       expect(PARTS).toHaveProperty(type);
-    expect(Object.keys(PARTS)).toHaveLength(55);
+    expect(Object.keys(PARTS)).toHaveLength(57);
   });
 
-  it("uses every @wokwi/elements component except the boards done elsewhere", () => {
+  it("uses every @wokwi/elements component", () => {
     const elements = new Set(Object.values(PARTS).map((d) => d.element));
-    // The ESP32 DevKit comes with its own simulator (catalog-esp32).
-    const elsewhere = ["wokwi-esp32-devkit-v1"];
-    for (const tag of ELEMENTS_1_9_2.filter((t) => !elsewhere.includes(t)))
-      expect(elements).toContain(tag);
+    for (const tag of ELEMENTS_1_9_2) expect(elements).toContain(tag);
   });
 
   it.each(Object.values(PARTS))(
@@ -128,8 +127,8 @@ describe("part definitions", () => {
     expect(ldrRatio(100)).toBeLessThan(ldrRatio(1000));
   });
 
-  it.each(CATALOG)("catalog part $type has behaviors or names a device model", (def) => {
-    expect(def.behaviors.length > 0 || def.model !== undefined).toBe(true);
+  it.each(CATALOG)("catalog part $type has behaviors, a device model or is a board", (def) => {
+    expect(def.behaviors.length > 0 || def.model !== undefined || !!def.board).toBe(true);
   });
 
   it("rejects unknown types", () => {

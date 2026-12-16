@@ -2,8 +2,8 @@
  * The whole run loop against the real compiler: the dev server's /api/compile forwards to
  * COMPILER_URL (see docs/SETUP.md). Skipped when it is not set.
  */
-import { expect, test, type Page } from "@playwright/test";
-import { box, openPlayground } from "./helpers";
+import { expect, test } from "@playwright/test";
+import { box, openPlayground, typeCode } from "./helpers";
 
 test.skip(!process.env.COMPILER_URL, "needs COMPILER_URL (the compiler service)");
 // The first compile of a sketch takes several seconds.
@@ -21,23 +21,6 @@ void loop() {
   delay(500);
 }
 `;
-
-/** Replaces the sketch in the editor, typing it like a user. */
-async function typeCode(page: Page, code: string) {
-  await page.getByTestId("code-editor").locator(".view-lines").click();
-  // Monaco picks shortcuts from the user agent; the Desktop Chrome profile is not a Mac.
-  await page.keyboard.press("Control+a");
-  await page.keyboard.press("Delete");
-  await page.keyboard.insertText(code);
-  // Auto-close leaves brackets after the cursor.
-  await page.keyboard.press("Control+Shift+End");
-  await page.keyboard.press("Delete");
-  // Auto-indent may change whitespace; the code itself must be what was typed.
-  const strip = (s: string) => s.replace(/\s+/g, "");
-  await expect
-    .poll(async () => strip(await page.locator(".monaco-editor .view-lines").innerText()))
-    .toBe(strip(code));
-}
 
 test("a new visitor wires an LED, writes Blink, runs it and sees the LED blink", async ({
   page,

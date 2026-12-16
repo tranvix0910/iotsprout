@@ -88,10 +88,13 @@ export class Esp32Client {
   resume = () => this.send({ type: "resume" });
   reset = () => this.send({ type: "reset" });
   requestStatus = () => this.send({ type: "status" });
-  setPin = (pin: Esp32Pin, high: boolean) => this.send({ type: "setPin", pin, high });
-  releasePin = (pin: Esp32Pin) => this.send({ type: "releasePin", pin });
+  // Pins are "GPIO<n>"; the service rejects others with an error event.
+  setPin = (pin: Esp32Pin | string, high: boolean) =>
+    this.send({ type: "setPin", pin: pin as Esp32Pin, high });
+  releasePin = (pin: Esp32Pin | string) => this.send({ type: "releasePin", pin: pin as Esp32Pin });
   /** 0 to 3.3 V; analogRead() returns volts / 3.3 * 4095 at the default 12 bits. */
-  setAnalog = (pin: Esp32Pin, volts: number) => this.send({ type: "setAnalog", pin, volts });
+  setAnalog = (pin: Esp32Pin | string, volts: number) =>
+    this.send({ type: "setAnalog", pin: pin as Esp32Pin, volts });
   writeSerial = (text: string) => this.send({ type: "serialIn", text });
 
   dispose(): void {

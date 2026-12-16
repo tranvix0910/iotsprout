@@ -14,6 +14,7 @@ import { UNO, type AvrBoard, type AvrPinDef, type AvrPortName } from "./boards";
 import { I2CBus, type I2CDevice } from "./i2c";
 import type { ArduinoPin, PortName } from "./pins";
 import { DutyMeter } from "./pwm";
+import { Usb32u4 } from "./usb";
 
 export type PinListener = (port: AvrPortName, pin: number, high: boolean) => void;
 export type ArduinoPinListener<Pin extends string = ArduinoPin> = (pin: Pin, high: boolean) => void;
@@ -42,6 +43,8 @@ export class AvrRunner<Pin extends string = ArduinoPin> {
   readonly usart: AVRUSART;
   /** Every USART: index 1–3 are Serial1–Serial3 on the Mega. */
   readonly usarts: AVRUSART[];
+  /** The ATmega32U4's USB port, which is `Serial` on the Leonardo and Micro. */
+  readonly usb: Usb32u4 | undefined;
   readonly adc: AVRADC;
   readonly i2c: I2CBus;
   private readonly spi: AVRSPI;
@@ -69,16 +72,36 @@ export class AvrRunner<Pin extends string = ArduinoPin> {
     for (const config of board.timers) new AVRTimer(this.cpu, config);
 
     this.usarts = board.usarts.map((config) => new AVRUSART(this.cpu, config, CLOCK_HZ));
-    this.serialListeners = this.usarts.map(() => []);
+    // Serial port numbers as sketches see them: on USB boards Serial is USB, USARTs start at 1.
+    const first = board.usb ? 1 : 0;
+    this.serialListeners = Array.from({ length: this.usarts.length + first }, () => []);
+    const emit = (port: number, text: string) => {
+      for (const fn of this.serialListeners[port]!) fn(text);
+    };
     this.usarts.forEach((usart, i) => {
-      usart.onByteTransmit = (byte) => {
-        const text = String.fromCharCode(byte);
-        for (const fn of this.serialListeners[i]!) fn(text);
-      };
+      usart.onByteTransmit = (byte) => emit(i + first, String.fromCharCode(byte));
     });
     this.usart = this.usarts[0]!;
+    if (board.usb) {
+      this.usb = new Usb32u4(this.cpu, CLOCK_HZ);
+      this.usb.onData = (bytes) => emit(0, String.fromCharCode(...bytes));
+    }
+    for (const [addr, bits] of Object.entries(board.lockBits ?? {}))
+      this.cpu.readHooks[Number(addr)] = (a) => (this.cpu.data[a] ?? 0) | bits;
 
     this.adc = new AVRADC(this.cpu, board.adc);
+    if (board.mux5Bit !== undefined) {
+      // The sketch reads ADCSRB back, so keep its value and hand avr8js MUX5 at bit 3.
+      const at = board.adc.ADCSRB;
+      const mask = 1 << board.mux5Bit;
+      let written = 0;
+      this.cpu.readHooks[at] = () => written;
+      this.cpu.writeHooks[at] = (value) => {
+        written = value;
+        this.cpu.data[at] = (value & ~(mask | 0x08)) | (value & mask ? 0x08 : 0);
+        return true;
+      };
+    }
     this.adc.onADCRead = (input) => {
       const source =
         input.type === ADCMuxInputType.SingleEnded ? (this.analog.get(input.channel) ?? 0) : 0;
@@ -213,7 +236,7 @@ export class AvrRunner<Pin extends string = ArduinoPin> {
     this.analog.set(channel, volts);
   }
 
-  /** Listen to Serial (or Serial1–Serial3 on the Mega with `port` 1–3). */
+  /** Listen to Serial (USB on the Leonardo and Micro), or Serial1–Serial3 with `port` 1–3. */
   onSerial(fn: SerialListener, port = 0): () => void {
     const list = this.serialListeners[port];
     if (!list) throw new Error(`The ${this.board.id} has no Serial${port || ""}`);
@@ -225,7 +248,8 @@ export class AvrRunner<Pin extends string = ArduinoPin> {
 
   /** Queue text for the sketch to read with Serial.read() (or Serial1–Serial3). */
   writeSerial(text: string, port = 0): void {
-    const usart = this.usarts[port];
+    if (this.usb && port === 0) return this.usb.write([...new TextEncoder().encode(text)]);
+    const usart = this.usarts[port - (this.usb ? 1 : 0)];
     if (!usart) throw new Error(`The ${this.board.id} has no Serial${port || ""}`);
     const bytes = [...new TextEncoder().encode(text)];
     // One byte per character time at the configured baud rate, like a real UART.

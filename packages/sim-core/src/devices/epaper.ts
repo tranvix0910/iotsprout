@@ -137,3 +137,106 @@ export abstract class EpaperController {
     this.resetState();
   }
 }
+
+/** Power on/off sequence time; the specification gives no figure, so this is a short guess. */
+const POWER_MS = 20;
+
+/**
+ * Shared command decoding of UltraChip-style controllers (UC8179, and the 5.65" ACeP driver,
+ * which uses the same command numbers): PSR 0x00, POF 0x02, PON 0x04, DSLP 0x07 (check code
+ * 0xA5), DTM1 0x10, DSP 0x11, DRF 0x12, DTM2 0x13, CDI 0x50, TRES 0x61. BUSY_N is LOW while
+ * the controller works. Image data is written row by row from the window's top-left byte.
+ */
+export abstract class UcController extends EpaperController {
+  sleeping = false;
+  powered = false;
+  protected psr = 0;
+  protected cdi = 0;
+  protected hres: number;
+  protected vres: number;
+  protected writeIndex = 0;
+
+  constructor(
+    host: EpdHost,
+    pins: EpdPins,
+    readonly width: number,
+    readonly height: number,
+    protected readonly timeScale: number,
+  ) {
+    super(host, pins, false);
+    this.hres = width;
+    this.vres = height;
+  }
+
+  protected resetState(): void {
+    this.sleeping = false;
+    this.powered = false;
+    this.psr = this.defaultPsr();
+    this.cdi = this.defaultCdi();
+    this.hres = this.width;
+    this.vres = this.height;
+  }
+
+  protected abstract defaultPsr(): number;
+  protected abstract defaultCdi(): number;
+  protected abstract refreshMs(): number;
+  protected abstract refresh(): void;
+  protected abstract writeData(command: number, byte: number): void;
+
+  protected onCommand(cmd: number): void {
+    if (this.sleeping) return;
+    this.writeIndex = 0;
+    if (cmd === 0x04) {
+      this.powered = true;
+      this.startBusy(POWER_MS * this.timeScale);
+    } else if (cmd === 0x02) {
+      this.powered = false;
+      this.startBusy(POWER_MS * this.timeScale);
+    } else if (cmd === 0x12) {
+      // A refresh needs the booster on (PON); without it the glass does not change.
+      const run = this.powered;
+      this.startBusy(this.refreshMs() * this.timeScale, () => {
+        if (!run) return;
+        this.refresh();
+        this.refreshes++;
+      });
+    } else this.onOtherCommand(cmd);
+  }
+
+  protected onOtherCommand(cmd: number): void {
+    void cmd;
+  }
+
+  protected onData(byte: number, i: number): void {
+    if (this.sleeping) return;
+    const p = this.params;
+    switch (this.command) {
+      case 0x00:
+        if (i === 0) this.psr = byte;
+        return;
+      case 0x07:
+        if (byte === 0xa5) {
+          this.sleeping = true;
+          this.powered = false;
+        }
+        return;
+      case 0x10:
+      case 0x13:
+        return this.writeData(this.command, byte);
+      case 0x50:
+        if (i === 0) this.cdi = byte;
+        return;
+      case 0x61:
+        if (i === 1) this.hres = ((p[0]! & 0x03) << 8) | p[1]!;
+        else if (i === 3) this.vres = ((p[2]! & 0x03) << 8) | p[3]!;
+        return;
+      default:
+        this.onOtherData(byte, i);
+    }
+  }
+
+  protected onOtherData(byte: number, i: number): void {
+    void byte;
+    void i;
+  }
+}

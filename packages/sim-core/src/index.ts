@@ -131,3 +131,6 @@ export {
   type Ssd16xxPanel,
   type Ssd16xxPanelId,
 } from "./devices/ssd16xx";
+export { UcController } from "./devices/epaper";
+export { Uc8179 } from "./devices/uc8179";
+export { Acep565 } from "./devices/acep565";

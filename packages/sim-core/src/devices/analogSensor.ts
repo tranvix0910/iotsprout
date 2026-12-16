@@ -1,5 +1,5 @@
 import type { AvrRunner } from "../avr/AvrRunner";
-import { adcChannelOf, type ArduinoPin } from "../avr/pins";
+import type { ArduinoPin } from "../avr/pins";
 
 /**
  * A sensor breakout with an analog output and an LM393 comparator output (MQ gas, flame, sound
@@ -46,7 +46,7 @@ export class AnalogSensorModule {
   private apply(): void {
     // AOUT wired to a digital-only pin: the sketch can only digitalRead it.
     // shortcut: 2.5 V switch point instead of the AVR's 1.5–3 V input band, fine for learners.
-    if (this.aout && adcChannelOf(this.aout) === undefined)
+    if (this.aout && this.runner.adcChannel(this.aout) === undefined)
       this.runner.setPin(this.aout, this.value >= 2.5);
     else if (this.aout) this.runner.setAnalog(this.aout, this.value);
     if (this.dout) this.runner.setPin(this.dout, this.triggered !== this.activeLow);

@@ -76,10 +76,6 @@ export const Checkpoint = z.discriminatedUnion("type", [
     afterMs: Ms,
   }),
   /**
-   * A part shows a state, e.g. `{ part: led1, lit: true }`. With `afterMs` the state is checked
-   * at that time; without it, the part must reach the state at some point during the run.
-   */
-  /**
    * The sketch publishes to `topic` (relative to the user's space, as the sketch writes it),
    * with a payload containing `text` if given, by `withinMs` if given.
    */
@@ -97,6 +93,10 @@ export const Checkpoint = z.discriminatedUnion("type", [
     type: z.literal("mqttSubscribes"),
     topic: z.string().min(1),
   }),
+  /**
+   * A part shows a state, e.g. `{ part: led1, lit: true }`. With `afterMs` the state is checked
+   * at that time; without it, the part must reach the state at some point during the run.
+   */
   z
     .object({
       ...base,
@@ -124,7 +124,10 @@ export const CheckpointInput = z.union([
   }),
   z.object({
     atMs: Ms,
-    topic: z.string().min(1).refine((t) => !/[+#]/.test(t), "no wildcards in a topic"),
+    topic: z
+      .string()
+      .min(1)
+      .refine((t) => !/[+#]/.test(t), "no wildcards in a topic"),
     payload: z.string(),
     retain: z.boolean().default(false),
   }),

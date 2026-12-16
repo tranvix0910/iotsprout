@@ -85,12 +85,12 @@ export function bridgeMqtt<P>(
   userId: string,
   toPayload: (bytes: Uint8Array) => P,
 ): NetworkModule {
-  let transport: NetworkTransport | undefined;
+  // The module only calls these after construction, once `transport` exists.
   const net = new NetworkModule({
-    publish: (t, p, r) => transport?.publish(t, p, r),
-    subscribe: (f) => transport?.subscribe(f),
-    unsubscribe: (f) => transport?.unsubscribe(f),
+    publish: (t, p, r) => transport.publish(t, p, r),
+    subscribe: (f) => transport.subscribe(f),
+    unsubscribe: (f) => transport.unsubscribe(f),
   });
-  transport = mqttTransport(client, userId, toPayload, net);
+  const transport: NetworkTransport = mqttTransport(client, userId, toPayload, net);
   return net;
 }

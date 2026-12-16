@@ -229,14 +229,20 @@ function evaluate(rule: Checkpoint, project: Project, trace: Trace) {
           );
         const sample = utf8.decode(onTopic.at(-1)!.payload);
         if (rule.retain && !onTopic.some((m) => m.retain))
-          return fail(`"${rule.topic}" is published without retain. Pass true as the last argument.`);
+          return fail(
+            `"${rule.topic}" is published without retain. Pass true as the last argument.`,
+          );
         return fail(
           `"${rule.topic}" never got a message containing "${rule.text}". Last message: "${clip(sample)}"`,
         );
       }
       if (rule.withinMs !== undefined && hit.at > rule.withinMs)
-        return fail(`The first matching message on "${rule.topic}" came at ${ms(hit.at)}, later than ${ms(rule.withinMs)}`);
-      return ok(`Published "${clip(utf8.decode(hit.payload))}" to "${rule.topic}" at ${ms(hit.at)}`);
+        return fail(
+          `The first matching message on "${rule.topic}" came at ${ms(hit.at)}, later than ${ms(rule.withinMs)}`,
+        );
+      return ok(
+        `Published "${clip(utf8.decode(hit.payload))}" to "${rule.topic}" at ${ms(hit.at)}`,
+      );
     }
 
     case "mqttSubscribes": {

@@ -44,7 +44,8 @@ describe("LoopbackNetwork", () => {
     loop.send("a/z", "2", true);
     loop.detach();
     loop.send("a/x", "3");
-    expect(got).toEqual(["a/x=49", "a/z=50"]);
+    // Live subscribers still get the empty message that clears the topic.
+    expect(got).toEqual(["a/x=49", "a/x=", "a/z=50"]);
     expect(loop.subscriptions.size).toBe(0);
     expect(loop.retained.size).toBe(1);
   });
@@ -60,7 +61,7 @@ describe("LoopbackNetwork", () => {
   });
 
   it("detects sketches that use the network module", () => {
-    expect(usesNetwork('#include <IoTSproutMQTT.h>\nvoid setup(){}')).toBe(true);
+    expect(usesNetwork("#include <IoTSproutMQTT.h>\nvoid setup(){}")).toBe(true);
     expect(usesNetwork('#include "IoTSproutMQTT.h"')).toBe(true);
     expect(usesNetwork("// IoTSproutMQTT.h\nvoid setup(){}")).toBe(false);
   });

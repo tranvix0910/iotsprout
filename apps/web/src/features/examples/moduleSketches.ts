@@ -328,3 +328,94 @@ void loop() {
   delay(50);
 }
 `;
+
+export const A4988 = `// A4988: one turn forward and half a turn back, with STEP on pin 3, DIR on pin 4 and ENABLE
+// (active LOW) on pin 5. MS1-MS3 are low, so each pulse is a full 1.8 degree step.
+const int STEP = 3, DIR = 4, EN = 5;
+const int STEPS_PER_REV = 200;
+
+void turn(int steps, bool forward) {
+  digitalWrite(DIR, forward ? HIGH : LOW);
+  for (int i = 0; i < steps; i++) {
+    digitalWrite(STEP, HIGH);
+    delayMicroseconds(2000);
+    digitalWrite(STEP, LOW);
+    delayMicroseconds(2000);
+  }
+}
+
+void setup() {
+  Serial.begin(9600);
+  pinMode(STEP, OUTPUT);
+  pinMode(DIR, OUTPUT);
+  pinMode(EN, OUTPUT);
+  digitalWrite(EN, LOW);
+}
+
+void loop() {
+  Serial.println("forward one turn");
+  turn(STEPS_PER_REV, true);
+  delay(500);
+  Serial.println("back half a turn");
+  turn(STEPS_PER_REV / 2, false);
+  delay(500);
+}
+`;
+
+export const L293D = `// L293D: motor 1 speeds up and slows down with PWM on EN1 (pin 9), then turns the other way.
+// IN1 (pin 8) and IN2 (pin 7) set the direction; both LOW brakes.
+const int EN1 = 9, IN1 = 8, IN2 = 7;
+
+void run(bool forward) {
+  digitalWrite(IN1, forward ? HIGH : LOW);
+  digitalWrite(IN2, forward ? LOW : HIGH);
+  for (int speed = 0; speed <= 255; speed += 51) {
+    analogWrite(EN1, speed);
+    Serial.print(forward ? "forward " : "backward ");
+    Serial.println(speed);
+    delay(speed == 255 ? 1500 : 400); // stay at full speed a little longer
+  }
+}
+
+void setup() {
+  Serial.begin(9600);
+  pinMode(EN1, OUTPUT);
+  pinMode(IN1, OUTPUT);
+  pinMode(IN2, OUTPUT);
+}
+
+void loop() {
+  run(true);
+  run(false);
+  digitalWrite(IN1, LOW);
+  digitalWrite(IN2, LOW);
+  Serial.println("brake");
+  delay(1000);
+}
+`;
+
+export const RELAY_MODULE = `// Relay module: switch two lamps (LEDs here) through a 2-channel relay module. The inputs
+// are active LOW: writing LOW to IN1 (pin 7) or IN2 (pin 6) energizes that relay.
+const int IN1 = 7, IN2 = 6;
+
+void setup() {
+  Serial.begin(9600);
+  pinMode(IN1, OUTPUT);
+  pinMode(IN2, OUTPUT);
+  digitalWrite(IN1, HIGH); // both off
+  digitalWrite(IN2, HIGH);
+}
+
+void loop() {
+  digitalWrite(IN1, LOW);
+  Serial.println("relay 1 on");
+  delay(1000);
+  digitalWrite(IN1, HIGH);
+  digitalWrite(IN2, LOW);
+  Serial.println("relay 2 on");
+  delay(1000);
+  digitalWrite(IN2, HIGH);
+  Serial.println("both off");
+  delay(1000);
+}
+`;

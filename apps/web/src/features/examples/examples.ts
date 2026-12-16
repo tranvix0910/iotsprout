@@ -819,6 +819,71 @@ EXAMPLES.push(
       ),
     ),
   },
+  {
+    id: "a4988",
+    title: "Stepper driver (A4988)",
+    summary: "STEP and DIR pulses turn the motor one turn forward and half a turn back.",
+    project: project(
+      MODULE.A4988,
+      [part("drv1", "a4988", 330, 60, { stepsPerRev: 200 })],
+      wires(
+        "drv1:STEP uno:3",
+        "drv1:DIR uno:4 blue",
+        "drv1:EN uno:5 orange",
+        "drv1:VDD uno:5V red",
+        "drv1:VMOT uno:VIN red",
+        "drv1:GND.1 uno:GND.2 black",
+        "drv1:GND.2 uno:GND.3 black",
+        "drv1:SLP drv1:RST white",
+      ),
+    ),
+  },
+  {
+    id: "l293d",
+    title: "DC motor driver (L293D)",
+    summary: "analogWrite on EN1 ramps motor 1's speed; IN1 and IN2 choose the direction.",
+    project: project(
+      MODULE.L293D,
+      [part("hb1", "l293d", 330, 60, { rpm: 120 })],
+      wires(
+        "hb1:EN1 uno:9",
+        "hb1:IN1 uno:8 blue",
+        "hb1:IN2 uno:7 orange",
+        "hb1:VCC1 uno:5V red",
+        "hb1:VCC2 uno:VIN red",
+        "hb1:GND.1 uno:GND.2 black",
+      ),
+    ),
+  },
+  {
+    id: "relay-module",
+    title: "Relay module",
+    summary: "Two active-low relays switch two LEDs on and off in turn through their NO contacts.",
+    project: project(
+      MODULE.RELAY_MODULE,
+      [
+        part("relay1", "relay-module-2", 330, 40, { trigger: "low" }),
+        part("r1", "resistor", 470, 0, { resistance: 220 }),
+        part("led1", "led", 520, -40, { color: "yellow" }),
+        part("r2", "resistor", 470, 90, { resistance: 220 }),
+        part("led2", "led", 520, 50, { color: "orange" }),
+      ],
+      wires(
+        "relay1:VCC uno:5V red",
+        "relay1:GND uno:GND.2 black",
+        "relay1:IN1 uno:7",
+        "relay1:IN2 uno:6 blue",
+        "relay1:COM1 uno:5V red",
+        "relay1:COM2 uno:5V red",
+        "relay1:NO1 r1:1 yellow",
+        "r1:2 led1:A yellow",
+        "led1:C uno:GND.1 black",
+        "relay1:NO2 r2:1 orange",
+        "r2:2 led2:A orange",
+        "led2:C uno:GND.3 black",
+      ),
+    ),
+  },
 );
 
 export const exampleById = (id: string) => EXAMPLES.find((e) => e.id === id);

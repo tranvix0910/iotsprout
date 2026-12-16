@@ -7,6 +7,7 @@ export {
   MODULES,
   ntcRatio,
   partDef,
+  relayModuleOn,
   unoSimPin,
   unoSupply,
   drawPico,

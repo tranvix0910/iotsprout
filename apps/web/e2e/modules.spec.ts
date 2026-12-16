@@ -181,3 +181,94 @@ test.describe("modules in the run loop", () => {
     expect(errors).toEqual([]);
   });
 });
+
+/** RGB of a pixel in a drawn module's display canvas. */
+const screenRgb = (el: Locator, x: number, y: number) =>
+  el.evaluate(
+    (node, [px, py]) => {
+      const c = node.querySelector("canvas")!;
+      return [...c.getContext("2d")!.getImageData(px!, py!, 1, 1).data.slice(0, 3)];
+    },
+    [x, y],
+  );
+
+test.describe("more e-paper panels in the run loop", () => {
+  test.skip(!process.env.COMPILER_URL, "needs COMPILER_URL (the compiler service)");
+  test.setTimeout(150_000);
+
+  // Canvas colours of the pixel codes (EPAPER_INK in moduleElements.ts).
+  const BLACK = [0, 0, 0];
+  const WHITE = [255, 255, 255];
+  const RED = [200, 30, 30];
+  const cases: [string, string, [number, number, number[]][]][] = [
+    [
+      "epaper-213-bwr",
+      "epaper-213-bwr",
+      [
+        [61, 125, BLACK],
+        [61, 30, RED],
+        [5, 5, WHITE],
+      ],
+    ],
+    [
+      "epaper-290-bwr",
+      "epaper-290-bwr",
+      [
+        [64, 148, BLACK],
+        [64, 30, RED],
+        [5, 5, WHITE],
+      ],
+    ],
+    [
+      "epaper-420",
+      "epaper-420",
+      [
+        [200, 150, BLACK],
+        [200, 0, BLACK],
+        [5, 5, WHITE],
+      ],
+    ],
+    [
+      "epaper-750",
+      "epaper-750",
+      [
+        [400, 240, BLACK],
+        [100, 100, WHITE],
+      ],
+    ],
+    [
+      "epaper-565",
+      "epaper-565",
+      [
+        [30, 200, BLACK],
+        [110, 200, WHITE],
+        [190, 200, [30, 140, 70]],
+        [270, 200, [40, 70, 180]],
+        [350, 200, RED],
+        [430, 200, [235, 200, 40]],
+        [510, 200, [235, 120, 30]],
+      ],
+    ],
+  ];
+  for (const [example, type, pixels] of cases)
+    test(`${example} shows its picture after the refresh starts`, async ({ page }) => {
+      const { errors, serial } = await run(page, example);
+      const epd = page.locator(`[data-part="epd1"] iotsprout-${type}`);
+      await expect(serial).toContainText("Refreshing", { timeout: 60_000 });
+      for (const [x, y, rgb] of pixels)
+        await expect.poll(() => screenRgb(epd, x, y), { timeout: 10_000 }).toEqual(rgb);
+      expect(errors).toEqual([]);
+    });
+
+  test("the 7.5 inch panel's partial refresh fills the corner and keeps the rest", async ({
+    page,
+  }) => {
+    const { errors, serial } = await run(page, "epaper-750");
+    const epd = page.locator('[data-part="epd1"] iotsprout-epaper-750');
+    await expect(serial).toContainText("Partial", { timeout: 60_000 });
+    await expect.poll(() => screenRgb(epd, 32, 32), { timeout: 5000 }).toEqual([0, 0, 0]);
+    expect(await screenRgb(epd, 70, 70)).toEqual([255, 255, 255]);
+    expect(await screenRgb(epd, 400, 240)).toEqual([0, 0, 0]);
+    expect(errors).toEqual([]);
+  });
+});

@@ -280,6 +280,65 @@ describe.skipIf(!URL_)("starter examples compile and run", { timeout: 60_000 }, 
     expect(s.serial).toMatch(/clockwise\r\ncounter-clockwise\r\n/);
   });
 
+  // Pixel codes: 0 black, 1 white, 2 red, 3 green, 4 blue, 5 yellow, 6 orange.
+  it.each([
+    [
+      "epaper-213-bwr",
+      122,
+      [
+        [61, 125, 0],
+        [61, 30, 2],
+        [5, 5, 1],
+      ],
+    ],
+    [
+      "epaper-290-bwr",
+      128,
+      [
+        [64, 148, 0],
+        [64, 30, 2],
+        [5, 5, 1],
+      ],
+    ],
+    [
+      "epaper-420",
+      400,
+      [
+        [200, 150, 0],
+        [200, 0, 0],
+        [5, 5, 1],
+      ],
+    ],
+    [
+      "epaper-750",
+      800,
+      [
+        [400, 240, 0],
+        [100, 100, 1],
+      ],
+    ],
+    [
+      "epaper-565",
+      600,
+      [
+        [30, 200, 0],
+        [190, 200, 3],
+        [270, 200, 4],
+        [350, 200, 2],
+        [430, 200, 5],
+        [510, 200, 6],
+        [10, 10, 1],
+      ],
+    ],
+  ] as const)("%s shows its picture once it refreshes", (id, width, expected) => {
+    const s = sim(id);
+    for (let i = 0; i < 30 && !s.serial.includes("Refreshing"); i++) s.run(500);
+    s.run(100);
+    expect(s.serial).toContain("Refreshing");
+    const pixels = (s.devices.epd1 as { pixels: Uint8Array }).pixels;
+    for (const [x, y, code] of expected) expect(pixels[y * width + x], `${x},${y}`).toBe(code);
+  });
+
   it("Pico blink runs on the RP2040 and blinks both LEDs", () => {
     const s = sim("pico-blink");
     const seen = new Set<string>();

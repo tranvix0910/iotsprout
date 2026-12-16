@@ -25,7 +25,16 @@ import {
 import { a4988 } from "./a4988";
 import { bmp280 } from "./bmp280";
 import { ds3231 } from "./ds3231";
-import { epaper154, epaper213, epaper290 } from "./epaper";
+import {
+  epaper154,
+  epaper213,
+  epaper213Bwr,
+  epaper290,
+  epaper290Bwr,
+  epaper420,
+  epaper565,
+  epaper750,
+} from "./epaper";
 import { gpsNeo6m } from "./gps";
 import { l293d } from "./l293d";
 import { photodiodeModule } from "./photodiode";
@@ -93,6 +102,11 @@ export const MODULES = [
   epaper154,
   epaper213,
   epaper290,
+  epaper213Bwr,
+  epaper290Bwr,
+  epaper420,
+  epaper565,
+  epaper750,
   ssd1306I2c,
   bmp280,
   photodiodeModule,

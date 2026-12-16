@@ -32,6 +32,11 @@ describe("modules drawn by IoTSprout", () => {
       "epaper-154": [200, 200],
       "epaper-213": [122, 250],
       "epaper-290": [128, 296],
+      "epaper-213-bwr": [122, 250],
+      "epaper-290-bwr": [128, 296],
+      "epaper-420": [400, 300],
+      "epaper-565": [600, 448],
+      "epaper-750": [800, 480],
       "ssd1306-i2c": [128, 64],
     };
     for (const [type, [w, h]] of Object.entries(sizes)) {

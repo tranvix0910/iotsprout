@@ -35,6 +35,21 @@ work, and Run reports that the compiler is not configured.
 3. Set `COMPILER_URL=http://127.0.0.1:8010` in `apps/web/.env.local` (or the environment
    of `pnpm dev`).
 
+The compiler container reads these settings from its environment (`docker run -e NAME=value`,
+`services/compiler/app/main.py`):
+
+| Variable                  | Default                         | Meaning                                                                   |
+| ------------------------- | ------------------------------- | ------------------------------------------------------------------------- |
+| `RATE_LIMIT_PER_MIN`      | `10`                            | Real compiles per client per minute (cache hits do not count).            |
+| `TRUST_PROXY_HEADER`      | unset                           | `x-forwarded-for` to rate-limit per visitor (see above).                  |
+| `MAX_CONCURRENT_COMPILES` | `2`                             | Compiles that run at once; the rest wait in a queue.                      |
+| `QUEUE_TIMEOUT_S`         | `10`                            | How long a compile waits for a free slot before it is refused.            |
+| `COMPILE_TIMEOUT_S`       | `30`                            | Time limit for one compile.                                               |
+| `PICO_COMPILE_TIMEOUT_S`  | `90`                            | Time limit for RP2040 boards, whose first compile builds the core.        |
+| `CACHE_ENTRIES`           | `500`                           | Compile results kept in memory, keyed by sketch and board.                |
+| `ALLOWED_BOARDS`          | AVR, ATtiny85 and RP2040 boards | Space-separated FQBNs; the ESP32 image sets its own (`Dockerfile.esp32`). |
+| `ARDUINO_CLI`             | `arduino-cli`                   | Path of the arduino-cli binary.                                           |
+
 Tests that need the compiler skip themselves when `COMPILER_URL` is unset:
 
 - `COMPILER_URL=http://127.0.0.1:8010 pnpm --filter @iotsprout/web test` compiles and runs

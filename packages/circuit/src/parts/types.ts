@@ -26,8 +26,11 @@ export type Behavior =
   | { kind: "diode"; anode: string; cathode: string; channel?: string }
   /** Voltage divider: `out` sits at `ratio` between `low` and `high` (0 = low, 1 = high). */
   | { kind: "divider"; low: string; high: string; out: string; ratio: (part: Part) => number }
-  /** A load that only needs a signal and ground, e.g. a buzzer or servo. */
-  | { kind: "load"; signal: string; ground: string };
+  /**
+   * A load that only needs a signal and ground, e.g. a buzzer or servo. With `channel` it is
+   * reported in `channels` instead of `active`, so one part can have several (relay coils).
+   */
+  | { kind: "load"; signal: string; ground: string; channel?: string };
 
 /** Palette section the editor lists the part under. */
 export type PartGroup =

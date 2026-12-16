@@ -49,4 +49,5 @@ the logic engine in `packages/circuit/src/logic/shift595.e2e.test.ts`.
 Module sketches (T14.3) drive the models in `src/devices/`: `epaper` sends raw SSD1680 commands
 and Adafruit GFX bands to a 2.9" e-paper (`epaper.test.ts`). `bmp280` and `bmp280_spi`
 (Adafruit BMP280 Library, I2C and SPI), `photodiode`, `gps` (NMEA on Serial) and `ds3231`
-(RTClib) drive `bmp280.test.ts` and `sensors2.test.ts`.
+(RTClib) drive `bmp280.test.ts` and `sensors2.test.ts`. `a4988` (STEP/DIR/ENABLE pulses) and `l293d`
+(PWM on EN1) drive `drivers.test.ts`.

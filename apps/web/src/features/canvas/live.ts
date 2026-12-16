@@ -5,6 +5,7 @@ import {
   LogicCircuit,
   partDef,
   pinKey,
+  relayModuleOn,
   resolveWithModels,
   type BoardPin,
   type BoardState,
@@ -210,7 +211,12 @@ export function liveFrame(project: Project, tracker: PinTracker): LiveFrame {
     // The resolver lights single-digit displays; multi-digit ones come from their device model.
     else if ((part.type === "7segment" || part.type === "7segment-cc") && !def.model)
       props[part.id] = { values: SEGMENTS.map((seg) => (ch[seg] ? 1 : 0)) };
-    else if (part.type === "buzzer" || part.type === "servo") {
+    else if (def.model === "relay-module") {
+      // The coil LEDs and contacts follow the settled circuit; channels come from the pins.
+      const channels = def.pins.filter((p) => p.name.startsWith("IN")).length;
+      props[part.id] = { ledPower: true };
+      for (let n = 1; n <= channels; n++) props[part.id]![`energized${n}`] = relayModuleOn(part, n);
+    } else if (part.type === "buzzer" || part.type === "servo") {
       const load = def.behaviors.find((b) => b.kind === "load");
       const pins = load && s?.active ? boardPinsOf(project, part.id, load.signal) : [];
       if (part.type === "buzzer") {

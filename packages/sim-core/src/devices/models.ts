@@ -1,6 +1,7 @@
 import type { SPIDevice } from "../avr/AvrRunner";
 import type { ModelRunner } from "./runner";
 import type { ArduinoPin } from "../avr/pins";
+import { A4988 } from "./a4988";
 import { AnalogSensorModule, GasSensor } from "./analogSensor";
 import { BMP280_I2C_ADDRESS, Bmp280 } from "./bmp280";
 import { Dht22 } from "./dht22";
@@ -20,6 +21,7 @@ import { ILI9341_HEIGHT, ILI9341_WIDTH, Ili9341 } from "./ili9341";
 import { IrReceiver, IrRemote } from "./ir";
 import { LCD_I2C_ADDRESS, Lcd2004I2c } from "./lcd1602";
 import { SSD1306_I2C_ADDRESS } from "./ssd1306";
+import { L293d } from "./l293d";
 import { LcdParallel, type LcdParallelPins } from "./lcdParallel";
 import { MicroSd } from "./microsd";
 import { MPU6050_I2C_ADDRESS, Mpu6050 } from "./mpu6050";
@@ -469,6 +471,54 @@ export const DEVICE_MODELS: Record<string, Factory> = {
     return {
       device: motor,
       view: () => ({ outerHandAngle: motor.outer.angle, innerHandAngle: motor.inner.angle }),
+    };
+  },
+  // Pololu-style A4988 carrier. The drawing shows the shaft of the motor on 1A/1B/2A/2B.
+  a4988: (runner, b) => {
+    const pins = {
+      step: source(b, "STEP"),
+      dir: source(b, "DIR"),
+      enable: source(b, "EN"),
+      ms1: source(b, "MS1"),
+      ms2: source(b, "MS2"),
+      ms3: source(b, "MS3"),
+      reset: source(b, "RST"),
+      sleep: source(b, "SLP"),
+    };
+    const powered = b.pins.VMOT === "high" && b.pins.VDD === "high";
+    const driver = new A4988(runner, pins, count(b.props.stepsPerRev, 200, 4, 2000), powered);
+    return {
+      device: driver,
+      view: () => ({
+        angle: driver.angle,
+        mode: driver.microsteps === 1 ? "full step" : `1/${driver.microsteps} step`,
+        driving: driver.driving,
+      }),
+    };
+  },
+  // L293D: motor 1 between OUT1 and OUT2, motor 2 between OUT3 and OUT4.
+  l293d: (runner, b) => {
+    const chip = new L293d(
+      runner,
+      [
+        { en: source(b, "EN1"), inA: source(b, "IN1"), inB: source(b, "IN2") },
+        { en: source(b, "EN2"), inA: source(b, "IN3"), inB: source(b, "IN4") },
+      ],
+      b.pins.VCC1 === "high" && b.pins.VCC2 === "high",
+      count(b.props.rpm, 120, 1, 1000),
+    );
+    const percent = (v: number) => `${v > 0 ? "+" : ""}${Math.round(v * 100)}%`;
+    return {
+      device: chip,
+      view: () => {
+        const [m1, m2] = chip.sample();
+        return {
+          motor1Angle: chip.angles[0],
+          motor2Angle: chip.angles[1],
+          motor1Speed: percent(m1),
+          motor2Speed: percent(m2),
+        };
+      },
     };
   },
   "rotary-dialer": (runner, b) => {

@@ -72,6 +72,8 @@ export { BMP280_CHIP_ID, BMP280_I2C_ADDRESS, Bmp280 } from "./devices/bmp280";
 export { DS3231_I2C_ADDRESS, Ds3231 } from "./devices/ds3231";
 export { Gps, nmeaBurst, nmeaChecksum, type GpsFix } from "./devices/gps";
 export { PhotodiodeModule, photodiodeVolts } from "./devices/photodiode";
+export { A4988, a4988Microsteps, type A4988Pins } from "./devices/a4988";
+export { L293d, type DriverOutput, type L293dBridgePins } from "./devices/l293d";
 export {
   EPAPER_BUSY_MS,
   EPAPER_PANELS,

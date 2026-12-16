@@ -14,6 +14,8 @@ export const GROUPS: [PartGroup, string][] = [
   ["motors", "Motors"],
   ["communication", "Communication"],
   ["power", "Power"],
+  ["logic", "Logic"],
+  ["wiring", "Wiring"],
 ];
 const THUMB = 56;
 

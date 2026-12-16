@@ -1,3 +1,4 @@
+import type { Component } from "../logic/engine";
 import type { Part } from "../schema";
 
 export type PinKind = "digital" | "analog" | "power" | "ground" | "passive";
@@ -29,7 +30,16 @@ export type Behavior =
 
 /** Palette section the editor lists the part under. */
 export type PartGroup =
-  "output" | "input" | "sensors" | "displays" | "motors" | "communication" | "power" | "boards";
+  | "output"
+  | "input"
+  | "sensors"
+  | "displays"
+  | "motors"
+  | "communication"
+  | "power"
+  | "logic"
+  | "wiring"
+  | "boards";
 
 /** Boards a project can be built for; each is the type of its board part. */
 export const BOARD_IDS = [
@@ -82,6 +92,10 @@ export interface PartDef {
    * resolver cannot express (buses, timed protocols, motors). Absent when behaviors suffice.
    */
   model?: string;
+  /** Logic parts (gates, flip-flops, 74HC chips): the component the logic engine runs. */
+  logic?: () => Component;
+  /** Breadboards: holes joined by one metal clip inside the board. */
+  strips?: string[][];
 
   /** Set on microcontroller boards only. */
   board?: BoardDef;

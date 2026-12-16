@@ -37,3 +37,6 @@ the Stepper library and `led_ring` uses Adafruit NeoPixel.
 Batch 4 sensor sketches drive the models in `src/devices/sensors.test.ts`: `mpu6050` (Adafruit
 MPU6050), `hx711` (HX711 by Rob Tillaart), `heartbeat` (PulseSensor Playground), and the plain
 `sensor_module` (flame) and `sound` sketches.
+
+`shift595` sends two 16-bit values through two cascaded 74HC595 chips with `shiftOut`; it drives
+the logic engine in `packages/circuit/src/logic/shift595.e2e.test.ts`.

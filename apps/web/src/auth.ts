@@ -10,6 +10,7 @@ import { pickTransport } from "./features/auth/mail";
 import { authStatus } from "./features/auth/providers";
 import { createRateLimiter } from "./features/auth/rateLimit";
 import { effectiveRole, isSuspended, maySignIn, type UserRow } from "./features/auth/roles";
+import { githubUserinfo, oauthEmailVerified } from "./features/auth/verifiedEmail";
 
 /** Sign-in links one address can request per 10 minutes, so the form cannot be used to spam. */
 export const emailLimiter = createRateLimiter({ limit: 3, windowMs: 10 * 60_000 });
@@ -25,7 +26,7 @@ function config(): NextAuthConfig {
   const db = getDb();
   const transport = pickTransport();
   const providers: Provider[] = [];
-  if (on("github")) providers.push(GitHub);
+  if (on("github")) providers.push(GitHub({ userinfo: githubUserinfo() }));
   if (on("google")) providers.push(Google);
   if (on("email") && transport && db)
     providers.push({
@@ -55,7 +56,11 @@ function config(): NextAuthConfig {
     callbacks: {
       // Suspended users get "AccessDenied" for every method; for email links that includes
       // asking for one, since the user row is found by address before anything is sent.
-      signIn: ({ user }) => maySignIn(db, user as UserRow),
+      // OAuth sign-ins also need an address the provider verified (features/auth/verifiedEmail).
+      signIn: ({ user, account, profile }) =>
+        (account?.type === "oauth" || account?.type === "oidc") && !oauthEmailVerified(profile)
+          ? false
+          : maySignIn(db, user as UserRow),
       session({ session, user }) {
         const row = user as UserRow;
         return {

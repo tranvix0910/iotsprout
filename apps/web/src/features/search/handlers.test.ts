@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Db } from "@/db";
 import { createRateLimiter } from "../auth/rateLimit";
-import { searchRequest } from "./handlers";
+import { limitedSearch, searchRequest } from "./handlers";
 
 /** A database stand-in that counts project queries and finds nothing. */
 function countingDb() {
@@ -44,6 +44,16 @@ describe("GET /api/search", () => {
     const lookups = createRateLimiter({ limit: 1, windowMs: 60_000 });
     await searchRequest(get("  ", "203.0.113.7"), db, lookups);
     await searchRequest(get("servo", "203.0.113.7"), db, lookups);
+    expect(state.queries).toBe(1);
+  });
+
+  it("counts /search page lookups against the same limit as the API", async () => {
+    const { db, state } = countingDb();
+    const lookups = createRateLimiter({ limit: 1, windowMs: 60_000 });
+    const page = { headers: new Headers({ "x-forwarded-for": "203.0.113.7" }) };
+    await limitedSearch(db, "servo", page, lookups, 40);
+    await searchRequest(get("servo", "203.0.113.7"), db, lookups);
+    await limitedSearch(db, "servo", page, lookups, 40);
     expect(state.queries).toBe(1);
   });
 });

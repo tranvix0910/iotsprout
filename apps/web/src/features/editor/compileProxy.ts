@@ -145,7 +145,7 @@ export async function proxyCompile(
  * shares one limit. Only the last X-Forwarded-For entry is used: it is the one the host's
  * proxy added, while earlier entries come from the client and can be forged.
  */
-export function clientAddress(request: Request): string {
+export function clientAddress(request: { headers: Headers }): string {
   const last = request.headers.get("x-forwarded-for")?.split(",").at(-1)?.trim();
   return last || request.headers.get("x-real-ip")?.trim() || "unknown";
 }

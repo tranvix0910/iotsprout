@@ -3,7 +3,8 @@
  * and what each board input pin reads.
  *
  * This is a level-based model for beginner circuits, not SPICE:
- * - A net is driven by a board output, a supply pin (5V, 3.3V, VIN) or ground. Closed switches
+ * - A net is driven by a board output, a supply pin (5V, 3.3V, VIN), ground or a logic part's
+ *   output. Closed switches
  *   and wires join nets directly; resistors pass a level through but lose to a direct drive.
  * - An LED lights when its anode reaches a HIGH source and its cathode reaches ground, through
  *   wires, closed switches and resistors.
@@ -21,6 +22,11 @@ export interface BoardState {
   outputs: Partial<Record<BoardPin, boolean>>;
   /** Pins configured INPUT_PULLUP. They read HIGH unless pulled low. */
   pullups?: BoardPin[];
+  /**
+   * Output pins of logic parts (gates, flip-flops, 74HC chips) by pin key ("u1:QA"), from
+   * LogicCircuit. They drive their nets like board outputs.
+   */
+  driven?: Record<string, boolean>;
 }
 
 export type Level = "high" | "low" | "floating";
@@ -80,6 +86,10 @@ function drivenNets(project: Project, net: Netlist, board: BoardState): Sources 
       if (out === false) low.add(id);
     }
     // power pins of other parts do not drive; only the board supplies power
+  }
+  for (const [key, level] of Object.entries(board.driven ?? {})) {
+    const id = net.netOf.get(key);
+    if (id !== undefined) (level ? high : low).add(id);
   }
   return { high, low };
 }

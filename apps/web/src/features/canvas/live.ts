@@ -1,5 +1,6 @@
 import {
   directNetlist,
+  LogicCircuit,
   partDef,
   pinKey,
   resolveWithModels,
@@ -34,10 +35,19 @@ export class PinTracker {
   pullups = new Set<ArduinoPin>();
   /** Simulated time of the latest batch. */
   now = 0;
+  /** The project's gates, flip-flops and 74HC chips, fed every edge in order. */
+  private logic: LogicCircuit | undefined;
+
+  /** Runs the project's logic parts alongside the board, from the start of a run. */
+  useLogic(project: Project): void {
+    const logic = new LogicCircuit(project);
+    this.logic = logic.active ? logic : undefined;
+  }
 
   setModes(modes: { outputs: ArduinoPin[]; pullups: ArduinoPin[] }): void {
     this.outputs = new Set(modes.outputs);
     this.pullups = new Set(modes.pullups);
+    this.logic?.modes(modes, this.now);
   }
 
   apply(changes: PinChange[], ms: number): void {
@@ -58,6 +68,7 @@ export class PinTracker {
         t.lastEdge = c.ms;
       }
       this.pins.set(c.pin, t);
+      this.logic?.pin(c.pin, c.high, c.ms);
     }
     this.now = Math.max(this.now, ms);
   }
@@ -72,7 +83,8 @@ export class PinTracker {
     const outputs: BoardState["outputs"] = {};
     for (const pin of this.outputs)
       outputs[pin as BoardPin] = !!this.pins.get(pin)?.high || this.toggling(pin);
-    return { outputs, pullups: [...this.pullups] as BoardPin[] };
+    const driven = this.logic?.outputs(this.now);
+    return { outputs, pullups: [...this.pullups] as BoardPin[], ...(driven && { driven }) };
   }
 
   /** Width of the last HIGH pulse in ms, if the pin is pulsing. */
@@ -92,6 +104,7 @@ export class PinTracker {
     this.outputs.clear();
     this.pullups.clear();
     this.now = 0;
+    this.logic = undefined;
   }
 }
 

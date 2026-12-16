@@ -32,9 +32,15 @@ DEFAULT_BOARDS = [
     "arduino:avr:uno",
     "arduino:avr:nano",
     "arduino:avr:mega",
+    # ATmega32U4 boards: Serial is the chip's own USB port.
+    "arduino:avr:leonardo",
+    "arduino:avr:micro",
+    "arduino:avr:pro:cpu=16MHzatmega328",
     # Franzininho: ATtiny85 at 16 MHz from its PLL, as the board ships.
     "ATTinyCore:avr:attinyx5:chip=85,clock=16pll",
     "rp2040:rp2040:rpipico",
+    "rp2040:rp2040:rpipicow",
+    "rp2040:rp2040:arduino_nano_connect",
 ]
 # Each compiler image sets the boards its cores support (the ESP32 image is separate, see
 # Dockerfile.esp32). Space-separated: board options use commas ("chip=85,clock=16pll").

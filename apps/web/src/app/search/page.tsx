@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { headers } from "next/headers";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { SiteHeader } from "@/components/SiteHeader";
 import { input, Page, primary } from "@/components/ui";
 import { getDb } from "@/db";
-import { search } from "@/features/search/handlers";
+import { limitedSearch, projectLookups } from "@/features/search/handlers";
 import { KIND_LABEL } from "@/features/search/kinds";
 
 export const metadata: Metadata = { title: "Search" };
@@ -27,7 +28,10 @@ async function Results({ searchParams }: { searchParams: PageProps<"/search">["s
   await connection();
   const raw = (await searchParams).q;
   const q = ((Array.isArray(raw) ? raw[0] : raw) ?? "").slice(0, 100);
-  const results = q.trim() ? await search(getDb(), q, 40) : [];
+  // Same per-visitor limit on project lookups as /api/search.
+  const results = q.trim()
+    ? await limitedSearch(getDb(), q, { headers: await headers() }, projectLookups, 40)
+    : [];
   return (
     <div className="flex flex-col gap-4">
       <form role="search" action="/search" className="flex gap-2">

@@ -69,22 +69,23 @@ const sim = (id: string, p = project(id)) => simulate(firmware.get(id)!, () => p
 // Each test simulates several seconds of the board, which takes longer than that on slow CI.
 describe.skipIf(!URL_)("starter examples compile and run", { timeout: 60_000 }, () => {
   beforeAll(async () => {
-    await Promise.all(
-      EXAMPLES.map(async (e) => {
-        const res = await fetch(new URL("/compile", URL_), {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({
-            code: e.project.code,
-            board: partDef(e.project.board).board!.fqbn,
-          }),
-        });
-        const body = (await res.json()) as { ok: boolean; hex?: string; bin?: string; log: string };
-        if (!body.ok || !(body.hex || body.bin))
-          throw new Error(`${e.id} failed to compile:\n${body.log}`);
-        firmware.set(e.id, { hex: body.hex ?? undefined, bin: body.bin ?? undefined });
-      }),
-    );
+    // One at a time: the CI compiler has 2 slots and turns away requests that queue too long.
+    for (const e of EXAMPLES) {
+      const res = await fetch(new URL("/compile", URL_), {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          code: e.project.code,
+          board: partDef(e.project.board).board!.fqbn,
+        }),
+      });
+      const body = (await res.json()) as { ok: boolean; hex?: string; bin?: string; log: string };
+      if (!body.ok || !(body.hex || body.bin))
+        throw new Error(
+          `${e.id} failed to compile (HTTP ${res.status}):\n${body.log ?? JSON.stringify(body)}`,
+        );
+      firmware.set(e.id, { hex: body.hex ?? undefined, bin: body.bin ?? undefined });
+    }
   }, 300_000);
 
   it("Blink turns the LED on and off once a second", () => {

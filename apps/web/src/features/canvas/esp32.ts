@@ -9,7 +9,7 @@ export function toEsp32Pin(pin: string): Esp32Pin | undefined {
   return m && Number(m[1]) <= 39 ? `GPIO${Number(m[1])}` : undefined;
 }
 
-export const fromEsp32Pin = (pin: Esp32Pin): string => `D${Number(pin.slice(4))}`;
+export const fromEsp32Pin = (pin: Esp32Pin): `D${number}` => `D${Number(pin.slice(4))}`;
 
 /**
  * The canvas's simulator API on top of an esp32-sim session. The circuit resolves dividers on a

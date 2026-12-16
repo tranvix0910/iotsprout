@@ -136,7 +136,7 @@ export function useSimulation(store: CanvasStore, events: { onSerial?(text: stri
     async (flash: string, fqbn: Esp32Board) => {
       const url = await esp32SessionUrl();
       if (!url) return fail("ESP32 simulation is not set up on this server (ESP32_SIM_URL).");
-      const outputs = new Set<string>();
+      const outputs = new Set<`D${number}`>();
       const esp = Esp32Client.connect(url, {
         onPins: (raw) => {
           const changes = raw.map((ch) => ({ ...ch, pin: fromEsp32Pin(ch.pin) }));

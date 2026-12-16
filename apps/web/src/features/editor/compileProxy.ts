@@ -82,8 +82,9 @@ export async function proxyCompile(
     upstream = await fetchImpl(new URL("/compile", compilerUrl), {
       method: "POST",
       headers: { "content-type": "application/json", "x-forwarded-for": clientAddress(request) },
-      body: JSON.stringify({ code, board: fqbn }),
-      signal: AbortSignal.timeout(TIMEOUT_MS),
+      body: JSON.stringify({ code, board: def.fqbn }),
+      // An ESP32 compile in a fresh container builds the whole core first.
+      signal: AbortSignal.timeout(esp32 ? ESP32_TIMEOUT_MS : TIMEOUT_MS),
       cache: "no-store",
     });
   } catch (e) {

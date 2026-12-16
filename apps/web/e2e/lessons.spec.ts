@@ -168,7 +168,7 @@ test.describe("signed out", () => {
     // The page streams, so the status is already sent; the body is the not-found page.
     for (const url of ["/courses/arduino-basics/99-nope", "/courses/nope"]) {
       await page.goto(url);
-      await expect(page.getByText("This page could not be found.")).toBeVisible();
+      await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
     }
   });
 });
@@ -353,9 +353,9 @@ test.describe("certificate", () => {
     await page2.goto(url);
     await expect(page2.getByTestId("certificate-name")).toHaveText("Ada Lovelace");
     await page2.goto(`/certificates/${crypto.randomUUID()}`);
-    await expect(page2.getByText("This page could not be found.")).toBeVisible();
+    await expect(page2.getByRole("heading", { name: "Page not found" })).toBeVisible();
     await page2.goto("/certificates/not-an-id");
-    await expect(page2.getByText("This page could not be found.")).toBeVisible();
+    await expect(page2.getByRole("heading", { name: "Page not found" })).toBeVisible();
 
     // Asking again keeps the same certificate.
     await page.goto("/courses/arduino-basics");

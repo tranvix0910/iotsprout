@@ -57,7 +57,7 @@ async function Log() {
             </td>
             <td className={td}>
               {r.targetEmail ?? (r.target ? "" : "–")}
-              {r.target && <span className="block text-xs text-stone-500">{r.target}</span>}
+              {r.target && <span className="block text-xs text-stone-400">{r.target}</span>}
             </td>
             <td className={td}>{r.reason}</td>
           </tr>

@@ -61,3 +61,14 @@ test("SEO files and security headers", async ({ request }) => {
   const og = await request.get("/courses/arduino-basics/01-blink/opengraph-image");
   expect(og.headers()["content-type"]).toBe("image/png");
 });
+
+test("an unknown address shows the site's not-found page with a way back", async ({ page }) => {
+  expect((await page.goto("/no-such-page"))!.status()).toBe(404);
+  const main = page.getByRole("main");
+  await expect(main.getByRole("heading", { level: 1, name: "Page not found" })).toBeVisible();
+  await expect(main.getByRole("link", { name: "Back to the start page" })).toHaveAttribute(
+    "href",
+    "/",
+  );
+  await expect(page.getByRole("link", { name: "Courses" }).first()).toBeVisible();
+});

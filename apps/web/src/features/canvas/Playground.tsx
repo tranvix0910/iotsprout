@@ -285,7 +285,7 @@ export function Workbench({
         </section>
       </aside>
 
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+      <main className="flex min-h-0 min-w-0 flex-1 flex-col">
         {header}
         <div className="flex flex-wrap items-center gap-3 border-b border-stone-800 px-4 py-2 text-sm">
           {toolbar}
@@ -342,7 +342,7 @@ export function Workbench({
         </div>
 
         <div className="flex min-h-0 flex-1 flex-col xl:flex-row">
-          <main className="relative min-h-[50vh] min-w-0 flex-1 xl:min-h-0">
+          <section aria-label="Circuit" className="relative min-h-[50vh] min-w-0 flex-1 xl:min-h-0">
             {ready ? (
               <Canvas
                 store={store}
@@ -353,7 +353,7 @@ export function Workbench({
             ) : (
               <p className="p-4 text-stone-400">Loading parts…</p>
             )}
-          </main>
+          </section>
 
           <section
             aria-label="Code"
@@ -415,7 +415,7 @@ export function Workbench({
             </div>
           </section>
         </div>
-      </div>
+      </main>
     </div>
   );
 }

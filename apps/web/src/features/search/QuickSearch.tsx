@@ -66,7 +66,7 @@ export function QuickSearch() {
         aria-label="Quick search (Ctrl+K)"
         className="rounded-md border border-stone-700 px-2 py-0.5 text-stone-400 hover:text-stone-100 focus-visible:ring-2 focus-visible:ring-sprout focus-visible:outline-none"
       >
-        Search <kbd className="ml-1 text-xs text-stone-500">Ctrl K</kbd>
+        Search <kbd className="ml-1 text-xs text-stone-400">Ctrl K</kbd>
       </button>
       <dialog
         ref={dialog}

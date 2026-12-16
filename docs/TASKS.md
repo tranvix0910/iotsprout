@@ -242,7 +242,7 @@ Rules that apply to every task:
 - [x] **T5.2 Run and stop** ([#40](https://github.com/tranvix0910/iotsprout/issues/40))
   - Depends on: T1.1, T2.10, T5.1
   - Done when: Run compiles, loads and starts the simulation; Stop resets it; the button shows compiling/running/error states. Size: M
-  - Result: Run posts the sketch to `/api/compile`, a route handler that validates `{ code, board }` (JSON only, code a string of 64 KB at most, board one of the project board ids, mapped to its FQBN on the server) and forwards it to the server-side `COMPILER_URL` (503 when unset, 502/429/503 passed on with a learner-facing message). The HEX then loads into the canvas simulator. The status shows Compiling…, Loading…, Running, Compile failed or Error; Stop cancels a compile or resets the run. Tests: `editor.test.ts` (proxy) and `e2e/playground.spec.ts`.
+  - Result: Run posts the sketch to `/api/compile`, a route handler that validates `{ code, board }` (JSON only, code a string of 64 KB at most, board one of the project board ids, mapped to its FQBN on the server) and forwards it to the server-side `COMPILER_URL`, or `ESP32_COMPILER_URL` for ESP32 boards (503 when unset, 502/429/503 passed on with a learner-facing message). The HEX then loads into the canvas simulator. The status shows Compiling…, Loading…, Running, Compile failed or Error; Stop cancels a compile or resets the run. Tests: `editor.test.ts` (proxy) and `e2e/playground.spec.ts`.
 
 - [x] **T5.3 Inline compiler errors** ([#41](https://github.com/tranvix0910/iotsprout/issues/41))
   - Depends on: T1.3

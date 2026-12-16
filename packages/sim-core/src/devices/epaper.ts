@@ -5,16 +5,17 @@ import { drivenLevel, type PinSource } from "./sevenSegment";
 
 /**
  * SSD16xx panels in pixels: sources (width, RAM bits per row) by gate lines (height). `red`
- * panels show the RED RAM; `fullMs` is the module's published full refresh time (Waveshare
- * wiki: 2.13" B/W/R 15 s, 2.9" B/W/R 14 s, 4.2" B/W 5 s); the others use EPAPER_BUSY_MS.full.
+ * panels show the RED RAM. `fullMs` and `partialMs` are the module's published refresh times
+ * (Waveshare: 1.54" and 2.13" V2 full 2 s, partial 0.3 s; 2.9" V2 3 s and 0.6 s; 2.13" B/W/R
+ * 15 s, 2.9" B/W/R 14 s, 4.2" B/W 5 s); a panel without them uses EPAPER_BUSY_MS.
  */
 export const EPAPER_PANELS: Record<
   "1.54" | "2.13" | "2.9" | "2.13-bwr" | "2.9-bwr" | "4.2",
-  { width: number; height: number; red?: boolean; fullMs?: number }
+  { width: number; height: number; red?: boolean; fullMs?: number; partialMs?: number }
 > = {
-  "1.54": { width: 200, height: 200 },
-  "2.13": { width: 122, height: 250 },
-  "2.9": { width: 128, height: 296 },
+  "1.54": { width: 200, height: 200, fullMs: 2000, partialMs: 300 },
+  "2.13": { width: 122, height: 250, fullMs: 2000, partialMs: 300 },
+  "2.9": { width: 128, height: 296, fullMs: 3000, partialMs: 600 },
   "2.13-bwr": { width: 122, height: 250, red: true, fullMs: 15_000 },
   "2.9-bwr": { width: 128, height: 296, red: true, fullMs: 14_000 },
   "4.2": { width: 400, height: 300, fullMs: 5000 },
@@ -77,8 +78,10 @@ export interface EpaperPins {
  * after Display Update Control 1's red option (A[7:4]); those panels have no partial waveform,
  * so every refresh takes the full time.
  *
- * shortcut: on B/W panels the red RAM (0x26) is stored but not shown (drivers use it as the
- * previous image for partial updates); waveform, voltage and LUT commands are
+ * On B/W panels the red RAM (0x26) is not shown: it holds the previous image, and a partial
+ * refresh (Display Mode 2) drives only the pixels where it differs from the B/W RAM.
+ *
+ * shortcut: waveform, voltage and LUT commands are
  * accepted and ignored; the 3-wire (9-bit) SPI mode is not modelled.
  */
 export class Epaper {
@@ -87,6 +90,7 @@ export class Epaper {
   /** Whether the panel has red ink (RED RAM shown). */
   readonly hasRed: boolean;
   private readonly fullMs: number;
+  private readonly partialMs: number;
   /** Bytes per RAM row (each holds 8 pixels). */
   readonly rowBytes: number;
   readonly bw: Uint8Array;
@@ -117,6 +121,7 @@ export class Epaper {
     this.width = panel.width;
     this.hasRed = panel.red === true;
     this.fullMs = panel.fullMs ?? EPAPER_BUSY_MS.full;
+    this.partialMs = panel.partialMs ?? EPAPER_BUSY_MS.partial;
     this.height = panel.height;
     this.rowBytes = Math.ceil(this.width / 8);
     this.bw = new Uint8Array(this.rowBytes * this.height).fill(0xff);
@@ -219,17 +224,22 @@ export class Epaper {
       option === 4 ? 0 : option === 8 ? bit ^ 1 : bit;
     const option = this.update1 & 0x0f;
     const redOption = this.update1 >> 4;
+    // Display Mode 2 (partial) on a B/W panel: the waveform compares the new image (B/W RAM)
+    // with the old one (RED RAM) and drives only pixels whose bits differ; the rest keep what
+    // they show. B/W/R panels have no partial waveform and use RED RAM as the red layer.
+    const partial = !this.hasRed && (this.update2 & UPDATE_MODE_2) !== 0;
     for (let y = 0; y < this.height; y++)
       for (let x = 0; x < this.width; x++) {
         const i = y * this.rowBytes + (x >> 3);
         const shift = 7 - (x & 7);
-        const bw = apply(option, ((this.bw[i] ?? 0xff) >> shift) & 1);
+        const raw = ((this.bw[i] ?? 0xff) >> shift) & 1;
+        if (partial && raw === (((this.red[i] ?? 0) >> shift) & 1)) continue;
+        const bw = apply(option, raw);
         const red = this.hasRed && apply(redOption, ((this.red[i] ?? 0) >> shift) & 1) === 1;
         this.panel[y * this.width + x] = red ? EPAPER_CODE.red : bw;
       }
     this.refreshes++;
-    const partial = !this.hasRed && (this.update2 & UPDATE_MODE_2) !== 0;
-    this.setBusy(true, ms(partial ? EPAPER_BUSY_MS.partial : this.fullMs));
+    this.setBusy(true, ms(partial ? this.partialMs : this.fullMs));
   }
 
   /** RST LOW (hardware) or command 0x12 (software): registers to their defaults. */

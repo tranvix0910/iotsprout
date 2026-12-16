@@ -186,6 +186,27 @@ describe("DS3231 (RTClib)", () => {
     expect(status() & 0x80).toBe(0);
   });
 
+  it("EOSC on VCC power does not stop the oscillator, so it does not set OSF", () => {
+    const runner = runFixture("busy_loop");
+    const rtc = new Ds3231(runner, undefined, new Date(2026, 0, 1, 10, 0, 0));
+    const reg = (r: number) => {
+      rtc.connect(true);
+      rtc.write(r);
+      rtc.connect(false);
+      return rtc.read();
+    };
+    const write = (r: number, v: number) => {
+      rtc.connect(true);
+      rtc.write(r);
+      rtc.write(v);
+    };
+    write(0x0f, reg(0x0f) & 0x7f); // clear OSF
+    write(0x0e, reg(0x0e) | 0x80); // EOSC = 1
+    runner.runFor(2100);
+    expect(reg(0x0f) & 0x80).toBe(0);
+    expect(rtc.now().getSeconds()).toBe(2); // still ticking
+  });
+
   it("matches alarm 2 once a minute on minutes, and keeps flags until cleared", () => {
     const runner = runFixture("busy_loop");
     const rtc = new Ds3231(runner, undefined, new Date(2026, 0, 1, 10, 14, 58));

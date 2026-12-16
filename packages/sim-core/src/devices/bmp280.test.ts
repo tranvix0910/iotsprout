@@ -127,7 +127,8 @@ describe("BMP280 resolution follows oversampling (datasheet tables 4 and 5)", ()
   }
 
   // x1 16 bit, x2 17, x4 18, x8 19, x16 20: the 20 − bits lowest bits read as zero.
-  const bits = { 1: 16, 2: 17, 3: 18, 4: 19, 5: 20 } as const;
+  // osrs 101, 110 and 111 are all ×16.
+  const bits = { 1: 16, 2: 17, 3: 18, 4: 19, 5: 20, 6: 20, 7: 20 } as const;
   for (const [osrs, n] of Object.entries(bits))
     it(`osrs ${osrs} gives ${n}-bit temperature and pressure`, () => {
       const mask = (1 << (20 - n)) - 1;
@@ -144,5 +145,15 @@ describe("BMP280 resolution follows oversampling (datasheet tables 4 and 5)", ()
     const x16 = measure(5, 23.47, 1002.31);
     expect(x16.t & 0xf).not.toBe(0);
     expect(x16.p & 0xf).not.toBe(0);
+  });
+
+  it("pressure resolution: 1 Pa apart is one reading at ×1 (2.62 Pa steps), two at ×16 (0.16 Pa)", () => {
+    // Same temperature, so t_fine is the same and only the pressure reading differs.
+    const at = (osrs: number, hPa: number) => measure(osrs, 23.47, hPa).p;
+    expect(at(1, 1002.31)).toBe(at(1, 1002.32));
+    expect(at(5, 1002.31)).not.toBe(at(5, 1002.32));
+    expect(at(7, 1002.31)).not.toBe(at(7, 1002.32));
+    // ×1 readings are 16-bit: one count of the 20-bit scale is 1/16 of a ×1 step.
+    expect(Math.abs(at(1, 1002.31) - at(5, 1002.31))).toBeLessThan(16);
   });
 });

@@ -12,7 +12,6 @@ const CONTROL = 0x0e;
 const STATUS = 0x0f;
 const TEMP_MSB = 0x11;
 // Control register bits (datasheet figure 1 and "Control Register (0Eh)").
-const EOSC = 0x80;
 const CONV = 0x20;
 const INTCN = 0x04;
 const A2IE = 0x02;
@@ -53,7 +52,8 @@ function hours(reg: number): number {
  * INT/SQW outputs the square wave RS2:RS1 select.
  *
  * shortcut: the 32 kHz output is not driven (it would cost 65 536 events per simulated second),
- * and after power-up the oscillator never stops on its own (OSF is set at power-up and by EOSC).
+ * and the model always runs on VCC, where EOSC does not stop the oscillator (datasheet: EOSC
+ * stops it only on VBAT), so OSF is set only at power-up.
  */
 export class Ds3231 implements I2CDevice {
   readonly registers = new Uint8Array(REGISTERS);
@@ -141,7 +141,6 @@ export class Ds3231 implements I2CDevice {
       this.registers[reg] = byte;
       if (reg === CONTROL) {
         if (byte & CONV) this.convUntil = this.runner.millis + CONV_MS;
-        if (byte & EOSC) this.registers[STATUS]! |= OSF;
       }
     }
     if (reg <= 0x06) this.written.add(reg);

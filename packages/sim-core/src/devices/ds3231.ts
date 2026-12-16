@@ -53,7 +53,7 @@ function hours(reg: number): number {
  * INT/SQW outputs the square wave RS2:RS1 select.
  *
  * shortcut: the 32 kHz output is not driven (it would cost 65 536 events per simulated second),
- * and the oscillator never stops on its own (OSF is only set by EOSC).
+ * and after power-up the oscillator never stops on its own (OSF is set at power-up and by EOSC).
  */
 export class Ds3231 implements I2CDevice {
   readonly registers = new Uint8Array(REGISTERS);
@@ -75,7 +75,9 @@ export class Ds3231 implements I2CDevice {
     start: Date = new Date(),
   ) {
     this.registers[CONTROL] = INTCN | 0x18; // power-on: RS2 = RS1 = 1, INTCN = 1
-    this.registers[STATUS] = EN32KHZ; // OSF clear: the module's battery kept the time
+    // Datasheet, status register: OSF is 1 the first time power is applied, so RTClib's
+    // lostPower() is true on a fresh chip until the sketch clears it (adjust() does).
+    this.registers[STATUS] = OSF | EN32KHZ;
     this.setTime(start);
     this.updateTemperature();
     this.updatePin();

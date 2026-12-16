@@ -537,6 +537,16 @@ resolver, so in the browser these parts draw on the canvas but stay inert. That 
 
 ---
 
+## Phase 14: More parts
+
+- [ ] **T14.1 Analog engine and analog parts** (step A done; step B waits for the catalog rewrite)
+  - Files: `packages/analog` (`@iotsprout/analog`).
+  - Result (step A): a modified-nodal-analysis solver with Newton iteration (junction limiting, source stepping) and backward-Euler transient steps (halved up to 8 times), reporting `singular`, `floating`, `no-convergence` and `invalid` as `AnalogError` instead of hanging or returning NaN. Models from datasheets for 35 parts: resistor, ceramic and electrolytic capacitors (reverse-polarity warning), inductor, six diodes including the 1N4733 Zener, five BJTs, four MOSFETs, five op-amps with supply-limited swing, two optocouplers, four regulators with dropout, three batteries, an adjustable supply and a signal generator, each with an original SVG drawing. The microcontroller pin interface (output behind 25 Ω, high-impedance input, pull-up, digital thresholds with hysteresis, 10-bit ADC) is documented in the package README. 152 tests cover the divider, RC and RL curves, diode drops, rectifier and ripple, Zener regulation, transistor and MOSFET switching, inverting and non-inverting amplifiers with clipping, 7805 in and out of dropout, LM317, and optocoupler transfer. Measured about 10 µs per transient step for 20 unknowns.
+  - Limits: no AC analysis, temperature or device capacitances; op-amp output current is not drawn from its supply pins; regulators have no current limit; MOSFETs have no body diode; BJTs have no Early effect or series resistance, so VCE(sat) reads lower than real parts.
+  - Left (step B): register the parts in `packages/circuit` and the palette, step the solver in the simulator Worker beside the board, and prove each part in the browser with Playwright.
+
+---
+
 ## Backlog (not planned yet)
 
 - Breadboard view in addition to the schematic-style canvas.

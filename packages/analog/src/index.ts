@@ -24,14 +24,7 @@ export { Bjt, type BjtParams } from "./devices/bjt";
 export { Mosfet, type MosfetParams } from "./devices/mosfet";
 export { Optocoupler, type OptocouplerParams } from "./devices/optocoupler";
 export { OpAmp, Regulator, type OpAmpParams, type RegulatorParams } from "./devices/behavioral";
-export {
-  ATMEGA328P,
-  McuPin,
-  readAdc,
-  readDigital,
-  type McuPinSpec,
-  type PinDrive,
-} from "./mcu";
+export { ATMEGA328P, McuPin, readAdc, readDigital, type McuPinSpec, type PinDrive } from "./mcu";
 export * from "./models";
 export * from "./factories";
 export * from "./parts";

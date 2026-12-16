@@ -50,7 +50,10 @@ export class OpAmp extends Element {
    * unguarded step flips the output from rail to rail. A move deeper into the same rail is
    * free. Returns the evaluated differential voltage last.
    */
-  private target(x: Float64Array, limit?: () => void): [number, number, number, number, number, number] {
+  private target(
+    x: Float64Array,
+    limit?: () => void,
+  ): [number, number, number, number, number, number] {
     const v = (k: number) => volt(x, this.nodes[k]!);
     const p = this.params;
     const high = v(3) - p.headroomHigh;

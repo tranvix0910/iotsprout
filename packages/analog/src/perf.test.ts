@@ -29,7 +29,9 @@ const lessonCircuit = () => {
     c.add(capacitor(`C${k}`, `n${k}`, "0", 1e-7));
     prev = `n${k}`;
   }
-  c.add(opamp("U1", { plus: prev, minus: "buf", out: "buf", vPos: "vcc", vNeg: "0" }, OPAMPS.LM358));
+  c.add(
+    opamp("U1", { plus: prev, minus: "buf", out: "buf", vPos: "vcc", vNeg: "0" }, OPAMPS.LM358),
+  );
   c.add(resistor("RB", "buf", "b", 4700));
   c.add(bjt("Q1", "led", "b", "0", BJTS["2N2222"]));
   c.add(resistor("RLED", "vcc", "la", 220));

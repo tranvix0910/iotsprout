@@ -42,11 +42,13 @@ export function buildPart(
   node: (pin: string) => string | undefined,
   connected: (pin: string) => boolean = (pin) => node(pin) !== undefined,
 ): Element[] {
-  const net = (pin: string) => (connected(pin) ? (node(pin) ?? `${LOOSE}${pin}`) : `${LOOSE}${pin}`);
+  const net = (pin: string) =>
+    connected(pin) ? (node(pin) ?? `${LOOSE}${pin}`) : `${LOOSE}${pin}`;
   return def
     .elements(id, { ...def.defaults, ...props }, net)
     .filter((e) => e.terminals.every((t) => !t.startsWith(LOOSE)));
 }
 
 /** A number prop, or `fallback` when it is missing. Invalid numbers are rejected by the device. */
-export const num = (value: unknown, fallback: number): number => (typeof value === "number" ? value : fallback);
+export const num = (value: unknown, fallback: number): number =>
+  typeof value === "number" ? value : fallback;

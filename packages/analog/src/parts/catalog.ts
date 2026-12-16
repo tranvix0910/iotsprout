@@ -94,7 +94,9 @@ const electrolyticPart: AnalogPartDef = {
   ],
   defaults: { capacitance: 100e-6 },
   svg: (p) => electrolyticSvg(num(p.capacitance, 100e-6)),
-  elements: (id, p, n) => [capacitor(id, n("+"), n("-"), num(p.capacitance, 100e-6), { polarized: true })],
+  elements: (id, p, n) => [
+    capacitor(id, n("+"), n("-"), num(p.capacitance, 100e-6), { polarized: true }),
+  ],
 };
 
 const inductorPart: AnalogPartDef = {
@@ -170,7 +172,13 @@ const bjtPart = (model: BjtModel): AnalogPartDef => {
     };
   }
   const names = BJT_PINS[model];
-  return { ...base, width: 30, height: 46, pins: to92Pins(names), svg: () => to92Svg(model, names) };
+  return {
+    ...base,
+    width: 30,
+    height: 46,
+    pins: to92Pins(names),
+    svg: () => to92Svg(model, names),
+  };
 };
 
 const mosfetPart = (model: MosfetModel): AnalogPartDef => {
@@ -212,7 +220,12 @@ const QUAD = [
 ] as const;
 const LM741_PINS = ["OFFSET N1", "IN-", "IN+", "V-", "OFFSET N2", "OUT", "V+", "NC"] as const;
 
-const opampChip = (model: Exclude<OpAmpModel, "ideal">, label: string, names: readonly string[], sections: string[]) => {
+const opampChip = (
+  model: Exclude<OpAmpModel, "ideal">,
+  label: string,
+  names: readonly string[],
+  sections: string[],
+) => {
   const geometry = dipGeometry(names.length);
   return {
     type: `opamp-${model.toLowerCase()}`,
@@ -249,7 +262,11 @@ const idealOpamp: AnalogPartDef = {
   ],
   svg: () => opampSymbolSvg("ideal"),
   elements: (id, _p, n) => [
-    opamp(id, { plus: n("IN+"), minus: n("IN-"), out: n("OUT"), vPos: n("V+"), vNeg: n("V-") }, OPAMPS.ideal),
+    opamp(
+      id,
+      { plus: n("IN+"), minus: n("IN-"), out: n("OUT"), vPos: n("V+"), vNeg: n("V-") },
+      OPAMPS.ideal,
+    ),
   ],
 };
 
@@ -264,7 +281,11 @@ const optoPart = (model: OptocouplerModel, names: readonly string[]): AnalogPart
     pins: dipPins(names),
     svg: () => dipSvg(names.length, model),
     elements: (id, _p, n) => [
-      optocoupler(id, { anode: n("A"), cathode: n("K"), collector: n("C"), emitter: n("E") }, OPTOCOUPLERS[model]),
+      optocoupler(
+        id,
+        { anode: n("A"), cathode: n("K"), collector: n("C"), emitter: n("E") },
+        OPTOCOUPLERS[model],
+      ),
     ],
   };
 };
@@ -287,7 +308,9 @@ const regulatorPart = (model: RegulatorModel): AnalogPartDef => {
     height: 74,
     pins: to220Pins(names),
     svg: () => to220Svg(model, names),
-    elements: (id, _p, n) => [regulator(id, { input: n("IN"), ref: n(ref), output: n("OUT") }, REGULATORS[model])],
+    elements: (id, _p, n) => [
+      regulator(id, { input: n("IN"), ref: n(ref), output: n("OUT") }, REGULATORS[model]),
+    ],
   };
 };
 
@@ -322,7 +345,10 @@ const powerSupply: AnalogPartDef = {
   pins: benchPins("+", "-"),
   defaults: { voltage: 5 },
   svg: (p) =>
-    benchSvg(text(38, 25, `${num(p.voltage, 5).toFixed(2)} V`, 11, "#5df08a"), "#d33", "#222", ["+", "−"]),
+    benchSvg(text(38, 25, `${num(p.voltage, 5).toFixed(2)} V`, 11, "#5df08a"), "#d33", "#222", [
+      "+",
+      "−",
+    ]),
   // 1 mΩ output resistance so two supplies in parallel are solvable.
   elements: (id, p, n) => [vsource(id, n("+"), n("-"), num(p.voltage, 5), 1e-3)],
 };
@@ -337,7 +363,11 @@ const signalGenerator: AnalogPartDef = {
   height: 64,
   pins: benchPins("OUT", "GND"),
   defaults: { shape: "sine", frequency: 1000, amplitude: 1, offset: 0 },
-  svg: (p) => benchSvg(waveTrace(SHAPES.has(String(p.shape)) ? String(p.shape) : "sine"), "#d33", "#222", ["OUT", "GND"]),
+  svg: (p) =>
+    benchSvg(waveTrace(SHAPES.has(String(p.shape)) ? String(p.shape) : "sine"), "#d33", "#222", [
+      "OUT",
+      "GND",
+    ]),
   // 50 Ω output, as on bench function generators.
   elements: (id, p, n) => {
     const shape = (SHAPES.has(String(p.shape)) ? p.shape : "sine") as WaveformOptions["shape"];
@@ -382,18 +412,36 @@ export const ANALOG_PARTS: readonly AnalogPartDef[] = [
   regulatorPart("7812"),
   regulatorPart("7905"),
   regulatorPart("LM317"),
-  batteryPart("9V", "9 V battery", [46, 80], [
-    { name: "+", x: 14, y: 0 },
-    { name: "-", x: 32, y: 0 },
-  ], battery9vSvg),
-  batteryPart("AA", "AA battery", [90, 26], [
-    { name: "-", x: 0, y: 13 },
-    { name: "+", x: 90, y: 13 },
-  ], batteryAaSvg),
-  batteryPart("CR2032", "CR2032 coin cell", [44, 50], [
-    { name: "+", x: 14, y: 50 },
-    { name: "-", x: 30, y: 50 },
-  ], coinCellSvg),
+  batteryPart(
+    "9V",
+    "9 V battery",
+    [46, 80],
+    [
+      { name: "+", x: 14, y: 0 },
+      { name: "-", x: 32, y: 0 },
+    ],
+    battery9vSvg,
+  ),
+  batteryPart(
+    "AA",
+    "AA battery",
+    [90, 26],
+    [
+      { name: "-", x: 0, y: 13 },
+      { name: "+", x: 90, y: 13 },
+    ],
+    batteryAaSvg,
+  ),
+  batteryPart(
+    "CR2032",
+    "CR2032 coin cell",
+    [44, 50],
+    [
+      { name: "+", x: 14, y: 50 },
+      { name: "-", x: 30, y: 50 },
+    ],
+    coinCellSvg,
+  ),
   powerSupply,
   signalGenerator,
 ];
@@ -401,4 +449,3 @@ export const ANALOG_PARTS: readonly AnalogPartDef[] = [
 const BY_TYPE = new Map(ANALOG_PARTS.map((p) => [p.type, p]));
 
 export const analogPart = (type: string): AnalogPartDef | undefined => BY_TYPE.get(type);
-

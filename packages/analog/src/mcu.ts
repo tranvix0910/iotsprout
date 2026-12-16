@@ -2,7 +2,8 @@ import { checkValue } from "./errors";
 import { Element, volt, type Mna, type Paths, type StampContext } from "./element";
 
 /** How firmware has configured a pin. */
-export type PinDrive = { mode: "output"; level: 0 | 1 } | { mode: "input" } | { mode: "input-pullup" };
+export type PinDrive =
+  { mode: "output"; level: 0 | 1 } | { mode: "input" } | { mode: "input-pullup" };
 
 /** Electrical figures of one microcontroller's GPIO pins. */
 export interface McuPinSpec {

@@ -13,7 +13,8 @@ export function expLimitedSlope(x: number): number {
 }
 
 /** Voltage above which a junction's current grows too fast for an unguarded Newton step. */
-export const criticalVoltage = (is: number, nvt: number): number => nvt * Math.log(nvt / (Math.SQRT2 * is));
+export const criticalVoltage = (is: number, nvt: number): number =>
+  nvt * Math.log(nvt / (Math.SQRT2 * is));
 
 /**
  * Limits how far a junction voltage may move in one Newton iteration above the critical

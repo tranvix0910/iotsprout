@@ -22,7 +22,14 @@ export interface EbersMoll {
   dIbDvbc: number;
 }
 
-export function ebersMoll(be: Junction, bc: Junction, p: BjtParams, vbe: number, vbc: number, out: EbersMoll): void {
+export function ebersMoll(
+  be: Junction,
+  bc: Junction,
+  p: BjtParams,
+  vbe: number,
+  vbc: number,
+  out: EbersMoll,
+): void {
   const iF = be.current(vbe);
   const iR = bc.current(vbc);
   const gF = be.slope(vbe);
@@ -90,7 +97,13 @@ export class Bjt extends Element {
   private readonly cur = [0, 0, 0];
   private readonly jac = new Array<number>(9).fill(0);
 
-  constructor(id: string, collector: string, base: string, emitter: string, readonly params: BjtParams) {
+  constructor(
+    id: string,
+    collector: string,
+    base: string,
+    emitter: string,
+    readonly params: BjtParams,
+  ) {
     super(id, [collector, base, emitter]);
     checkBjt(id, params);
     this.be = new Junction(params.is, 1);

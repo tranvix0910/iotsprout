@@ -1,5 +1,12 @@
 import { checkValue, invalid } from "../errors";
-import { Element, volt, type AnalogWarning, type Mna, type Paths, type StampContext } from "../element";
+import {
+  Element,
+  volt,
+  type AnalogWarning,
+  type Mna,
+  type Paths,
+  type StampContext,
+} from "../element";
 
 const BOTH: Paths = [[0, 1]];
 const NONE: Paths = [];
@@ -9,7 +16,12 @@ const REVERSE_LIMIT = 1;
 
 /** `current`: from terminal a to terminal b through the resistor. */
 export class Resistor extends Element {
-  constructor(id: string, a: string, b: string, readonly ohms: number) {
+  constructor(
+    id: string,
+    a: string,
+    b: string,
+    readonly ohms: number,
+  ) {
     super(id, [a, b]);
     checkValue(id, "resistance", ohms, true);
   }
@@ -71,7 +83,12 @@ export class Capacitor extends Element {
 /** Branch current is the unknown; a short in DC. `current`: from a to b. */
 export class Inductor extends Element {
   override readonly branchCount = 1;
-  constructor(id: string, a: string, b: string, readonly henries: number) {
+  constructor(
+    id: string,
+    a: string,
+    b: string,
+    readonly henries: number,
+  ) {
     super(id, [a, b]);
     checkValue(id, "inductance", henries, true);
   }
@@ -131,7 +148,12 @@ export class VoltageSource extends Element {
 
 /** Ideal current source pushing `amps` from terminal a, through itself, out of b. */
 export class CurrentSource extends Element {
-  constructor(id: string, a: string, b: string, public amps: number) {
+  constructor(
+    id: string,
+    a: string,
+    b: string,
+    public amps: number,
+  ) {
     super(id, [a, b]);
     checkValue(id, "current", amps);
   }
@@ -157,7 +179,12 @@ export interface WaveformOptions {
 }
 
 /** A periodic signal starting at phase 0: sine and triangle rise from the offset, square starts high. */
-export function waveform({ shape, frequency, amplitude, offset = 0 }: WaveformOptions): (t: number) => number {
+export function waveform({
+  shape,
+  frequency,
+  amplitude,
+  offset = 0,
+}: WaveformOptions): (t: number) => number {
   checkValue("waveform", "frequency", frequency, true);
   checkValue("waveform", "amplitude", amplitude);
   checkValue("waveform", "offset", offset);

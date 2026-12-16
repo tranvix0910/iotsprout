@@ -30,7 +30,13 @@ export class Mosfet extends Element {
   private readonly cur = [0, 0, 0];
   private readonly jac = new Array<number>(9).fill(0);
 
-  constructor(id: string, drain: string, gate: string, source: string, readonly params: MosfetParams) {
+  constructor(
+    id: string,
+    drain: string,
+    gate: string,
+    source: string,
+    readonly params: MosfetParams,
+  ) {
     super(id, [drain, gate, source]);
     checkValue(id, "threshold voltage", params.vth, true);
     checkValue(id, "K", params.k, true);

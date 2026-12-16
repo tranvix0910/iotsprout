@@ -14,25 +14,34 @@ import {
 import { McuPin, ATMEGA328P, type McuPinSpec, type PinDrive } from "./mcu";
 import type { BatteryParams } from "./models";
 
-export const resistor = (id: string, a: string, b: string, ohms: number) => new Resistor(id, a, b, ohms);
+export const resistor = (id: string, a: string, b: string, ohms: number) =>
+  new Resistor(id, a, b, ohms);
 
 /** A capacitor; `polarized` makes it an electrolytic with + on `a`. */
-export const capacitor = (id: string, a: string, b: string, farads: number, opts: { polarized?: boolean } = {}) =>
-  new Capacitor(id, a, b, farads, opts.polarized ?? false);
+export const capacitor = (
+  id: string,
+  a: string,
+  b: string,
+  farads: number,
+  opts: { polarized?: boolean } = {},
+) => new Capacitor(id, a, b, farads, opts.polarized ?? false);
 
-export const inductor = (id: string, a: string, b: string, henries: number) => new Inductor(id, a, b, henries);
+export const inductor = (id: string, a: string, b: string, henries: number) =>
+  new Inductor(id, a, b, henries);
 
 /** Voltage source; `volts` may be a function of time in seconds. */
 export const vsource = (id: string, pos: string, neg: string, volts: Signal, seriesOhms = 0) =>
   new VoltageSource(id, pos, neg, volts, seriesOhms);
 
 /** Current source pushing `amps` from `from`, through itself, out of `to`. */
-export const isource = (id: string, from: string, to: string, amps: number) => new CurrentSource(id, from, to, amps);
+export const isource = (id: string, from: string, to: string, amps: number) =>
+  new CurrentSource(id, from, to, amps);
 
 export const battery = (id: string, pos: string, neg: string, p: BatteryParams) =>
   new VoltageSource(id, pos, neg, p.volts, p.resistance);
 
-export const diode = (id: string, anode: string, cathode: string, p: DiodeParams) => new Diode(id, anode, cathode, p);
+export const diode = (id: string, anode: string, cathode: string, p: DiodeParams) =>
+  new Diode(id, anode, cathode, p);
 
 export const bjt = (id: string, collector: string, base: string, emitter: string, p: BjtParams) =>
   new Bjt(id, collector, base, emitter, p);
@@ -46,8 +55,11 @@ export const opamp = (
   p: OpAmpParams,
 ) => new OpAmp(id, pins, p);
 
-export const regulator = (id: string, pins: { input: string; ref: string; output: string }, p: RegulatorParams) =>
-  new Regulator(id, pins, p);
+export const regulator = (
+  id: string,
+  pins: { input: string; ref: string; output: string },
+  p: RegulatorParams,
+) => new Regulator(id, pins, p);
 
 export const optocoupler = (
   id: string,

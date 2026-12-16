@@ -12,14 +12,28 @@ export function svgDoc(width: number, height: number, body: string): string {
   );
 }
 
-export function text(x: number, y: number, s: string, size = 6, fill = "#fff", anchor = "middle"): string {
+export function text(
+  x: number,
+  y: number,
+  s: string,
+  size = 6,
+  fill = "#fff",
+  anchor = "middle",
+): string {
   return (
     `<text x="${x}" y="${y}" font-family="sans-serif" font-size="${size}" fill="${fill}" ` +
     `text-anchor="${anchor}">${escapeText(s)}</text>`
   );
 }
 
-export const line = (x1: number, y1: number, x2: number, y2: number, stroke = "#9a9a9a", width = 1.6) =>
+export const line = (
+  x1: number,
+  y1: number,
+  x2: number,
+  y2: number,
+  stroke = "#9a9a9a",
+  width = 1.6,
+) =>
   `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${stroke}" stroke-width="${width}" stroke-linecap="round"/>`;
 
 const SI = [
@@ -78,7 +92,11 @@ export function resistorBands(ohms: number): string[] {
     exponent += 1;
   }
   const multiplier =
-    exponent === -2 ? "silver" : exponent === -1 ? "gold" : (BAND_COLORS[Math.min(Math.max(exponent, 0), 9)] ?? "black");
+    exponent === -2
+      ? "silver"
+      : exponent === -1
+        ? "gold"
+        : (BAND_COLORS[Math.min(Math.max(exponent, 0), 9)] ?? "black");
   return [BAND_COLORS[Math.floor(digits / 10)]!, BAND_COLORS[digits % 10]!, multiplier, "gold"];
 }
 
@@ -109,17 +127,25 @@ export function diodeSvg(fill: string, band: string, label: string, labelFill = 
   return axial(
     "diode",
     fill,
-    `<rect x="38" y="1.5" width="4" height="11" fill="${band}"/>` + text(27, 9.5, label, 5, labelFill),
+    `<rect x="38" y="1.5" width="4" height="11" fill="${band}"/>` +
+      text(27, 9.5, label, 5, labelFill),
   );
 }
 
 export function inductorSvg(henries: number): string {
-  const coil = Array.from({ length: 6 }, (_, k) => `<ellipse cx="${18 + k * 4.8}" cy="7" rx="2.6" ry="5.5" fill="none" stroke="#b5651d" stroke-width="1.4"/>`).join("");
+  const coil = Array.from(
+    { length: 6 },
+    (_, k) =>
+      `<ellipse cx="${18 + k * 4.8}" cy="7" rx="2.6" ry="5.5" fill="none" stroke="#b5651d" stroke-width="1.4"/>`,
+  ).join("");
   return svgDoc(
     60,
     14,
-    line(0, 7, 16, 7) + line(44, 7, 60, 7) + `<rect x="14" y="3" width="32" height="8" rx="2" fill="#2e3b2e"/>` + coil +
-      text(30, 13.8, formatSi(henries, "H"), 3.5, "#333"),
+    line(0, 7, 16, 7) +
+      line(44, 7, 60, 7) +
+      `<rect x="14" y="3" width="32" height="8" rx="2" fill="#2e3b2e"/>` +
+      coil +
+      `<title>${formatSi(henries, "H")}</title>`,
   );
 }
 
@@ -202,7 +228,11 @@ export function to3Svg(label: string): string {
 }
 
 /** DIP package, pins 1…n/2 along the bottom left to right, the rest along the top right to left. */
-export function dipGeometry(count: number): { width: number; height: number; pins: { x: number; y: number }[] } {
+export function dipGeometry(count: number): {
+  width: number;
+  height: number;
+  pins: { x: number; y: number }[];
+} {
   const side = count / 2;
   const width = side * 10;
   const height = 36;
@@ -215,7 +245,10 @@ export function dipGeometry(count: number): { width: number; height: number; pin
 export function dipSvg(count: number, label: string): string {
   const { width, height, pins } = dipGeometry(count);
   const legs = pins
-    .map((p) => `<rect x="${p.x - 2}" y="${p.y === 0 ? 0 : height - 7}" width="4" height="7" fill="#b8b8b8"/>`)
+    .map(
+      (p) =>
+        `<rect x="${p.x - 2}" y="${p.y === 0 ? 0 : height - 7}" width="4" height="7" fill="#b8b8b8"/>`,
+    )
     .join("");
   return svgDoc(
     width,
@@ -224,7 +257,7 @@ export function dipSvg(count: number, label: string): string {
       `<rect x="0.5" y="6" width="${width - 1}" height="${height - 12}" rx="1.5" fill="#262626"/>` +
       `<path d="M0.5 14 A4 4 0 0 1 0.5 22" fill="#4a4a4a"/>` +
       `<circle cx="5" cy="25" r="1.3" fill="#4a4a4a"/>` +
-      text(width / 2, height / 2 + 2, label, 5.5),
+      text(width / 2, height / 2 + 2, label, Math.min(5.5, (width - 4) / (label.length * 0.62))),
   );
 }
 
@@ -292,7 +325,12 @@ export function coinCellSvg(): string {
 }
 
 /** Bench instrument box, 100 × 64, with two binding posts at the bottom (x 35 and 65). */
-export function benchSvg(screen: string, postA: string, postB: string, labels: [string, string]): string {
+export function benchSvg(
+  screen: string,
+  postA: string,
+  postB: string,
+  labels: [string, string],
+): string {
   return svgDoc(
     100,
     64,

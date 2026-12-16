@@ -116,7 +116,12 @@ export class Mna {
    * Linearised nonlinear device. `current[k]` is the current leaving node `nodes[k]` into the
    * device at the guess `x`; `jac[k * nodes.length + l]` is its derivative by V(nodes[l]).
    */
-  nonlinear(nodes: readonly number[], x: Float64Array, current: ArrayLike<number>, jac: ArrayLike<number>): void {
+  nonlinear(
+    nodes: readonly number[],
+    x: Float64Array,
+    current: ArrayLike<number>,
+    jac: ArrayLike<number>,
+  ): void {
     const n = nodes.length;
     for (let k = 0; k < n; k++) {
       const row = nodes[k]!;
@@ -180,4 +185,5 @@ export function luSolve(n: number, A: Float64Array, z: Float64Array, out: Float6
   return -1;
 }
 
-export const notConverged = (message: string): AnalogError => new AnalogError("no-convergence", message);
+export const notConverged = (message: string): AnalogError =>
+  new AnalogError("no-convergence", message);

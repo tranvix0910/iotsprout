@@ -30,7 +30,12 @@ export class Diode extends Element {
   private readonly cur = [0, 0];
   private readonly jac = [0, 0, 0, 0];
 
-  constructor(id: string, anode: string, cathode: string, readonly params: DiodeParams) {
+  constructor(
+    id: string,
+    anode: string,
+    cathode: string,
+    readonly params: DiodeParams,
+  ) {
     super(id, [anode, cathode]);
     checkValue(id, "saturation current", params.is, true);
     checkValue(id, "emission coefficient", params.n, true);

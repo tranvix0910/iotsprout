@@ -139,7 +139,13 @@ describe("analog part catalog", () => {
     const c = new Circuit();
     c.add(vsource("VCC", "vcc", "0", 5));
     c.add(vsource("VI", "in", "0", 2));
-    const elements = buildPart(def, "U1", {}, (pin) => wired[pin], (pin) => pin in wired);
+    const elements = buildPart(
+      def,
+      "U1",
+      {},
+      (pin) => wired[pin],
+      (pin) => pin in wired,
+    );
     for (const e of elements) c.add(e);
     c.add(resistor("RL", "out", "0", 10e3));
     expect(solveDc(c).v("out")).toBeCloseTo(2, 2);
@@ -147,7 +153,13 @@ describe("analog part catalog", () => {
 
   it("a two-pin part with a loose lead adds nothing", () => {
     const def = analogPart("capacitor-ceramic")!;
-    const elements = buildPart(def, "C1", {}, (p) => `n${p}`, (p) => p === "1");
+    const elements = buildPart(
+      def,
+      "C1",
+      {},
+      (p) => `n${p}`,
+      (p) => p === "1",
+    );
     expect(elements).toEqual([]);
   });
 

@@ -257,7 +257,9 @@ describe("op-amps", () => {
     c.add(resistor("RIN", "in", "minus", 10e3));
     c.add(resistor("RF", "minus", "out", gain * 10e3));
     c.add(resistor("RL", "out", "0", 10e3));
-    c.add(opamp("U1", { plus: "0", minus: "minus", out: "out", vPos: "vp", vNeg: "vn" }, OPAMPS[model]));
+    c.add(
+      opamp("U1", { plus: "0", minus: "minus", out: "out", vPos: "vp", vNeg: "vn" }, OPAMPS[model]),
+    );
     return solveDc(c).v("out");
   };
 
@@ -269,7 +271,13 @@ describe("op-amps", () => {
     c.add(resistor("RG", "minus", "0", 10e3));
     c.add(resistor("RF", "minus", "out", (gain - 1) * 10e3));
     c.add(resistor("RL", "out", "0", 10e3));
-    c.add(opamp("U1", { plus: "in", minus: "minus", out: "out", vPos: "vcc", vNeg: "0" }, OPAMPS[model]));
+    c.add(
+      opamp(
+        "U1",
+        { plus: "in", minus: "minus", out: "out", vPos: "vcc", vNeg: "0" },
+        OPAMPS[model],
+      ),
+    );
     return solveDc(c).v("out");
   };
 
@@ -374,7 +382,11 @@ describe("optocouplers", () => {
     c.add(vsource("VCC", "vcc", "0", 10));
     c.add(resistor("RL", "vcc", "c", rload));
     c.add(
-      optocoupler("U1", { anode: "a", cathode: "0", collector: "c", emitter: "0" }, OPTOCOUPLERS[model]),
+      optocoupler(
+        "U1",
+        { anode: "a", cathode: "0", collector: "c", emitter: "0" },
+        OPTOCOUPLERS[model],
+      ),
     );
     const r = solveDc(c);
     return { ifwd: r.i("RLED"), ic: r.i("RL"), vce: r.v("c"), vf: r.v("a") };
@@ -393,10 +405,13 @@ describe("optocouplers", () => {
     expect(ic / ifwd).toBeLessThan(hi);
   });
 
-  it.each(["4N25", "PC817"] as const)("%s saturates into 10 kΩ under 0.5 V and is off with no LED current", (model) => {
-    expect(opto(model, 5, 10e3).vce).toBeLessThan(0.5);
-    expect(opto(model, 0, 10e3).ic).toBeLessThan(1e-7);
-  });
+  it.each(["4N25", "PC817"] as const)(
+    "%s saturates into 10 kΩ under 0.5 V and is off with no LED current",
+    (model) => {
+      expect(opto(model, 5, 10e3).vce).toBeLessThan(0.5);
+      expect(opto(model, 0, 10e3).ic).toBeLessThan(1e-7);
+    },
+  );
 });
 
 describe("sources", () => {
@@ -404,19 +419,22 @@ describe("sources", () => {
     ["9V", 9],
     ["AA", 1.5],
     ["CR2032", 3],
-  ] as const)("%s battery reads %f V open and sags under load by its internal resistance", (model, volts) => {
-    const run = (load: number) => {
-      const c = new Circuit();
-      c.add(battery("B1", "p", "0", BATTERIES[model]));
-      c.add(resistor("RL", "p", "0", load));
-      return solveDc(c).v("p");
-    };
-    expect(run(1e9)).toBeCloseTo(volts, 4);
-    const load = 100;
-    const expected = (volts * load) / (load + BATTERIES[model].resistance);
-    expect(run(load)).toBeCloseTo(expected, 6);
-    expect(run(load)).toBeLessThan(volts);
-  });
+  ] as const)(
+    "%s battery reads %f V open and sags under load by its internal resistance",
+    (model, volts) => {
+      const run = (load: number) => {
+        const c = new Circuit();
+        c.add(battery("B1", "p", "0", BATTERIES[model]));
+        c.add(resistor("RL", "p", "0", load));
+        return solveDc(c).v("p");
+      };
+      expect(run(1e9)).toBeCloseTo(volts, 4);
+      const load = 100;
+      const expected = (volts * load) / (load + BATTERIES[model].resistance);
+      expect(run(load)).toBeCloseTo(expected, 6);
+      expect(run(load)).toBeLessThan(volts);
+    },
+  );
 
   it("the signal generator makes sine, square and triangle with offset", () => {
     const sine = waveform({ shape: "sine", frequency: 1000, amplitude: 2, offset: 1 });

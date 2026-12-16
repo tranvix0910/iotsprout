@@ -159,7 +159,14 @@ class System {
     const { mna, x, next, size, nodeCount } = this;
     x.set(guess);
     let limited: boolean;
-    const ctx: StampContext = { x, prev: this.prev, dt, time, scale, limited: () => (limited = true) };
+    const ctx: StampContext = {
+      x,
+      prev: this.prev,
+      dt,
+      time,
+      scale,
+      limited: () => (limited = true),
+    };
     for (let iteration = 0; iteration < this.maxIterations; iteration++) {
       limited = false;
       mna.clear();
@@ -228,7 +235,14 @@ class System {
   lastDt = 0;
 
   solution(time: number, x: Float64Array, prev: Float64Array, dt: number): Solution {
-    const ctx: StampContext = { x: x.slice(), prev: prev.slice(), dt, time, scale: 1, limited: () => {} };
+    const ctx: StampContext = {
+      x: x.slice(),
+      prev: prev.slice(),
+      dt,
+      time,
+      scale: 1,
+      limited: () => {},
+    };
     const warnings = this.elements.flatMap((e) => e.warnings(ctx));
     return new Solution(this, ctx, time, warnings, [...this.weakFloating]);
   }

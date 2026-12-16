@@ -26,7 +26,9 @@ export const invalid = (message: string): AnalogError => new AnalogError("invali
 /** Throws `invalid` unless `value` is a finite number (and positive when asked). */
 export function checkValue(id: string, what: string, value: number, positive = false): number {
   if (!Number.isFinite(value) || (positive && value <= 0)) {
-    throw invalid(`${id}: ${what} must be a ${positive ? "positive " : ""}finite number, got ${value}`);
+    throw invalid(
+      `${id}: ${what} must be a ${positive ? "positive " : ""}finite number, got ${value}`,
+    );
   }
   return value;
 }

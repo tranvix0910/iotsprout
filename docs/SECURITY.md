@@ -47,6 +47,11 @@ Report a vulnerability through a private GitHub security advisory on this reposi
       verification tokens). One address can request 3 links per 10 minutes
       (`emailLimiter`), so the form cannot be used to send spam. In production without
       `EMAIL_SERVER` email sign-in is off instead of printing links to the log.
+- [x] OAuth sign-ins need an address the provider verified: Google's `email_verified`,
+      and for GitHub only an address `/user/emails` marks verified (Auth.js's default
+      falls back to unverified ones). Otherwise someone could register another person's
+      address on GitHub, sign in first, become admin through `ADMIN_EMAILS`, and receive
+      that person's later email-link sign-ins. Tested in `verifiedEmail.test.ts`.
 - [x] OAuth callbacks are checked by Auth.js (state, PKCE). `AUTH_URL` pins the public
       origin; `features/auth/origin.ts` is tested for forwarded hosts.
 - [x] CSRF: Auth.js's own forms use its CSRF token. The JSON API routes require
@@ -72,18 +77,22 @@ Report a vulnerability through a private GitHub security advisory on this reposi
       another user (`features/lessons/handlers.ts`, tested in the `database` job).
 - [x] Request bodies are size-capped before parsing (projects 512 KB, sketches 64 KB) and
       validated with zod (`@iotsprout/circuit` schema). Evidence: a 200 KB sketch gets 413.
+- [x] `/api/compile` also requires `Content-Type: application/json` (415 otherwise), and
+      passes on only the compiler's rate-limit and busy messages; any other compiler error
+      detail stays on the server (`editor.test.ts`).
 
 ## 4. Rate limits
 
-| What                    | Limit                               | Where                              |
-| ----------------------- | ----------------------------------- | ---------------------------------- |
-| Compiles (cache misses) | 10 per visitor per minute           | compiler `RATE_LIMIT_PER_MIN`      |
-| Compiles in parallel    | 2; others wait up to 10 s, then 503 | compiler `MAX_CONCURRENT_COMPILES` |
-| Project writes          | 30 per user per minute              | `features/projects/context.ts`     |
-| Progress writes         | 120 per user per minute             | `app/api/progress/route.ts`        |
-| Sign-in emails          | 3 per address per 10 minutes        | `auth.ts`                          |
-| ESP32 sessions          | 4 at once, 10 min each, 2 min idle  | esp32-sim `MAX_SESSIONS`, timeouts |
-| MQTT                    | per-user topic prefix, token expiry | `services/mqtt`                    |
+| What                    | Limit                                             | Where                              |
+| ----------------------- | ------------------------------------------------- | ---------------------------------- |
+| Compiles (cache misses) | 10 per visitor per minute                         | compiler `RATE_LIMIT_PER_MIN`      |
+| Compiles in parallel    | 2; others wait up to 10 s, then 503               | compiler `MAX_CONCURRENT_COMPILES` |
+| Project writes          | 30 per user per minute                            | `features/projects/context.ts`     |
+| Progress writes         | 120 per user per minute                           | `app/api/progress/route.ts`        |
+| Sign-in emails          | 3 per address per 10 minutes                      | `auth.ts`                          |
+| Project search lookups  | 60 per visitor per minute, then site results only | `app/api/search/route.ts`          |
+| ESP32 sessions          | 4 at once, 10 min each, 2 min idle                | esp32-sim `MAX_SESSIONS`, timeouts |
+| MQTT                    | per-user topic prefix, token expiry               | `services/mqtt`                    |
 
 - [x] **The per-visitor compile limit cannot be dodged with a forged header.** Caddy is
       the edge and trusts no proxy, so it replaces any client `X-Forwarded-For`; the web

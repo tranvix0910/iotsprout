@@ -22,6 +22,13 @@
       "when": 1797402138502,
       "tag": "0002_device_dashboards",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797407238387,
+      "tag": "0003_quiz_and_certificates",
+      "breakpoints": true
     }
   ]
 }

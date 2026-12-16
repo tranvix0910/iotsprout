@@ -9,9 +9,10 @@ import { progress, users } from "@/db/schema";
 import { createRateLimiter } from "../auth/rateLimit";
 import { getProgress, putProgress, type ProgressCtx } from "./handlers";
 
+const quiz = [{ answer: 1 }, { answer: [0, 2] }];
 const lessons = new Map([
-  ["arduino-basics/01-blink", 3],
-  ["arduino-basics/02-digital-output", 3],
+  ["arduino-basics/01-blink", { steps: 3, quiz }],
+  ["arduino-basics/02-digital-output", { steps: 3, quiz }],
 ]);
 const ctx = (db: Db | undefined, userId: string | undefined, limit = 1000): ProgressCtx => ({
   db,
@@ -50,6 +51,9 @@ describe("progress routes without a database", () => {
     expect((await putProgress(c, put({ ...ok, steps: [4] }))).status).toBe(400);
     expect((await putProgress(c, put({ ...ok, current: 4 }))).status).toBe(400);
     expect((await putProgress(c, put("x".repeat(5000)))).status).toBe(413);
+    expect((await putProgress(c, put({ ...ok, answers: [[1]] }))).status).toBe(400);
+    expect((await putProgress(c, put({ ...ok, answers: [[1], [99]] }))).status).toBe(400);
+    expect((await putProgress(c, put({ ...ok, quiz: { right: 2, total: 2 } }))).status).toBe(400);
   });
 
   it("rate-limits per user", async () => {
@@ -92,6 +96,26 @@ describe.skipIf(!url)("progress routes (database)", () => {
       .from(progress)
       .where(inArray(progress.userId, [ids.alice]));
     expect(row?.status).toBe("completed");
+  });
+
+  it("scores the quiz on the server and keeps the best result", async () => {
+    const c = ctx(db, ids.bob);
+    const lessonId = "arduino-basics/02-digital-output";
+    const send = (answers: number[][]) =>
+      putProgress(c, put({ lessonId, steps: [], current: 1, answers }));
+    let res = await send([[1], [0]]);
+    expect((await res.json()).progress.quiz).toEqual({ right: 1, total: 2 });
+    res = await send([[1], [2, 0]]);
+    expect((await res.json()).progress.quiz).toEqual({ right: 2, total: 2 });
+    // A worse attempt later does not lower the stored score.
+    res = await send([[0], [0]]);
+    expect((await res.json()).progress.quiz).toEqual({ right: 2, total: 2 });
+    // Progress without answers leaves the score alone.
+    res = await putProgress(c, put({ lessonId, steps: [1], current: 2 }));
+    expect((await res.json()).progress.quiz).toEqual({ right: 2, total: 2 });
+    const all = (await (await getProgress(c)).json()).progress;
+    expect(all[lessonId].quiz).toEqual({ right: 2, total: 2 });
+    await db.delete(progress).where(inArray(progress.userId, [ids.bob]));
   });
 
   it("keeps each user's progress to themselves", async () => {

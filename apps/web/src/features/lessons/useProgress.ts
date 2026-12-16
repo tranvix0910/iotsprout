@@ -17,8 +17,17 @@ const put = (lessonId: string, e: LessonProgress) =>
   fetch("/api/progress", {
     method: "PUT",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ lessonId, steps: e.steps, current: e.current }),
-  }).then((r) => r.ok);
+    body: JSON.stringify({
+      lessonId,
+      steps: e.steps,
+      current: e.current,
+      ...(e.quiz?.answers ? { answers: e.quiz.answers } : {}),
+    }),
+  }).then(async (r) => {
+    if (!r.ok) return undefined;
+    const body = (await r.json()) as { progress: LessonProgress };
+    return body.progress;
+  });
 
 /**
  * Lesson progress: in the account when signed in, otherwise in this browser. Progress made
@@ -48,7 +57,7 @@ export function useProgress() {
         setMap(mergeMaps(body.progress, pending));
         setSource("account");
         const sent = await Promise.all(
-          Object.entries(pending).map(([id, e]) => put(id, e).catch(() => false)),
+          Object.entries(pending).map(([id, e]) => put(id, e).catch(() => undefined)),
         );
         if (s && sent.every(Boolean)) saveLocal(s, {});
       })
@@ -58,16 +67,26 @@ export function useProgress() {
     };
   }, []);
 
-  /** Marks steps done and/or moves to a step. Steps are only ever added. */
-  const update = (lessonId: string, change: { done?: number[]; current: number }) => {
+  /**
+   * Marks steps done and/or moves to a step, and records a quiz attempt (`quiz`, scored here
+   * for the display and again by the server). Steps are only ever added.
+   */
+  const update = (
+    lessonId: string,
+    change: { done?: number[]; current?: number; quiz?: LessonProgress["quiz"] },
+  ) => {
     if (source === "loading") return;
+    const current = change.current ?? map[lessonId]?.current ?? 1;
     const next = mergeEntry(map[lessonId], {
       steps: change.done ?? [],
-      current: change.current,
+      current,
       updatedAt: Date.now(),
+      ...(change.quiz ? { quiz: change.quiz } : {}),
     });
     // mergeEntry keeps the newer current step; this change is the newest.
-    next.current = change.current;
+    next.current = current;
+    // The answers go to the server once; only the browser copy keeps them.
+    const sending = change.quiz ? { ...next, quiz: change.quiz } : next;
     const all = { ...map, [lessonId]: next };
     setMap(all);
     const s = storage();
@@ -76,9 +95,13 @@ export function useProgress() {
         setError("This browser could not save your progress.");
     };
     if (source === "local") return keepLocally();
-    put(lessonId, next)
-      .then((ok) => {
-        if (ok) return setError(undefined);
+    put(lessonId, sending)
+      .then((saved) => {
+        if (saved) {
+          // The server's score is the one that counts.
+          setMap((m) => ({ ...m, [lessonId]: { ...m[lessonId]!, quiz: saved.quiz } }));
+          return setError(undefined);
+        }
         keepLocally();
         setError("Your progress is kept in this browser and syncs next time you sign in.");
       })

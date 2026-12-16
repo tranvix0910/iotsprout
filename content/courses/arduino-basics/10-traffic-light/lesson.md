@@ -84,7 +84,7 @@ if (digitalRead(BUTTON) == LOW) {
 
 What you should see: green. Press the button: yellow for one second, red for three, then green again.
 
-When you check your work, the checker presses the button and looks at the lights at fixed moments, so keep the times from the state table: 1 second of yellow, 3 seconds of red.
+When you check your work, the checker presses the button and watches for yellow, then red, then green again. Other durations pass too: yellow for 0.3 to 3 seconds, red for 1 to 5 seconds.
 
 **Hint:** Walk through the state table one row at a time. For each row, write one `digitalWrite` for every LED that changes, then one `delay` for how long the row lasts. If two lights are on together, one `LOW` is missing.
 

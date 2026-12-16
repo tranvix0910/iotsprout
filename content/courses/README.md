@@ -57,9 +57,33 @@ The body has three kinds of section, in this order:
    `**Hint:**`. The hint is meant to be hidden until the learner asks for it (T7.6).
 3. **Quiz**: `## Quiz` holding one ` ```yaml ` block, a list of
    `{ question, options, answer, explanation }`. `answer` is the 0-based index of the right
-   option (schema `QuizQuestion`).
+   option, or a list of indexes for a multiple-choice question where the learner must tick
+   exactly those (schema `QuizQuestion`). Scores are stored with the learner's progress.
 
 No other `##` headings are allowed; use `###` or bold text inside a step.
+
+### Embeds
+
+Two embeds work anywhere in the intro or a step. They can only point inside the lesson
+folder, and `packages/content` fails the build when one points at something missing.
+
+- **Wiring image**: `![alt text](images/<name>.svg)`. The file lives in the lesson's
+  `images/` folder; `.svg`, `.png`, `.jpg` and `.webp` are allowed, up to 300 kB. Always
+  write alt text that says what the picture shows, for learners who cannot see it. Images
+  from anywhere else, including web addresses, are not shown.
+- **Inline simulator**: a fenced block with the language `simulator` and one line naming a
+  project of the lesson: `start`, `solution` or `variants/<name>`. It shows that circuit
+  with a "Run this example" button that runs its precompiled `.hex` (so run
+  `build-content` after changing its code). It is separate from the learner's playground,
+  and nothing the learner does in it is saved.
+
+  ````md
+  ```simulator
+  solution
+  ```
+  ````
+
+Raw HTML is never rendered, so there is no other way to embed anything.
 
 Mapping to MDX: frontmatter → MDX frontmatter; each step → one step of the lesson player;
 the `**Hint:**` paragraph → a hint component; the quiz YAML → `<Quiz/>` props.
@@ -81,6 +105,10 @@ start project; the learner keeps building on their own work.
 `label` written for the learner, which the checklist shows instead of the generated text.
 `grade(project, hex, checkpoints)` from `@iotsprout/grader` runs them.
 
+"Check my work" in the lesson player runs `steps/<N>.json` on step N, and the lesson's
+`checkpoints.json` on the last step. The learner has to pass a step's checks before Next
+(and later steps) unlock; steps with nothing to check unlock at once.
+
 Sketches that include `IoTSproutMQTT.h` are graded against an in-memory broker. Their
 checkpoints can send messages as a dashboard would (an input `{ atMs, topic, payload,
 retain? }`) and check what the sketch did with the rules `mqttPublishes` (`topic`, optional
@@ -89,6 +117,21 @@ writes them, relative to the learner's space. See `iot-with-mqtt` for examples.
 
 A step file exists only where a step has something to check on its own, usually the wiring.
 Steps without one are checked by the lesson's `checkpoints.json` at the end.
+
+**Accept every correct solution.** Rules that look at fixed moments (`pinStateAfter`,
+`partState` with `afterMs`) fail a correct sketch that uses other delays. When the lesson
+lets the learner pick timings, use the timing-tolerant rules instead:
+
+- `pinPeriod`: the pin repeats with a period between `minMs` and `maxMs`
+  (`{ type: pinPeriod, pin: D13, minMs: 100, maxMs: 2000, cycles: 2 }`).
+- `sequence`: the circuit goes through `steps` in order, each lasting between its `minMs`
+  and `maxMs`. A step lists `parts` (`{ led1: { lit: true } }`) and/or `pins` that are
+  `high`, `low` or `toggling` (PWM or `tone()`). Make consecutive steps exclude each other,
+  e.g. "only LED 1 on" then "only LED 2 on". `fromMs` starts watching later, e.g. after a
+  scripted button press.
+
+Add a `variants/*.json` with `expect: "pass"` for each valid alternative you know of (other
+delays, the Arduino IDE's own example), so tests prove it passes.
 
 ## variants/
 

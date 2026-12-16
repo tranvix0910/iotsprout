@@ -24,9 +24,12 @@ export function clearLessonDraft(lessonId: string) {
 export default function LessonWorkbench({
   lessonId,
   initial,
+  current,
 }: {
   lessonId: string;
   initial: Project;
+  /** Receives a function returning the learner's project (circuit and code) right now. */
+  current?(get: (() => Project) | undefined): void;
 }) {
   const key = lessonDraftKey(lessonId);
   const [first] = useState(() => {
@@ -37,6 +40,12 @@ export default function LessonWorkbench({
   const [code, setCode] = useState(first.code);
   const circuit = useStore(store, (s) => s.project);
   const [warning, setWarning] = useState<string>();
+
+  useEffect(() => {
+    if (!current) return;
+    current(() => ({ ...store.getState().project, code }));
+    return () => current(undefined);
+  }, [current, store, code]);
 
   useEffect(() => {
     const s = storage();

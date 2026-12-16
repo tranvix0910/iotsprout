@@ -31,6 +31,9 @@ importers:
       '@iotsprout/content':
         specifier: workspace:*
         version: link:../../packages/content
+      '@iotsprout/grader':
+        specifier: workspace:*
+        version: link:../../packages/grader
       '@iotsprout/mqtt':
         specifier: workspace:*
         version: link:../../services/mqtt

@@ -1,5 +1,5 @@
 {
-  "runMs": 1100,
+  "runMs": 7000,
   "rules": [
     {
       "type": "partConnected",
@@ -23,18 +23,38 @@
       "label": "Pin 9 switches on and off very fast (PWM)"
     },
     {
-      "type": "partState",
-      "part": "led1",
-      "lit": true,
-      "afterMs": 525,
-      "label": "The LED is fully on at the top of the fade"
-    },
-    {
-      "type": "partState",
-      "part": "led1",
-      "lit": false,
-      "afterMs": 1045,
-      "label": "The LED is fully off at the bottom of the fade"
+      "type": "sequence",
+      "steps": [
+        {
+          "name": "pin 9 fading (PWM)",
+          "pins": {
+            "D9": "toggling"
+          },
+          "minMs": 200,
+          "maxMs": 3000
+        },
+        {
+          "name": "pin 9 fully on",
+          "pins": {
+            "D9": "high"
+          }
+        },
+        {
+          "name": "pin 9 fading (PWM)",
+          "pins": {
+            "D9": "toggling"
+          },
+          "minMs": 200,
+          "maxMs": 3000
+        },
+        {
+          "name": "pin 9 fully off",
+          "pins": {
+            "D9": "low"
+          }
+        }
+      ],
+      "label": "The LED fades up to fully on, then down to fully off"
     }
   ]
 }

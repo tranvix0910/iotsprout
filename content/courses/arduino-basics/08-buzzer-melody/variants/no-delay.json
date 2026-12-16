@@ -1,8 +1,8 @@
 {
   "about": "The sketch has no delay after tone(). tone() does not wait for the note to finish, so each note replaces the one before it at once and only the last note is heard.",
   "expect": "fail",
-  "failing": ["All seven notes play, one after another"],
-  "reasonIncludes": ["toggled only"],
+  "failing": ["Seven notes play with a short quiet gap after each, then a rest"],
+  "reasonIncludes": ["\"quiet gap after note 1\" lasted longer than 600 ms"],
   "project": {
     "version": 1,
     "board": "arduino-uno",

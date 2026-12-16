@@ -17,6 +17,7 @@
     "@auth/drizzle-adapter": "1.11.3",
     "@iotsprout/circuit": "workspace:*",
     "@iotsprout/content": "workspace:*",
+    "@iotsprout/grader": "workspace:*",
     "@iotsprout/mqtt": "workspace:*",
     "@iotsprout/sim-core": "workspace:*",
     "@monaco-editor/react": "4.7.0",

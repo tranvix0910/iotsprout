@@ -100,7 +100,15 @@ separately.
 Lesson progress follows the same rule. Signed-in learners' finished steps are stored in the
 `progress` table; without accounts (or signed out) they stay in the browser's localStorage,
 and move into the account at the next sign-in. Progress updates are limited to 120 per user
-per minute.
+per minute. Quiz scores are kept the same way; in the account the server scores the answers
+itself and keeps the best result.
+
+Course certificates need accounts: they are stored in the `certificates` table and issued
+only when the account's saved progress covers every step of the course. Without
+`DATABASE_URL` the course page asks learners to sign in, and `/certificates/<id>` finds
+nothing. Anyone with a certificate's link can view it; ids are random UUIDs, so
+certificates cannot be listed. Run `pnpm db:migrate` after upgrading (migration 0003 adds
+the quiz columns and the certificates table).
 
 Tests that need the database skip themselves when `DATABASE_URL` is unset:
 
@@ -108,7 +116,8 @@ Tests that need the database skip themselves when `DATABASE_URL` is unset:
   including the ones that prove a user cannot read, change or delete someone else's project.
 - `DATABASE_URL=... AUTH_SECRET=test AUTH_EMAIL_OUTBOX=/tmp/outbox.jsonl pnpm --filter
 @iotsprout/web test:e2e` adds the browser tests that sign in by email and save, share,
-  fork, import and export projects, and the lesson test that moves progress into an account.
+  fork, import and export projects, the lesson test that moves progress into an account,
+  and the certificate test.
 
 ## Courses and lessons
 

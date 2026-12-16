@@ -13,6 +13,7 @@ export const GROUPS: [PartGroup, string][] = [
   ["displays", "Displays"],
   ["motors", "Motors"],
   ["communication", "Communication"],
+  ["analog", "Analog"],
   ["power", "Power"],
   ["logic", "Logic"],
   ["wiring", "Wiring"],

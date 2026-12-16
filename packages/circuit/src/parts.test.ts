@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { PARTS, ldrRatio, partDef, unoSimPin } from "./parts";
+import { ANALOG_PART_DEFS } from "./analog/register";
 import { LOGIC_PARTS } from "./logic/parts";
 import { CATALOG, MODULES } from "./parts/catalog";
 import { BOARD_IDS } from "./parts/types";
@@ -14,6 +15,7 @@ const GROUPS = [
   "power",
   "logic",
   "wiring",
+  "analog",
   "boards",
 ];
 
@@ -87,9 +89,11 @@ describe("part definitions", () => {
     ])
       expect(PARTS).toHaveProperty(type);
     // 57 parts drawn by @wokwi/elements (the Leonardo reuses the Uno drawing), the Pico and
-    // Pico W (own drawing), plus the logic parts and breadboards (T14.1) and the modules
-    // IoTSprout draws itself.
-    expect(Object.keys(PARTS)).toHaveLength(59 + LOGIC_PARTS.length + MODULES.length);
+    // Pico W (own drawing), plus the logic parts and breadboards (T14.1), the analog parts
+    // (T14.2) and the modules IoTSprout draws itself.
+    expect(Object.keys(PARTS)).toHaveLength(
+      59 + LOGIC_PARTS.length + ANALOG_PART_DEFS.length + MODULES.length,
+    );
     for (const def of MODULES) expect(PARTS[def.type]).toBe(def);
     for (const def of LOGIC_PARTS) expect(PARTS[def.type]).toBe(def);
   });
@@ -118,6 +122,7 @@ describe("part definitions", () => {
       expect(def.element).toMatch(
         def.logic ||
           def.strips ||
+          def.analog ||
           def.draw ||
           def.group === "wiring" ||
           def.type.startsWith("pi-pico")

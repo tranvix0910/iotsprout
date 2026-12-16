@@ -1,5 +1,5 @@
 "use client";
-import { partDef } from "@iotsprout/circuit";
+import { formatSi, partDef } from "@iotsprout/circuit";
 import { useId } from "react";
 import { useStore } from "zustand";
 import { WIRE_COLORS } from "./colors";
@@ -137,6 +137,7 @@ export function PropertiesPanel({
           </select>
         </Field>
       )}
+      <AnalogPresets part={part} set={set} />
       <p className="text-xs text-stone-400">
         Rotation {part.rotation}°. Press R to rotate, arrow keys to move.
       </p>
@@ -181,6 +182,50 @@ function DeleteButton({ onClick, label }: { onClick: () => void; label: string }
     >
       {label}
     </button>
+  );
+}
+
+/**
+ * Value pickers for an analog part's preset props: capacitance, inductance, supply voltage,
+ * signal shape and frequency. A value set outside the presets (an imported project) stays listed.
+ */
+function AnalogPresets({
+  part,
+  set,
+}: {
+  part: { type: string; props: Record<string, string | number | boolean> };
+  set(key: string, value: string | number | boolean): void;
+}) {
+  const id = useId();
+  const def = partDef(part.type);
+  const presets = def.analog?.presets ?? {};
+  return (
+    <>
+      {Object.entries(presets).map(([key, { unit, values }]) => {
+        const current = part.props[key] ?? def.defaults?.[key];
+        const numeric = typeof values[0] === "number";
+        const options =
+          current === undefined || values.includes(current as never)
+            ? values
+            : [current, ...values];
+        return (
+          <Field key={key} label={key[0]!.toUpperCase() + key.slice(1)} htmlFor={`${id}-${key}`}>
+            <select
+              id={`${id}-${key}`}
+              value={String(current)}
+              onChange={(e) => set(key, numeric ? Number(e.target.value) : e.target.value)}
+              className={inputClass}
+            >
+              {options.map((v) => (
+                <option key={String(v)} value={String(v)}>
+                  {typeof v === "number" ? formatSi(v, unit) : String(v)}
+                </option>
+              ))}
+            </select>
+          </Field>
+        );
+      })}
+    </>
   );
 }
 

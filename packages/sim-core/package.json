@@ -5,6 +5,7 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./client": "./src/runtime/SimulatorClient.ts",
     "./fixtures/*": "./test/fixtures/*"
   },
   "scripts": {

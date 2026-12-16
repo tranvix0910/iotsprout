@@ -14,6 +14,7 @@ import {
   parseDockerfile,
   parseLibraries,
   readPackage,
+  runsOnLinux,
   render,
   sourceUrl,
   stableName,
@@ -61,6 +62,7 @@ test("stableName hides the OS and CPU only for platform builds", () => {
   );
   assert.equal(stableName("@next/swc-linux-x64-gnu", platform), "@next/swc-<platform>");
   assert.equal(stableName("@img/sharp-linuxmusl-arm64", platform), "@img/sharp-<platform>");
+  assert.equal(stableName("@esbuild/darwin-arm64", platform), "@esbuild/<platform>");
   assert.equal(stableName("detect-libc", {}), "detect-libc");
 });
 
@@ -105,6 +107,22 @@ test("collectNpm merges paths of one version and sorts by name", () => {
     list.map((e) => e.name),
     ["alpha", "zeta"],
   );
+});
+
+test("collectNpm leaves out builds that never run on Linux", () => {
+  const mac = fakePackage({
+    "package.json": { name: "fsevents", version: "2.3.3", os: ["darwin"] },
+    LICENSE: MIT("F"),
+  });
+  const any = fakePackage({ "package.json": { name: "chokidar", version: "4.0.0" } });
+  assert.deepEqual(
+    collectNpm({ MIT: [{ paths: [mac] }, { paths: [any] }] }).map((e) => e.name),
+    ["chokidar"],
+  );
+  assert.equal(runsOnLinux(["linux", "darwin"]), true);
+  assert.equal(runsOnLinux(["!win32"]), true);
+  assert.equal(runsOnLinux(["!linux"]), false);
+  assert.equal(runsOnLinux(["darwin"]), false);
 });
 
 const DOCKERFILE = `FROM python

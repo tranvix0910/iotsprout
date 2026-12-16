@@ -8,7 +8,6 @@ import {
   classMembers,
   progress,
   projects,
-  quizScores,
   submissions,
   users,
 } from "@/db/schema";
@@ -483,9 +482,8 @@ export async function classResults(
   }));
   if (!ids.length) return { class: c, assignments: as, learners };
   const by = new Map(learners.map((l) => [l.id, l]));
-  const [prog, quiz, cps, w] = await Promise.all([
+  const [prog, cps, w] = await Promise.all([
     db.select().from(progress).where(inArray(progress.userId, ids)),
-    db.select().from(quizScores).where(inArray(quizScores.userId, ids)),
     db
       .selectDistinctOn([submissions.userId, submissions.lessonId, submissions.checkpointId], {
         userId: submissions.userId,
@@ -510,7 +508,9 @@ export async function classResults(
       steps: p.steps.length,
       completed: p.status === "completed",
     };
-  for (const q of quiz) by.get(q.userId)!.quizzes[q.lessonId] = { score: q.score, total: q.total };
+  for (const p of prog)
+    if (p.quizRight !== null && p.quizTotal)
+      by.get(p.userId)!.quizzes[p.lessonId] = { score: p.quizRight, total: p.quizTotal };
   for (const s of cps)
     by.get(s.userId)!.checkpoints[`${s.lessonId}#${s.checkpointId}`] = {
       passed: s.passed,

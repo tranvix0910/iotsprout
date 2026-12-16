@@ -1,6 +1,7 @@
 "use client";
 import { partDef, type Part } from "@iotsprout/circuit";
 import { useEffect, useRef } from "react";
+import type { CanvasStore } from "./store";
 
 /**
  * Element properties that show a part's saved settings, with live outputs off. Live state is
@@ -94,4 +95,16 @@ export function PartView({
       style={{ display: "block", width: def.width, height: def.height }}
     />
   );
+}
+
+/** How a running sketch's inputs are operated on the canvas: buttons press, knobs and switches turn. */
+export function partInputs(store: CanvasStore): (part: Part) => PartInput | undefined {
+  return (part) => {
+    const s = store.getState();
+    if (part.type === "pushbutton")
+      return { press: (pressed) => s.setProp(part.id, "pressed", pressed, { history: false }) };
+    if (part.type === "potentiometer") return { input: (v) => s.setProp(part.id, "value", v) };
+    if (part.type === "slide-switch") return { input: (v) => s.setProp(part.id, "position", v) };
+    return undefined;
+  };
 }

@@ -135,6 +135,9 @@ export const progress = pgTable(
     currentStep: integer("current_step").notNull().default(1),
     /** When every step was first finished; decides whether an assignment was late. */
     completedAt: timestamp("completed_at", { mode: "date" }),
+    /** Best quiz result: right answers out of `quizTotal`, scored by the server. */
+    quizRight: integer("quiz_right"),
+    quizTotal: integer("quiz_total"),
     updatedAt: timestamp("updated_at", { mode: "date" }).notNull().defaultNow(),
   },
   (t) => [
@@ -164,22 +167,6 @@ export const submissions = pgTable(
     index("submissions_user_lesson_idx").on(t.userId, t.lessonId),
     index("submissions_checkpoint_idx").on(t.lessonId, t.checkpointId, t.passed),
   ],
-);
-
-/** The learner's latest quiz answers per lesson, scored on the server against the content. */
-export const quizScores = pgTable(
-  "quiz_scores",
-  {
-    userId: text("user_id")
-      .notNull()
-      .references(() => users.id, { onDelete: "cascade" }),
-    lessonId: text("lesson_id").notNull(),
-    answers: jsonb("answers").$type<number[]>().notNull(),
-    score: integer("score").notNull(),
-    total: integer("total").notNull(),
-    updatedAt: timestamp("updated_at", { mode: "date" }).notNull().defaultNow(),
-  },
-  (t) => [primaryKey({ columns: [t.userId, t.lessonId] })],
 );
 
 export const reportReasonEnum = pgEnum("report_reason", [
@@ -307,6 +294,25 @@ export const assignmentSubmissions = pgTable(
     submittedAt: timestamp("submitted_at", { mode: "date" }).notNull().defaultNow(),
   },
   (t) => [uniqueIndex("assignment_submissions_one").on(t.assignmentId, t.userId)],
+);
+
+/**
+ * A course completion certificate. Anyone with the id can view it at /certificates/<id>;
+ * the id is random, so certificates cannot be listed. One per user and course.
+ */
+export const certificates = pgTable(
+  "certificates",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    courseSlug: text("course_slug").notNull(),
+    /** The name to show, chosen by the learner when the certificate was issued. */
+    name: text("name").notNull(),
+    issuedAt: created(),
+  },
+  (t) => [uniqueIndex("certificates_user_course_idx").on(t.userId, t.courseSlug)],
 );
 
 /** A user's device dashboard: widgets bound to topics in their MQTT space (T11.3). */

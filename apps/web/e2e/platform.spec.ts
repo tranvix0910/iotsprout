@@ -276,25 +276,18 @@ test.describe("with accounts", () => {
     await expect(ann.page.getByText('Handed in "Night light" (late).')).toBeVisible();
     await expect(night.getByTestId("state")).toHaveText("Submitted late");
 
-    // Ann finishes the Blink lesson before its due date: submitted.
-    await ann.page.goto("/courses/arduino-basics/01-blink");
-    await expect(ann.page.getByTestId("progress-source")).toHaveText(
-      "Progress saved to your account",
-    );
-    for (const n of [1, 2]) {
-      await ann.page.getByRole("button", { name: "Next", exact: true }).click();
-      await expect(
-        ann.page.getByRole("button", { name: new RegExp(`^Step ${n}: .*\\(done\\)$`) }),
-      ).toBeVisible();
-    }
-    await ann.page.getByRole("button", { name: "Finish lesson" }).click();
-    await expect(ann.page.getByText("Lesson complete.")).toBeVisible();
-    const quiz = ann.page.getByTestId("quiz");
-    const questions = quiz.locator("fieldset");
-    const n = await questions.count();
-    const saved = ann.page.waitForResponse((r) => r.url().endsWith("/api/quiz") && r.ok());
-    for (let i = 0; i < n; i++) await questions.nth(i).getByRole("radio").first().check();
-    await saved;
+    // Ann finishes the Blink lesson before its due date: submitted. The last step needs the
+    // compiler to pass "Check my work" (lessons.spec.ts covers that), so progress and quiz
+    // answers go straight to the API; the server scores the quiz.
+    const done = await ann.page.request.put("/api/progress", {
+      data: {
+        lessonId: "arduino-basics/01-blink",
+        steps: [1, 2, 3],
+        current: 3,
+        answers: [[0], [0], [0]],
+      },
+    });
+    expect(done.ok()).toBe(true);
     await ann.page.goto("/classes");
     await expect(blink.getByTestId("state")).toHaveText("Submitted");
 
@@ -304,7 +297,7 @@ test.describe("with accounts", () => {
     await expect(annRow).toContainText("Submitted late");
     await expect(annRow).toContainText("Submitted");
     await expect(annRow).toContainText("3/3 steps");
-    await expect(annRow).toContainText(/quiz \d+\/\d+/);
+    await expect(annRow).toContainText(/quiz \d\/3/);
     const benRow = t.getByTestId("results").getByRole("row").filter({ hasText: ben.email });
     await expect(benRow).toContainText("Overdue");
     await expect(benRow).toContainText("Not started");

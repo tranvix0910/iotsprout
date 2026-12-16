@@ -12,7 +12,6 @@ const nextConfig: NextConfig = {
   outputFileTracingIncludes: {
     "/courses/**": ["../../content/courses/**/*"],
     "/api/progress": ["../../content/courses/**/*"],
-    "/api/quiz": ["../../content/courses/**/*"],
     "/api/search": ["../../content/courses/**/*"],
     "/api/classes/**": ["../../content/courses/**/*"],
     "/api/me/**": ["../../content/courses/**/*"],
@@ -23,6 +22,8 @@ const nextConfig: NextConfig = {
     "/teach/**": ["../../content/courses/**/*"],
     "/admin/**": ["../../content/courses/**/*"],
     "/classes": ["../../content/courses/**/*"],
+    "/api/certificates": ["../../content/courses/**/*"],
+    "/certificates/**": ["../../content/courses/**/*"],
     "/legal/**": ["../../content/legal/**/*"],
   },
   poweredByHeader: false,

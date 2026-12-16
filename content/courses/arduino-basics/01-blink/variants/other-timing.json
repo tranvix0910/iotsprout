@@ -1,0 +1,80 @@
+{
+  "about": "Blinks with other delays: on for 250 ms, off for 1 second. Any visible blink passes.",
+  "expect": "pass",
+  "project": {
+    "version": 1,
+    "board": "arduino-uno",
+    "parts": [
+      {
+        "id": "uno",
+        "type": "arduino-uno",
+        "x": 60,
+        "y": 260,
+        "rotation": 0,
+        "props": {}
+      },
+      {
+        "id": "r1",
+        "type": "resistor",
+        "x": 160,
+        "y": 175,
+        "rotation": 0,
+        "props": {
+          "resistance": 220
+        }
+      },
+      {
+        "id": "led1",
+        "type": "led",
+        "x": 180,
+        "y": 80,
+        "rotation": 0,
+        "props": {
+          "color": "red"
+        }
+      }
+    ],
+    "wires": [
+      {
+        "id": "w1",
+        "from": {
+          "part": "uno",
+          "pin": "13"
+        },
+        "to": {
+          "part": "r1",
+          "pin": "1"
+        },
+        "color": "green",
+        "points": []
+      },
+      {
+        "id": "w2",
+        "from": {
+          "part": "r1",
+          "pin": "2"
+        },
+        "to": {
+          "part": "led1",
+          "pin": "A"
+        },
+        "color": "green",
+        "points": []
+      },
+      {
+        "id": "w3",
+        "from": {
+          "part": "led1",
+          "pin": "C"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "GND.1"
+        },
+        "color": "black",
+        "points": []
+      }
+    ],
+    "code": "// Blink with other timing: short on, long off.\n\nvoid setup() {\n  pinMode(13, OUTPUT);\n}\n\nvoid loop() {\n  digitalWrite(13, HIGH);\n  delay(250);\n  digitalWrite(13, LOW);\n  delay(1000);\n}\n"
+  }
+}

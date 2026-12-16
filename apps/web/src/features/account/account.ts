@@ -5,12 +5,12 @@ import {
   accounts,
   assignmentSubmissions,
   auditLog,
+  certificates,
   classes,
   classMembers,
   dashboards,
   progress,
   projects,
-  quizScores,
   reports,
   sessions,
   submissions,
@@ -100,13 +100,13 @@ export async function exportData(db: Db, userId: string) {
     projectRows,
     progressRows,
     submissionRows,
-    quizRows,
     ownClasses,
     memberships,
     handedIn,
     reported,
     audit,
     dashboard,
+    certs,
   ] = await Promise.all([
     db
       .select({
@@ -120,7 +120,6 @@ export async function exportData(db: Db, userId: string) {
     db.select().from(projects).where(eq(projects.ownerId, userId)),
     db.select().from(progress).where(eq(progress.userId, userId)),
     db.select().from(submissions).where(eq(submissions.userId, userId)),
-    db.select().from(quizScores).where(eq(quizScores.userId, userId)),
     db.select().from(classes).where(eq(classes.teacherId, userId)),
     db
       .select({
@@ -155,6 +154,7 @@ export async function exportData(db: Db, userId: string) {
       .from(auditLog)
       .where(or(eq(auditLog.actorId, userId), eq(auditLog.targetUserId, userId))),
     db.select().from(dashboards).where(eq(dashboards.userId, userId)),
+    db.select().from(certificates).where(eq(certificates.userId, userId)),
   ]);
   return {
     exportedAt: new Date().toISOString(),
@@ -164,19 +164,19 @@ export async function exportData(db: Db, userId: string) {
     projects: projectRows,
     progress: progressRows,
     checkpointSubmissions: submissionRows,
-    quizScores: quizRows,
     classesYouTeach: ownClasses,
     classMemberships: memberships,
     assignmentSubmissions: handedIn,
     reportsYouSent: reported,
     auditLogAboutYou: audit,
     deviceDashboard: dashboard[0] ?? null,
+    certificates: certs,
   };
 }
 
 /**
- * Deletes the account. Foreign keys do the work: projects, progress, submissions, quiz
- * scores, the device dashboard, sessions, linked accounts, class memberships, the classes they teach (with their
+ * Deletes the account. Foreign keys do the work: projects, progress (with quiz
+ * scores), submissions, certificates, the device dashboard, sessions, linked accounts, class memberships, the classes they teach (with their
  * assignments) and the reports they sent or that were about them are removed (ON DELETE
  * CASCADE); audit-log rows keep the action but lose the user (ON DELETE SET NULL).
  * Pending sign-in links for the address are removed by hand, since they have no key.

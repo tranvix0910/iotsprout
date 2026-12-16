@@ -1,6 +1,6 @@
 import { and, desc, eq, isNull } from "drizzle-orm";
 import type { Db } from "@/db";
-import { progress, projects, users } from "@/db/schema";
+import { certificates, progress, projects, users } from "@/db/schema";
 import type { CourseEntry } from "../lessons/catalog";
 
 /** 3–30 characters: lowercase letters, digits and single dashes, starting with a letter. */
@@ -37,7 +37,8 @@ export interface PublicProfile {
   initials: string;
   memberSince: Date;
   /** Only present when the learner shows the section. */
-  courses?: { slug: string; title: string }[];
+  /** Completed courses; `certificate` is the id of its certificate page, when issued. */
+  courses?: { slug: string; title: string; certificate: string | null }[];
   projects?: { id: string; name: string; updatedAt: Date }[];
 }
 
@@ -81,9 +82,21 @@ export async function publicProfile(
           .where(and(eq(progress.userId, u.id), eq(progress.status, "completed")))
       ).map((r) => r.lessonId),
     );
+    const certs = new Map(
+      (
+        await db
+          .select({ id: certificates.id, course: certificates.courseSlug })
+          .from(certificates)
+          .where(eq(certificates.userId, u.id))
+      ).map((c) => [c.course, c.id]),
+    );
     p.courses = courses
       .filter((c) => c.lessons.length > 0 && c.lessons.every((l) => done.has(l.id)))
-      .map((c) => ({ slug: c.course.slug, title: c.course.title }));
+      .map((c) => ({
+        slug: c.course.slug,
+        title: c.course.title,
+        certificate: certs.get(c.course.slug) ?? null,
+      }));
   }
   if (u.profileShowProjects)
     p.projects = await db

@@ -59,8 +59,8 @@ async function seed(u: U, other: U) {
     data: emptyProject(),
   });
   await db
-    .insert(schema.quizScores)
-    .values({ userId: u.id, lessonId: BLINK, answers: [1], score: 1, total: 1 });
+    .insert(schema.certificates)
+    .values({ userId: u.id, courseSlug: "arduino-basics", name: "Me" });
   // A class u teaches (other is in it) and a class other teaches (u is in it).
   const mine = await createClass(db, u.id, "U's class");
   await joinClass(db, other.id, mine.joinCode);
@@ -153,7 +153,7 @@ describe.skipIf(!DB_URL)("account (database)", () => {
     expect(data.projects.map((p: { name: string }) => p.name).sort()).toEqual(["Build", "Mine"]);
     expect(data.progress).toHaveLength(1);
     expect(data.checkpointSubmissions).toHaveLength(1);
-    expect(data.quizScores).toHaveLength(1);
+    expect(data.certificates).toHaveLength(1);
     expect(data.classesYouTeach.map((c: { id: string }) => c.id)).toEqual([s.mine.id]);
     expect(data.classMemberships).toEqual([
       expect.objectContaining({ classId: s.theirsClass.id, className: "Other's class" }),
@@ -194,7 +194,7 @@ describe.skipIf(!DB_URL)("account (database)", () => {
       projects: await db.select().from(t.projects).where(eq(t.projects.ownerId, u.id)),
       progress: await db.select().from(t.progress).where(eq(t.progress.userId, u.id)),
       submissions: await db.select().from(t.submissions).where(eq(t.submissions.userId, u.id)),
-      quizScores: await db.select().from(t.quizScores).where(eq(t.quizScores.userId, u.id)),
+      certificates: await db.select().from(t.certificates).where(eq(t.certificates.userId, u.id)),
       classes: await db.select().from(t.classes).where(eq(t.classes.teacherId, u.id)),
       dashboards: await db.select().from(t.dashboards).where(eq(t.dashboards.userId, u.id)),
       classMembers: await db.select().from(t.classMembers).where(eq(t.classMembers.userId, u.id)),
@@ -256,12 +256,12 @@ describe.skipIf(!DB_URL)("account (database)", () => {
       "accounts",
       "assignment_submissions",
       "audit_log",
+      "certificates",
       "class_members",
       "classes",
       "dashboards",
       "progress",
       "projects",
-      "quiz_scores",
       "reports",
       "sessions",
       "submissions",

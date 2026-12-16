@@ -3,7 +3,7 @@
   "expect": "fail",
   "failing": [
     "The red LED goes to pin 12 through its resistor",
-    "Just after the button: yellow is on"
+    "After the button: yellow, then red while people cross, then green again"
   ],
   "reasonIncludes": ["Check your wires"],
   "project": {

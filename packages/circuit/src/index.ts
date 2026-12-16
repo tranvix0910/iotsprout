@@ -27,8 +27,15 @@ export {
   CheckpointInput,
   Checkpoints,
   MAX_RUN_MS,
+  PinActivity,
+  SEQUENCE_GAP_MS,
+  SequenceStep,
+  TOGGLE_WINDOW_MS,
   type CheckpointPin,
   describeCheckpoint,
+  describeStep,
+  needsRun,
   parseCheckpoints,
+  stepRange,
 } from "./checkpoints";
 export { CIRCUIT_MODELS, modelBindings, resolveWithModels, type ModelBinding } from "./models";

@@ -171,9 +171,9 @@ jobs:
       - run: pnpm --filter @iotsprout/web exec vitest run src/features/projects src/features/auth src/features/iot
       - run: pnpm --filter @iotsprout/web exec playwright install --with-deps chromium
       - run: pnpm --filter @iotsprout/web exec playwright test e2e/accounts.spec.ts
-      - name: Lesson progress against the database
-        run: pnpm --filter @iotsprout/web exec vitest run src/features/lessons
-      - name: Lesson progress in the browser, signed in
+      - name: Lesson progress, quiz scores and certificates against the database
+        run: pnpm --filter @iotsprout/web exec vitest run src/features/lessons src/features/certificates
+      - name: Lesson progress and certificates in the browser, signed in
         run: pnpm --filter @iotsprout/web exec playwright test e2e/lessons.spec.ts
       - name: Platform routes against the database (roles, moderation, classes, account)
         run: pnpm --filter @iotsprout/web exec vitest run src/features/admin src/features/classroom src/features/account src/features/profile src/features/search src/features/platform

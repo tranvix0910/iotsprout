@@ -1,5 +1,6 @@
 import { join } from "node:path";
 import { courseSlugs, loadCourse, type Course, type Lesson } from "@iotsprout/content";
+import type { LessonFacts } from "./handlers";
 import { splitHint } from "./hint";
 
 /** content/courses, read from the repo. `next build` and `next start` run in apps/web. */
@@ -53,21 +54,18 @@ export const catalog = () => (cached ??= loadCatalog());
 
 export const findCourse = (slug: string) => catalog().find((c) => c.course.slug === slug);
 
-/** Number of steps per lesson id, for checking progress the browser sends. */
-export function stepCounts(courses = catalog()): Map<string, number> {
-  return new Map(courses.flatMap((c) => c.lessons.map((l) => [l.id, l.steps.length] as const)));
-}
-
-/** Right answers per lesson id, for scoring quizzes on the server. */
-export function quizKeys(courses = catalog()): Map<string, number[]> {
+/** Steps and quiz per lesson id, for checking and scoring progress the browser sends. */
+export function lessonFacts(courses = catalog()): Map<string, LessonFacts> {
   return new Map(
     courses.flatMap((c) =>
-      c.lessons
-        .filter((l) => l.lesson.quiz.length)
-        .map((l) => [l.id, l.lesson.quiz.map((q) => q.answer)] as const),
+      c.lessons.map((l) => [l.id, { steps: l.steps.length, quiz: l.lesson.quiz }] as const),
     ),
   );
 }
+
+/** Number of steps per lesson id. */
+export const stepCounts = (courses = catalog()) =>
+  new Map([...lessonFacts(courses)].map(([id, f]) => [id, f.steps]));
 
 /** Lesson titles per lesson id, in course order. */
 export function lessonTitles(courses = catalog()): Map<string, string> {

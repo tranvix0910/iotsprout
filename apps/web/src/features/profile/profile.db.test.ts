@@ -2,7 +2,7 @@
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createDb, type Db } from "@/db";
-import { progress, projects, users } from "@/db/schema";
+import { certificates, progress, projects, users } from "@/db/schema";
 import { emptyProject } from "../canvas/store";
 import { loadCatalog } from "../lessons/catalog";
 import { DB_URL, people } from "../platform/testing";
@@ -41,10 +41,14 @@ describe.skipIf(!DB_URL)("public profiles (database)", () => {
       { ownerId: u.id, name: "Secret", data: emptyProject(), isPublic: false },
     ]);
 
+    const [cert] = await db
+      .insert(certificates)
+      .values({ userId: u.id, courseSlug: courses[0]!.course.slug, name: "Ada Lovelace" })
+      .returning();
     const p = await publicProfile(db, handle, courses);
     expect(p).toMatchObject({ handle, name: "Ada Lovelace", initials: "AL", image: null });
     expect(p!.courses).toEqual([
-      { slug: courses[0]!.course.slug, title: courses[0]!.course.title },
+      { slug: courses[0]!.course.slug, title: courses[0]!.course.title, certificate: cert!.id },
     ]);
     expect(p!.projects!.map((x) => x.name)).toEqual(["Shared"]);
     expect(JSON.stringify(p)).not.toContain(u.email!);

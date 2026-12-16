@@ -2,7 +2,7 @@
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createDb, type Db } from "@/db";
-import { classes, progress, projects, quizScores, submissions } from "@/db/schema";
+import { classes, progress, projects, submissions } from "@/db/schema";
 import { emptyProject } from "../canvas/store";
 import { saveProgress } from "../lessons/repo";
 import { DB_URL, limiter, people, request } from "../platform/testing";
@@ -203,9 +203,13 @@ describe.skipIf(!DB_URL)("classroom (database)", () => {
     ).toBe(400);
     // Ben started the lesson only.
     await saveProgress(db, ben.id, BLINK, { steps: [1], current: 2 }, 3);
-    await db
-      .insert(quizScores)
-      .values({ userId: ann.id, lessonId: BLINK, answers: [0, 1], score: 1, total: 2 });
+    await saveProgress(
+      db,
+      ann.id,
+      BLINK,
+      { steps: [], current: 3, quiz: { right: 1, total: 2 } },
+      3,
+    );
     await db.insert(submissions).values({
       userId: ann.id,
       lessonId: BLINK,

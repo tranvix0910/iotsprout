@@ -1,11 +1,18 @@
+import type { Embeds } from "@iotsprout/content";
 import type { ReactElement } from "react";
 import ReactMarkdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
+import { InlineSimulator } from "./InlineSimulator";
 
 /**
  * Lesson Markdown as React elements, never as an HTML string. Raw HTML in the content is
  * dropped (`skipHtml`), and react-markdown's default URL filter removes javascript: and
  * other unsafe link and image URLs.
+ *
+ * Lesson embeds (content/courses/README.md) come from `embeds`, which @iotsprout/content
+ * resolved and checked inside the lesson folder: a ```simulator block naming a project of the
+ * lesson becomes a small simulator, and `![alt](images/x.svg)` shows that file. Anything else
+ * stays inert: an unknown simulator name renders as text, an unknown image as its alt text.
  */
 const components: Components = {
   h3: (p) => <h3 className="mt-4 text-base font-semibold text-stone-100" {...p} />,
@@ -49,10 +56,6 @@ const components: Components = {
   ),
   th: (p) => <th className="border border-stone-700 bg-stone-800 px-2 py-1 text-left" {...p} />,
   td: (p) => <td className="border border-stone-700 px-2 py-1" {...p} />,
-  img: ({ alt, src }) => (
-    // Lessons have no images yet; the alt text keeps a stray one readable.
-    <span className="text-stone-400">[image: {alt || String(src ?? "")}]</span>
-  ),
 };
 
 // react-markdown passes each element its syntax-tree `node`; keep it off the DOM.
@@ -68,10 +71,52 @@ const withoutNode = Object.fromEntries(
   }),
 ) as Components;
 
-export function Markdown({ children }: { children: string }) {
+const NO_EMBEDS: Embeds = { simulators: {}, images: {} };
+
+/** The project name in a ```simulator block, read from the code element's syntax-tree node. */
+function simulatorName(node: unknown): string | undefined {
+  const code = (node as { children?: { tagName?: string; properties?: { className?: unknown } }[] })
+    ?.children?.[0];
+  const cls = code?.properties?.className;
+  if (code?.tagName !== "code" || !Array.isArray(cls) || !cls.includes("language-simulator"))
+    return undefined;
+  const text = (code as { children?: { value?: string }[] }).children?.[0]?.value;
+  return text?.trim();
+}
+
+function embedComponents(embeds: Embeds): Components {
+  const Pre = withoutNode.pre as (props: Record<string, unknown>) => ReactElement;
+  return {
+    ...withoutNode,
+    pre: (props) => {
+      const name = simulatorName(props.node);
+      const sim = name !== undefined ? embeds.simulators[name] : undefined;
+      if (sim) return <InlineSimulator project={sim.project} hex={sim.hex} />;
+      const rest: Record<string, unknown> = { ...props };
+      delete rest.node;
+      return Pre(rest);
+    },
+    img: ({ alt, src }) => {
+      const data = typeof src === "string" ? embeds.images[src] : undefined;
+      if (!data) return <span className="text-stone-400">[image: {alt || String(src ?? "")}]</span>;
+      return (
+        // A data: URL from the lesson folder; next/image would add nothing here.
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={data}
+          alt={alt ?? ""}
+          className="my-3 w-full max-w-md rounded-md bg-stone-100 p-2"
+          data-testid="lesson-image"
+        />
+      );
+    },
+  };
+}
+
+export function Markdown({ children, embeds = NO_EMBEDS }: { children: string; embeds?: Embeds }) {
   return (
     <div className="text-stone-300">
-      <ReactMarkdown remarkPlugins={[remarkGfm]} skipHtml components={withoutNode}>
+      <ReactMarkdown remarkPlugins={[remarkGfm]} skipHtml components={embedComponents(embeds)}>
         {children}
       </ReactMarkdown>
     </div>

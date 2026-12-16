@@ -79,7 +79,7 @@ Try these, one at a time, and watch what changes:
 - Change `delay(200)` to `delay(50)`. The light races.
 - Remove the `digitalWrite(leds[i], LOW);` line. The LEDs turn on and stay on, so after the first round all three are lit.
 
-Put the code back to the solution (200 ms, with the LOW line) before you check your work.
+Put the LOW line back before you check your work. Any delay you can see passes, so `delay(50)` is fine.
 
 **Hint:** Forgetting to turn an LED off is the most common mistake in this lesson. Every HIGH needs a matching LOW.
 

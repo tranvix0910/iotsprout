@@ -2,7 +2,9 @@
  * Courses and the lesson player. The signed-out tests run everywhere; the account test needs
  * DATABASE_URL, AUTH_SECRET and AUTH_EMAIL_OUTBOX like accounts.spec.ts.
  */
+import { readFileSync, readdirSync } from "node:fs";
 import { readFile } from "node:fs/promises";
+import { join } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 
 const outbox = process.env.AUTH_EMAIL_OUTBOX;
@@ -57,11 +59,23 @@ test.describe("signed out", () => {
     await expect(page.getByRole("button", { name: "Load the solution" })).toHaveCount(0);
     await page.getByRole("button", { name: "Show a hint" }).click();
     await expect(page.getByTestId("hint")).toContainText("no resistor");
+    // The wiring check fails on the start project, and Next stays locked.
+    await expect(page.getByRole("button", { name: "Next", exact: true })).toBeDisabled();
+    await expect(page.getByRole("button", { name: /Step 2: .*\(locked\)/ })).toBeDisabled();
+    await page.getByRole("button", { name: "Check my work" }).click();
+    const result = page.getByTestId("check-result");
+    await expect(result).toContainText("0 of 2 checks passed");
+    await expect(result).toContainText("led1 pin A is not connected to uno:13");
+    await expect(page.getByRole("button", { name: "Next", exact: true })).toBeDisabled();
+
     page.once("dialog", (d) => void d.accept());
     await page.getByRole("button", { name: "Load the solution" }).click();
     await expect(wires(page)).toHaveCount(3);
 
-    // Next marks the step done and moves on; the work stays when moving between steps.
+    // Passing the check marks the step done and unlocks Next; the work stays between steps.
+    await page.getByRole("button", { name: "Check my work" }).click();
+    await expect(result).toContainText("All checks passed. The next step is unlocked.");
+    await expect(page.getByRole("button", { name: "Step 1: Wire the LED (done)" })).toBeVisible();
     await page.getByRole("button", { name: "Next", exact: true }).click();
     await expect(
       page.getByRole("heading", { name: "Step 2: Make pin 13 an output" }),
@@ -91,20 +105,27 @@ test.describe("signed out", () => {
     await page.getByRole("button", { name: "Load the starting project" }).click();
     await expect(wires(page)).toHaveCount(0);
 
-    // Jumping ahead does not count a step as done; Next does.
-    await page.getByRole("button", { name: "Step 3: Blink" }).click();
-    await page.getByRole("button", { name: "Finish lesson" }).click();
-    await expect(page.getByRole("button", { name: "Step done" })).toBeDisabled();
-    await expect(page.getByText("Lesson complete.")).toHaveCount(0);
-    await page.getByRole("button", { name: "Step 2: Make pin 13 an output" }).click();
+    // Step 1 stays done after starting over. Step 2 has no checks, so Next moves on; the
+    // last step is only done once its checks pass, which needs the compiler (tested below).
     await page.getByRole("button", { name: "Next", exact: true }).click();
-    await expect(page.getByText("Lesson complete.")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Step 3: Blink" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Finish lesson" })).toHaveCount(0);
+    await expect(page.getByTestId("check")).toContainText("Pin 13 keeps blinking");
+    await expect(page.getByText("Lesson complete.")).toHaveCount(0);
+
+    // The quiz scores each answer, and the score is kept with the progress.
     const quiz = page.getByTestId("quiz");
     await quiz.getByLabel("To limit the current so the LED and the pin are not damaged").check();
     await expect(quiz.getByText("Right.")).toBeVisible();
     await quiz.getByLabel("The cathode (shorter leg)").check();
     await expect(quiz.getByText("Not quite.")).toBeVisible();
-    await page.getByRole("link", { name: "Go to the next lesson" }).click();
+    await quiz.getByLabel("Pin 13 stays an input, so digitalWrite cannot light the LED").check();
+    await expect(quiz.getByTestId("quiz-score")).toHaveText("2 of 3 right.");
+    await expect(quiz.getByTestId("quiz-best")).toHaveText("Best score saved: 2 of 3.");
+    await page.reload();
+    await expect(page.getByTestId("quiz-best")).toHaveText("Best score saved: 2 of 3.");
+
+    await page.goto("/courses/arduino-basics/02-digital-output");
     await expect(page).toHaveURL(/02-digital-output/);
     await expect(page.getByRole("heading", { name: "Step 1: Wire three LEDs" })).toBeVisible();
 
@@ -115,10 +136,31 @@ test.describe("signed out", () => {
       .getByRole("link", { name: "Arduino Basics" })
       .click();
     await expect(page).toHaveURL(/\/courses\/arduino-basics$/);
-    await expect(page.getByTestId("lesson-list").filter({ visible: true })).toContainText("Done");
     await expect(page.getByTestId("continue").filter({ visible: true })).toContainText(
-      "Digital output",
+      "Blink, step 3",
     );
+    expect(errors).toEqual([]);
+  });
+
+  test("the inline example in the lesson runs its precompiled firmware", async ({ page }) => {
+    const errors = watchErrors(page);
+    await openLesson(page, `${BLINK}?step=1`);
+    await expect(page.getByTestId("lesson-image")).toHaveAttribute("alt", /Pin 13 goes to/);
+    // Step 3 holds the example; open it through the URL like a shared link.
+    await page.evaluate(() =>
+      localStorage.setItem(
+        "iotsprout:progress:v1",
+        JSON.stringify({ "arduino-basics/01-blink": { steps: [1], current: 3, updatedAt: 1 } }),
+      ),
+    );
+    await page.goto(`${BLINK}?step=3`);
+    const sim = page.getByTestId("inline-simulator");
+    await expect(sim).toBeVisible();
+    await sim.getByRole("button", { name: "Run this example" }).click();
+    const led = sim.locator('[data-part="led1"] wokwi-led');
+    await expect(led).toHaveJSProperty("value", true, { timeout: 5000 });
+    await expect(led).toHaveJSProperty("value", false, { timeout: 3000 });
+    await sim.getByRole("button", { name: "Stop" }).click();
     expect(errors).toEqual([]);
   });
 
@@ -165,6 +207,11 @@ test.describe("signed in", () => {
     const errors = watchErrors(page);
     await openLesson(page);
     await expect(page.getByTestId("progress-source")).toHaveText("Progress saved in this browser");
+    await page.getByRole("button", { name: "Show a hint" }).click();
+    page.once("dialog", (d) => void d.accept());
+    await page.getByRole("button", { name: "Load the solution" }).click();
+    await page.getByRole("button", { name: "Check my work" }).click();
+    await expect(page.getByTestId("check-result")).toContainText("All checks passed");
     await page.getByRole("button", { name: "Next", exact: true }).click();
     await expect(page.getByRole("button", { name: "Step 1: Wire the LED (done)" })).toBeVisible();
 
@@ -196,6 +243,39 @@ test.describe("running a lesson", () => {
   test.skip(!process.env.COMPILER_URL, "needs COMPILER_URL (the compiler service)");
   test.setTimeout(90_000);
 
+  test("Check my work compiles, grades in the browser and completes the lesson", async ({
+    page,
+  }) => {
+    const errors = watchErrors(page);
+    await openLesson(page);
+    await page.getByRole("button", { name: "Show a hint" }).click();
+    page.once("dialog", (d) => void d.accept());
+    await page.getByRole("button", { name: "Load the solution" }).click();
+    await page.getByRole("button", { name: "Check my work" }).click();
+    await page.getByRole("button", { name: "Next", exact: true }).click();
+    await page.getByRole("button", { name: "Next", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "Step 3: Blink" })).toBeVisible();
+
+    // The starter code fails with reasons.
+    page.once("dialog", (d) => void d.accept());
+    await page.getByRole("button", { name: "Load the starting project" }).click();
+    await page.getByRole("button", { name: "Check my work" }).click();
+    const result = page.getByTestId("check-result");
+    await expect(result).toContainText(/\d of \d checks passed/, { timeout: 60_000 });
+    await expect(result).toContainText("Check your wires");
+    await expect(page.getByText("Lesson complete.")).toHaveCount(0);
+
+    // The solution passes, which finishes the lesson.
+    await page.getByRole("button", { name: "Show a hint" }).click();
+    page.once("dialog", (d) => void d.accept());
+    await page.getByRole("button", { name: "Load the solution" }).click();
+    await page.getByRole("button", { name: "Check my work" }).click();
+    await expect(result).toContainText("All checks passed. Lesson complete!", { timeout: 60_000 });
+    await expect(page.getByTestId("check-list").locator('[data-passed="false"]')).toHaveCount(0);
+    await expect(page.getByText("Lesson complete.")).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+
   test("the loaded solution compiles and blinks in the lesson playground", async ({ page }) => {
     const errors = watchErrors(page);
     await openLesson(page);
@@ -210,5 +290,81 @@ test.describe("running a lesson", () => {
     await expect(led).toHaveJSProperty("value", false, { timeout: 3000 });
     await page.getByRole("button", { name: "Stop", exact: true }).click();
     expect(errors).toEqual([]);
+  });
+});
+
+/** Lesson ids and step counts of Arduino Basics, read from the content. */
+function basicsLessons() {
+  // Playwright runs from apps/web.
+  const root = join(process.cwd(), "../../content/courses/arduino-basics/");
+  return readdirSync(root, { withFileTypes: true })
+    .filter((d) => d.isDirectory())
+    .map((d) => ({
+      id: `arduino-basics/${d.name}`,
+      steps: (readFileSync(`${root}${d.name}/lesson.md`, "utf8").match(/^## Step \d+:/gm) ?? [])
+        .length,
+    }));
+}
+
+test.describe("certificate", () => {
+  test.skip(!accounts, "needs DATABASE_URL, AUTH_SECRET and AUTH_EMAIL_OUTBOX");
+  test.setTimeout(90_000);
+
+  test("finishing the course issues a shareable certificate anyone can verify", async ({
+    browser,
+  }) => {
+    const ctx = await browser.newContext();
+    const page = await ctx.newPage();
+    const errors = watchErrors(page);
+    await signIn(page, "/courses/arduino-basics");
+
+    // Not finished: no certificate yet, and the server refuses one.
+    await expect(percent(page)).toHaveText("0% complete");
+    await expect(page.getByTestId("certificate-panel")).toHaveCount(0);
+    const early = await page.request.post("/api/certificates", {
+      data: { course: "arduino-basics", name: "Ada" },
+    });
+    expect(early.status()).toBe(409);
+
+    // Finish every step of every lesson (the lesson UI path is covered above).
+    for (const l of basicsLessons()) {
+      const steps = Array.from({ length: l.steps }, (_, i) => i + 1);
+      const res = await page.request.put("/api/progress", {
+        data: { lessonId: l.id, steps, current: l.steps },
+      });
+      expect(res.ok(), l.id).toBe(true);
+    }
+    await page.reload();
+    await expect(percent(page)).toHaveText("100% complete");
+    await page.getByLabel("Name on your certificate").fill("  Ada   Lovelace ");
+    await page.getByRole("button", { name: "Get my certificate" }).click();
+    await page.getByTestId("certificate-link").click();
+    await expect(page).toHaveURL(/\/certificates\/[0-9a-f-]{36}$/);
+    const url = page.url();
+    const id = url.split("/").pop()!;
+    await expect(page.getByTestId("certificate-name")).toHaveText("Ada Lovelace");
+    await expect(page.getByTestId("certificate")).toContainText("Arduino Basics");
+    await expect(page.getByTestId("certificate-id")).toHaveText(`Certificate ID ${id}`);
+
+    // Anyone with the link sees it, without signing in; a made-up id is not found.
+    const stranger = await browser.newContext();
+    const page2 = await stranger.newPage();
+    const errors2 = watchErrors(page2);
+    await page2.goto(url);
+    await expect(page2.getByTestId("certificate-name")).toHaveText("Ada Lovelace");
+    await page2.goto(`/certificates/${crypto.randomUUID()}`);
+    await expect(page2.getByText("This page could not be found.")).toBeVisible();
+    await page2.goto("/certificates/not-an-id");
+    await expect(page2.getByText("This page could not be found.")).toBeVisible();
+
+    // Asking again keeps the same certificate.
+    await page.goto("/courses/arduino-basics");
+    await expect(page.getByTestId("certificate-link")).toHaveAttribute(
+      "href",
+      `/certificates/${id}`,
+    );
+    // The 404 pages log a failed request; nothing else may error.
+    expect([...errors, ...errors2.filter((e) => !/404/.test(e))]).toEqual([]);
+    await Promise.all([ctx.close(), stranger.close()]);
   });
 });

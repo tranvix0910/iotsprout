@@ -1,8 +1,8 @@
 {
   "about": "The sketch forgets to turn green off, so green and yellow are on at the same time.",
   "expect": "fail",
-  "failing": ["Just after the button: green is off", "While people cross: green is off"],
-  "reasonIncludes": ["led3 is not off at 1500 ms"],
+  "failing": ["After the button: yellow, then red while people cross, then green again"],
+  "reasonIncludes": ["\"only yellow on\" never happened"],
   "project": {
     "version": 1,
     "board": "arduino-uno",

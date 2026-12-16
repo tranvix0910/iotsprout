@@ -70,6 +70,17 @@ async function Profile({ params }: { params: PageProps<"/u/[handle]">["params"] 
                   <Link href={`/courses/${c.slug}`} className="text-sprout hover:underline">
                     {c.title}
                   </Link>
+                  {c.certificate && (
+                    <>
+                      {" · "}
+                      <Link
+                        href={`/certificates/${c.certificate}`}
+                        className="text-sprout hover:underline"
+                      >
+                        Certificate
+                      </Link>
+                    </>
+                  )}
                 </li>
               ))}
             </ul>

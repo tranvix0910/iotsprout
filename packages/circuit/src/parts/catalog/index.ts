@@ -22,7 +22,9 @@ import {
   keypad4x3,
   rotaryDialer,
 } from "./input";
+import { epaper154, epaper213, epaper290 } from "./epaper";
 import { stepperMotor, biaxialStepper } from "./motors";
+import { ssd1306I2c } from "./oledI2c";
 import { ledBarGraph, ledRing, relay } from "./output";
 import {
   tiltSwitch,
@@ -78,5 +80,8 @@ export const CATALOG = [
   mpu6050,
   hx711,
 ];
+
+/** Modules IoTSprout draws itself (`iotsprout-*` elements with a `draw`), by palette group. */
+export const MODULES = [epaper154, epaper213, epaper290, ssd1306I2c];
 
 export { ntcRatio } from "./sensors";

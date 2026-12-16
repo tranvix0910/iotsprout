@@ -40,3 +40,6 @@ MPU6050), `hx711` (HX711 by Rob Tillaart), `heartbeat` (PulseSensor Playground),
 
 `shift595` sends two 16-bit values through two cascaded 74HC595 chips with `shiftOut`; it drives
 the logic engine in `packages/circuit/src/logic/shift595.e2e.test.ts`.
+
+Module sketches (T14.3) drive the models in `src/devices/`: `epaper` sends raw SSD1680 commands
+and Adafruit GFX bands to a 2.9" e-paper (`epaper.test.ts`).

@@ -1,0 +1,83 @@
+{
+  "about": "Handles \"board/led\" messages but never subscribes, so the broker never sends them.",
+  "expect": "fail",
+  "failing": ["It subscribes to \"board/led\"", "\"on\" on \"board/led\" turns the LED on"],
+  "reasonIncludes": ["never subscribed"],
+  "warnings": [],
+  "project": {
+    "version": 1,
+    "board": "arduino-uno",
+    "parts": [
+      {
+        "id": "uno",
+        "type": "arduino-uno",
+        "x": 60,
+        "y": 260,
+        "rotation": 0,
+        "props": {}
+      },
+      {
+        "id": "r1",
+        "type": "resistor",
+        "x": 190,
+        "y": 175,
+        "rotation": 0,
+        "props": {
+          "resistance": 220
+        }
+      },
+      {
+        "id": "led1",
+        "type": "led",
+        "x": 210,
+        "y": 80,
+        "rotation": 0,
+        "props": {
+          "color": "red"
+        }
+      }
+    ],
+    "wires": [
+      {
+        "id": "w1",
+        "from": {
+          "part": "uno",
+          "pin": "9"
+        },
+        "to": {
+          "part": "r1",
+          "pin": "1"
+        },
+        "color": "green",
+        "points": []
+      },
+      {
+        "id": "w2",
+        "from": {
+          "part": "r1",
+          "pin": "2"
+        },
+        "to": {
+          "part": "led1",
+          "pin": "A"
+        },
+        "color": "green",
+        "points": []
+      },
+      {
+        "id": "w3",
+        "from": {
+          "part": "led1",
+          "pin": "C"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "GND.1"
+        },
+        "color": "black",
+        "points": []
+      }
+    ],
+    "code": "// The program you will put on a real ESP32, tried in the simulator first.\n#include <IoTSproutMQTT.h>\n#include <string.h>\n\nconst int LED = 9;\n\nIoTSproutMQTT mqtt;\nunsigned long lastSent = 0;\n\nvoid onMessage(const char* topic, const uint8_t* payload, unsigned int length) {\n  if (strcmp(topic, \"board/led\") != 0) return;\n  bool on = length == 2 && memcmp(payload, \"on\", 2) == 0;\n  digitalWrite(LED, on ? HIGH : LOW);\n}\n\nvoid setup() {\n  pinMode(LED, OUTPUT);\n  mqtt.begin();\n  while (!mqtt.connected()) delay(10);\n  mqtt.onMessage(onMessage);\n  mqtt.publish(\"board/status\", \"online\", true);\n}\n\nvoid loop() {\n  mqtt.loop();\n  if (millis() - lastSent >= 1000) {\n    lastSent = millis();\n    char text[12];\n    ultoa(millis() / 1000, text, 10);  // seconds since start\n    mqtt.publish(\"board/uptime\", text);\n  }\n}\n"
+  }
+}

@@ -1,0 +1,149 @@
+{
+  "runMs": 5000,
+  "rules": [
+    {
+      "type": "partConnected",
+      "part": "buzzer",
+      "pin": "2",
+      "toNet": "uno:8",
+      "label": "The buzzer's + pin goes to pin 8"
+    },
+    {
+      "type": "partConnected",
+      "part": "buzzer",
+      "pin": "1",
+      "toNet": "GND",
+      "label": "The buzzer's - pin goes to GND"
+    },
+    {
+      "type": "pinToggles",
+      "pin": "D8",
+      "minTimes": 20,
+      "withinMs": 50,
+      "label": "Pin 8 vibrates fast enough to make a sound"
+    },
+    {
+      "type": "partState",
+      "part": "buzzer",
+      "active": true,
+      "label": "The buzzer plays"
+    },
+    {
+      "type": "sequence",
+      "steps": [
+        {
+          "name": "note 1",
+          "pins": {
+            "D8": "toggling"
+          },
+          "minMs": 50,
+          "maxMs": 1000
+        },
+        {
+          "name": "quiet gap after note 1",
+          "pins": {
+            "D8": "low"
+          },
+          "minMs": 20,
+          "maxMs": 600
+        },
+        {
+          "name": "note 2",
+          "pins": {
+            "D8": "toggling"
+          },
+          "minMs": 50,
+          "maxMs": 1000
+        },
+        {
+          "name": "quiet gap after note 2",
+          "pins": {
+            "D8": "low"
+          },
+          "minMs": 20,
+          "maxMs": 600
+        },
+        {
+          "name": "note 3",
+          "pins": {
+            "D8": "toggling"
+          },
+          "minMs": 50,
+          "maxMs": 1000
+        },
+        {
+          "name": "quiet gap after note 3",
+          "pins": {
+            "D8": "low"
+          },
+          "minMs": 20,
+          "maxMs": 600
+        },
+        {
+          "name": "note 4",
+          "pins": {
+            "D8": "toggling"
+          },
+          "minMs": 50,
+          "maxMs": 1000
+        },
+        {
+          "name": "quiet gap after note 4",
+          "pins": {
+            "D8": "low"
+          },
+          "minMs": 20,
+          "maxMs": 600
+        },
+        {
+          "name": "note 5",
+          "pins": {
+            "D8": "toggling"
+          },
+          "minMs": 50,
+          "maxMs": 1000
+        },
+        {
+          "name": "quiet gap after note 5",
+          "pins": {
+            "D8": "low"
+          },
+          "minMs": 20,
+          "maxMs": 600
+        },
+        {
+          "name": "note 6",
+          "pins": {
+            "D8": "toggling"
+          },
+          "minMs": 50,
+          "maxMs": 1000
+        },
+        {
+          "name": "quiet gap after note 6",
+          "pins": {
+            "D8": "low"
+          },
+          "minMs": 20,
+          "maxMs": 600
+        },
+        {
+          "name": "note 7",
+          "pins": {
+            "D8": "toggling"
+          },
+          "minMs": 50,
+          "maxMs": 1000
+        },
+        {
+          "name": "rest after the tune",
+          "pins": {
+            "D8": "low"
+          },
+          "minMs": 500
+        }
+      ],
+      "label": "Seven notes play with a short quiet gap after each, then a rest"
+    }
+  ]
+}

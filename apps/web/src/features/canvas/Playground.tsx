@@ -1,55 +1,94 @@
 "use client";
-import { checkCircuit, type Part } from "@iotsprout/circuit";
-import { useMemo, useState } from "react";
+import { BOARD_IDS, checkCircuit, partDef, type BoardId, type Project } from "@iotsprout/circuit";
+import { usesNetwork } from "@iotsprout/sim-core";
+import {
+  useEffect,
+  useImperativeHandle,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+  type Ref,
+} from "react";
 import { useStore } from "zustand";
+import { CodeEditor, type CodeEditorHandle } from "../editor/CodeEditor";
+import { compileSketch } from "../editor/compile";
+import type { CompileProblem } from "../editor/problems";
+import { EXAMPLES, exampleById } from "../examples/examples";
+import { NetworkPanel } from "../iot/NetworkPanel";
+import { ProjectBar } from "../projects/ProjectBar";
+import { useProjectSession } from "../projects/useProjectSession";
+import { SerialMonitor } from "../serial/SerialMonitor";
+import { SerialPlotter } from "../serial/SerialPlotter";
+import { parsePlotLine, PlotData, SerialLog } from "../serial/serial";
 import { Canvas } from "./Canvas";
 import { useWokwiElements } from "./elements";
-import { EXAMPLES } from "./examples";
 import { Palette } from "./Palette";
-import type { PartInput } from "./PartView";
+import { partInputs } from "./PartView";
 import { PropertiesPanel } from "./PropertiesPanel";
-import { createCanvasStore } from "./store";
+import { createCanvasStore, emptyProject, type CanvasStore } from "./store";
 import { useSimulation } from "./useSimulation";
 
-/** Circuit canvas with built-in example firmware. Phase 5 adds the code editor and compiler. */
-export default function Playground() {
-  const ready = useWokwiElements();
-  const [exampleId, setExampleId] = useState(EXAMPLES[0]!.id);
-  const example = EXAMPLES.find((e) => e.id === exampleId) ?? EXAMPLES[0]!;
-  const [store] = useState(() => createCanvasStore(structuredClone(example.project)));
-  const project = useStore(store, (s) => s.project);
-  const sim = useSimulation(store);
-  const warnings = useMemo(
-    () => checkCircuit(project, sim.frame?.board),
-    [project, sim.frame?.board],
-  );
+const NEW_SKETCH = `void setup() {
+  // runs once
+}
 
-  const onPartInput = (part: Part): PartInput | undefined => {
-    const s = store.getState();
-    if (part.type === "pushbutton")
-      return { press: (pressed) => s.setProp(part.id, "pressed", pressed, { history: false }) };
-    if (part.type === "potentiometer") return { input: (v) => s.setProp(part.id, "value", v) };
-    if (part.type === "slide-switch") return { input: (v) => s.setProp(part.id, "position", v) };
-    return undefined;
+void loop() {
+  // runs over and over
+}
+`;
+
+type Tab = "serial" | "plotter" | "problems" | "network";
+
+/** The playground: a saved or example project in the workbench. */
+export default function Playground() {
+  // ?example=<id> (search results link to examples) picks the first example shown.
+  const [first] = useState(
+    () =>
+      exampleById(new URLSearchParams(window.location.search).get("example") ?? "") ?? EXAMPLES[0]!,
+  );
+  const [exampleId, setExampleId] = useState(first.id);
+  const example = exampleById(exampleId);
+  const [store] = useState(() => createCanvasStore(structuredClone(first.project)));
+  // Code is kept apart from the canvas store so circuit undo never reverts code edits.
+  const [code, setCode] = useState(first.project.code);
+  const bench = useRef<WorkbenchHandle>(null);
+
+  /** Puts a project into the canvas and editor, resetting the run state. */
+  const open = (next: Project) => {
+    bench.current?.reset();
+    store.getState().load(structuredClone(next));
+    setCode(next.code);
   };
+  const session = useProjectSession({
+    store,
+    code,
+    initialName: first.title,
+    open(next) {
+      setExampleId("");
+      open(next);
+    },
+  });
 
   const pick = (id: string) => {
-    const next = EXAMPLES.find((e) => e.id === id);
+    const next = id === "new" ? { ...emptyProject(), code: NEW_SKETCH } : exampleById(id)?.project;
     if (!next) return;
-    sim.stop();
+    if (session.dirty && !window.confirm("Replace your unsaved changes with this example?")) return;
+    session.detach(next, id === "new" ? "Untitled project" : exampleById(id)!.title);
     setExampleId(id);
-    store.getState().load(structuredClone(next.project));
   };
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
-      <aside className="flex shrink-0 flex-col gap-2 border-b border-stone-800 p-3 lg:w-64 lg:gap-4 lg:border-r lg:border-b-0 lg:p-4">
-        <h2 className="text-sm font-semibold text-stone-300">Parts</h2>
-        {ready && <Palette store={store} />}
-      </aside>
-
-      <main className="relative flex min-h-[60vh] min-w-0 flex-1 flex-col">
-        <div className="flex flex-wrap items-center gap-3 border-b border-stone-800 px-4 py-2 text-sm">
+    <Workbench
+      ref={bench}
+      store={store}
+      code={code}
+      onCode={setCode}
+      header={
+        <ProjectBar session={session} current={() => ({ ...store.getState().project, code })} />
+      }
+      toolbar={
+        <>
           <label htmlFor="example" className="text-stone-300">
             Example
           </label>
@@ -59,52 +98,167 @@ export default function Playground() {
             onChange={(e) => pick(e.target.value)}
             className="rounded-md border border-stone-600 bg-stone-900 px-2 py-1 text-stone-100"
           >
+            {exampleId === "" && <option value="">Choose an example…</option>}
             {EXAMPLES.map((e) => (
               <option key={e.id} value={e.id}>
                 {e.title}
               </option>
             ))}
+            <option value="new">New sketch (empty board)</option>
           </select>
-          {sim.running || sim.state === "loading" ? (
-            <button type="button" onClick={sim.stop} className={buttonClass}>
-              Stop
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={() => void sim.start(example.hex)}
-              className={`${buttonClass} bg-sprout text-ink hover:bg-sprout-deep`}
-            >
-              Run
-            </button>
-          )}
-          <span role="status" className="text-stone-400" data-testid="run-state">
-            {sim.state === "running"
-              ? "Running"
-              : sim.state === "loading"
-                ? "Loading…"
-                : sim.state === "error"
-                  ? `Error: ${sim.error}`
-                  : "Stopped"}
-          </span>
-          <span className="text-stone-400">{example.summary}</span>
-        </div>
-        <div className="relative min-h-0 flex-1">
-          {ready ? (
-            <Canvas
-              store={store}
-              running={sim.running}
-              live={sim.frame?.props}
-              onPartInput={onPartInput}
-            />
-          ) : (
-            <p className="p-4 text-stone-400">Loading parts…</p>
-          )}
-        </div>
-      </main>
+        </>
+      }
+      info={example && <span className="text-stone-400">{example.summary}</span>}
+    />
+  );
+}
 
-      <aside className="flex shrink-0 flex-col gap-6 border-stone-800 p-4 lg:w-72 lg:border-l">
-        <PropertiesPanel store={store} />
+export interface WorkbenchHandle {
+  /** Stops the simulation and clears compiler output and serial, before a new project opens. */
+  reset(): void;
+}
+
+/**
+ * Circuit canvas, code editor and serial tools for the project in `store` and `code`.
+ * Run compiles the sketch and simulates it.
+ */
+export function Workbench({
+  store,
+  code,
+  onCode,
+  header,
+  toolbar,
+  info,
+  ref,
+  lockBoard,
+}: {
+  store: CanvasStore;
+  code: string;
+  onCode(code: string): void;
+  /** Shown above the run bar. */
+  header?: ReactNode;
+  /** Shown before the Run button. */
+  toolbar?: ReactNode;
+  /** Shown after the run state. */
+  info?: ReactNode;
+  ref?: Ref<WorkbenchHandle>;
+  /** Show the board without a selector (lessons are written and graded for their board). */
+  lockBoard?: boolean;
+}) {
+  const ready = useWokwiElements();
+  const project = useStore(store, (s) => s.project);
+  const [compiling, setCompiling] = useState(false);
+  const [problems, setProblems] = useState<CompileProblem[]>([]);
+  const [compileError, setCompileError] = useState<string>();
+  const [compileLog, setCompileLog] = useState("");
+  const [tab, setTab] = useState<Tab>("serial");
+  const editor = useRef<CodeEditorHandle>(null);
+  // ESP32 boards need the esp32-sim service; list them only when the server has it.
+  const [esp32, setEsp32] = useState(false);
+  useEffect(() => {
+    let live = true;
+    void fetch("/api/esp32")
+      .then((r) => r.json() as Promise<{ url: string | null }>)
+      .then((b) => live && setEsp32(!!b.url))
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, []);
+  const boards = BOARD_IDS.filter(
+    (id) => esp32 || partDef(id).board!.engine !== "esp32" || id === project.board,
+  );
+  const abort = useRef<AbortController | undefined>(undefined);
+
+  const [log] = useState(() => new SerialLog());
+  const [plot] = useState(() => new PlotData());
+  const [serialVersion, setSerialVersion] = useState(0);
+  const sim = useSimulation(store, {
+    onSerial(text) {
+      for (const line of log.append(text)) {
+        const values = parsePlotLine(line);
+        if (values) plot.add(values);
+      }
+      setSerialVersion((v) => v + 1);
+    },
+  });
+  const warnings = useMemo(
+    () => checkCircuit(project, sim.frame?.board),
+    [project, sim.frame?.board],
+  );
+
+  const onPartInput = partInputs(store, sim.input);
+
+  const stop = () => {
+    abort.current?.abort();
+    abort.current = undefined;
+    setCompiling(false);
+    sim.stop();
+  };
+
+  const clearSerial = () => {
+    log.clear();
+    plot.clear();
+    setSerialVersion((v) => v + 1);
+  };
+
+  const run = async () => {
+    stop();
+    clearSerial();
+    setCompileError(undefined);
+    setCompiling(true);
+    const ctrl = new AbortController();
+    abort.current = ctrl;
+    let result;
+    try {
+      result = await compileSketch(code, ctrl.signal, store.getState().project.board);
+    } catch {
+      return; // stopped while compiling
+    }
+    if (abort.current !== ctrl) return;
+    abort.current = undefined;
+    setCompiling(false);
+    setProblems(result.errors);
+    setCompileLog(result.log);
+    if (!result.ok) {
+      const n = result.errors.filter((e) => e.severity !== "warning").length;
+      setCompileError(
+        result.message ?? (n ? `${n} compile ${n === 1 ? "error" : "errors"}` : "Compile failed"),
+      );
+      setTab("problems");
+      return;
+    }
+    await sim.start(result, { network: usesNetwork(code) });
+  };
+
+  useImperativeHandle(ref, () => ({
+    reset() {
+      stop();
+      setProblems([]);
+      setCompileError(undefined);
+      setCompileLog("");
+      clearSerial();
+    },
+  }));
+
+  const state = compiling
+    ? "compiling"
+    : compileError
+      ? "compile-error"
+      : sim.state === "loading"
+        ? "loading"
+        : sim.state;
+  const busy = compiling || sim.running || sim.state === "loading";
+
+  return (
+    <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
+      <aside className="flex shrink-0 flex-col gap-4 overflow-y-auto border-b border-stone-800 p-3 lg:w-60 lg:border-r lg:border-b-0">
+        <h2 className="text-sm font-semibold text-stone-300">Parts</h2>
+        {ready && <Palette store={store} />}
+        <PropertiesPanel
+          store={store}
+          onAction={sim.running ? (part, name) => sim.input(part, name, true) : undefined}
+        />
         <section aria-labelledby="warnings-h" className="flex flex-col gap-2 text-sm">
           <h2 id="warnings-h" className="font-semibold text-stone-100">
             Circuit check
@@ -132,20 +286,195 @@ export default function Playground() {
             <p className="text-stone-400">No problems found.</p>
           )}
         </section>
-        <section aria-labelledby="serial-h" className="flex flex-col gap-2 text-sm">
-          <h2 id="serial-h" className="font-semibold text-stone-100">
-            Serial output
-          </h2>
-          <pre
-            data-testid="serial"
-            aria-live="polite"
-            className="h-32 overflow-auto rounded-md bg-stone-900 p-2 font-mono text-xs text-stone-200"
-          >
-            {sim.serial.split(/\r?\n/).slice(-12).join("\n")}
-          </pre>
-        </section>
       </aside>
+
+      <main className="flex min-h-0 min-w-0 flex-1 flex-col">
+        {header}
+        <div className="flex flex-wrap items-center gap-3 border-b border-stone-800 px-4 py-2 text-sm">
+          {toolbar}
+          {lockBoard ? (
+            <span className="text-stone-300" data-testid="board">
+              Board: {partDef(project.board).label}
+            </span>
+          ) : (
+            <>
+              <label htmlFor="board" className="text-stone-300">
+                Board
+              </label>
+              <select
+                id="board"
+                value={project.board}
+                disabled={busy}
+                onChange={(e) => store.getState().setBoard(e.target.value as BoardId)}
+                className="rounded-md border border-stone-600 bg-stone-900 px-2 py-1 text-stone-100 disabled:opacity-60"
+              >
+                {boards.map((b) => (
+                  <option key={b} value={b}>
+                    {partDef(b).label}
+                  </option>
+                ))}
+              </select>
+            </>
+          )}
+          {busy ? (
+            <button type="button" onClick={stop} className={buttonClass}>
+              Stop
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => void run()}
+              className={`${buttonClass} bg-sprout text-ink hover:bg-sprout-deep`}
+            >
+              Run
+            </button>
+          )}
+          <span
+            role="status"
+            data-testid="run-state"
+            data-state={state}
+            className={
+              state === "error" || state === "compile-error" ? "text-red-400" : "text-stone-400"
+            }
+          >
+            {state === "compiling"
+              ? "Compiling…"
+              : state === "compile-error"
+                ? `Compile failed: ${compileError}`
+                : state === "loading"
+                  ? "Loading…"
+                  : state === "running"
+                    ? "Running"
+                    : state === "error"
+                      ? `Error: ${sim.error}`
+                      : "Stopped"}
+          </span>
+          {info}
+        </div>
+
+        <div className="flex min-h-0 flex-1 flex-col xl:flex-row">
+          <section aria-label="Circuit" className="relative min-h-[50vh] min-w-0 flex-1 xl:min-h-0">
+            {ready ? (
+              <Canvas
+                store={store}
+                running={sim.running}
+                live={sim.live}
+                onPartInput={onPartInput}
+              />
+            ) : (
+              <p className="p-4 text-stone-400">Loading parts…</p>
+            )}
+          </section>
+
+          <section
+            aria-label="Code"
+            className="flex min-h-0 shrink-0 flex-col border-t border-stone-800 xl:w-[44%] xl:border-t-0 xl:border-l"
+          >
+            <div className="h-[45vh] min-h-0 xl:h-auto xl:flex-[3]">
+              <CodeEditor value={code} onChange={onCode} problems={problems} ref={editor} />
+            </div>
+            <div className="flex h-72 min-h-0 flex-col border-t border-stone-800 xl:h-auto xl:flex-[2]">
+              <div role="tablist" aria-label="Output" className="flex gap-1 px-2 pt-2 text-sm">
+                {(
+                  [
+                    ["serial", "Serial monitor"],
+                    ["plotter", "Serial plotter"],
+                    ["problems", `Problems${problems.length ? ` (${problems.length})` : ""}`],
+                    ["network", "Network"],
+                  ] as const
+                ).map(([id, label]) => (
+                  <button
+                    key={id}
+                    type="button"
+                    role="tab"
+                    id={`tab-${id}`}
+                    aria-selected={tab === id}
+                    aria-controls={`panel-${id}`}
+                    onClick={() => setTab(id)}
+                    className={`rounded-t-md px-3 py-1 focus-visible:ring-2 focus-visible:ring-sprout focus-visible:outline-none ${tab === id ? "bg-stone-800 text-stone-100" : "text-stone-400 hover:text-stone-200"}`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+              <div
+                role="tabpanel"
+                id={`panel-${tab}`}
+                aria-labelledby={`tab-${tab}`}
+                className="min-h-0 flex-1 bg-stone-800/40 p-2"
+              >
+                {tab === "serial" && (
+                  <SerialMonitor
+                    log={log}
+                    version={serialVersion}
+                    onSend={sim.writeSerial}
+                    onClear={clearSerial}
+                    canSend={sim.running}
+                  />
+                )}
+                {tab === "plotter" && <SerialPlotter data={plot} version={serialVersion} />}
+                {tab === "network" && <NetworkPanel />}
+                {tab === "problems" && (
+                  <Problems
+                    problems={problems}
+                    message={compileError}
+                    log={compileLog}
+                    onPick={(p) => editor.current?.reveal(p.line, p.column)}
+                  />
+                )}
+              </div>
+            </div>
+          </section>
+        </div>
+      </main>
     </div>
+  );
+}
+
+function Problems({
+  problems,
+  message,
+  log,
+  onPick,
+}: {
+  problems: CompileProblem[];
+  message?: string;
+  log: string;
+  onPick(p: CompileProblem): void;
+}) {
+  if (!problems.length)
+    return (
+      <div className="flex h-full min-h-0 flex-col gap-2 text-sm">
+        <p className={message ? "text-red-400" : "text-stone-400"}>
+          {message ?? "No compiler errors."}
+        </p>
+        {message && log && (
+          <pre className="min-h-0 flex-1 overflow-auto rounded-md bg-stone-900 p-2 font-mono text-xs text-stone-300">
+            {log}
+          </pre>
+        )}
+      </div>
+    );
+  return (
+    <ul data-testid="problems" className="flex h-full flex-col gap-1 overflow-auto text-sm">
+      {problems.map((p, i) => (
+        <li key={i}>
+          <button
+            type="button"
+            onClick={() => onPick(p)}
+            className="flex w-full gap-2 rounded-md px-2 py-1 text-left hover:bg-stone-800 focus-visible:ring-2 focus-visible:ring-sprout focus-visible:outline-none"
+          >
+            <span className={p.severity === "warning" ? "text-signal" : "text-red-400"}>
+              {p.severity === "warning" ? "Warning" : "Error"}
+            </span>
+            <span className="font-mono text-stone-400">
+              {p.file}:{p.line}:{p.column}
+            </span>
+            <span className="text-stone-100">{p.message}</span>
+          </button>
+        </li>
+      ))}
+    </ul>
   );
 }
 

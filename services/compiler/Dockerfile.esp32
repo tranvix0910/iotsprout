@@ -1,0 +1,50 @@
+# ESP32 compiler image. Kept apart from the AVR image because the Espressif toolchains
+# add about 2 GB (see the PR / README for the measured sizes).
+FROM python:3.13-slim
+
+ARG ARDUINO_CLI_VERSION=1.6.0
+RUN apt-get update && apt-get install -y --no-install-recommends curl ca-certificates \
+ && curl -fsSL https://raw.githubusercontent.com/arduino/arduino-cli/v${ARDUINO_CLI_VERSION}/install.sh \
+    | BINDIR=/usr/local/bin sh -s ${ARDUINO_CLI_VERSION} \
+ && rm -rf /var/lib/apt/lists/*
+
+RUN useradd -m compiler
+USER compiler
+
+# arduino-esp32 core by Espressif, LGPL-2.1 (it is compiled into learners' firmware).
+# Only the ESP32, ESP32-S3 and ESP32-C3 SDK libraries are kept; the other chips are deleted
+# to save space, and so are the debuggers, which a compile never uses.
+ARG ESP32_CORE_VERSION=3.3.13
+ARG ESP32_INDEX=https://espressif.github.io/arduino-esp32/package_esp32_index.json
+RUN arduino-cli config init \
+ && arduino-cli config set board_manager.additional_urls ${ESP32_INDEX} \
+ && arduino-cli core update-index \
+ && arduino-cli core install esp32:esp32@${ESP32_CORE_VERSION} \
+ && cd ~/.arduino15/packages/esp32/tools \
+ && rm -rf esp32c5-libs esp32c6-libs esp32h2-libs esp32p4-libs esp32p4_es-libs esp32s2-libs \
+    *-gdb openocd-esp32 \
+ && rm -rf ~/.arduino15/staging
+# The bundled esptool is a PyInstaller binary that unpacks itself into /tmp, which is
+# mounted noexec at runtime. Run the same esptool release from Python source instead.
+RUN pip install --user --no-cache-dir "esptool==5.3.1" \
+ && cd ~/.arduino15/packages/esp32/tools/esptool_py/5.3.1 && rm -rf ./* \
+ && printf '#!/bin/sh\nexec python -m esptool "$@"\n' > esptool && chmod +x esptool
+
+COPY --chown=compiler libraries.txt /tmp/libraries.txt
+RUN arduino-cli lib update-index \
+ && grep -v -E '^\s*(#|$)' /tmp/libraries.txt | tr '\n' '\0' | xargs -0 arduino-cli lib install \
+ && arduino-cli lib list
+
+WORKDIR /srv
+COPY --chown=compiler pyproject.toml ./
+RUN pip install --user --no-cache-dir "fastapi>=0.115" "uvicorn[standard]>=0.30"
+COPY --chown=compiler app ./app
+
+ENV ARDUINO_BUILD_CACHE_PATH=/tmp/arduino-cache \
+    ALLOWED_BOARDS="esp32:esp32:esp32 esp32:esp32:esp32s3 esp32:esp32:esp32c3" \
+    COMPILE_TIMEOUT_S=120
+
+EXPOSE 8000
+# Keep idle connections open longer than clients do (Node's fetch drops them after 4 s), so a
+# client never reuses a socket the server has just closed.
+CMD ["python", "-m", "uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--timeout-keep-alive", "65"]

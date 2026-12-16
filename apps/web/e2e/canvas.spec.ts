@@ -96,7 +96,7 @@ test("clicking pin to pin makes a bent wire that can be recolored and deleted", 
   await page.mouse.click(c.x + c.width - 60, c.y + c.height - 60); // bend point on the grid
   await page.locator('[data-pin="led2:A"]').click();
   await expect(wires).toHaveCount(count + 1);
-  const wire = page.locator('[data-wire="w4"] path').nth(1);
+  const wire = wires.last().locator("path").nth(1);
   const d = (await wire.getAttribute("d"))!;
   // Only horizontal or vertical segments: at least one corner beyond the bend point.
   expect(d.split("L").length).toBeGreaterThanOrEqual(4);
@@ -145,70 +145,94 @@ test("parts can be selected and moved with the keyboard", async ({ page }) => {
   await expect(page.getByTestId("zoom")).toHaveText("125%");
 });
 
-test("running Blink blinks the LED; warnings show next to the canvas", async ({ page }) => {
-  const { errors } = await openPlayground(page);
-  await page.getByRole("button", { name: "Run" }).click();
-  await expect(page.getByTestId("run-state")).toHaveText("Running");
-  const led = page.locator('[data-part="led1"] wokwi-led');
-  await expect(led).toHaveJSProperty("value", true, { timeout: 3000 });
-  await expect(led).toHaveJSProperty("value", false, { timeout: 3000 });
-  await expect(page.getByText("No problems found.")).toBeVisible();
+// Running an example compiles its sketch, so these need the compiler (COMPILER_URL).
+test.describe("with the compiler", () => {
+  test.skip(!process.env.COMPILER_URL, "needs COMPILER_URL (the compiler service)");
+  test.setTimeout(90_000);
 
-  // Remove the resistor while running: the LED now sits straight on output pin 13.
-  await page.locator('[data-part="r1"]').click();
-  await page.keyboard.press("Delete");
-  await page.locator('[data-pin="uno:13"]').click();
-  await page.locator('[data-pin="led1:A"]').click();
-  await expect(page.getByTestId("warnings")).toContainText("has no resistor");
-  await expect(led).toHaveJSProperty("value", true, { timeout: 3000 });
-  await page.getByRole("button", { name: "Stop" }).click();
-  await expect(led).toHaveJSProperty("value", false); // the drawing resets when the run stops
-  expect(errors).toEqual([]);
+  test("running Blink blinks the LED; warnings show next to the canvas", async ({ page }) => {
+    const { errors } = await openPlayground(page);
+    await page.getByRole("button", { name: "Run" }).click();
+    await expect(page.getByTestId("run-state")).toHaveText("Running", { timeout: 60_000 });
+    const led = page.locator('[data-part="led1"] wokwi-led');
+    await expect(led).toHaveJSProperty("value", true, { timeout: 3000 });
+    await expect(led).toHaveJSProperty("value", false, { timeout: 3000 });
+    await expect(page.getByText("No problems found.")).toBeVisible();
+
+    // Remove the resistor while running: the LED now sits straight on output pin 13.
+    await page.locator('[data-part="r1"]').click();
+    await page.keyboard.press("Delete");
+    await page.locator('[data-pin="uno:13"]').click();
+    await page.locator('[data-pin="led1:A"]').click();
+    await expect(page.getByTestId("warnings")).toContainText("has no resistor");
+    await expect(led).toHaveJSProperty("value", true, { timeout: 3000 });
+    await page.getByRole("button", { name: "Stop" }).click();
+    await expect(led).toHaveJSProperty("value", false); // the drawing resets when the run stops
+    expect(errors).toEqual([]);
+  });
+
+  test("pressing the canvas button drives the button sketch", async ({ page }) => {
+    await openPlayground(page);
+    await page.getByLabel("Example").selectOption("button");
+    await page.getByRole("button", { name: "Run" }).click();
+    await expect(page.getByTestId("run-state")).toHaveText("Running", { timeout: 60_000 });
+    const led = page.locator('[data-part="led1"] wokwi-led');
+    await expect(led).toHaveJSProperty("value", false);
+    const btn = await center(page.locator('[data-part="btn1"]'));
+    await page.mouse.move(btn.x, btn.y);
+    await page.mouse.down();
+    await expect(led).toHaveJSProperty("value", true);
+    await page.mouse.up();
+    await expect(led).toHaveJSProperty("value", false);
+  });
+
+  test("the servo turns and the buzzer sounds while running", async ({ page }) => {
+    await openPlayground(page);
+    await page.getByLabel("Example").selectOption("servo");
+    await page.getByRole("button", { name: "Run" }).click();
+    await expect(page.getByTestId("run-state")).toHaveText("Running", { timeout: 60_000 });
+    await expect
+      .poll(() =>
+        page
+          .locator('[data-part="servo1"] wokwi-servo')
+          .evaluate((el) => (el as unknown as { angle: number }).angle),
+      )
+      .toBeGreaterThan(85);
+    await page.getByRole("button", { name: "Stop" }).click();
+    await page.getByLabel("Example").selectOption("melody");
+    await page.getByRole("button", { name: "Run" }).click();
+    await expect(page.getByTestId("run-state")).toHaveText("Running", { timeout: 60_000 });
+    const buzzer = page.locator('[data-part="bz1"] wokwi-buzzer');
+    await expect(buzzer).toHaveJSProperty("hasSignal", true);
+    await page.getByRole("button", { name: "Stop" }).click();
+    await expect(buzzer).toHaveJSProperty("hasSignal", false);
+  });
+
+  test("the potentiometer feeds analogRead", async ({ page }) => {
+    await openPlayground(page);
+    await page.getByLabel("Example").selectOption("potentiometer");
+    await page.getByRole("button", { name: "Run" }).click();
+    await expect(page.getByTestId("run-state")).toHaveText("Running", { timeout: 60_000 });
+    const last = async () =>
+      Number((await page.getByTestId("serial").innerText()).trim().split("\n").at(-1));
+    await expect.poll(last).toBeGreaterThan(500);
+    await page.locator('[data-part="pot1"]').click({ position: { x: 5, y: 5 } }); // select without turning
+    await page.getByLabel(/Position/).fill("100");
+    await expect.poll(last).toBeLessThan(120);
+  });
 });
 
-test("pressing the canvas button drives the button sketch", async ({ page }) => {
+test("the parts list exposes only its options to keyboard and screen readers", async ({ page }) => {
   await openPlayground(page);
-  await page.getByLabel("Example").selectOption("button");
-  await page.getByRole("button", { name: "Run" }).click();
-  await expect(page.getByTestId("run-state")).toHaveText("Running");
-  const led = page.locator('[data-part="led1"] wokwi-led');
-  await expect(led).toHaveJSProperty("value", false);
-  const btn = await center(page.locator('[data-part="btn1"]'));
-  await page.mouse.move(btn.x, btn.y);
-  await page.mouse.down();
-  await expect(led).toHaveJSProperty("value", true);
-  await page.mouse.up();
-  await expect(led).toHaveJSProperty("value", false);
-});
-
-test("the servo turns and the buzzer sounds while running", async ({ page }) => {
-  await openPlayground(page);
-  await page.getByLabel("Example").selectOption("servo");
-  await page.getByRole("button", { name: "Run" }).click();
-  await expect
-    .poll(() =>
-      page
-        .locator('[data-part="servo1"] wokwi-servo')
-        .evaluate((el) => (el as unknown as { angle: number }).angle),
-    )
-    .toBeGreaterThan(85);
-  await page.getByRole("button", { name: "Stop" }).click();
-  await page.getByLabel("Example").selectOption("tone");
-  await page.getByRole("button", { name: "Run" }).click();
-  const buzzer = page.locator('[data-part="bz1"] wokwi-buzzer');
-  await expect(buzzer).toHaveJSProperty("hasSignal", true);
-  await page.getByRole("button", { name: "Stop" }).click();
-  await expect(buzzer).toHaveJSProperty("hasSignal", false);
-});
-
-test("the potentiometer feeds analogRead", async ({ page }) => {
-  await openPlayground(page);
-  await page.getByLabel("Example").selectOption("potentiometer");
-  await page.getByRole("button", { name: "Run" }).click();
-  const last = async () =>
-    Number((await page.getByTestId("serial").innerText()).trim().split("\n").at(-1));
-  await expect.poll(last).toBeGreaterThan(500);
-  await page.locator('[data-part="pot1"]').click({ position: { x: 5, y: 5 } }); // select without turning
-  await page.getByLabel(/Position/).fill("100");
-  await expect.poll(last).toBeLessThan(120);
+  const list = page.getByRole("listbox", { name: "Parts" });
+  await expect(list.getByRole("group", { name: "Input" })).toBeVisible();
+  // Part previews are web components with controls of their own; none may take focus.
+  const previews = list.locator('[role="option"] > [aria-hidden="true"]');
+  expect(await previews.count()).toBeGreaterThan(10);
+  const notInert = await previews.evaluateAll(
+    (els) => els.filter((e) => !(e as HTMLElement).inert).length,
+  );
+  expect(notInert).toBe(0);
+  // The playground's controls sit inside the main landmark.
+  await expect(page.getByRole("main").getByLabel("Board", { exact: true })).toBeVisible();
 });

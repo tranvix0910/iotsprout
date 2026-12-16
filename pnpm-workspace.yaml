@@ -1,7 +1,14 @@
 packages:
   - apps/*
   - packages/*
+  - services/mqtt
 allowBuilds:
+  esbuild: false
   lefthook: true
   sharp: false
   unrs-resolver: false
+# Security fixes for transitive dependencies (docs/SECURITY.md, "Dependency audit").
+overrides:
+  nodemailer: 10.6.7
+  dompurify: 3.5.1
+  "@esbuild-kit/core-utils>esbuild": 0.25.12

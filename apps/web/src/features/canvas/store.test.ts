@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createCanvasStore, nextId } from "./store";
+import { createCanvasStore, emptyProject, nextId } from "./store";
 
 const setup = () => {
   const store = createCanvasStore();
@@ -109,6 +109,26 @@ describe("canvas store", () => {
     expect(s().past).toEqual([]);
   });
 
+  it("switches the board, keeping wires to pins the new board has, in one undo step", () => {
+    const { s } = setup();
+    const led = s().addPart("led", 300, 100);
+    s().addWire({ part: "uno", pin: "13" }, { part: led, pin: "A" });
+    s().addWire({ part: "uno", pin: "GND.1" }, { part: led, pin: "C" });
+    s().setBoard("arduino-leonardo");
+    expect(s().project.board).toBe("arduino-leonardo");
+    expect(s().project.parts[0]).toMatchObject({ id: "uno", type: "arduino-leonardo" });
+    expect(s().project.wires).toHaveLength(2); // same header names as the Uno
+    s().setBoard("esp32-devkit-v1");
+    // The DevKit has GND.1 but no pin "13" (it names pins D13, D2, ...)
+    expect(s().project.wires.map((w) => w.from.pin)).toEqual(["GND.1"]);
+    s().select({ kind: "part", id: "uno" });
+    s().deleteSelection();
+    expect(s().project.parts).toHaveLength(2); // a board is never deleted
+    s().undo();
+    expect(s().project.board).toBe("arduino-leonardo");
+    expect(s().project.wires).toHaveLength(2);
+  });
+
   it("caps the history", () => {
     const { s } = setup();
     const led = s().addPart("led", 0, 0);
@@ -118,5 +138,27 @@ describe("canvas store", () => {
 
   it("nextId picks the smallest free number", () => {
     expect(nextId("led", ["led1", "led3"])).toBe("led2");
+  });
+});
+
+describe("board picker", () => {
+  it("swaps the board part in place, drops wires to missing pins, and undoes in one step", () => {
+    const s = createCanvasStore(emptyProject());
+    const led = s.getState().addPart("led", 300, 40);
+    s.getState().addWire({ part: "uno", pin: "13" }, { part: led, pin: "A" });
+    s.getState().addWire({ part: "uno", pin: "A5" }, { part: led, pin: "C" });
+    s.getState().setBoard("arduino-mega");
+    let p = s.getState().project;
+    expect(p.board).toBe("arduino-mega");
+    expect(p.parts[0]).toMatchObject({ id: "uno", type: "arduino-mega", x: 60, y: 60 });
+    expect(p.wires).toHaveLength(2); // the Mega has 13 and A5 too
+    s.getState().setBoard("nano-rp2040-connect");
+    p = s.getState().project;
+    expect(p.wires).toHaveLength(1); // its header names D13, not 13; A5 stays
+    expect(p.wires[0]!.from).toEqual({ part: "uno", pin: "A5" });
+    s.getState().deletePart("uno");
+    expect(s.getState().project.parts).toHaveLength(2); // a board is never deleted
+    s.getState().undo();
+    expect(s.getState().project.board).toBe("arduino-mega");
   });
 });

@@ -33,6 +33,20 @@ services:
     security_opt: ["no-new-privileges:true"]
     depends_on: [compiler]
 
+  # Accounts and saved projects (apps/web, DATABASE_URL). Data lives in the pgdata volume.
+  postgres:
+    image: postgres:17.11-alpine
+    environment:
+      POSTGRES_USER: iotsprout
+      POSTGRES_PASSWORD: iotsprout # local development only
+      POSTGRES_DB: iotsprout
+    ports: ["127.0.0.1:5432:5432"]
+    volumes: [pgdata:/var/lib/postgresql/data]
+    networks: [edge]
+
+volumes:
+  pgdata: {}
+
 networks:
   sandbox:
     internal: true

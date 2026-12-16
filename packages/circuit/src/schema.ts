@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { BOARD_IDS } from "./parts/types";
 
 /** A reference to one pin of one part, e.g. { part: "led1", pin: "A" }. */
 export const PinRef = z.object({ part: z.string().min(1), pin: z.string().min(1) });
@@ -28,7 +29,7 @@ export type Wire = z.infer<typeof Wire>;
 export const Project = z
   .object({
     version: z.literal(1),
-    board: z.literal("arduino-uno"),
+    board: z.enum(BOARD_IDS),
     parts: z.array(Part),
     wires: z.array(Wire),
     code: z.string(),

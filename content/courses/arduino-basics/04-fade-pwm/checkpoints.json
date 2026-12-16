@@ -1,0 +1,60 @@
+{
+  "runMs": 7000,
+  "rules": [
+    {
+      "type": "partConnected",
+      "part": "led1",
+      "pin": "A",
+      "toNet": "uno:9",
+      "label": "The LED goes to pin ~9 through the resistor"
+    },
+    {
+      "type": "partConnected",
+      "part": "led1",
+      "pin": "C",
+      "toNet": "GND",
+      "label": "The LED goes to GND"
+    },
+    {
+      "type": "pinToggles",
+      "pin": "D9",
+      "minTimes": 20,
+      "withinMs": 100,
+      "label": "Pin 9 switches on and off very fast (PWM)"
+    },
+    {
+      "type": "sequence",
+      "steps": [
+        {
+          "name": "pin 9 fading (PWM)",
+          "pins": {
+            "D9": "toggling"
+          },
+          "minMs": 200,
+          "maxMs": 3000
+        },
+        {
+          "name": "pin 9 fully on",
+          "pins": {
+            "D9": "high"
+          }
+        },
+        {
+          "name": "pin 9 fading (PWM)",
+          "pins": {
+            "D9": "toggling"
+          },
+          "minMs": 200,
+          "maxMs": 3000
+        },
+        {
+          "name": "pin 9 fully off",
+          "pins": {
+            "D9": "low"
+          }
+        }
+      ],
+      "label": "The LED fades up to fully on, then down to fully off"
+    }
+  ]
+}

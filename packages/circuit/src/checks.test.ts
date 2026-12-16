@@ -66,3 +66,33 @@ describe("circuit checks", () => {
     expect(checkCircuit(circuit([{ id: "pot", type: "potentiometer" }], []))).toEqual([]);
   });
 });
+
+describe("analog errors in the circuit check", () => {
+  it("lists a part the analog solver cannot use, naming it", () => {
+    const p = circuit(
+      [
+        { id: "r1", type: "resistor", props: { resistance: 1000 } },
+        { id: "c1", type: "capacitor-ceramic", props: { capacitance: 0 } },
+      ],
+      ["uno:5V r1:1", "r1:2 c1:1", "c1:2 uno:GND.1"],
+    );
+    const w = checkCircuit(p).find((x) => x.code === "analog-error");
+    expect(w?.parts).toEqual(["c1"]);
+    expect(w?.message).toMatch(/c1.*capacitance/);
+  });
+
+  it("uses a running circuit's analog error when the board carries one", () => {
+    const board = {
+      outputs: {},
+      analog: { parts: {}, inputs: {}, analog: {}, error: "did not converge" },
+    };
+    expect(checkCircuit(blinkCircuit(), board).map((w) => w.message)).toContain(
+      "The analog circuit could not be solved: did not converge",
+    );
+  });
+
+  it("is quiet for a circuit the analog solver handles", () => {
+    const p = circuit([{ id: "c1", type: "capacitor-ceramic" }], ["uno:5V c1:1", "c1:2 uno:GND.1"]);
+    expect(codes(p)).not.toContain("analog-error");
+  });
+});

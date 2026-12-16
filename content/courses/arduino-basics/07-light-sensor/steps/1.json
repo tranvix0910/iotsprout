@@ -1,0 +1,26 @@
+{
+  "runMs": 10,
+  "rules": [
+    {
+      "type": "partConnected",
+      "part": "ldr",
+      "pin": "AO",
+      "toNet": "uno:A0",
+      "label": "The sensor's AO pin goes to A0"
+    },
+    {
+      "type": "partConnected",
+      "part": "ldr",
+      "pin": "VCC",
+      "toNet": "uno:5V",
+      "label": "The sensor's VCC pin goes to 5V"
+    },
+    {
+      "type": "partConnected",
+      "part": "ldr",
+      "pin": "GND",
+      "toNet": "GND",
+      "label": "The sensor's GND pin goes to GND"
+    }
+  ]
+}

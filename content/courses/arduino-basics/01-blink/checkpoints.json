@@ -1,0 +1,62 @@
+{
+  "runMs": 5000,
+  "rules": [
+    {
+      "type": "partConnected",
+      "part": "led1",
+      "pin": "A",
+      "toNet": "uno:13",
+      "label": "The LED's long leg (anode) goes to pin 13 through the resistor"
+    },
+    {
+      "type": "partConnected",
+      "part": "led1",
+      "pin": "C",
+      "toNet": "GND",
+      "label": "The LED's short leg (cathode) goes to GND"
+    },
+    {
+      "type": "pinPeriod",
+      "pin": "D13",
+      "minMs": 100,
+      "maxMs": 2000,
+      "cycles": 2,
+      "label": "Pin 13 keeps blinking"
+    },
+    {
+      "type": "sequence",
+      "steps": [
+        {
+          "name": "LED on",
+          "parts": {
+            "led1": {
+              "lit": true
+            }
+          },
+          "minMs": 40,
+          "maxMs": 1500
+        },
+        {
+          "name": "LED off",
+          "parts": {
+            "led1": {
+              "lit": false
+            }
+          },
+          "minMs": 40,
+          "maxMs": 1500
+        },
+        {
+          "name": "LED on",
+          "parts": {
+            "led1": {
+              "lit": true
+            }
+          },
+          "minMs": 40
+        }
+      ],
+      "label": "The LED turns on, off and on again, at a pace you can see"
+    }
+  ]
+}

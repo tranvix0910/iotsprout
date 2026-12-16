@@ -7,10 +7,130 @@ export {
   type SPIDevice,
   type SerialListener,
 } from "./avr/AvrRunner";
+export {
+  AVR_BOARDS,
+  LEONARDO,
+  MEGA,
+  MICRO,
+  NANO,
+  PRO_MINI,
+  UNO,
+  type AvrBoard,
+  type AvrPinDef,
+  type AvrPortName,
+  type LeonardoPin,
+  type MegaPin,
+  type NanoPin,
+  type UnoPin,
+} from "./avr/boards";
 export { loadHex } from "./avr/hex";
 export type { I2CDevice } from "./avr/i2c";
 export { ARDUINO_PINS, adcChannelOf, pinOf, type ArduinoPin, type PortName } from "./avr/pins";
 export { Scheduler, type SchedulerOptions, type Steppable } from "./runtime/Scheduler";
 export { SimulationHost } from "./runtime/SimulationHost";
 export { SimulatorClient, type SimulatorEvents } from "./runtime/SimulatorClient";
-export type { FromWorker, PinChange, ToWorker } from "./runtime/protocol";
+export type { FromWorker, ModelSpec, NetOp, PinChange, SimPin, ToWorker } from "./runtime/protocol";
+export {
+  SIM_BOARDS,
+  createEngine,
+  type Engine,
+  type Firmware,
+  type SimBoard,
+} from "./runtime/engines";
+export { KEYPAD_4X3, KEYPAD_4X4, MembraneKeypad } from "./devices/keypad";
+export { Dht22, dht22Frame } from "./devices/dht22";
+export { HcSr04, echoMicros } from "./devices/hcsr04";
+export { LCD_I2C_ADDRESS, Lcd1602 } from "./devices/lcd1602";
+export { SSD1306_I2C_ADDRESS, Ssd1306 } from "./devices/ssd1306";
+export { Ws2812Strip, type Rgb } from "./devices/ws2812";
+export { Hd44780 } from "./devices/hd44780";
+export { Lcd2004I2c } from "./devices/lcd1602";
+export { LcdParallel, type LcdParallelPins } from "./devices/lcdParallel";
+export {
+  SevenSegmentMux,
+  drivenLevel,
+  type PinSource,
+  type SevenSegmentPins,
+} from "./devices/sevenSegment";
+export { ILI9341_HEIGHT, ILI9341_WIDTH, Ili9341, type Ili9341Pins } from "./devices/ili9341";
+export { RotaryEncoder } from "./devices/rotaryEncoder";
+export { FlameSensor } from "./devices/flameSensor";
+export { HeartBeatSensor, pulseShape } from "./devices/heartBeat";
+export { Hx711, hx711CountsPerKg } from "./devices/hx711";
+export { MPU6050_I2C_ADDRESS, Mpu6050 } from "./devices/mpu6050";
+export { SoundSensor } from "./devices/soundSensor";
+export {
+  DEVICE_MODELS,
+  attachModel,
+  type ModelBinding,
+  type ModelInputValue,
+  type ModelInstance,
+  type ModelView,
+} from "./devices/models";
+export { DS1307_I2C_ADDRESS, Ds1307 } from "./devices/ds1307";
+export { BMP280_CHIP_ID, BMP280_I2C_ADDRESS, Bmp280 } from "./devices/bmp280";
+export { DS3231_I2C_ADDRESS, Ds3231 } from "./devices/ds3231";
+export { Gps, nmeaBurst, nmeaChecksum, type GpsFix } from "./devices/gps";
+export { PhotodiodeModule, photodiodeVolts } from "./devices/photodiode";
+export { A4988, a4988Microsteps, type A4988Pins } from "./devices/a4988";
+export { L293d, type DriverOutput, type L293dBridgePins } from "./devices/l293d";
+export {
+  EPAPER_BUSY_MS,
+  EPAPER_CODE,
+  EPAPER_PANELS,
+  Epaper,
+  type EpaperPins,
+  type EpaperSize,
+} from "./devices/epaper";
+export {
+  Acep565,
+  EPAPER_UC_BUSY_MS,
+  EPAPER_UC_PANELS,
+  Uc8179,
+  type EpaperUcSize,
+} from "./devices/epaperUc";
+export { IrReceiver, IrRemote, NEC_REPEAT, necFrame } from "./devices/ir";
+export { FatImage, MicroSd } from "./devices/microsd";
+export {
+  ATTINY85_CLOCK_HZ,
+  Attiny85Runner,
+  BOARD_MODELS,
+  TINY_PINS,
+  type TinyPin,
+} from "./avr/attiny85";
+export { AnalogSensorModule, GasSensor, mq2Volts } from "./devices/analogSensor";
+export { PirSensor } from "./devices/pir";
+export { DIAL_BREAK_MS, DIAL_MAKE_MS, RotaryDialer } from "./devices/rotaryDialer";
+export { BiaxialStepper, StepperMotor, type StepperPins } from "./devices/stepper";
+export {
+  PICO_PINS,
+  PicoRunner,
+  RP2040_BOARDS,
+  type Rp2040Board,
+  type PicoPin,
+  type PicoPinListener,
+  type PicoSerialPort,
+} from "./rp2040/PicoRunner";
+export {
+  NETWORK_MODULE_ADDRESS,
+  NetworkModule,
+  usesNetwork,
+  type NetworkSink,
+  type NetworkTransport,
+} from "./net/NetworkModule";
+export {
+  USER_TOPIC_ID,
+  bridgeMqtt,
+  mqttTransport,
+  type MqttClientLike,
+  type MqttTransport,
+} from "./net/mqttBridge";
+export { LoopbackNetwork, type LoopbackMessage } from "./net/LoopbackNetwork";
+export { topicMatches, validFilter, validTopic } from "./net/topics";
+export {
+  Esp32Client,
+  type Esp32Board,
+  type Esp32Events,
+  type Esp32Pin,
+  type SocketLike,
+} from "./esp32/Esp32Client";

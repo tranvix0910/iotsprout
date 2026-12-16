@@ -1,6 +1,6 @@
-import type { PartDef, PinDef } from "./types";
+import type { BoardDef, PartDef, PinDef } from "./types";
 
-const header = (
+export const header = (
   names: (string | number)[],
   xs: number[],
   y: number,
@@ -12,6 +12,7 @@ export const arduinoUno: PartDef = {
   type: "arduino-uno",
   element: "wokwi-arduino-uno",
   label: "Arduino Uno",
+  group: "boards",
   width: 274.32,
   height: 201.6,
   pins: [
@@ -37,6 +38,31 @@ export const arduinoUno: PartDef = {
     ),
   ],
   behaviors: [],
+  board: {
+    id: "arduino-uno",
+    fqbn: "arduino:avr:uno",
+    engine: "uno",
+    simPin: unoSimPin,
+    supply: unoSupply,
+    internal: [["GND.1", "GND.2", "GND.3"]],
+  },
+};
+
+/**
+ * Arduino Leonardo (ATmega32U4). @wokwi/elements has no Leonardo drawing; the Leonardo keeps the
+ * Uno R3 header layout, so it uses the Uno's drawing and pin positions. Serial is the chip's own
+ * USB port; pins 0 and 1 are Serial1.
+ */
+export const arduinoLeonardo: PartDef = {
+  ...arduinoUno,
+  type: "arduino-leonardo",
+  label: "Arduino Leonardo",
+  board: {
+    ...arduinoUno.board!,
+    id: "arduino-leonardo",
+    fqbn: "arduino:avr:leonardo",
+    engine: "leonardo",
+  },
 };
 
 /** Board pin name → Arduino pin as sim-core names it ("13" → "D13", "A0" → "A0"). */
@@ -46,7 +72,19 @@ export function unoSimPin(pin: string): `D${number}` | `A${number}` | undefined 
   return undefined;
 }
 
-/** Supply voltage of a power pin, or undefined. */
+/** Supply voltage of a power pin, or undefined. Shared by the Nano and Mega ("5V.1" too). */
 export function unoSupply(pin: string): number | undefined {
-  return pin === "5V" || pin === "VIN" ? 5 : pin === "3.3V" ? 3.3 : undefined;
+  const base = pin.replace(/\.\d+$/, "");
+  return base === "5V" || base === "VIN" ? 5 : base === "3.3V" ? 3.3 : undefined;
+}
+
+/** Simulator pin for boards whose headers are named "0"–"N" and "A0"–"AM". */
+export function headerSimPin(digital: number, analog: number): BoardDef["simPin"] {
+  return (pin) => {
+    const d = /^(\d+)$/.exec(pin);
+    if (d && Number(d[1]) < digital && String(Number(d[1])) === pin) return `D${Number(d[1])}`;
+    const a = /^A(\d+)$/.exec(pin);
+    if (a && Number(a[1]) < analog && `A${Number(a[1])}` === pin) return `A${Number(a[1])}`;
+    return undefined;
+  };
 }

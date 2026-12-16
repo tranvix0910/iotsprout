@@ -1,0 +1,672 @@
+import type { SPIDevice } from "../avr/AvrRunner";
+import type { ModelRunner } from "./runner";
+import type { ArduinoPin } from "../avr/pins";
+import { A4988 } from "./a4988";
+import { AnalogSensorModule, GasSensor } from "./analogSensor";
+import { BMP280_I2C_ADDRESS, Bmp280 } from "./bmp280";
+import { Dht22 } from "./dht22";
+import { HcSr04 } from "./hcsr04";
+import { MembraneKeypad } from "./keypad";
+import { Lcd1602 } from "./lcd1602";
+import { Ssd1306 } from "./ssd1306";
+import { DS1307_I2C_ADDRESS, Ds1307 } from "./ds1307";
+import { DS3231_I2C_ADDRESS, Ds3231 } from "./ds3231";
+import { Gps } from "./gps";
+import { PhotodiodeModule } from "./photodiode";
+import { EPAPER_PANELS, Epaper, type EpaperSize } from "./epaper";
+import { Acep565, EPAPER_UC_PANELS, Uc8179 } from "./epaperUc";
+import { FlameSensor } from "./flameSensor";
+import { HeartBeatSensor } from "./heartBeat";
+import { Hx711 } from "./hx711";
+import { ILI9341_HEIGHT, ILI9341_WIDTH, Ili9341 } from "./ili9341";
+import { IrReceiver, IrRemote } from "./ir";
+import { LCD_I2C_ADDRESS, Lcd2004I2c } from "./lcd1602";
+import { SSD1306_I2C_ADDRESS } from "./ssd1306";
+import { L293d } from "./l293d";
+import { LcdParallel, type LcdParallelPins } from "./lcdParallel";
+import { MicroSd } from "./microsd";
+import { MPU6050_I2C_ADDRESS, Mpu6050 } from "./mpu6050";
+import { PirSensor } from "./pir";
+import { RotaryDialer } from "./rotaryDialer";
+import { RotaryEncoder } from "./rotaryEncoder";
+import { SevenSegmentMux, type PinSource } from "./sevenSegment";
+import { SoundSensor } from "./soundSensor";
+import { BiaxialStepper, StepperMotor, type StepperPins } from "./stepper";
+import { type Rgb, Ws2812Strip } from "./ws2812";
+
+/** What a part is wired to and set to, as the circuit package reports it. */
+export interface ModelBinding {
+  /** Each part pin's board pin ("D2", "A0"), "high"/"low" for supply/ground, or absent. */
+  pins: Record<string, string | undefined>;
+  props: Record<string, string | number | boolean>;
+}
+
+/** A value a learner sets on a running device from the canvas (a key, a slider). */
+export type ModelInputValue = string | number | boolean;
+
+/** What a device shows, sent to the page each frame: element property name → value. */
+export type ModelView = Record<string, unknown>;
+
+export interface ModelInstance {
+  /** The device object: read its outputs and set its inputs. */
+  device: object;
+  /** Board pins the device drives (setPin or setAnalog); the circuit glue must leave them alone. */
+  drives?: ArduinoPin[];
+  /**
+   * Apply a canvas input by name: a part prop ("temperature", "distance") or an action
+   * ("press", "motion"). Unknown names and bad values are ignored, as they come from the page.
+   */
+  input?(name: string, value: ModelInputValue): void;
+  /** What the canvas draws for this device right now, in @wokwi/elements properties. */
+  view?(): ModelView;
+}
+
+type Factory = (runner: ModelRunner, binding: ModelBinding) => ModelInstance;
+
+// The binding traces pins for one runner; `current` is the board those helpers check against.
+let current: ModelRunner | undefined;
+const source = (b: ModelBinding, name: string): PinSource | undefined => {
+  const p = b.pins[name];
+  if (p === "high" || p === "low") return p;
+  // Mega pin names ("D40") are not in the Uno's ArduinoPin type; the runner checks them.
+  return p !== undefined && current?.hasPin(p) ? (p as ArduinoPin) : undefined;
+};
+const boardPin = (b: ModelBinding, name: string): ArduinoPin | undefined => {
+  const p = source(b, name);
+  return p === "high" || p === "low" ? undefined : p;
+};
+/** Whether a part's SDA/SCL reach the board's hardware I2C pins. */
+const onI2c = (runner: ModelRunner, b: ModelBinding, sda = "SDA", scl = "SCL") =>
+  b.pins[sda] === runner.board.buses.sda && b.pins[scl] === runner.board.buses.scl;
+const finite = (v: ModelInputValue) =>
+  typeof v === "number" && Number.isFinite(v) ? v : undefined;
+const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
+/** Applies numeric inputs listed in `keys` to the device's fields of the same name, clamped. */
+const numbers =
+  (device: object, keys: Record<string, [number, number]>) =>
+  (name: string, value: ModelInputValue) => {
+    const range = keys[name];
+    const v = finite(value);
+    if (range && v !== undefined)
+      (device as Record<string, number>)[name] = clamp(v, range[0], range[1]);
+  };
+const rgb = (p: Rgb) => ({ r: p.r / 255, g: p.g / 255, b: p.b / 255 });
+const num = (v: unknown, fallback: number) =>
+  typeof v === "number" && Number.isFinite(v) ? v : fallback;
+/** A whole number within [min, max]: project props are untrusted, so sizes stay bounded. */
+const count = (v: unknown, fallback: number, min: number, max: number) =>
+  Math.min(max, Math.max(min, Math.trunc(num(v, fallback))));
+
+/** Devices on each board's hardware SPI bus (MOSI D11, MISO D12, SCK D13). */
+const spiBuses = new WeakMap<ModelRunner, SPIDevice[]>();
+
+/**
+ * Put a device on the SPI bus next to any already there. Every device sees each byte and an
+ * unselected one answers 0xFF, so ANDing the replies gives the selected device's byte.
+ */
+function joinSpi(runner: ModelRunner, device: SPIDevice): void {
+  let bus = spiBuses.get(runner);
+  if (!bus) {
+    const devices: SPIDevice[] = [];
+    spiBuses.set(runner, (bus = devices));
+    runner.setSPIDevice((byte) => devices.reduce((reply, d) => reply & d(byte), 0xff));
+  }
+  bus.push(device);
+}
+
+/** A board pin with an ADC channel (A0–A5); an analog output wired elsewhere is left unread. */
+const analogPin = (b: ModelBinding, name: string): ArduinoPin | undefined => {
+  const p = boardPin(b, name);
+  return p && current?.adcChannel(p) !== undefined ? p : undefined;
+};
+const stepperPins = (b: ModelBinding, suffix = ""): StepperPins => ({
+  aPlus: boardPin(b, `A${suffix}+`),
+  aMinus: boardPin(b, `A${suffix}-`),
+  bPlus: boardPin(b, `B${suffix}+`),
+  bMinus: boardPin(b, `B${suffix}-`),
+});
+const defined = (...pins: (ArduinoPin | undefined)[]) =>
+  pins.filter((p): p is ArduinoPin => p !== undefined);
+
+/** ds1307 `initTime`: "now", or anything Date parses (e.g. "2026-12-31T23:59:58"). */
+function startTime(value: unknown): Date {
+  const date = typeof value === "string" && value !== "now" ? new Date(value) : new Date();
+  return Number.isNaN(date.getTime()) ? new Date() : date;
+}
+
+/** SSD1306 pixels as the element wants them: one byte per pixel, 128 x 64, row by row. */
+function oledPixels(oled: Ssd1306): Uint8Array {
+  const bits = new Uint8Array(128 * 64);
+  for (let y = 0; y < 64; y++)
+    for (let x = 0; x < 128; x++) bits[y * 128 + x] = oled.pixel(x, y) ? 1 : 0;
+  return bits;
+}
+
+/** LCD text as the element wants it: one byte per cell, row by row. */
+function lcdView(lcd: {
+  cols: number;
+  rows: number;
+  codeAt(row: number, col: number): number;
+  displayOn: boolean;
+  cursor(): { row: number; col: number; visible: boolean; blink: boolean } | undefined;
+}): ModelView {
+  const characters = new Uint8Array(lcd.cols * lcd.rows).fill(0x20);
+  if (lcd.displayOn)
+    for (let r = 0; r < lcd.rows; r++)
+      for (let c = 0; c < lcd.cols; c++) characters[r * lcd.cols + c] = lcd.codeAt(r, c);
+  const cur = lcd.displayOn ? lcd.cursor() : undefined;
+  return {
+    characters,
+    cursor: !!cur?.visible,
+    blink: !!cur?.blink,
+    cursorX: cur?.col ?? 0,
+    cursorY: cur?.row ?? 0,
+  };
+}
+
+function lcdParallel(cols: number, rows: number): Factory {
+  return (runner, b) => {
+    const rs = boardPin(b, "RS");
+    const e = boardPin(b, "E");
+    const [d4, d5, d6, d7] = ["D4", "D5", "D6", "D7"].map((n) => boardPin(b, n));
+    if (!rs || !e || !d4 || !d5 || !d6 || !d7) {
+      const device = new LcdParallelUnwired(cols, rows);
+      return { device, view: () => ({ characters: new Uint8Array(cols * rows).fill(0x20) }) };
+    }
+    const pins: LcdParallelPins = { rs, e, d4, d5, d6, d7, rw: boardPin(b, "RW") };
+    const [d0, d1, d2, d3] = ["D0", "D1", "D2", "D3"].map((n) => boardPin(b, n));
+    // 8-bit mode needs all of D0–D3; with any missing the sketch must be using 4-bit mode.
+    if (d0 && d1 && d2 && d3) Object.assign(pins, { d0, d1, d2, d3 });
+    const lcd = new LcdParallel(runner, pins, cols, rows);
+    return { device: lcd, view: () => ({ ...lcdView(lcd), backlight: true }) };
+  };
+}
+
+function lcdI2c(make: () => Lcd1602): Factory {
+  return (runner, b) => {
+    const lcd = make();
+    if (onI2c(runner, b)) runner.addI2CDevice(num(b.props.address, LCD_I2C_ADDRESS), lcd);
+    return { device: lcd, view: () => ({ ...lcdView(lcd), backlight: lcd.backlight }) };
+  };
+}
+
+/** A parallel LCD whose control or data pins are not all wired: it stays blank. */
+class LcdParallelUnwired {
+  constructor(
+    readonly cols: number,
+    readonly rows: number,
+  ) {}
+  text(): string[] {
+    return Array.from({ length: this.rows }, () => " ".repeat(this.cols));
+  }
+}
+
+/** Pixels of a WS2812 chain, as `{ pixels }` for the strip, ring and matrix elements. */
+function ws2812(runner: ModelRunner, b: ModelBinding, leds: number): ModelInstance {
+  const din = boardPin(b, "DIN");
+  // An unwired strip still gets a device so the canvas can draw it dark.
+  const device = din
+    ? new Ws2812Strip(runner, din, leds)
+    : { pixels: Array.from({ length: leds }, () => ({ r: 0, g: 0, b: 0 })) };
+  return { device, view: () => ({ pixels: device.pixels.map(rgb) }) };
+}
+
+/**
+ * Device models by the name in a part definition's `model` field. Each factory attaches the
+ * device to the runner (pins, I2C address or SPI bus) from the part's wiring and props.
+ */
+export const DEVICE_MODELS: Record<string, Factory> = {
+  "seven-segment-mux": (runner, b) => {
+    const segments = Object.fromEntries(
+      ["A", "B", "C", "D", "E", "F", "G", "DP"].map((s) => [s, source(b, s)]),
+    );
+    const digits = Array.from({ length: count(b.props.digits, 4, 1, 8) }, (_, i) =>
+      source(b, `DIG${i + 1}`),
+    );
+    const common = b.props.common === "anode" ? "anode" : "cathode";
+    const colon = { cln: source(b, "CLN"), com: source(b, "COM") };
+    const mux = new SevenSegmentMux(runner, { segments, digits, colon }, common);
+    return {
+      device: mux,
+      view: () => {
+        const { digits: masks, colon: on } = mux.digits();
+        return {
+          values: masks.flatMap((m) => Array.from({ length: 8 }, (_, i) => (m >> i) & 1)),
+          colonValue: on,
+        };
+      },
+    };
+  },
+  "lcd1602-parallel": lcdParallel(16, 2),
+  "lcd2004-parallel": lcdParallel(20, 4),
+  "lcd1602-i2c": lcdI2c(() => new Lcd1602()),
+  "lcd2004-i2c": lcdI2c(() => new Lcd2004I2c()),
+  ssd1306: (runner, b) => {
+    const oled = new Ssd1306();
+    // The element's DATA and CLK pins are the module's SDA and SCL.
+    if (onI2c(runner, b, "DATA", "CLK"))
+      runner.addI2CDevice(num(b.props.address, SSD1306_I2C_ADDRESS), oled);
+    return {
+      device: oled,
+      // The page turns the pixels into an ImageData.
+      view: () => ({ pixels: oledPixels(oled) }),
+    };
+  },
+  // The 4-pin I2C module: the same controller with its SDA and SCL pins named as printed.
+  "ssd1306-i2c": (runner, b) => {
+    const oled = new Ssd1306();
+    if (onI2c(runner, b)) runner.addI2CDevice(num(b.props.address, SSD1306_I2C_ADDRESS), oled);
+    return { device: oled, view: () => ({ pixels: oledPixels(oled) }) };
+  },
+  epaper: (runner, b) => {
+    const size = String(b.props.size);
+    const pins = {
+      cs: source(b, "CS"),
+      dc: source(b, "DC"),
+      rst: boardPin(b, "RST"),
+      busy: boardPin(b, "BUSY"),
+    };
+    // 7.5" and 5.65" panels have UltraChip-style controllers; the rest are SSD16xx.
+    const panel = !Object.hasOwn(EPAPER_UC_PANELS, size)
+      ? new Epaper(runner, pins, Object.hasOwn(EPAPER_PANELS, size) ? (size as EpaperSize) : "2.9")
+      : size === "7.5"
+        ? new Uc8179(runner, pins)
+        : new Acep565(runner, pins);
+    const bus = runner.board.buses;
+    if (boardPin(b, "DIN") === bus.mosi && boardPin(b, "CLK") === bus.sck)
+      joinSpi(runner, panel.transfer);
+    // One EPAPER_CODE per pixel: 1 = white paper, 0 = black ink, 2+ the colour inks.
+    return {
+      device: panel,
+      drives: defined(boardPin(b, "BUSY")),
+      view: () => ({ pixels: panel.panel }),
+    };
+  },
+  // GY-BMP280 module: I2C on SDA/SCL (address 0x76, 0x77 with SDO high), or SPI with SCL as
+  // SCK, SDA as MOSI, SDO as MISO and CSB as chip select.
+  bmp280: (runner, b) => {
+    const bus = runner.board.buses;
+    const csb = boardPin(b, "CSB");
+    const spi = csb && boardPin(b, "SCL") === bus.sck && boardPin(b, "SDA") === bus.mosi;
+    const sensor = new Bmp280(runner, spi ? csb : undefined);
+    const ranges = { temperature: [-40, 85], pressure: [300, 1100] } satisfies Record<
+      string,
+      [number, number]
+    >;
+    sensor.temperature = clamp(num(b.props.temperature, 22), -40, 85);
+    sensor.pressure = clamp(num(b.props.pressure, 1013.25), 300, 1100);
+    if (spi) joinSpi(runner, sensor.transfer);
+    else if (onI2c(runner, b))
+      runner.addI2CDevice(BMP280_I2C_ADDRESS | (b.pins.SDO === "high" ? 1 : 0), sensor);
+    return { device: sensor, input: numbers(sensor, ranges) };
+  },
+  dht22: (runner, b) => {
+    const pin = boardPin(b, "SDA");
+    const dht = pin ? new Dht22(runner, pin) : { temperature: 24, humidity: 40 };
+    dht.temperature = clamp(num(b.props.temperature, 24), -40, 80);
+    dht.humidity = clamp(num(b.props.humidity, 40), 0, 100);
+    return {
+      device: dht,
+      drives: defined(pin),
+      input: numbers(dht, { temperature: [-40, 80], humidity: [0, 100] }),
+    };
+  },
+  "hc-sr04": (runner, b) => {
+    const trig = boardPin(b, "TRIG");
+    const echo = boardPin(b, "ECHO");
+    const sonar = trig && echo ? new HcSr04(runner, trig, echo) : { distance: 100 };
+    sonar.distance = clamp(num(b.props.distance, 100), 0, 500);
+    return { device: sonar, drives: defined(echo), input: numbers(sonar, { distance: [0, 500] }) };
+  },
+  "membrane-keypad": (runner, b) => {
+    const rows = [1, 2, 3, 4].map((i) => boardPin(b, `R${i}`));
+    const cols = (b.props.columns === "3" ? [1, 2, 3] : [1, 2, 3, 4]).map((i) =>
+      boardPin(b, `C${i}`),
+    );
+    const keypad = new MembraneKeypad(runner, rows, cols);
+    return {
+      device: keypad,
+      drives: keypad.drives,
+      input: (name, value) => {
+        // At most a few keys at once; labels are single characters.
+        if (name === "pressed" && typeof value === "string") keypad.press(value.slice(0, 4));
+      },
+    };
+  },
+  ili9341: (runner, b) => {
+    const tft = new Ili9341(runner, {
+      cs: source(b, "CS"),
+      dc: source(b, "D/C"),
+      rst: source(b, "RST"),
+    });
+    // The AVR has one hardware SPI bus; only displays wired to it listen.
+    const bus = runner.board.buses;
+    if (boardPin(b, "MOSI") === bus.mosi && boardPin(b, "SCK") === bus.sck)
+      joinSpi(runner, tft.transfer);
+    return {
+      device: tft,
+      // RGBA bytes for the element's 240 x 320 canvas.
+      view: () => {
+        const rgba = new Uint8ClampedArray(ILI9341_WIDTH * ILI9341_HEIGHT * 4);
+        const on = tft.displayOn && !tft.sleeping;
+        for (let y = 0; y < ILI9341_HEIGHT; y++)
+          for (let x = 0; x < ILI9341_WIDTH; x++) {
+            const i = (y * ILI9341_WIDTH + x) * 4;
+            const c = on ? tft.rgb(x, y) : { r: 0, g: 0, b: 0 };
+            rgba[i] = c.r;
+            rgba[i + 1] = c.g;
+            rgba[i + 2] = c.b;
+            rgba[i + 3] = 255;
+          }
+        return { rgba };
+      },
+    };
+  },
+  ws2812: (runner, b) =>
+    ws2812(
+      runner,
+      b,
+      b.props.pixels !== undefined
+        ? count(b.props.pixels, 16, 1, 1024)
+        : count(b.props.rows, 8, 1, 32) * count(b.props.cols, 8, 1, 32),
+    ),
+  // One NeoPixel; the element takes r, g and b from 0 to 1.
+  neopixel: (runner, b) => {
+    const led = ws2812(runner, b, 1);
+    return { ...led, view: () => rgb((led.device as { pixels: Rgb[] }).pixels[0]!) };
+  },
+  "ir-receiver": (runner, b) => {
+    const dat = boardPin(b, "DAT");
+    return { device: new IrReceiver(runner, dat), drives: dat ? [dat] : [] };
+  },
+  "ir-remote": (runner) => {
+    const remote = new IrRemote(runner);
+    return {
+      device: remote,
+      input: (name, value) => {
+        // `press` takes the NEC command byte of the key (the element's irCode); -1 releases.
+        if (name !== "press") return;
+        const code = finite(value);
+        if (code === undefined || code < 0) remote.release();
+        else remote.press(code & 0xff);
+      },
+    };
+  },
+  ds1307: (runner, b) => {
+    const sqw = boardPin(b, "SQW");
+    const rtc = new Ds1307(runner, sqw, startTime(b.props.initTime));
+    if (onI2c(runner, b)) runner.addI2CDevice(DS1307_I2C_ADDRESS, rtc);
+    return { device: rtc, drives: sqw ? [sqw] : [] };
+  },
+  ds3231: (runner, b) => {
+    const sqw = boardPin(b, "SQW");
+    // initTime "none": a fresh chip without a coin cell; otherwise the cell kept that time.
+    const fresh = b.props.initTime === "none";
+    const rtc = new Ds3231(runner, sqw, startTime(fresh ? "now" : b.props.initTime), !fresh);
+    rtc.temperature = clamp(num(b.props.temperature, 25), -40, 85);
+    if (onI2c(runner, b)) runner.addI2CDevice(DS3231_I2C_ADDRESS, rtc);
+    return {
+      device: rtc,
+      drives: defined(sqw),
+      input: numbers(rtc, { temperature: [-40, 85] }),
+    };
+  },
+  // GY-NEO6MV2: NMEA from TX once a second; `time` is the UTC start ("now" or an ISO date).
+  "gps-neo6m": (runner, b) => {
+    const tx = boardPin(b, "TX");
+    const start = typeof b.props.time === "string" && b.props.time !== "now" ? b.props.time : "";
+    const date = start ? new Date(start) : new Date();
+    const gps = new Gps(
+      runner,
+      tx,
+      Number.isNaN(date.getTime()) ? new Date() : date,
+      count(b.props.baud, 9600, 1200, 115200),
+    );
+    const ranges = {
+      latitude: [-90, 90],
+      longitude: [-180, 180],
+      altitude: [-500, 9000],
+      speed: [0, 1000],
+      course: [0, 360],
+      satellites: [0, 12],
+    } satisfies Record<string, [number, number]>;
+    for (const k of Object.keys(ranges) as (keyof typeof ranges)[])
+      gps[k] = clamp(num(b.props[k], gps[k]), ranges[k][0], ranges[k][1]);
+    if (typeof b.props.fix === "boolean") gps.fix = b.props.fix;
+    const setNumber = numbers(gps, ranges);
+    return {
+      device: gps,
+      drives: defined(tx),
+      input: (name, value) => {
+        if (name === "fix" && typeof value === "boolean") gps.fix = value;
+        else setNumber(name, value);
+      },
+      // The module's LED blinks once a second while it has a fix.
+      view: () => ({ fixLed: gps.fix && runner.millis % 1000 < 200 }),
+    };
+  },
+  "photodiode-module": (runner, b) => {
+    const pins = { ao: analogPin(b, "AO"), do: boardPin(b, "DO") };
+    const device = new PhotodiodeModule(runner, pins, clamp(num(b.props.threshold, 1), 0, 5));
+    device.lux = clamp(num(b.props.lux, 300), 0, 2000);
+    return {
+      device,
+      drives: defined(pins.do, pins.ao),
+      input: numbers(device, { lux: [0, 2000] }),
+      view: () => ({ ledPower: true, ledSignal: device.triggered }),
+    };
+  },
+  microsd: (runner, b) => {
+    const sd = new MicroSd(runner, source(b, "CS"));
+    const bus = runner.board.buses;
+    if (
+      boardPin(b, "DI") === bus.mosi &&
+      boardPin(b, "DO") === bus.miso &&
+      boardPin(b, "SCK") === bus.sck
+    )
+      joinSpi(runner, sd.transfer);
+    return { device: sd };
+  },
+  stepper: (runner, b) => {
+    const motor = new StepperMotor(runner, stepperPins(b));
+    return { device: motor, view: () => ({ angle: motor.angle }) };
+  },
+  "biaxial-stepper": (runner, b) => {
+    const motor = new BiaxialStepper(runner, stepperPins(b, "1"), stepperPins(b, "2"));
+    return {
+      device: motor,
+      view: () => ({ outerHandAngle: motor.outer.angle, innerHandAngle: motor.inner.angle }),
+    };
+  },
+  // Pololu-style A4988 carrier. The drawing shows the shaft of the motor on 1A/1B/2A/2B.
+  a4988: (runner, b) => {
+    const pins = {
+      step: source(b, "STEP"),
+      dir: source(b, "DIR"),
+      enable: source(b, "EN"),
+      ms1: source(b, "MS1"),
+      ms2: source(b, "MS2"),
+      ms3: source(b, "MS3"),
+      reset: source(b, "RST"),
+      sleep: source(b, "SLP"),
+    };
+    const powered = b.pins.VMOT === "high" && b.pins.VDD === "high";
+    const driver = new A4988(runner, pins, count(b.props.stepsPerRev, 200, 4, 2000), powered);
+    return {
+      device: driver,
+      view: () => ({
+        angle: driver.angle,
+        mode: driver.microsteps === 1 ? "full step" : `1/${driver.microsteps} step`,
+        driving: driver.driving,
+      }),
+    };
+  },
+  // L293D: motor 1 between OUT1 and OUT2, motor 2 between OUT3 and OUT4.
+  l293d: (runner, b) => {
+    const chip = new L293d(
+      runner,
+      [
+        { en: source(b, "EN1"), inA: source(b, "IN1"), inB: source(b, "IN2") },
+        { en: source(b, "EN2"), inA: source(b, "IN3"), inB: source(b, "IN4") },
+      ],
+      b.pins.VCC1 === "high" && b.pins.VCC2 === "high",
+      count(b.props.rpm, 120, 1, 1000),
+    );
+    const percent = (v: number) => `${v > 0 ? "+" : ""}${Math.round(v * 100)}%`;
+    return {
+      device: chip,
+      view: () => {
+        const [m1, m2] = chip.sample();
+        return {
+          motor1Angle: chip.angles[0],
+          motor2Angle: chip.angles[1],
+          motor1Speed: percent(m1),
+          motor2Speed: percent(m2),
+        };
+      },
+    };
+  },
+  "rotary-dialer": (runner, b) => {
+    const dial = boardPin(b, "DIAL");
+    const pulse = boardPin(b, "PULSE");
+    const dialer = new RotaryDialer(runner, dial, pulse);
+    return {
+      device: dialer,
+      drives: defined(dial, pulse),
+      input: (name, value) => {
+        const digit = finite(value);
+        if (name === "dial" && digit !== undefined) dialer.dial(digit);
+      },
+    };
+  },
+  pir: (runner, b) => {
+    const out = boardPin(b, "OUT");
+    const pir = new PirSensor(runner, out);
+    pir.delayTime = num(b.props.delayTime, pir.delayTime);
+    pir.inhibitTime = num(b.props.inhibitTime, pir.inhibitTime);
+    if (typeof b.props.retrigger === "boolean") pir.retrigger = b.props.retrigger;
+    return {
+      device: pir,
+      drives: defined(out),
+      input: (name) => {
+        if (name === "motion") pir.motion();
+      },
+    };
+  },
+  // One model name for the LM393 breakouts: `ppm` makes it an MQ-2 gas sensor, `volts` a
+  // generic module with a settable AOUT, and otherwise it is the flame sensor (AOUT falls with IR).
+  "analog-sensor-module": (runner, b) => {
+    const dout = boardPin(b, "DOUT");
+    if (b.props.ppm === undefined && b.props.volts === undefined) {
+      const device = new FlameSensor(
+        runner,
+        { aout: analogPin(b, "AOUT"), dout },
+        num(b.props.threshold, 2.5),
+      );
+      device.flame = num(b.props.flame, 0);
+      return {
+        device,
+        drives: defined(dout, analogPin(b, "AOUT")),
+        input: numbers(device, { flame: [0, 1] }),
+        view: () => ({ ledPower: true, ledSignal: device.triggered }),
+      };
+    }
+    const aout = boardPin(b, "AOUT");
+    // An AOUT on a digital-only pin is driven as a logic level; on A0–A5 it is an analog input.
+    const drives = defined(aout, dout);
+    if (b.props.ppm !== undefined) {
+      const gas = new GasSensor(runner, aout, dout);
+      gas.threshold = num(b.props.threshold, gas.threshold);
+      gas.ppm = num(b.props.ppm, gas.ppm);
+      return {
+        device: gas,
+        drives,
+        input: numbers(gas, { ppm: [1, 100000] }),
+        view: () => ({ ledPower: true, ledD0: gas.triggered }),
+      };
+    }
+    const module = new AnalogSensorModule(runner, aout, dout);
+    module.threshold = num(b.props.threshold, module.threshold);
+    module.volts = num(b.props.volts, 0);
+    return { device: module, drives, input: numbers(module, { volts: [0, 5] }) };
+  },
+  "sound-sensor": (runner, b) => {
+    const pins = { aout: analogPin(b, "AOUT"), dout: boardPin(b, "DOUT") };
+    const device = new SoundSensor(runner, pins, num(b.props.threshold, 3));
+    device.frequency = num(b.props.frequency, 1000);
+    device.level = num(b.props.level, 0);
+    return {
+      device,
+      drives: defined(pins.dout, pins.aout),
+      input: numbers(device, { level: [0, 1], frequency: [20, 20000] }),
+    };
+  },
+  "heart-beat": (runner, b) => {
+    const out = analogPin(b, "OUT");
+    if (!out) return { device: {} };
+    const device = new HeartBeatSensor(runner, out);
+    device.bpm = num(b.props.bpm, device.bpm);
+    device.amplitude = num(b.props.amplitude, device.amplitude);
+    return {
+      device,
+      drives: [out],
+      input: numbers(device, { bpm: [0, 250], amplitude: [0, 2.5] }),
+    };
+  },
+  mpu6050: (runner, b) => {
+    const device = new Mpu6050();
+    const ranges = {
+      accelX: [-16, 16],
+      accelY: [-16, 16],
+      accelZ: [-16, 16],
+      rotationX: [-2000, 2000],
+      rotationY: [-2000, 2000],
+      rotationZ: [-2000, 2000],
+      temperature: [-40, 85],
+    } satisfies Record<string, [number, number]>;
+    for (const k of Object.keys(ranges) as (keyof typeof ranges)[])
+      device[k] = num(b.props[k], device[k]);
+    // The module pulls AD0 low; tied high the address becomes 0x69.
+    const address = MPU6050_I2C_ADDRESS | (b.pins.AD0 === "high" ? 1 : 0);
+    if (onI2c(runner, b)) runner.addI2CDevice(address, device);
+    return { device, input: numbers(device, ranges) };
+  },
+  hx711: (runner, b) => {
+    const dt = boardPin(b, "DT");
+    const sck = boardPin(b, "SCK");
+    if (!dt || !sck) return { device: {} };
+    const device = new Hx711(runner, dt, sck);
+    // shortcut: "gauge" (a bare strain gauge) is treated like the 50 kg cell, as its rated
+    // output is not specified; add a capacity prop if a lesson needs it.
+    device.capacity = b.props.type === "5kg" ? 5 : 50;
+    device.load = num(b.props.load, 0);
+    return { device, drives: [dt], input: numbers(device, { load: [-100, 100] }) };
+  },
+  "rotary-encoder": (runner, b) => {
+    const encoder = new RotaryEncoder(runner, boardPin(b, "CLK"), boardPin(b, "DT"));
+    return {
+      device: encoder,
+      drives: encoder.drives,
+      input: (name, value) => {
+        const steps = finite(value);
+        if (name === "turn" && steps !== undefined) encoder.turn(clamp(steps, -100, 100));
+      },
+    };
+  },
+};
+
+/** Attach the model a part definition names, or undefined if sim-core has none by that name. */
+export function attachModel(
+  runner: ModelRunner,
+  model: string,
+  binding: ModelBinding,
+): ModelInstance | undefined {
+  const factory = DEVICE_MODELS[model];
+  if (!factory) return undefined;
+  current = runner;
+  try {
+    return factory(runner, binding);
+  } finally {
+    current = undefined;
+  }
+}

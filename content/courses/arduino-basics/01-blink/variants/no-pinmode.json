@@ -1,0 +1,82 @@
+{
+  "about": "The sketch forgets pinMode(13, OUTPUT), so pin 13 never drives the LED.",
+  "expect": "fail",
+  "failing": ["Pin 13 keeps blinking", "The LED turns on, off and on again, at a pace you can see"],
+  "reasonIncludes": ["pinMode(13, OUTPUT)"],
+  "project": {
+    "version": 1,
+    "board": "arduino-uno",
+    "parts": [
+      {
+        "id": "uno",
+        "type": "arduino-uno",
+        "x": 60,
+        "y": 260,
+        "rotation": 0,
+        "props": {}
+      },
+      {
+        "id": "r1",
+        "type": "resistor",
+        "x": 160,
+        "y": 175,
+        "rotation": 0,
+        "props": {
+          "resistance": 220
+        }
+      },
+      {
+        "id": "led1",
+        "type": "led",
+        "x": 180,
+        "y": 80,
+        "rotation": 0,
+        "props": {
+          "color": "red"
+        }
+      }
+    ],
+    "wires": [
+      {
+        "id": "w1",
+        "from": {
+          "part": "uno",
+          "pin": "13"
+        },
+        "to": {
+          "part": "r1",
+          "pin": "1"
+        },
+        "color": "green",
+        "points": []
+      },
+      {
+        "id": "w2",
+        "from": {
+          "part": "r1",
+          "pin": "2"
+        },
+        "to": {
+          "part": "led1",
+          "pin": "A"
+        },
+        "color": "green",
+        "points": []
+      },
+      {
+        "id": "w3",
+        "from": {
+          "part": "led1",
+          "pin": "C"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "GND.1"
+        },
+        "color": "black",
+        "points": []
+      }
+    ],
+    "code": "// Blink: turn the LED on pin 13 on and off every half second.\n\nvoid setup() {\n}\n\nvoid loop() {\n  digitalWrite(13, HIGH);   // 5 V on pin 13: the LED turns on\n  delay(500);               // wait 500 milliseconds (half a second)\n  digitalWrite(13, LOW);    // 0 V on pin 13: the LED turns off\n  delay(500);\n}\n"
+  }
+}

@@ -1,9 +1,10 @@
+import { solveAnalog } from "./analog/project";
 import { pinKey, parsePinKey } from "./netlist";
-import { partDef, unoSimPin, unoSupply } from "./parts";
+import { partDef } from "./parts";
 import { conductiveNetlist, directNetlist, type BoardState } from "./resolve";
 import type { Part, Project } from "./schema";
 
-export type WarningCode = "led-no-resistor" | "short-circuit" | "no-ground";
+export type WarningCode = "led-no-resistor" | "short-circuit" | "no-ground" | "analog-error";
 
 export interface CircuitWarning {
   code: WarningCode;
@@ -29,7 +30,8 @@ export function checkCircuit(
   const warnings: CircuitWarning[] = [];
   const direct = directNetlist(project);
   const conductive = conductiveNetlist(project);
-  const board_ = project.parts.find((p) => p.type === "arduino-uno");
+  const board_ = project.parts.find((p) => partDef(p.type).board);
+  const boardDef = board_ && partDef(board_.type);
 
   const netKind = (netId: number) => {
     let high = false;
@@ -38,10 +40,10 @@ export function checkCircuit(
     for (const key of direct.nets[netId]?.pins ?? []) {
       const ref = parsePinKey(key);
       if (ref.part !== board_?.id) continue;
-      const def = partDef("arduino-uno").pins.find((p) => p.name === ref.pin);
+      const def = boardDef?.pins.find((p) => p.name === ref.pin);
       if (def?.kind === "ground") low = true;
-      if (unoSupply(ref.pin)) high = true;
-      const sim = unoSimPin(ref.pin);
+      if (boardDef?.board?.supply(ref.pin)) high = true;
+      const sim = boardDef?.board?.simPin(ref.pin);
       const out = sim ? board.outputs[sim] : undefined;
       if (out !== undefined) {
         if (out) high = true;
@@ -114,6 +116,17 @@ export function checkCircuit(
         });
       }
     }
+  }
+  // Why the analog solver gave up: from the running circuit, or a DC solve when stopped.
+  const error = board.analog ? board.analog.error : solveAnalog(project, board)?.error;
+  if (error) {
+    const named = /^([^:\s]+):/.exec(error)?.[1];
+    const part = project.parts.find((p) => p.id === named);
+    warnings.push({
+      code: "analog-error",
+      parts: part ? [part.id] : [],
+      message: `The analog circuit could not be solved: ${error}`,
+    });
   }
   return warnings;
 }

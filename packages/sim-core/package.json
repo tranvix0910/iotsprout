@@ -5,22 +5,24 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./client": "./src/runtime/SimulatorClient.ts",
     "./fixtures/*": "./test/fixtures/*"
   },
   "scripts": {
     "build": "tsc -p tsconfig.json --noEmit",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
-    "test": "vitest run"
+    "test": "vitest run --test-timeout 30000"
   },
   "dependencies": {
-    "avr8js": "0.21.1"
+    "avr8js": "0.21.1",
+    "rp2040js": "1.4.3"
   },
   "devDependencies": {
-    "@types/node": "^22.20.8",
-    "typescript": "^5",
-    "vitest": "^4",
     "@iotsprout/config": "workspace:*",
-    "eslint": "^10"
+    "@types/node": "^22.20.8",
+    "eslint": "^10",
+    "typescript": "^5",
+    "vitest": "^4"
   }
 }

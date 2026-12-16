@@ -1,0 +1,116 @@
+{
+  "runMs": 5000,
+  "rules": [
+    {
+      "type": "partConnected",
+      "part": "led1",
+      "pin": "A",
+      "toNet": "uno:10",
+      "label": "LED 1 goes to pin 10 through its resistor"
+    },
+    {
+      "type": "partConnected",
+      "part": "led1",
+      "pin": "C",
+      "toNet": "GND",
+      "label": "LED 1 goes to GND"
+    },
+    {
+      "type": "partConnected",
+      "part": "led2",
+      "pin": "A",
+      "toNet": "uno:11",
+      "label": "LED 2 goes to pin 11 through its resistor"
+    },
+    {
+      "type": "partConnected",
+      "part": "led2",
+      "pin": "C",
+      "toNet": "GND",
+      "label": "LED 2 goes to GND"
+    },
+    {
+      "type": "partConnected",
+      "part": "led3",
+      "pin": "A",
+      "toNet": "uno:12",
+      "label": "LED 3 goes to pin 12 through its resistor"
+    },
+    {
+      "type": "partConnected",
+      "part": "led3",
+      "pin": "C",
+      "toNet": "GND",
+      "label": "LED 3 goes to GND"
+    },
+    {
+      "type": "sequence",
+      "steps": [
+        {
+          "name": "only LED 1 on",
+          "parts": {
+            "led1": {
+              "lit": true
+            },
+            "led2": {
+              "lit": false
+            },
+            "led3": {
+              "lit": false
+            }
+          },
+          "minMs": 20,
+          "maxMs": 1500
+        },
+        {
+          "name": "only LED 2 on",
+          "parts": {
+            "led1": {
+              "lit": false
+            },
+            "led2": {
+              "lit": true
+            },
+            "led3": {
+              "lit": false
+            }
+          },
+          "minMs": 20,
+          "maxMs": 1500
+        },
+        {
+          "name": "only LED 3 on",
+          "parts": {
+            "led1": {
+              "lit": false
+            },
+            "led2": {
+              "lit": false
+            },
+            "led3": {
+              "lit": true
+            }
+          },
+          "minMs": 20,
+          "maxMs": 1500
+        },
+        {
+          "name": "only LED 1 on",
+          "parts": {
+            "led1": {
+              "lit": true
+            },
+            "led2": {
+              "lit": false
+            },
+            "led3": {
+              "lit": false
+            }
+          },
+          "minMs": 20
+        }
+      ],
+      "label": "The LEDs light one at a time: 1, 2, 3, then 1 again"
+    }
+  ]
+}

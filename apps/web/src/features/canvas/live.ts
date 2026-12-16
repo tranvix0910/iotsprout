@@ -1,15 +1,20 @@
 import {
+  AnalogCircuit,
   directNetlist,
+  hasAnalogParts,
+  LogicCircuit,
   partDef,
   pinKey,
-  resolve,
-  unoSimPin,
+  relayModuleOn,
+  resolveWithModels,
   type BoardPin,
   type BoardState,
   type Project,
   type Resolution,
 } from "@iotsprout/circuit";
-import type { ArduinoPin, PinChange } from "@iotsprout/sim-core";
+import type { PinChange, SimPin } from "@iotsprout/sim-core";
+
+type ArduinoPin = SimPin;
 
 /** A pin that toggled within this window counts as driven (PWM, tone), not as a steady level. */
 const ACTIVE_MS = 30;
@@ -33,10 +38,36 @@ export class PinTracker {
   pullups = new Set<ArduinoPin>();
   /** Simulated time of the latest batch. */
   now = 0;
+  /** The project's gates, flip-flops and 74HC chips, fed every edge in order. */
+  private logic: LogicCircuit | undefined;
+
+  /** The project's analog parts, solved as one circuit and stepped with every pin edge. */
+  private analog: AnalogCircuit | undefined;
+  private analogProject: Project | undefined;
+
+  /** Solves the project's analog circuit alongside the board, from simulated time `ms`. */
+  useAnalog(project: Project, ms = 0): void {
+    this.analogProject = project;
+    this.analog = undefined;
+    if (!hasAnalogParts(project)) return;
+    const analog = new AnalogCircuit(project, ms);
+    if (!analog.active) return;
+    analog.modes({ outputs: [...this.outputs], pullups: [...this.pullups] }, ms);
+    for (const [pin, t] of this.pins) analog.pin(pin, t.high, ms);
+    this.analog = analog;
+  }
+
+  /** Runs the project's logic parts alongside the board, from the start of a run. */
+  useLogic(project: Project): void {
+    const logic = new LogicCircuit(project);
+    this.logic = logic.active ? logic : undefined;
+  }
 
   setModes(modes: { outputs: ArduinoPin[]; pullups: ArduinoPin[] }): void {
     this.outputs = new Set(modes.outputs);
     this.pullups = new Set(modes.pullups);
+    this.logic?.modes(modes, this.now);
+    this.analog?.modes(modes, this.now);
   }
 
   apply(changes: PinChange[], ms: number): void {
@@ -57,6 +88,8 @@ export class PinTracker {
         t.lastEdge = c.ms;
       }
       this.pins.set(c.pin, t);
+      this.logic?.pin(c.pin, c.high, c.ms);
+      this.analog?.pin(c.pin, c.high, c.ms);
     }
     this.now = Math.max(this.now, ms);
   }
@@ -66,12 +99,24 @@ export class PinTracker {
     return !!t && this.now - t.lastEdge < ACTIVE_MS && t.period > 0 && t.period < ACTIVE_MS;
   }
 
-  /** Board outputs for resolve(). A toggling pin counts as HIGH so a PWM LED or a buzzer is on. */
-  board(): BoardState {
+  /**
+   * Board outputs for resolve(). A toggling pin counts as HIGH so a PWM LED or a buzzer is on.
+   * With `project`, the analog circuit is rebuilt when the circuit was edited during the run.
+   */
+  board(project?: Project): BoardState {
+    if (project && this.analogProject && project !== this.analogProject)
+      this.useAnalog(project, this.now);
     const outputs: BoardState["outputs"] = {};
     for (const pin of this.outputs)
       outputs[pin as BoardPin] = !!this.pins.get(pin)?.high || this.toggling(pin);
-    return { outputs, pullups: [...this.pullups] as BoardPin[] };
+    const driven = this.logic?.outputs(this.now);
+    const state: BoardState = {
+      outputs,
+      pullups: [...this.pullups] as BoardPin[],
+      ...(driven && { driven }),
+    };
+    const analog = this.analog?.frame(this.now, state);
+    return analog ? { ...state, analog } : state;
   }
 
   /** Width of the last HIGH pulse in ms, if the pin is pulsing. */
@@ -91,6 +136,9 @@ export class PinTracker {
     this.outputs.clear();
     this.pullups.clear();
     this.now = 0;
+    this.logic = undefined;
+    this.analog = undefined;
+    this.analogProject = undefined;
   }
 }
 
@@ -117,28 +165,58 @@ function boardPinsOf(project: Project, part: string, pin: string): ArduinoPin[] 
   return (net.nets[id]?.pins ?? []).flatMap((key) => {
     const [p = "", name = ""] = key.split(/:(.*)/s);
     const board = project.parts.find((x) => x.id === p);
-    const sim = board?.type === "arduino-uno" ? unoSimPin(name) : undefined;
-    return sim ? [sim as ArduinoPin] : [];
+    const sim = board ? partDef(board.type).board?.simPin(name) : undefined;
+    return sim ? [sim] : [];
   });
 }
 
+/** Simulator pin of each board's built-in LED, and the element property that draws it. */
+const BOARD_LED: Record<string, [ArduinoPin, string]> = {
+  "arduino-uno": ["D13", "led13"],
+  "arduino-nano": ["D13", "led13"],
+  "arduino-mega": ["D13", "led13"],
+  "arduino-leonardo": ["D13", "led13"],
+  "nano-rp2040-connect": ["D6", "ledBuiltIn"], // GPIO 6 is LED_BUILTIN (header D13)
+  franzininho: ["D1", "led1"], // PB1
+  "esp32-devkit-v1": ["D2", "led1"], // GPIO 2
+  "pi-pico": ["D25", "led"], // GP25
+  "pi-pico-w": ["D25", "led"], // GP25: the simulator has no CYW43, see packages/circuit
+};
+
+/** Segment order of the 7-segment element: A–G then DP. */
+const SEGMENTS = ["A", "B", "C", "D", "E", "F", "G", "DP"];
+
 export function liveFrame(project: Project, tracker: PinTracker): LiveFrame {
-  const board = tracker.board();
-  const resolution = resolve(project, board);
+  const board = tracker.board(project);
+  // Relay coils switch their contacts, which can change what the board reads.
+  const { project: settled, resolution } = resolveWithModels(project, board);
   const props: LiveProps = {};
   const tones: Record<string, number> = {};
-  for (const part of project.parts) {
+  for (const part of settled.parts) {
     const s = resolution.parts[part.id];
     const def = partDef(part.type);
+    const ch = s?.channels ?? {};
     if (part.type === "led") props[part.id] = { value: !!s?.lit };
     else if (part.type === "rgb-led")
       props[part.id] = {
-        ledRed: s?.channels?.red ? 1 : 0,
-        ledGreen: s?.channels?.green ? 1 : 0,
-        ledBlue: s?.channels?.blue ? 1 : 0,
+        ledRed: ch.red ? 1 : 0,
+        ledGreen: ch.green ? 1 : 0,
+        ledBlue: ch.blue ? 1 : 0,
       };
-    else if (part.type === "arduino-uno") props[part.id] = { led13: !!board.outputs.D13 };
-    else if (part.type === "buzzer" || part.type === "servo") {
+    else if (BOARD_LED[part.type]) {
+      const [pin, prop] = BOARD_LED[part.type]!;
+      props[part.id] = { [prop]: !!board.outputs[pin as BoardPin] };
+    } else if (part.type === "led-bar-graph")
+      props[part.id] = { values: Array.from({ length: 10 }, (_, i) => (ch[i + 1] ? 1 : 0)) };
+    // The resolver lights single-digit displays; multi-digit ones come from their device model.
+    else if ((part.type === "7segment" || part.type === "7segment-cc") && !def.model)
+      props[part.id] = { values: SEGMENTS.map((seg) => (ch[seg] ? 1 : 0)) };
+    else if (def.model === "relay-module") {
+      // The coil LEDs and contacts follow the settled circuit; channels come from the pins.
+      const channels = def.pins.filter((p) => p.name.startsWith("IN")).length;
+      props[part.id] = { ledPower: true };
+      for (let n = 1; n <= channels; n++) props[part.id]![`energized${n}`] = relayModuleOn(part, n);
+    } else if (part.type === "buzzer" || part.type === "servo") {
       const load = def.behaviors.find((b) => b.kind === "load");
       const pins = load && s?.active ? boardPinsOf(project, part.id, load.signal) : [];
       if (part.type === "buzzer") {

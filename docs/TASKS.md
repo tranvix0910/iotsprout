@@ -54,7 +54,7 @@ Rules that apply to every task:
 - [x] **T0.5 License check in CI** ([#6](https://github.com/tranvix0910/iotsprout/issues/6))
   - Files: `.github/workflows/ci.yml`, `scripts/check-licenses.mjs`
   - Done when: CI fails if any production dependency is licensed GPL, AGPL, LGPL or SSPL. Size: S
-  - Exception: `@img/sharp-libvips-*` (LGPL-3.0), loaded at runtime by sharp for Next.js images. Listed with its reason in `scripts/check-licenses.mjs`.
+  - Result: the check is an allow-list (MIT, MIT-0, Apache-2.0, BSD, 0BSD, ISC, BlueOak-1.0.0), so unknown licenses fail too. Exceptions, each with its reason in `scripts/check-licenses.mjs` and `docs/LICENSING.md`: `@img/sharp-libvips-*` (LGPL-3.0, loaded at runtime by sharp for Next.js images), `caniuse-lite` (CC-BY-4.0), `lightningcss` (MPL-2.0, build time) and `sentry` (FSL-1.1-Apache-2.0, build time).
 
 ---
 
@@ -234,31 +234,38 @@ Rules that apply to every task:
 
 ## Phase 5: Editor and run loop
 
-- [ ] **T5.1 Code editor** ([#39](https://github.com/tranvix0910/iotsprout/issues/39))
+- [x] **T5.1 Code editor** ([#39](https://github.com/tranvix0910/iotsprout/issues/39))
   - Files: `apps/web/src/features/editor/CodeEditor.tsx`
   - Done when: Monaco with Arduino C++ highlighting and an Arduino API autocomplete list loads lazily (not in the first page bundle). Size: S
+  - Result: `CodeEditor.tsx` loads Monaco (`@monaco-editor/react` + local `monaco-editor`, no CDN) with a dynamic import, so it is a separate ~3 MB chunk that is not in /playground's first-load chunks (checked in the build output). An `arduino` language reuses the C++ grammar and highlights Arduino functions, constants and types; autocomplete lists the core API, with `Serial.` members after `Serial.` and parameter snippets. Tests: `editor.test.ts`.
 
-- [ ] **T5.2 Run and stop** ([#40](https://github.com/tranvix0910/iotsprout/issues/40))
+- [x] **T5.2 Run and stop** ([#40](https://github.com/tranvix0910/iotsprout/issues/40))
   - Depends on: T1.1, T2.10, T5.1
   - Done when: Run compiles, loads and starts the simulation; Stop resets it; the button shows compiling/running/error states. Size: M
+  - Result: Run posts the sketch to `/api/compile`, a route handler that validates `{ code, board }` (JSON only, code a string of 64 KB at most, board one of the project board ids, mapped to its FQBN on the server) and forwards it to the server-side `COMPILER_URL`, or `ESP32_COMPILER_URL` for ESP32 boards (503 when unset, 502/429/503 passed on with a learner-facing message). The HEX then loads into the canvas simulator. The status shows Compiling…, Loading…, Running, Compile failed or Error; Stop cancels a compile or resets the run. Tests: `editor.test.ts` (proxy) and `e2e/playground.spec.ts`.
 
-- [ ] **T5.3 Inline compiler errors** ([#41](https://github.com/tranvix0910/iotsprout/issues/41))
+- [x] **T5.3 Inline compiler errors** ([#41](https://github.com/tranvix0910/iotsprout/issues/41))
   - Depends on: T1.3
   - Done when: errors appear as red squiggles on the right line in the editor and in a problems list. Size: S
+  - Result: `errors[]` from the compiler become Monaco markers (red squiggles under the word at the reported line and column; only `sketch.ino` lines) and a Problems tab; clicking a problem moves the cursor there; editing clears stale squiggles. Tests: `editor.test.ts`, `e2e/playground.spec.ts`.
 
-- [ ] **T5.4 Serial monitor** ([#42](https://github.com/tranvix0910/iotsprout/issues/42))
+- [x] **T5.4 Serial monitor** ([#42](https://github.com/tranvix0910/iotsprout/issues/42))
   - Depends on: T2.4
   - Done when: output streams live, auto-scrolls, can be cleared, and the user can send input; handles 10,000 lines without lag. Size: S
+  - Result: `SerialMonitor.tsx` streams output into a virtualised list (only visible rows render; 20,000-line cap), auto-scrolls while at the bottom, has Clear, and sends input with a chosen line ending while running. `serial.test.ts` covers chunked/CRLF lines and a 10,000-line append; `e2e/playground.spec.ts` covers streaming, send/echo and clear.
 
-- [ ] **T5.5 Serial plotter** ([#43](https://github.com/tranvix0910/iotsprout/issues/43))
+- [x] **T5.5 Serial plotter** ([#43](https://github.com/tranvix0910/iotsprout/issues/43))
   - Done when: lines of comma-separated numbers are drawn as live line charts. Size: M
+  - Result: `SerialPlotter.tsx` draws comma, space or tab separated numbers (optionally `name:value`) as live line charts on a canvas, one colour per series, with a 500-sample window, auto range and a hover readout. Tests: `serial.test.ts`, `e2e/playground.spec.ts`.
 
-- [ ] **T5.6 [review] Playground page end to end** ([#44](https://github.com/tranvix0910/iotsprout/issues/44))
+- [x] **T5.6 [review] Playground page end to end** ([#44](https://github.com/tranvix0910/iotsprout/issues/44))
   - Files: `apps/web/src/app/playground/page.tsx`
   - Done when: a new visitor can place an Uno, an LED and a resistor, write Blink, press Run, and see the LED blink; a Playwright test covers this flow. Size: S
+  - Result: `e2e/playground.spec.ts` (needs `COMPILER_URL`; the `playground-run-loop` CI job runs it against the sandboxed compiler): starting from an empty board, the test drags in a resistor and an LED, wires pin 13 to GND through them, types Blink, presses Run and sees the LED turn on and off. It also covers compile errors and the serial tools. Fixed on the way: the wiring hint banner was blocking clicks on pins underneath it.
 
-- [ ] **T5.7 Starter examples** ([#45](https://github.com/tranvix0910/iotsprout/issues/45))
+- [x] **T5.7 Starter examples** ([#45](https://github.com/tranvix0910/iotsprout/issues/45))
   - Done when: 8 examples (Blink, Button, Fade, Serial, Potentiometer, Servo, Buzzer melody, Traffic light) load from a menu and run correctly. Size: M
+  - Result: `features/examples/examples.ts` has 8 examples (Blink, Button, Fade, Serial, Potentiometer, Servo, Buzzer melody, Traffic light), each a circuit Project with code, loaded from the Example menu. `examples.test.ts` checks each is a valid Project with no circuit warnings; `examples.compile.test.ts` compiles each with the real compiler and runs it in the simulator, checking its behaviour (blink timing, button, PWM duty, serial echo, analog value, servo sweep, melody notes, light order).
 
 **Milestone M1 reached here.**
 
@@ -266,71 +273,89 @@ Rules that apply to every task:
 
 ## Phase 6: Accounts and projects
 
-- [ ] **T6.1 Database and ORM** ([#46](https://github.com/tranvix0910/iotsprout/issues/46))
+- [x] **T6.1 Database and ORM** ([#46](https://github.com/tranvix0910/iotsprout/issues/46))
   - Files: `apps/web/src/db/schema.ts` (Drizzle), `docker-compose.yml` (PostgreSQL), migrations
   - Done when: `pnpm db:migrate` creates the schema locally and in CI; tables `users`, `projects`, `progress`, `submissions`. Size: S
+  - Result: Drizzle ORM + PostgreSQL. `apps/web/src/db/schema.ts` has `users` (with `role`: learner/teacher/admin, default learner), `projects`, `progress`, `submissions` and the Auth.js `accounts`, `sessions`, `verification_tokens`; SQL migrations in `apps/web/drizzle/`. `pnpm db:migrate` applies them; the `database` CI job runs it on a Postgres service container and checks the migrations match the schema. `docker-compose.yml` has a `postgres` service; setup in `docs/SETUP.md`.
 
 - [ ] **T6.2 [review] Authentication** ([#47](https://github.com/tranvix0910/iotsprout/issues/47))
   - Files: `apps/web/src/auth.ts` (Auth.js)
   - Done when: sign-in with GitHub, Google and email magic link works; sessions are httpOnly cookies; protected routes redirect to sign-in. Size: M
+  - Status: Auth.js (next-auth v5) in `apps/web/src/auth.ts` with database sessions (httpOnly, SameSite=Lax cookie). GitHub and Google turn on from `AUTH_GITHUB_*` / `AUTH_GOOGLE_*`; email links go through a pluggable transport (`features/auth/mail.ts`: SMTP via `EMAIL_SERVER`, or the server log and an outbox file outside production), 10-minute links, 3 per address per 10 minutes. With nothing set the app builds and runs and `/signin` lists what is not configured. `/projects` redirects signed-out visitors to `/signin`. Browser tests sign in by email and check the cookie flags. Left: GitHub and Google sign-in are wired but were not tried against real OAuth apps; the owner needs to register them (steps in `docs/SETUP.md`) and confirm a sign-in with each.
 
-- [ ] **T6.3 Save and load projects** ([#48](https://github.com/tranvix0910/iotsprout/issues/48))
+- [x] **T6.3 Save and load projects** ([#48](https://github.com/tranvix0910/iotsprout/issues/48))
   - Depends on: T3.1, T6.1
   - Done when: signed-in users can save, rename, list and delete projects; a user can never read another user's private project (tested). Size: M
+  - Result: `/api/projects` (GET list, POST create), `/api/projects/[id]` (GET, PATCH, DELETE); every query filters by owner in SQL, and someone else's private project answers 404 like a missing one. Bodies are strict zod objects using the circuit `Project` schema plus known part types, 512 KB at most; writes are limited to 30 per user per minute. Playground Save and name field, `/projects` page with open, rename and delete. `handlers.db.test.ts` proves another user or a signed-out visitor cannot read, update, share, fork or delete a private project.
 
-- [ ] **T6.4 Autosave and offline draft** ([#49](https://github.com/tranvix0910/iotsprout/issues/49))
+- [x] **T6.4 Autosave and offline draft** ([#49](https://github.com/tranvix0910/iotsprout/issues/49))
   - Done when: unsaved work survives a page reload (localStorage) and syncs on the next save. Size: S
+  - Result: the playground writes a draft (name, circuit and code) to localStorage 400 ms after each change, per project; on reload it restores the draft and says so, and the next Save sends it and clears the draft. Offline loads fall back to the draft. Tested in `draft.test.ts` and the accounts browser test.
 
-- [ ] **T6.5 Share and fork** ([#50](https://github.com/tranvix0910/iotsprout/issues/50))
+- [x] **T6.5 Share and fork** ([#50](https://github.com/tranvix0910/iotsprout/issues/50))
   - Done when: a project can be made public with a link; anyone can open it read-only and fork it into their account. Size: M
+  - Result: "Public link" toggle and "Copy link" (`/playground?project=<id>`). Anyone, signed in or not, can open a public project read-only; signed-in users can Fork it (`POST /api/projects/[id]/fork`) into a private copy with `forked_from` set. Tested in the route tests and the browser test.
 
-- [ ] **T6.6 Import and export** ([#51](https://github.com/tranvix0910/iotsprout/issues/51))
+- [x] **T6.6 Import and export** ([#51](https://github.com/tranvix0910/iotsprout/issues/51))
   - Done when: a project downloads as a `.sprout.json` file and imports back with schema validation. Size: S
+  - Result: Export downloads `<name>.sprout.json`; Import validates it with the same schema as the API and lists each problem, or opens it as an unsaved project. Works without an account. Round trip of every example in `validate.test.ts`, and in the browser test.
 
 ---
 
 ## Phase 7: Lessons and courses
 
-- [ ] **T7.1 Content model** ([#52](https://github.com/tranvix0910/iotsprout/issues/52))
+- [x] **T7.1 Content model** ([#52](https://github.com/tranvix0910/iotsprout/issues/52))
   - Files: `content/courses/<course>/<lesson>.mdx`, `apps/web/src/content/loader.ts`
   - Done when: courses, modules, lessons and steps are read from MDX with frontmatter validated by zod; a broken file fails the build. Size: M
+  - Result: the site reads the format-neutral layout from PR #102 (`content/courses/<course>/course.json` plus `<NN-lesson>/lesson.md`, start/solution/checkpoints JSON) through `packages/content`'s zod-validated loaders instead of MDX; `apps/web/src/features/lessons/catalog.ts` adds lesson ids and splits each step's hint. Markdown is rendered with react-markdown + remark-gfm, raw HTML skipped and unsafe URLs dropped (`Markdown.test.ts`). A broken file fails `next build` (checked by hand with a bad `order:`) and `catalog.test.ts` proves broken frontmatter, sections, projects, JSON and lesson lists throw.
 
-- [ ] **T7.2 Course catalog and course page** ([#53](https://github.com/tranvix0910/iotsprout/issues/53))
+- [x] **T7.2 Course catalog and course page** ([#53](https://github.com/tranvix0910/iotsprout/issues/53))
   - Done when: `/courses` lists courses with level and duration; `/courses/[slug]` shows modules and lessons; pages are statically rendered. Size: M
+  - Result: `/courses` lists each course with level, lesson count and duration; `/courses/[course]` shows its lessons in order with steps and minutes. Both, and every lesson page, are prerendered from `generateStaticParams` (partial prerender: only the account menu and progress stream in). The content has one course of ten lessons and no modules, so the course page lists lessons directly.
 
-- [ ] **T7.3 Lesson player** ([#54](https://github.com/tranvix0910/iotsprout/issues/54))
+- [x] **T7.3 Lesson player** ([#54](https://github.com/tranvix0910/iotsprout/issues/54))
   - Done when: steps on the left, playground on the right, Next/Back between steps, and each step can load a starting project. Size: L
+  - Result: `/courses/[course]/[lesson]` puts the intro, goals, part list and one step at a time on the left and the full playground (canvas, editor, Run, serial) on the right, with step dots, Next/Back and `?step=N` links. The playground was split into a reusable `Workbench` for this. The lesson opens its `start.json`, and the learner's work is kept as a per-lesson draft in the browser, so it survives step changes and reloads; "Load the starting project" resets it. Every step of a lesson shares the start project, as the content defines. Per-step checks wait for Phase 8.
 
-- [ ] **T7.4 MDX components** ([#55](https://github.com/tranvix0910/iotsprout/issues/55))
+- [x] **T7.4 MDX components** ([#55](https://github.com/tranvix0910/iotsprout/issues/55))
   - Done when: `<Simulator project="..."/>`, `<Code/>`, `<Callout/>`, `<Quiz/>`, `<PartList/>` and `<WiringImage/>` work inside lessons. Size: M
+  - Result: the content stays Markdown (no MDX, so lessons cannot run code). Code blocks, tables and blockquote callouts render from Markdown; the part list comes from `parts`; the quiz is the interactive `<Quiz/>`. Two embeds cover the rest, documented in `content/courses/README.md`: a ` ```simulator ` block naming a lesson project (`start`, `solution`, `variants/<name>`) renders an inline simulator that runs its precompiled `.hex`, and `![alt](images/<name>.svg)` renders a wiring image from the lesson's `images/` folder (svg/png/jpg/webp, 300 kB max, served as a data: URL). `packages/content` resolves both and fails the build on a missing project, stale firmware, a path outside `images/` or a remote URL; raw HTML stays off. Blink uses both. Tests: `index.test.ts` (resolution and rejections), `Markdown.test.ts` (rendering), and the browser test runs the inline example and sees its LED blink.
 
-- [ ] **T7.5 Progress tracking** ([#56](https://github.com/tranvix0910/iotsprout/issues/56))
+- [x] **T7.5 Progress tracking** ([#56](https://github.com/tranvix0910/iotsprout/issues/56))
   - Depends on: T6.1, T7.3
   - Done when: finished steps are saved; course pages show percent complete; "continue where you left off" works. Size: S
+  - Result: Next marks a step done (Finish on the last step). Signed in, progress goes to the `progress` table (new `steps` and `current_step` columns, migration `0001_lesson_progress.sql`) through `GET/PUT /api/progress`, which validates the body, the lesson id and step numbers against the content and only ever adds finished steps; signed out it goes to localStorage and moves into the account at the next sign-in. Course pages show percent complete and a "Continue" link to the last step, or the next unfinished lesson. Tested in `progress.test.ts`, `handlers.test.ts` (with a real PostgreSQL) and `e2e/lessons.spec.ts` (signed out and signed in).
 
-- [ ] **T7.6 Hints and solutions** ([#57](https://github.com/tranvix0910/iotsprout/issues/57))
+- [x] **T7.6 Hints and solutions** ([#57](https://github.com/tranvix0910/iotsprout/issues/57))
   - Done when: each step can reveal a hint and then a full solution that loads into the playground. Size: S
+  - Result: each step hides its `**Hint:**` paragraph behind "Show a hint"; after it, "Load the solution" replaces the playground with the lesson's `solution.json` (after a confirm). The browser test loads the solution and, with the compiler, runs it and sees the LED blink.
 
 ---
 
 ## Phase 8: Checkpoints and auto-grading
 
-- [ ] **T8.1 Checkpoint rule format** ([#58](https://github.com/tranvix0910/iotsprout/issues/58))
+- [x] **T8.1 Checkpoint rule format** ([#58](https://github.com/tranvix0910/iotsprout/issues/58))
   - Files: `packages/circuit/src/checkpoints.ts`
   - Done when: rules such as `serialContains`, `pinToggles {pin, minTimes, withinMs}`, `partConnected {part, pin, toNet}` and `pinStateAfter` are defined in lesson frontmatter and validated. Size: S
+  - Result: the rules are zod schemas in `packages/circuit/src/checkpoints.ts` (`serialContains`, `pinToggles`, `pinPeriod`, `sequence`, `partConnected`, `pinStateAfter`, `partState`, `mqttPublishes`, `mqttSubscribes`). They live in each lesson's `checkpoints.json` and `steps/<N>.json` next to `lesson.md` instead of the frontmatter, and `@iotsprout/content` validates every file when it loads a course. Tests: `checkpoints.test.ts`.
+  - Timing tolerance (track grading-ui): added `pinPeriod {pin, minMs, maxMs, cycles}` and `sequence {fromMs?, steps: [{name?, parts?, pins? high|low|toggling, minMs?, maxMs?}]}`, which accept a range of timings instead of sampling fixed moments. Blink, Digital output, Fade, Buzzer melody and Traffic light now use them, and new `expect: "pass"` variants prove other valid timings pass: Blink 250/1000 ms, a 100 ms running light, Arduino's own Fade example (single loop, `delay(30)`), a faster melody, and 2 s yellow / 4 s red. Every wrong variant still fails with a reason. The lesson texts no longer ask learners to keep exact numbers.
 
-- [ ] **T8.2 Checkpoint runner** ([#59](https://github.com/tranvix0910/iotsprout/issues/59))
+- [x] **T8.2 Checkpoint runner** ([#59](https://github.com/tranvix0910/iotsprout/issues/59))
   - Depends on: T8.1, T2.10
   - Done when: a headless run of the learner's project evaluates the rules and returns pass/fail with a reason; tested against correct and incorrect solutions. Size: M
+  - Result: `packages/grader` (`grade(project, hex, checkpoints)`) runs the project headless in simulated time, at most `MAX_RUN_MS`, and returns each rule's pass or fail with a reason; it is deterministic. The lesson page runs it in a worker (T8.3). Tests: `grade.test.ts` against correct and wrong firmware (wrong pin, no `pinMode`, LED on the wrong pin, too slow, no pull-up), and `packages/content/src/courses.test.ts`, where every lesson's solution passes, its start project fails and each variant gets its expected result.
 
-- [ ] **T8.3 Checkpoint UI** ([#60](https://github.com/tranvix0910/iotsprout/issues/60))
+- [x] **T8.3 Checkpoint UI** ([#60](https://github.com/tranvix0910/iotsprout/issues/60))
   - Done when: a "Check my work" button runs the checks, shows what passed and what failed, and unlocks the next step on success. Size: S
+  - Result: each step with `steps/<N>.json`, and the last step with the lesson's `checkpoints.json`, shows "Check my work" (`features/lessons/CheckPanel.tsx`). It compiles the sketch through `/api/compile` only when a rule needs the sketch running (wiring checks need no compiler) and grades in a fresh Web Worker (`grade.worker.ts`) with `@iotsprout/grader`, ended after 60 s. A worker, not a server route: grading is the same simulator the learner already runs in the browser, it costs the server nothing, and its result only unlocks steps, which the learner could do anyway by loading the solution; the certificate is decided on the server from saved progress. The checklist marks each rule ✓ or ✗ with the grader's reason; passing marks the step done, unlocks Next and later steps (step dots stay locked until then), and on the last step completes the lesson. Tests: `check.test.ts`, `player.test.ts`, and browser tests for the wiring check without a compiler and for the full compile-and-grade path with the real compiler.
 
-- [ ] **T8.4 Quiz grading** ([#61](https://github.com/tranvix0910/iotsprout/issues/61))
+- [x] **T8.4 Quiz grading** ([#61](https://github.com/tranvix0910/iotsprout/issues/61))
   - Done when: single and multiple choice quizzes are scored and the result is stored with progress. Size: S
+  - Result: `answer` in lesson.md is an index (single choice) or a list of indexes (multiple choice: tick exactly those, then "Check answer"); Fade has a multiple-choice question. When every question is answered the score is saved with the lesson's progress: in the browser when signed out, and in the account (`progress.quiz_right`/`quiz_total`, migration 0003) when signed in, where the server scores the submitted answers itself and keeps the best score. Signed-out scores move into the account at sign-in. Tests: `quizScore.test.ts`, `progress.test.ts`, the database route tests and the browser test.
 
-- [ ] **T8.5 Course completion certificate** ([#62](https://github.com/tranvix0910/iotsprout/issues/62))
+- [x] **T8.5 Course completion certificate** ([#62](https://github.com/tranvix0910/iotsprout/issues/62))
   - Done when: finishing every step of a course produces a shareable certificate page with a unique ID. Size: S
+  - Result: at 100% the course page offers "Get my certificate" with the name to print. `POST /api/certificates` checks the account's saved progress for every step of every lesson, then issues one certificate per user and course (`certificates` table, random UUID id; asking again returns the same one). `/certificates/<id>` is public and shows the name, course, date and id, with "Copy link"; unknown or malformed ids are not found. Needs accounts (DATABASE_URL); signed-out learners are asked to sign in. Tests: `certificates/handlers.test.ts` (validation and database) and a browser test that finishes the course, claims the certificate and opens it from a signed-out browser.
 
 **Milestone M2 reached here.**
 
@@ -338,30 +363,39 @@ Rules that apply to every task:
 
 ## Phase 9: Launch
 
-- [ ] **T9.1 Landing page** ([#63](https://github.com/tranvix0910/iotsprout/issues/63))
+- [x] **T9.1 Landing page** ([#63](https://github.com/tranvix0910/iotsprout/issues/63))
   - Done when: hero, live mini demo, course list and call to action; Lighthouse performance ≥ 90 on mobile. Size: M
+  - Result: `apps/web/src/app/page.tsx`. The mini demo runs the traffic-light lesson's compiled solution on the real Uno simulator in a worker (`features/landing/MiniDemo.tsx`), started after the load event and paused off screen; the button lets people cross and a logic trace shows pins 12, 11, 10. Lighthouse 12 mobile on `next start`: performance 98 (FCP 0.8 s, LCP 2.5 s, TBT 10 ms, CLS 0), accessibility, best practices and SEO 100. Browser test `e2e/landing.spec.ts`.
 
-- [ ] **T9.2 First course content: "Arduino Basics" (10 lessons)** ([#64](https://github.com/tranvix0910/iotsprout/issues/64))
+- [x] **T9.2 First course content: "Arduino Basics" (10 lessons)** ([#64](https://github.com/tranvix0910/iotsprout/issues/64))
   - Lessons: Blink, Digital output, Push button, Fade with PWM, Serial monitor, Potentiometer, Light sensor, Buzzer melody, Servo, Final project traffic light.
   - Done when: every lesson has steps, a starting project, a checkpoint and a solution, and passes its own checkpoint test in CI. Size: L (content-heavy)
+  - Result: `content/courses/arduino-basics/01-blink` to `10-traffic-light`, each with `lesson.md` (steps), `start.json`, `solution.json`, `checkpoints.json` and wrong and right `variants`. CI checks them twice: `courses.test.ts` grades the committed HEX files, and the `compiler-integration` job compiles every solution with the real compiler and grades the result.
 
-- [ ] **T9.3 SEO and social** ([#65](https://github.com/tranvix0910/iotsprout/issues/65))
+- [x] **T9.3 SEO and social** ([#65](https://github.com/tranvix0910/iotsprout/issues/65))
   - Done when: per-page titles and descriptions, sitemap, robots.txt and Open Graph images exist. Size: S
+  - Result: every page has a title, description and canonical link; `/sitemap.xml` lists home, playground, courses, lessons and legal pages; `/robots.txt` (everything disallowed on previews, `DEPLOY_ENV=preview`); generated Open Graph images for the site, each course and each lesson (`features/site/ogImage.tsx`). `SITE_URL` sets the origin.
 
-- [ ] **T9.4 Analytics and error tracking** ([#66](https://github.com/tranvix0910/iotsprout/issues/66))
+- [x] **T9.4 Analytics and error tracking** ([#66](https://github.com/tranvix0910/iotsprout/issues/66))
   - Done when: privacy-friendly analytics (e.g. Plausible) and Sentry are on for web and compiler. Size: S
+  - Result: Plausible when `NEXT_PUBLIC_PLAUSIBLE_DOMAIN` is set; Sentry for the server (`SENTRY_DSN`, `instrumentation.ts`) and browser (`NEXT_PUBLIC_SENTRY_DSN`, loaded after the page is interactive). Compiler failures are reported by `/api/compile`, because the sandboxed compiler has no network. Reports are scrubbed of cookies, headers, bodies and user data. With nothing set, no SDK or script loads. The CSP allows the two origins only when configured. Docs: `docs/SETUP.md`.
 
 - [ ] **T9.5 [review] Infrastructure** ([#67](https://github.com/tranvix0910/iotsprout/issues/67))
   - Done when: the web app runs on Vercel or a container host; the compiler runs on a container service with autoscaling and no outbound network; PostgreSQL is managed with daily backups; `iotsprout.com` serves over HTTPS. Size: M
+  - Status: everything that needs no account is done. Production Dockerfiles for web (standalone Next.js plus the migration runner), compiler, esp32-sim and mqtt; `deploy/compose.yml` (one VM, Caddy with automatic HTTPS, sandboxed compiler and QEMU), `deploy/terraform` (DigitalOcean droplet, firewall, reserved IP, managed PostgreSQL 17 with daily backups, database firewall). Target and trade-offs (no autoscaling at launch) in `docs/DEPLOY.md`. Verified locally end to end with the built images; Terraform validates and plans 10 resources. Needs the owner: a DigitalOcean account, `terraform apply`, DNS for the domain.
 
 - [ ] **T9.6 Deploy pipeline** ([#68](https://github.com/tranvix0910/iotsprout/issues/68))
   - Done when: every pull request gets a preview deployment, merging to `main` deploys production, and migrations run before the new version starts. Size: S
+  - Status: built and verified locally, off until the owner turns it on. `.github/workflows/deploy.yml` (push to `main`: build and push the four images to GHCR, then `deploy/release.sh`, which runs migrations before replacing the containers) and `.github/workflows/preview.yml` (`pr-<n>.<PREVIEW_DOMAIN>` per pull request with its own database, removed on close; never for forks). Both skip every job until `DEPLOY_ENABLED` / `PREVIEW_ENABLED` and the environment secrets are set (`docs/DEPLOY.md`, "First setup"). CI job `deploy-config` validates the compose file, Caddyfile, scripts and Terraform.
 
-- [ ] **T9.7 [review] Security review** ([#69](https://github.com/tranvix0910/iotsprout/issues/69))
+- [x] **T9.7 [review] Security review** ([#69](https://github.com/tranvix0910/iotsprout/issues/69))
   - Done when: a checklist is completed for the compiler sandbox, auth, project access control, rate limits, security headers (CSP) and secrets handling. Size: M
+  - Result: `docs/SECURITY.md`, each item with its evidence (tests, `docker inspect`, no-network checks, a forged `X-Forwarded-For` that does not get around the compile limit, CSP with no violations in the browser). Fixed: `nodemailer`, `dompurify` and `esbuild` advisories (`pnpm audit` and `pip-audit` now clean); the Python services install hash-checked locked versions. Accepted with reasons: `script-src 'unsafe-inline'` (prerendered pages), in-memory web rate limits (one web container). Owner: enable Dependabot alerts.
+  - Follow-up review (2026-12-16) of `integration/all-phases`: OAuth needs a verified email ([#123](https://github.com/tranvix0910/iotsprout/pull/123)), `/api/compile` needs JSON and keeps compiler details private, `/api/search` limits project lookups per visitor, and compiler timeouts kill the whole process group, with builds kept out of the shared cache ([#124](https://github.com/tranvix0910/iotsprout/pull/124)). `docs/SECURITY.md` has the details.
 
-- [ ] **T9.8 Legal pages** ([#70](https://github.com/tranvix0910/iotsprout/issues/70))
+- [x] **T9.8 Legal pages** ([#70](https://github.com/tranvix0910/iotsprout/issues/70))
   - Done when: privacy policy, terms of use and third-party license notices (MIT attributions for avr8js, rp2040js, @wokwi/elements) are published. Size: S
+  - Result: `/legal/privacy`, `/legal/terms` and `/legal/third-party-notices` render `content/legal/*.md` (`features/legal`), linked from the site footer, with anchors for each license text. The notices file stays current through `pnpm check:notices` in CI.
 
 **Milestone M3 reached here.**
 
@@ -369,28 +403,35 @@ Rules that apply to every task:
 
 ## Phase 10: More hardware
 
-- [ ] **T10.1 I2C LCD 16x2** ([#71](https://github.com/tranvix0910/iotsprout/issues/71))
+- [x] **T10.1 I2C LCD 16x2** ([#71](https://github.com/tranvix0910/iotsprout/issues/71))
   - Depends on: T2.11
   - Done when: `LiquidCrystal_I2C` text appears on the canvas LCD. Size: M
+  - Result: the `lcd1602-i2c` part names the `lcd1602-i2c` model; the playground attaches it on Run (on any board's hardware I2C pins) and draws its characters, cursor and backlight on the element. The "LCD (I2C)" starter example compiles with the real compiler and shows its text in `examples.compile.test.ts` and in the browser (`e2e/catalog.spec.ts`).
 
-- [ ] **T10.2 SSD1306 OLED** ([#72](https://github.com/tranvix0910/iotsprout/issues/72))
+- [x] **T10.2 SSD1306 OLED** ([#72](https://github.com/tranvix0910/iotsprout/issues/72))
   - Done when: an Adafruit_SSD1306 sketch draws text and shapes on the canvas display. Size: M
+  - Result: the `ssd1306` model posts its 128x64 pixels, which `PartView` writes into the element's canvas. The "OLED display" example's circle, rectangle and text are checked in the simulator and as canvas pixels in Playwright.
 
-- [ ] **T10.3 DHT22 temperature and humidity sensor** ([#73](https://github.com/tranvix0910/iotsprout/issues/73))
+- [x] **T10.3 DHT22 temperature and humidity sensor** ([#73](https://github.com/tranvix0910/iotsprout/issues/73))
   - Done when: the sensor's values are adjustable on the canvas and read correctly by the DHT library. Size: M
+  - Result: temperature and humidity sliders in the properties panel; each change is saved in the project and sent to the running `Dht22`. The DHT library reads 24.0/40.0, then −5.5/87.0 after a change (`examples.compile.test.ts`), and a slider change reaches the running sketch in Playwright.
 
-- [ ] **T10.4 NeoPixel (WS2812) strip** ([#74](https://github.com/tranvix0910/iotsprout/issues/74))
+- [x] **T10.4 NeoPixel (WS2812) strip** ([#74](https://github.com/tranvix0910/iotsprout/issues/74))
   - Done when: colors set by Adafruit_NeoPixel show on the canvas strip. Size: M
+  - Result: single NeoPixels, rings and matrices run `Ws2812Strip` and their colours are drawn with the elements' `setPixel` (or r/g/b). The "NeoPixel ring" rainbow is checked in the simulator and as ring colours in the browser.
 
-- [ ] **T10.5 HC-SR04 ultrasonic sensor** ([#75](https://github.com/tranvix0910/iotsprout/issues/75))
+- [x] **T10.5 HC-SR04 ultrasonic sensor** ([#75](https://github.com/tranvix0910/iotsprout/issues/75))
   - Done when: the distance set on the canvas produces the matching echo pulse width. Size: S
+  - Result: a distance slider (2–400 cm) drives the `hc-sr04` model; the worker never lets the circuit glue override ECHO. The "Ultrasonic distance" example prints the slider's distance to within 1 cm, in the simulator and in Playwright.
 
-- [ ] **T10.6 Raspberry Pi Pico (RP2040)** ([#76](https://github.com/tranvix0910/iotsprout/issues/76))
+- [x] **T10.6 Raspberry Pi Pico (RP2040)** ([#76](https://github.com/tranvix0910/iotsprout/issues/76))
   - Files: `packages/sim-core/src/rp2040/`
   - Done when: an Arduino-Pico Blink and Serial sketch runs with rp2040js, and the compiler supports the `rp2040:rp2040:rpipico` board. Size: L
+  - Result: `PicoRunner` (PR #103) runs Blink and Serial fixtures; the compiler builds `rp2040:rp2040:rpipico` and now `rp2040:rp2040:arduino_nano_connect`. In the playground the Nano RP2040 Connect is a selectable board: Run compiles for it and the worker runs `PicoRunner`. The "Pico blink (RP2040)" example blinks the built-in and an external LED and prints on Serial, in Vitest and Playwright. Left for later: a part for the bare Raspberry Pi Pico (@wokwi/elements 1.9.2 has no Pico element) and device models on the RP2040.
 
-- [ ] **T10.7 Arduino Nano and Mega boards** ([#77](https://github.com/tranvix0910/iotsprout/issues/77))
+- [x] **T10.7 Arduino Nano and Mega boards** ([#77](https://github.com/tranvix0910/iotsprout/issues/77))
   - Done when: both boards appear in the palette with correct pin maps and run the starter examples. Size: M
+  - Result: a Board picker (Uno, Nano, Mega, Nano RP2040 Connect, Franzininho) swaps the board part in place and keeps the wires its header has; the compile proxy maps the board to its FQBN and the worker runs the matching engine. Blink, Button, Potentiometer and Traffic light compile for the Nano and the Mega and behave as on the Uno (`examples.compile.test.ts`).
 
 ---
 
@@ -398,26 +439,167 @@ Rules that apply to every task:
 
 - [ ] **T11.1 [review] MQTT broker** ([#78](https://github.com/tranvix0910/iotsprout/issues/78))
   - Done when: an EMQX or Mosquitto broker runs with TLS; each user gets credentials that only allow their own topic prefix `u/<userId>/#`. Size: M
+  - Status: built, waiting for a person's review. `services/mqtt` is an Aedes broker (MIT) instead of EMQX or Mosquitto, over TLS (8883) and WebSocket. It accepts only HS256 tokens from `POST /api/mqtt/token`, signed with `MQTT_AUTH_SECRET`: 1 hour for pages, 30 days with `?for=device`. Publish and subscribe are allowed only under `u/<userId>/`, and client ids are scoped per user. Tests: `broker.test.ts`, `servers.test.ts`, `token.test.ts`, and the `iot-broker` CI job. Known limit: a device token cannot be revoked before it expires (for example when the user is suspended), but it only reaches that user's own topics.
 
-- [ ] **T11.2 Simulated network bridge** ([#79](https://github.com/tranvix0910/iotsprout/issues/79))
+- [x] **T11.2 Simulated network bridge** ([#79](https://github.com/tranvix0910/iotsprout/issues/79))
   - Done when: a simulated sketch can publish and subscribe through a bridge in the web app (simulated WiFi + MQTT API), without real sockets in the emulator. Size: L
+  - Result: sketches that include `IoTSproutMQTT.h` get the virtual network module in the simulator Worker; the page carries its calls over MQTT.js on WebSocket to the broker (`MQTT_WS_URL`) with a one-hour token from `POST /api/mqtt/token`, or through an in-page broker (`LoopbackNetwork`) when signed out or no broker is set. The playground has a Network tab (live log, publish form). There is no WiFi API: the library is MQTT only, and the connection is the simulator's. `e2e/iot.spec.ts` switches the LED of a running sketch from the dashboard through the real broker (CI job `iot-broker`).
 
-- [ ] **T11.3 Device dashboard** ([#80](https://github.com/tranvix0910/iotsprout/issues/80))
+- [x] **T11.3 Device dashboard** ([#80](https://github.com/tranvix0910/iotsprout/issues/80))
   - Done when: a user can add gauges, charts and switches bound to their topics and see live data over WebSocket. Size: L
+  - Result: `/dashboard` with gauge, chart, switch and text widgets bound to topics in the user's space, live over the broker's WebSocket. The layout is validated (zod, 24 widgets, no wildcards) and saved per user (`dashboards` table, `GET`/`PUT /api/dashboard`), or in the browser when signed out. It starts with the smart-garden widgets.
 
-- [ ] **T11.4 Real hardware connection guide** ([#81](https://github.com/tranvix0910/iotsprout/issues/81))
+- [x] **T11.4 Real hardware connection guide** ([#81](https://github.com/tranvix0910/iotsprout/issues/81))
   - Done when: a lesson shows how to connect a physical ESP32 to the same broker with the user's credentials. Size: S
+  - Result: lesson `iot-with-mqtt/04-real-esp32`. The dashboard's "Connect a real board" panel shows host, port, username and a 30-day token (`?for=device`). The ESP32 sketch (ESP-IDF MQTT client over TLS, with a last will) is in the lesson and in `hardware/esp32_board.ino`; it compiles with the ESP32 core 3.3.13. Not tried on a physical board.
 
-- [ ] **T11.5 Second course: "IoT with MQTT" and a capstone project** ([#82](https://github.com/tranvix0910/iotsprout/issues/82))
+- [x] **T11.5 Second course: "IoT with MQTT" and a capstone project** ([#82](https://github.com/tranvix0910/iotsprout/issues/82))
   - Project: smart garden (soil moisture, pump relay, MQTT, dashboard, alerts).
   - Done when: lessons and the project pass their checkpoints in CI. Size: L
+  - Result: `content/courses/iot-with-mqtt`, five lessons in the Arduino Basics layout: Hello MQTT, Publish readings, Remote control, A real ESP32, and the smart-garden project (soil probe, pump relay with hysteresis, auto switch from the dashboard, alert LED and messages). New checkpoint rules `mqttPublishes` and `mqttSubscribes` and MQTT inputs grade them against an in-memory broker; every solution passes and 9 wrong variants fail with the expected reasons in `packages/content` tests.
+
+---
+
+## Phase 12: Platform extras
+
+Milestone M5. Added on 2026-12-16 at the owner's request. Builds on Phase 6 (accounts) and
+Phase 7 (lessons).
+
+- [x] **T12.1 Admin: roles and access** ([#90](https://github.com/tranvix0910/iotsprout/issues/90))
+  - Users have a role: learner, teacher or admin. The first admins come from the `ADMIN_EMAILS` env var; admins can change other users' roles.
+  - Done when: every admin route and server action checks the role on the server; tests prove a learner or teacher gets 403 on each admin route.
+  - Result: `users.role` (learner, teacher, admin) plus `ADMIN_EMAILS`, which always wins (`features/auth/roles.ts`) and is synced into the row at sign-in. Admins change roles at `/admin/users/[id]` with a reason. Every admin and teacher API route goes through `allow()` in `features/platform/http.ts`, which reads the role from the database session on each request; `proxy.ts` sends signed-out visitors to sign-in and rewrites to a `forbidden()` page for a real 403. `access.test.ts` proves learners and teachers get 403 on all 7 admin routes (and learners on all 10 teacher routes) before the database is touched; `platform.spec.ts` checks the 403 pages in the browser.
+
+- [x] **T12.2 Admin: user management** ([#91](https://github.com/tranvix0910/iotsprout/issues/91))
+  - Admin page to list and search users, see their courses and projects, suspend and unsuspend.
+  - Done when: a suspended user cannot sign in, publish or post; their public projects are hidden; every action is in the audit log (T12.3); tested.
+  - Result: `/admin/users` (search by email, name or handle, LIKE wildcards escaped) and `/admin/users/[id]` (courses, projects, role, suspend). Suspending deletes the user's sessions, the Auth.js `signIn` callback refuses new ones (`maySignIn`), and public projects, profiles and search results of suspended users are hidden. Role changes, suspensions and unsuspensions are audited in the same transaction. Tested in `admin.db.test.ts` and the browser.
+
+- [x] **T12.3 Admin: moderation and audit log** ([#92](https://github.com/tranvix0910/iotsprout/issues/92))
+  - A "Report" button on public projects and profiles with a reason; an admin queue of reports (dismiss, unpublish, delete, suspend owner); a read-only audit log of every admin action (who, what, when, why).
+  - Done when: the full report → action flow works in the browser and is covered by a Playwright test; reports are rate-limited per user.
+  - Result: a Report button (reason and note) on other users' public projects in the playground and on public profiles; `/admin/reports` with dismiss, unpublish, delete project and suspend owner, each needing a reason and closing every open report on the same target; `/admin/audit` is read-only (who, what, about whom, why, when). Reports are limited to 5 per user per 10 minutes and one open report per target. `platform.spec.ts` runs report → queue → unpublish → audit → suspend in the browser; `admin.db.test.ts` covers every action and the rate limit.
+
+- [x] **T12.4 Admin: learning statistics** ([#93](https://github.com/tranvix0910/iotsprout/issues/93))
+  - Dashboard: sign-ups, weekly active learners, completions per course and lesson, the step where learners drop off, checkpoint failure rates. Aggregates only; no per-learner data on this page.
+  - Done when: numbers match a seeded test database exactly; the page loads in under 1 s with 100k progress rows (indexed queries).
+  - Result: `/admin` shows sign-ups and weekly active learners for 8 weeks, completions per course and lesson, the step most unfinished learners stopped on, and checkpoint failure rates; every query is a GROUP BY and returns no user ids. `stats.db.test.ts` checks exact numbers on a seeded database of its own and that the queries answer in under 1 s with 100k progress rows (indexes `progress_lesson_idx`, `progress_updated_idx`, `submissions_checkpoint_idx`). Checkpoint rows appear once Phase 8 writes `submissions`.
+
+- [x] **T12.5 Classroom: classes and join codes** ([#94](https://github.com/tranvix0910/iotsprout/issues/94))
+  - A teacher creates a class and gets a join code and link; learners join while signed in; the teacher can rename, archive, and remove members.
+  - Done when: joining with a wrong, expired or archived code fails with a clear message; a teacher only sees their own classes; tested.
+  - Result: `/teach` and `/teach/[id]`: create, rename, archive, new code, remove members. Codes are 8 characters from 31 unambiguous ones, valid 30 days, with a `/join?code=` link; learners join while signed in from the link or `/classes`. Wrong, expired and archived codes each get their own message; join attempts are limited to 10 per 10 minutes. Every teacher query names the teacher in its WHERE clause; `classroom.db.test.ts` proves another teacher (and an admin who is not the teacher) gets 404 on every class route.
+
+- [x] **T12.6 Classroom: assignments** ([#95](https://github.com/tranvix0910/iotsprout/issues/95))
+  - Teachers assign lessons or a starting project to a class, with an optional due date. Learners see their assignments and due dates on their dashboard.
+  - Done when: assignment, submission and late states work end to end in a Playwright test.
+  - Result: teachers assign a lesson or a starting project (an exported `.sprout.json`) with an optional due date. Learners see them on their dashboard of classes, `/classes` (linked as "My classes"; `/dashboard` is the IoT device dashboard), with the due date and state (not started, in progress, overdue, submitted, submitted late); a project assignment starts as the learner's own copy and is handed in as a snapshot. A lesson counts as handed in when it is first completed (`progress.completed_at`). `platform.spec.ts` covers assignment, submission and late states end to end.
+
+- [x] **T12.7 Classroom: progress, results and export** ([#96](https://github.com/tranvix0910/iotsprout/issues/96))
+  - Teacher view per class: each learner's progress, checkpoint results (pass/fail with the grader's reason), quiz scores and submitted project (read-only, can open in the playground). CSV export of the class results.
+  - Done when: a teacher can never see learners outside their classes (tested on every route); CSV escapes values safely (no formula injection).
+  - Result: the class page shows each member's steps per lesson, the best quiz score per lesson (scored on the server and stored with progress by T8.4), the latest checkpoint result with the grader's first failing reason, and assignment states with a read-only link to the handed-in project (`/teach/submissions/[id]`, openable in the playground with `?submission=`). `?format=csv` downloads the results: every field quoted, values starting with `= + - @`, tab or CR prefixed with `'`. Teachers see only current members of their own classes on every route (tested).
+
+- [x] **T12.8 Search: lessons, parts, examples and public projects** ([#97](https://github.com/tranvix0910/iotsprout/issues/97))
+  - One search across courses, lessons, parts, starter examples and public projects; a results page and a Cmd/Ctrl+K quick search, fully keyboard accessible.
+  - Done when: results are relevant for 20 sample queries in a test (e.g. "servo", "button", "lcd", "traffic light"); private projects never appear; search is fast with 10k public projects.
+  - Result: one index over courses, lessons, parts and starter examples (built once per process) plus public projects of users who are not suspended (`is_public` in the WHERE clause). `/search` and a Ctrl/Cmd+K combobox dialog (arrow keys, Enter, Escape). `search.test.ts` checks 20 sample queries; `search.db.test.ts` checks private and suspended projects never appear and the search answers in under 300 ms with 10k public projects.
+
+- [x] **T12.9 Search: part palette filter** ([#98](https://github.com/tranvix0910/iotsprout/issues/98))
+  - Filter the canvas parts palette by name and group as the learner types (the catalog now has 55 parts).
+  - Done when: typing filters instantly, arrow keys and Enter place a part, and a Playwright test covers it.
+  - Result: the palette lists every placeable part under its group (Output, Input, Sensors, Displays, Motors, Communication) with a search box: every typed word must match a part's label, type, group or keywords, so the list narrows on each keystroke. The box is a combobox: arrow keys, Home and End move the highlight and Enter places the part; Escape clears. `e2e/catalog.spec.ts` covers filtering and keyboard placement.
+
+- [x] **T12.10 Learner profiles** ([#99](https://github.com/tranvix0910/iotsprout/issues/99))
+  - Opt-in public profile at `/u/[handle]`: display name, avatar, completed courses, certificates (Phase 8), public projects. Off by default; each section can be hidden.
+  - Done when: a private profile returns 404 to others; a public one shows only what the learner enabled; tested.
+  - Result: `/u/[handle]` shows the display name, avatar (initials or the provider picture, allowed in the CSP), completed courses with a link to each certificate (T8.5), and public projects. It is off by default, each section can be hidden in `/settings`, and a private, suspended or missing profile answers a real 404 (set in `proxy.ts`, which rewrites to a route that calls `notFound()` before streaming). Tested in `profile.db.test.ts` and `platform.spec.ts`.
+
+- [x] **T12.11 Account settings, data export and deletion** ([#100](https://github.com/tranvix0910/iotsprout/issues/100))
+  - Settings page: handle, display name, avatar, email preferences, profile visibility. Export all my data as JSON, and delete my account (removes projects, progress, class memberships; anonymises audit-log entries).
+  - Done when: export contains everything stored about the user and nothing about others; deletion removes it all and is tested against every table.
+  - Result: `/settings` for handle, display name, avatar, profile visibility and email preferences; `GET /api/me/export` returns every row about the user (OAuth tokens and session ids left out) and nothing about others; deleting (the email typed back) removes the user's rows from every table through foreign keys and keeps audit entries with the user set to null. `account.db.test.ts` checks the export for leaks, the deletion table by table, and fails when a new table with a user column is not covered.
+
+**Milestone M5 reached here.**
+
+---
+
+## Phase 13: Full catalog
+
+Work that already landed on `integration/all-phases` without a task in this file: a part for
+every `@wokwi/elements` 1.9.2 component, sim-core device models for the parts the resolver cannot
+express, more boards, and a first ESP32 attempt. T13.6 and T13.7 then brought it into the
+playground: every board is selectable, and device models run in the browser on the AVR, RP2040 and ATtiny85 boards.
+
+- [x] **T13.1 Part definitions for every @wokwi/elements component** ([PR #104](https://github.com/tranvix0910/iotsprout/pull/104))
+  - Result: 38 new part definitions in `packages/circuit/src/parts/catalog/`; `PARTS` has 55 parts with the boards from T10.7. Every part has a palette `group`, and 27 name a sim-core `model`. Behaviours reuse the resolver's kinds where they fit (segments and LED bars as diodes; DIP switch, keypad, tilt switch and relay contacts as links; joystick, slide pot and NTC as dividers). `parts.test.ts` checks that every 1.9.2 element except the ESP32 DevKit has a part, with unique pins inside its bounds; `catalog.e2e.test.ts` runs firmware for the 7-segment displays, DIP switch, membrane keypad, joystick, slide pot, LED bar, NTC, tilt switch, relay and 6 mm button.
+
+- [x] **T13.2 Device models, batch 1: IR, DS1307, microSD, ATtiny85** ([PR #109](https://github.com/tranvix0910/iotsprout/pull/109))
+  - Result: `IrReceiver`/`IrRemote` (NEC frames and repeats), `Ds1307` (BCD registers, CH bit, 12/24 h, SQW, RAM), `MicroSd` + `FatImage` (SDHC in SPI mode over an in-memory FAT16 image), and `Attiny85Runner` for the Franzininho board. SPI devices share the bus. Tested with IRremote, RTClib and SdFat firmware and ATTinyCore sketches (`catalog1.test.ts`, `models1.e2e.test.ts`).
+
+- [x] **T13.3 Device models, batch 2: displays and the rotary encoder** ([PR #105](https://github.com/tranvix0910/iotsprout/pull/105))
+  - Result: a shared `Hd44780`; `LcdParallel` (4- and 8-bit), `Lcd2004I2c`, `SevenSegmentMux`, `Ili9341` (write path), the NeoPixel matrix and ring on `Ws2812Strip`, and `RotaryEncoder`. Added the generic glue: sim-core `DEVICE_MODELS`/`attachModel` and circuit `modelBindings`, which traces each model part's pins to board pins through wires, then resistors. Tested with SevSeg, LiquidCrystal, LiquidCrystal I2C, Adafruit ILI9341 and Adafruit NeoPixel firmware.
+
+- [x] **T13.4 Device models, batch 3: motors, relay, PIR, gas, dialer** ([PR #106](https://github.com/tranvix0910/iotsprout/pull/106))
+  - Result: `StepperMotor`, `BiaxialStepper`, `RotaryDialer`, `PirSensor`, `AnalogSensorModule`/`GasSensor`, and the circuit-side `relay` model with `resolveWithModels` (relay chains settle). On integration the batch's separate registry was folded into `devices/models.ts`, so every batch goes through `attachModel`. Tested with Stepper and Adafruit NeoPixel firmware (`catalog-models.test.ts`, `models2.e2e.test.ts`).
+
+- [x] **T13.5 Device models, batch 4: sensors** ([PR #108](https://github.com/tranvix0910/iotsprout/pull/108))
+  - Result: `FlameSensor`, `SoundSensor`, `HeartBeatSensor`, `Mpu6050` (no FIFO, DMP or INT pin) and `Hx711`. `AvrRunner.setAnalog` accepts a function sampled at each conversion. `analog-sensor-module` is one model: `ppm` selects the MQ-2, `volts` the generic module, otherwise the flame sensor. Tested with Adafruit MPU6050, HX711 and PulseSensor Playground firmware (`sensors.test.ts`, `models4.e2e.test.ts`).
+
+- [x] **T13.6 Boards: Pico, Nano, Mega and the catalog boards** ([PR #103](https://github.com/tranvix0910/iotsprout/pull/103), track esp32-boards)
+  - Result: every board part runs in the playground. The Board selector sets `Project.board`; `/api/compile` maps the part to its FQBN (the client never sends one); `useSimulation` runs the firmware in the Worker through sim-core's `createEngine` or, for the ESP32, in esp32-sim. New boards, each with compiler FQBN, integration test and Blink and Serial tests on the real compiler's output:
+    - Arduino Leonardo and Micro (ATmega32U4, `LEONARDO`/`MICRO`): ports B–F, Timers 0, 1, 3, USART1 as `Serial1`, ADC with MUX5, and `avr/usb.ts`, a USB device controller with a host that opens the CDC port, so `Serial` (USB) prints and reads. The Leonardo has a part on the Uno drawing (same R3 header; @wokwi/elements has no Leonardo). Timer 4 (PWM on pins 6 and 13) is not emulated. The Micro has no drawing and no part.
+    - Arduino Pro Mini 5 V/16 MHz (`PRO_MINI`, the Nano's ATmega328P): engine and compiler only, no drawing.
+    - Franzininho / ATtiny85 with ATTinyCore 1.5.2 (LGPL-2.1, checked in the image's `LICENSE.md`): now a board part. `Attiny85Runner` decodes ATTinyCore's software-UART `Serial` (TX on PB0) and drives RX on PB1 through a modelled analog comparator.
+    - Raspberry Pi Pico W (`picow`): Blink and USB Serial run; the runner reports a Pico's VSYS reading on GP29, so the core drives `LED_BUILTIN` on GP25. There is no CYW43 radio: `WiFi.begin()` never connects and blocks for its timeout. No drawing, no part.
+    - Nano RP2040 Connect: the part now has a `board` (header → GPIO map from the Arduino-Pico variant); A6 and A7 belong to the WiFi module and are not mapped.
+    - Pico 2: not possible. rp2040js 1.4.3 emulates only the RP2040, not the RP2350.
+  - Pin positions of the Nano RP2040 Connect, Franzininho and ESP32 DevKit parts were re-measured with Playwright from the rendered @wokwi/elements 1.9.2 elements (`el.pinInfo`, svg size) and match. Browser: `e2e/boards.spec.ts` runs Blink and Serial on the Leonardo, Nano RP2040 Connect and Franzininho against the real compiler.
+
+- [x] **T13.7 Device models in the playground**
+  - Done when: each catalog part with a model runs its fixture sketch in the browser, covered by a Playwright test.
+  - Result: on Run, `modelBindings` goes with the firmware; `SimulationHost` attaches each model, posts its `view()` about 10 times a second and routes `input` messages (keypad keys, remote codes, dial digits, encoder turns, PIR motion, sensor sliders) to it; pins a device drives are off limits to the page. Device models now take a `ModelRunner` (`devices/runner.ts`) instead of the AVR runner, and `createEngine` gives every board one (`runtime/modelRunners.ts`), so models also run on the Pico, Pico W, Nano RP2040 Connect and Franzininho. On the RP2040, model time is 16 MHz cycles on the chip's clock, models' analog volts are read against 3.3 V like the page's dividers, I2C devices sit on I2C0 (Wire: GP4/GP5 on the Pico, A4/A5 on the Connect, including Arduino-Pico's bit-banged address probe) and SPI devices on SPI0. Tests: `modelRunners.test.ts` (DHT22, DS1307 on and off the I2C pins, ILI9341 on the Pico; HC-SR04 and NeoPixels on the ATtiny85; clock events) and `models.boards.e2e.test.ts` (header names to simulator pins, then firmware), all on real compiler output. Playwright: `e2e/catalog.spec.ts` runs the LCD, OLED, NeoPixel ring, keypad, IR remote, DHT22, HC-SR04 and Pico examples; `e2e/device-models.spec.ts` runs every other model part from its fixture sketch: ILI9341, DS1307, microSD, rotary encoder and dialer, sound, heart beat, MPU6050, HX711, parallel 16x2 and 20x4 LCDs, 20x4 I2C LCD, both 4-digit 7-segments, NeoPixel matrix and single NeoPixel, stepper and biaxial stepper, relay, PIR, gas and flame sensors, the 4x3 keypad, the 1.54" and 2.13" e-paper, a DS1307 and DHT22 on the Pico, and an HC-SR04 and NeoPixel ring on the Franzininho. The e-paper 2.9", 4-pin OLED, BMP280, photodiode, GPS and DS3231 are in `e2e/modules.spec.ts`.
+  - Known limits: rp2040js runs PIO on `setTimeout`, not in simulated time, so models fed by PIO (Adafruit NeoPixel on the RP2040) see nothing; the ATtiny85 has no I2C or SPI bus model (its USI), so bus devices attach there but are not on a bus; the network module is still AVR-only. The HC-SR04 model now fires on a trigger of 8 µs or more (ATTinyCore's `delayMicroseconds(10)` is 9.8 µs).
+
+- [x] **T13.8 ESP32 simulation** (track esp32-boards)
+  - Done when: both ESP32 images build in CI, the integration tests pass against them, and an ESP32 DevKit part runs Blink in the playground.
+  - Result: `services/compiler/Dockerfile.esp32` (arduino-esp32 3.3.13) builds `esp32:esp32:esp32`, `esp32s3` and `esp32c3` to a merged flash image and links a GPIO harness; `services/esp32-sim` runs it in Espressif's QEMU (official release binary, unmodified, GPL-2.0, in its own container, over unix sockets only). QEMU's GPIO model does not expose pin levels, so pin output, PWM, tones, inputs, interrupts and analog values go through the harness on UART1; register-level and ESP-IDF driver GPIO is not seen, and there is no WiFi. Sandbox: internal network with no route out, read-only root, no capabilities, pids/memory/CPU caps, per-QEMU rlimits, wall-clock and idle limits per session, `MAX_SESSIONS`, origin allow-list. The CI job `esp32-integration` builds both images, checks the sandbox, and runs the 14 integration tests (Blink timing, Serial in/out on all three chips, button interrupt and potentiometer, reset, tone, pause/resume, bad messages, oversized message, garbage firmware, max sessions, time limit, dropped connection), sim-core's `Esp32Client` tests, and `e2e/boards.spec.ts`, where the ESP32 DevKit part runs Blink on GPIO2 and Serial in the playground. The playground offers ESP32 boards only when `ESP32_COMPILER_URL` and `ESP32_SIM_URL` are set (`GET /api/esp32`). The ESP32-S3 and C3 run in the service but have no drawing and no part.
+
+---
+
+## Phase 14: More parts
+
+- [x] **T14.1 Digital logic parts and breadboards** ([PR #119](https://github.com/tranvix0910/iotsprout/pull/119))
+  - Files: `packages/circuit/src/logic/` (engine, gates, flip-flops, 74HC chips, part definitions, drawings, `circuit.ts`), `packages/circuit/src/breadboard.ts`, `packages/circuit/src/plugged.ts`, `apps/web/src/features/canvas/logicElements.ts`, `apps/web/e2e/logic.spec.ts`, fixture `packages/sim-core/test/fixtures/shift595.ino`
+  - Step B: the parts are in `PARTS` with palette groups Logic and Wiring, drawn by `iotsprout-*` web components from `drawPart`. `buildNetlist` joins breadboard strips and every part pin that sits in a hole (`pluggedPins`). On Run, `PinTracker.useLogic` builds a `LogicCircuit` from the project: board supplies, ground and every output pin drive it edge by edge in simulated time, and its outputs go to `resolve()` as `driven` pins, so they light LEDs and reach board inputs. Tests: `logic/circuit.test.ts` (gate to LED, gate to board input, a 74HC04 on a breadboard, an unpowered chip); Playwright `e2e/logic.spec.ts` places every logic part and breadboard, and runs a sketch whose D13 goes through a breadboarded 74HC04 to an LED.
+  - Known limits of step B: a logic input reads board pins, supplies and other logic outputs only, not buttons or dividers (it floats as x); wokwi parts whose pins are off the 10 px grid do not plug into holes, so they are wired to the breadboard instead.
+  - Step A: `LogicSim` is event-driven with transport delays (10 ns per component), levels 0/1/x/z, contention to x, pull resistors, and 74HC input thresholds for analog voltages (0.7/0.3 VCC). NAND and NOR SR latches settle; a gated ring oscillator toggles every 3 gate delays, and `run`/`settle` stop at an event budget instead of hanging. Gates NOT, XOR, XNOR and AND/OR/NAND/NOR with 2–4 inputs; D, T and JK flip-flops; 74HC00/02/04/08/14/32/86/595 with TI datasheet pinouts, outputs floating unless VCC is 1 and GND is 0. Every gate and 14-pin chip is tested over its whole input space; the 74HC595 against its function table, and two cascaded chips with compiled `shiftOut` firmware. Full-size (830 holes, 4 unbroken rails) and mini (170) breadboards with strips, a leg-in-hole rule (within a quarter pitch, rotation-aware), and a wire junction part. Original SVG drawings for all 41 parts. Review fixes ([PR #119](https://github.com/tranvix0910/iotsprout/pull/119) review): every pin stays on the 10 px grid at 0/90/180/270° (14-pin chips are one pitch taller, 4-input gates 60 px, the junction 20 × 20), and both chip sizes plug every leg into a breadboard at all four rotations; outside sources drive nets under their own ids, so two board pins that disagree give x; an unknown clock that resolves to 1 applies one edge; unknown J/K or SRCLR merge the possible outcomes.
+  - Known limits: one delay for every part, not datasheet timing; no setup/hold checks; flip-flops and the 595 power up as 0, not undefined; Schmitt thresholds are the datasheet's typical values at 2, 4.5 and 6 V, linear between; holes are 10 px apart (the canvas grid), not true scale.
+
+- [x] **T14.2 Analog engine and analog parts** (steps A and B)
+  - Files: `packages/circuit/src/analog/` (solver, devices, models, part catalog and drawings, `project.ts` bridge, `register.ts`), the analog hook in `packages/circuit/src/resolve.ts`, `apps/web/src/features/canvas/analogElements.ts`, `apps/web/src/features/canvas/analog.live.test.ts`, `apps/web/e2e/analog.spec.ts`.
+  - Step B: the solver moved from `packages/analog` into `packages/circuit/src/analog/` (exported as `@iotsprout/circuit/analog`). The 34 analog parts (all but the resistor, which the playground already had) are in `PARTS` under the palette groups Analog and Power, drawn by `iotsprout-analog-*` web components from each part's own SVG, with value presets in the properties panel (capacitance, inductance, supply voltage, signal shape, frequency, amplitude, offset). `resolve()` is unchanged for projects without analog parts; a project with one is also solved as a whole circuit (`AnalogCircuit`): board supplies become sources, GPIO pins `McuPin`s, playground resistors, LEDs (color-specific forward curves), potentiometers and loads their analog equivalents, logic outputs stiff drivers. Its answer (LEDs lit by current, board inputs by threshold, A-pin voltages) replaces the level-based one. On Run, `PinTracker.useAnalog` steps a circuit with capacitors, inductors or a signal generator in simulated time (0.1 ms steps) with every pin edge in order; other circuits are solved at their DC point per frame. Tests: `analog/project.test.ts` (battery divider, NPN switch, transistor pulling a board input, 7805, isolated battery circuit, RC charge and discharge against 5·(1 − e^(−t/τ))); `analog.live.test.ts` runs Blink and AnalogReadSerial firmware through an NPN switch, an RC network and a 7805; Playwright places every analog part, picks a capacitor preset and, with the compiler, runs an NPN-switched LED, Blink into an RC read on A0, and a 7805 powering an LED and a divider.
+  - Known limits of step B: editing the circuit while running rebuilds it from its DC point, so capacitor charge is not carried over; a PWM pin counts as HIGH in circuits without capacitors; the "not connected to GND" check does not know that a transistor can complete an LED's path, so it still warns for an LED on a collector.
+  - Step A: a modified-nodal-analysis solver with Newton iteration (junction limiting, source stepping) and backward-Euler transient steps (halved up to 8 times), reporting `singular`, `floating`, `no-convergence` and `invalid` as `AnalogError` instead of hanging or returning NaN. Models from datasheets for 35 parts: resistor, ceramic and electrolytic capacitors (reverse-polarity warning), inductor, six diodes including the 1N4733 Zener, five BJTs, four MOSFETs, five op-amps with supply-limited swing, two optocouplers, four regulators with dropout, three batteries, an adjustable supply and a signal generator, each with an original SVG drawing. The microcontroller pin interface (output behind 25 Ω, high-impedance input, pull-up, digital thresholds with hysteresis, 10-bit ADC) is documented in the module README. 152 tests cover the divider, RC and RL curves, diode drops, rectifier and ripple, Zener regulation, transistor and MOSFET switching, inverting and non-inverting amplifiers with clipping, 7805 in and out of dropout, LM317, and optocoupler transfer. Measured about 10 µs per transient step for 20 unknowns.
+  - Limits: no AC analysis, temperature or device capacitances; op-amp output current is not drawn from its supply pins; regulators have no current limit; MOSFETs have no body diode; BJTs have no Early effect or series resistance, so VCE(sat) reads lower than real parts.
+
+- [x] **T14.3 Modules and sensors** (branch `feat/modules`, one PR per batch)
+  - Done when: e-paper displays (1.54", 2.13", 2.9"), the 4-pin I2C SSD1306, BMP280 (I2C and SPI), GPS NEO-6M, a photodiode module, DS3231, A4988, L293D and 1- and 2-channel relay modules each have a device model from the datasheet with unit tests, a palette entry, run-loop wiring, a starter example and a Playwright check.
+  - Modules have no @wokwi/elements component, so each `PartDef` in `packages/circuit/src/parts/catalog/` carries its own SVG (`draw`, built from `catalog/art.ts`) and its live element properties (`live`). `apps/web/src/features/canvas/moduleElements.ts` turns them into `iotsprout-*` web components: `data-show`/`data-hide`/`data-rotate`/`data-text` follow the live values, and a `<canvas data-screen>` takes a display's pixels through `imageData`/`redraw()` like the wokwi OLED.
+  - Batch 1, displays: `Epaper` (SSD1680-family command set of Waveshare's B/W V2 modules: RAM window and counters, the 8 data entry modes, Display Update Control 1/2, Master Activation with BUSY high for 2 s (full) or 0.3 s (partial), SW and hardware reset, deep sleep; the image stays after a run stops) and the `ssd1306-i2c` binding of `Ssd1306` for the 4-pin module. Example "E-paper display" streams Adafruit GFX bands with raw commands (no e-paper library: the common ones are GPL); "OLED (4-pin I2C)" uses Adafruit_SSD1306. Tests: `epaper.test.ts`, `oledI2c.test.ts`, `circuit/src/modules.test.ts`, `e2e/modules.spec.ts`.
+  - Known limits: the red RAM, LUT and voltage commands are accepted but not shown or used; no 3-wire SPI.
+  - Batch 2, sensors: `Bmp280` (datasheet registers, the int32/int64 compensation formulas inverted by binary search over the datasheet's example trimming values, forced and normal modes with t_meas, status, soft reset; I2C at 0x76/0x77 by SDO, or 4-wire SPI chosen by wiring), `PhotodiodeModule` (BPW34 responsivity, 50 µA at 1 klx, into 47 kΩ; LM393 DO), `Gps` (NEO-6M default NMEA burst RMC, VTG, GGA, GSA, GSV, GLL each second with checksums; to a hardware UART's RX or bit-banged 8N1 on any pin) and `Ds3231` (time with century bit, both alarms with mask bits and DY/DT, INT/SQW interrupt or square wave, OSF/BSY/CONV, temperature in 0.25 °C). The Adafruit BMP280 Library (MIT) joins the compiler image. Properties panel: BMP280 temperature and pressure, light in lux, GPS position, altitude, speed, course, satellites and fix, DS3231 temperature. Datasheet fixes ([PR #138](https://github.com/tranvix0910/iotsprout/pull/138)): BMP280 readings have 16 bits at ×1 to 20 at ×16 oversampling (tables 4 and 5); the DS3231 part's `initTime` is the time its CR2032 kept ("now", the default, uses this computer's clock; an ISO time sets one), with OSF clear, and "none" ("No battery (fresh chip)" in the properties panel) is a fresh chip: OSF set, time registers at 2000-01-01 00:00:00, so RTClib `lostPower()` is true; EOSC does not set OSF, because the model runs on VCC. Tests: `bmp280.test.ts`, `sensors2.test.ts`, `e2e/modules.spec.ts`.
+  - Known limits: no BMP280 IIR filter or oversampling noise; no DS3231 battery-only (VBAT) mode; the GPS ignores what arrives on RX (UBX/PUBX); the DS3231 32K pin is not driven. RTClib 2.1.4 reads the DS3231 temperature MSB unsigned, so sketches print 252.50 for -3.50 °C (the model's registers follow the datasheet).
+  - Batch 3, drivers: `A4988` (translator in sixteenth steps, the MS1–MS3 table, moves to the next position of the selected resolution, ENABLE keeps counting with the outputs off and the rotor snaps to the nearest coil phase on re-enable, RESET home, SLEEP, carrier pull-ups and pull-downs, needs VMOT and VDD), `L293d` (function table, high-impedance outputs, motor drive integrated over every pin edge so PWM on EN or IN gives the duty's speed, brake and coast, needs VCC1 and VCC2) and the 1- and 2-channel relay modules (circuit model: the optocoupler input is a `load` per channel, `trigger` "low" or "high" picks which one energizes it, COM switches between NC and NO). `load` behaviors gained an optional `channel` so one part can report several coils. Tests: `drivers.test.ts`, the relay and binding tests in `circuit/src/modules.test.ts`, `e2e/modules.spec.ts`.
+  - Batch 4, more e-paper panels (branch `feat/epaper-more`): `Epaper` gained the 2.13" and 2.9" B/W/R panels (RED RAM shown as red after Display Update Control 1's red option, no partial waveform) and the 4.2" 400x300 B/W panel, each with Waveshare's published full refresh time (15 s, 14 s, 5 s). New `Uc8179` (7.5" 800x480 B/W: PSR KW/KWR, DDX polarity, N2OCP, PON required, partial window PTL/PTIN/PTOUT that drives only pixels whose new and old bits differ, BUSY_N LOW 4 s full / 0.4 s partial) and `Acep565` (5.65" 600x448 seven-colour: 3-bit codes two per byte with the DDX table, 35 s refresh) run behind the same `epaper` model, chosen by the `size` prop. Pixels are colour codes (`EPAPER_CODE`); the canvas colours them with `EPAPER_INK`. Five palette parts (`epaper-213-bwr`, `epaper-290-bwr`, `epaper-420`, `epaper-565`, `epaper-750`) and one starter example each, written with raw controller commands and Adafruit GFX bands (no new library). Tests: `epaperMore.test.ts` (compiled fixtures and register-level timing), `examples.compile.test.ts`, `e2e/modules.spec.ts` (each panel's picture in the browser, and the 7.5" partial refresh).
+  - Known limits: the 5.65" refresh time uses Waveshare's "< 35 s" bound; the 7.5" power on/off time (20 ms) is not specified; LUTs, VCOM, border and the temperature sensor are not modelled.
+  - Decision: the A4988 and L293D drawings include the motors they drive (a NEMA 17 face, two DC motor shafts with their speed), because device models bind to board pins only and cannot reach a separate motor part. Their coil and motor outputs are pins for wiring but are not simulated as nets.
+  - Result: all three batches are merged into `integration/all-phases`: batch 1 (e-paper, 4-pin I2C OLED), batch 2 (#129: BMP280, photodiode, GPS, DS3231) and batch 3 (#131: A4988, L293D, 1- and 2-channel relay modules). Every module has a datasheet model with unit tests, a palette entry, run-loop wiring, a starter example and a Playwright check in `e2e/modules.spec.ts`.
 
 ---
 
 ## Backlog (not planned yet)
 
-- ESP32 simulation (needs a QEMU-based backend service; large effort).
 - Breadboard view in addition to the schematic-style canvas.
-- Classroom mode: teachers create classes, assign lessons, view student progress.
 - Comments and Q&A under each lesson.
 - Paid courses and payments.

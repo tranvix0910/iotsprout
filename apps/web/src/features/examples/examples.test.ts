@@ -1,0 +1,51 @@
+import { checkCircuit, Project } from "@iotsprout/circuit";
+import { describe, expect, it } from "vitest";
+import { EXAMPLES } from "./examples";
+
+describe("starter examples", () => {
+  it("has the 8 beginner examples and one per device family", () => {
+    expect(EXAMPLES.map((e) => e.title)).toEqual([
+      "Blink",
+      "Button",
+      "Fade",
+      "Serial",
+      "Potentiometer",
+      "Servo",
+      "Buzzer melody",
+      "Traffic light",
+      "LCD (I2C)",
+      "OLED display",
+      "Keypad",
+      "IR remote",
+      "Temperature and humidity",
+      "Ultrasonic distance",
+      "NeoPixel ring",
+      "Stepper motor",
+      "Pico blink (RP2040)",
+      "E-paper display",
+      'E-paper 2.13" black/white/red',
+      'E-paper 2.9" black/white/red',
+      'E-paper 4.2"',
+      'E-paper 5.65" seven-colour',
+      'E-paper 7.5"',
+      "OLED (4-pin I2C)",
+      "Pressure sensor (BMP280)",
+      "Photodiode light sensor",
+      "GPS (NEO-6M)",
+      "Real-time clock (DS3231)",
+      "Stepper driver (A4988)",
+      "DC motor driver (L293D)",
+      "Relay module",
+    ]);
+  });
+
+  it.each(EXAMPLES.map((e) => [e.id, e] as const))(
+    "%s is a valid circuit with code and no warnings",
+    (_, e) => {
+      expect(() => Project.parse(e.project)).not.toThrow();
+      expect(checkCircuit(e.project)).toEqual([]);
+      expect(e.project.code).toMatch(/void setup\(\)/);
+      expect(e.project.code).toMatch(/void loop\(\)/);
+    },
+  );
+});

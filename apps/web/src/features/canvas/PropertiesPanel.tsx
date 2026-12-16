@@ -1,5 +1,5 @@
 "use client";
-import { partDef } from "@iotsprout/circuit";
+import { formatSi, partDef } from "@iotsprout/circuit";
 import { useId } from "react";
 import { useStore } from "zustand";
 import { WIRE_COLORS } from "./colors";
@@ -8,12 +8,22 @@ import type { CanvasStore } from "./store";
 export const LED_COLORS = ["red", "green", "blue", "yellow", "orange", "white", "purple"];
 export const BUTTON_COLORS = ["red", "green", "blue", "yellow", "black", "white"];
 /** Common E12 values a beginner kit has. */
-export const RESISTOR_VALUES = [100, 220, 330, 470, 1000, 2200, 4700, 10000, 47000, 100000];
+/** E6/E12 values, the same list as the analog resistor's presets in packages/circuit. */
+export const RESISTOR_VALUES = [
+  100, 220, 330, 470, 1000, 2200, 4700, 10000, 22000, 47000, 100000, 1000000,
+];
 
-const ohms = (v: number) => (v >= 1000 ? `${v / 1000} kΩ` : `${v} Ω`);
+const ohms = (v: number) => (v >= 1e6 ? `${v / 1e6} MΩ` : v >= 1000 ? `${v / 1000} kΩ` : `${v} Ω`);
 
 /** Edits the selected part's props or wire's colour. Every change is saved in the project. */
-export function PropertiesPanel({ store }: { store: CanvasStore }) {
+export function PropertiesPanel({
+  store,
+  onAction,
+}: {
+  store: CanvasStore;
+  /** While running: send a one-off input (PIR motion) to a part's device. */
+  onAction?: (part: string, name: string) => void;
+}) {
   const selection = useStore(store, (s) => s.selection);
   const project = useStore(store, (s) => s.project);
   const id = useId();
@@ -130,12 +140,16 @@ export function PropertiesPanel({ store }: { store: CanvasStore }) {
           </select>
         </Field>
       )}
+      <AnalogPresets part={part} set={set} />
       <p className="text-xs text-stone-400">
         Rotation {part.rotation}°. Press R to rotate, arrow keys to move.
       </p>
-      {part.type !== "arduino-uno" && (
-        <DeleteButton onClick={() => s.deletePart(part.id)} label="Delete part" />
-      )}
+      <ModelInputs
+        part={part}
+        set={set}
+        onAction={onAction && ((name) => onAction(part.id, name))}
+      />
+      {!def.board && <DeleteButton onClick={() => s.deletePart(part.id)} label="Delete part" />}
     </section>
   );
 }
@@ -171,5 +185,227 @@ function DeleteButton({ onClick, label }: { onClick: () => void; label: string }
     >
       {label}
     </button>
+  );
+}
+
+/**
+ * Value pickers for an analog part's preset props: capacitance, inductance, supply voltage,
+ * signal shape and frequency. A value set outside the presets (an imported project) stays listed.
+ */
+function AnalogPresets({
+  part,
+  set,
+}: {
+  part: { type: string; props: Record<string, string | number | boolean> };
+  set(key: string, value: string | number | boolean): void;
+}) {
+  const id = useId();
+  const def = partDef(part.type);
+  const presets = def.analog?.presets ?? {};
+  return (
+    <>
+      {Object.entries(presets).map(([key, { unit, values }]) => {
+        const current = part.props[key] ?? def.defaults?.[key];
+        const numeric = typeof values[0] === "number";
+        const options =
+          current === undefined || values.includes(current as never)
+            ? values
+            : [current, ...values];
+        return (
+          <Field key={key} label={key[0]!.toUpperCase() + key.slice(1)} htmlFor={`${id}-${key}`}>
+            <select
+              id={`${id}-${key}`}
+              value={String(current)}
+              onChange={(e) => set(key, numeric ? Number(e.target.value) : e.target.value)}
+              className={inputClass}
+            >
+              {options.map((v) => (
+                <option key={String(v)} value={String(v)}>
+                  {typeof v === "number" ? formatSi(v, unit) : String(v)}
+                </option>
+              ))}
+            </select>
+          </Field>
+        );
+      })}
+    </>
+  );
+}
+
+/** A slider for one numeric part prop: [prop, label, min, max, step, unit]. */
+type Slider = [string, string, number, number, number, string];
+
+/**
+ * Settable inputs of parts run by device models or the resolver. Each is a part prop, so it is
+ * saved with the project and, while running, sent to the part's device as it changes.
+ */
+export const SLIDERS: Record<string, Slider[]> = {
+  dht22: [
+    ["temperature", "Temperature", -40, 80, 0.5, "°C"],
+    ["humidity", "Humidity", 0, 100, 1, "%"],
+  ],
+  "hc-sr04": [["distance", "Distance", 2, 400, 1, "cm"]],
+  "ntc-temperature-sensor": [["temperature", "Temperature", -24, 80, 1, "°C"]],
+  "gas-sensor": [["ppm", "Gas", 100, 10000, 50, "ppm"]],
+  "flame-sensor": [["flame", "Flame", 0, 1, 0.05, ""]],
+  "big-sound-sensor": [
+    ["level", "Loudness", 0, 1, 0.05, ""],
+    ["frequency", "Pitch", 50, 5000, 50, "Hz"],
+  ],
+  "small-sound-sensor": [
+    ["level", "Loudness", 0, 1, 0.05, ""],
+    ["frequency", "Pitch", 50, 5000, 50, "Hz"],
+  ],
+  "heart-beat-sensor": [["bpm", "Heart rate", 30, 200, 1, "bpm"]],
+  hx711: [["load", "Weight", 0, 50, 0.1, "kg"]],
+  mpu6050: [
+    ["accelX", "Acceleration X", -2, 2, 0.05, "g"],
+    ["accelY", "Acceleration Y", -2, 2, 0.05, "g"],
+    ["accelZ", "Acceleration Z", -2, 2, 0.05, "g"],
+    ["rotationX", "Rotation X", -250, 250, 1, "°/s"],
+    ["rotationY", "Rotation Y", -250, 250, 1, "°/s"],
+    ["rotationZ", "Rotation Z", -250, 250, 1, "°/s"],
+    ["temperature", "Temperature", -40, 85, 0.5, "°C"],
+  ],
+  "slide-potentiometer": [["value", "Position", 0, 1023, 1, ""]],
+  bmp280: [
+    ["temperature", "Temperature", -40, 85, 0.1, "°C"],
+    ["pressure", "Pressure", 300, 1100, 0.25, "hPa"],
+  ],
+  "photodiode-module": [["lux", "Light", 0, 2000, 10, "lux"]],
+  "gps-neo6m": [
+    ["latitude", "Latitude", -90, 90, 0.00001, "°"],
+    ["longitude", "Longitude", -180, 180, 0.00001, "°"],
+    ["altitude", "Altitude", -100, 5000, 1, "m"],
+    ["speed", "Speed", 0, 200, 0.5, "km/h"],
+    ["course", "Course", 0, 359, 1, "°"],
+    ["satellites", "Satellites", 3, 12, 1, ""],
+  ],
+  ds3231: [["temperature", "Temperature", -40, 85, 0.25, "°C"]],
+  "analog-joystick": [
+    ["x", "Horizontal", -1, 1, 0.05, ""],
+    ["y", "Vertical", -1, 1, 0.05, ""],
+  ],
+};
+
+/** Inputs of a part that are not plain props: switches and key text. */
+function ModelInputs({
+  part,
+  set,
+  onAction,
+}: {
+  part: { id: string; type: string; props: Record<string, string | number | boolean> };
+  set(key: string, value: string | number | boolean): void;
+  /** Sends a one-off input to the running device ("motion"); absent while stopped. */
+  onAction?: (name: string) => void;
+}) {
+  const id = useId();
+  const sliders = SLIDERS[part.type] ?? [];
+  const def = partDef(part.type);
+  return (
+    <>
+      {sliders.map(([key, label, min, max, step, unit]) => {
+        const value = Number(part.props[key] ?? def.defaults?.[key] ?? min);
+        return (
+          <Field
+            key={key}
+            label={`${label} (${value}${unit ? ` ${unit}` : ""})`}
+            htmlFor={`${id}-${key}`}
+          >
+            <input
+              id={`${id}-${key}`}
+              type="range"
+              min={min}
+              max={max}
+              step={step}
+              value={value}
+              onChange={(e) => set(key, Number(e.target.value))}
+              className="accent-sprout"
+            />
+          </Field>
+        );
+      })}
+      {part.type === "ds3231" && (
+        <Field label="Clock at start" htmlFor={`${id}-clock`}>
+          <select
+            id={`${id}-clock`}
+            value={part.props.initTime === "none" ? "none" : String(part.props.initTime ?? "now")}
+            onChange={(e) => set("initTime", e.target.value)}
+            className={inputClass}
+          >
+            <option value="now">Battery kept the time (this computer&apos;s clock)</option>
+            <option value="none">No battery (fresh chip)</option>
+            {part.props.initTime !== undefined &&
+              part.props.initTime !== "now" &&
+              part.props.initTime !== "none" && (
+                <option value={String(part.props.initTime)}>
+                  Battery kept the time ({String(part.props.initTime)})
+                </option>
+              )}
+          </select>
+        </Field>
+      )}
+      {part.type === "tilt-switch" && (
+        <label className="flex items-center gap-2 text-stone-300">
+          <input
+            type="checkbox"
+            checked={part.props.tilted === true}
+            onChange={(e) => set("tilted", e.target.checked)}
+            className="accent-sprout"
+          />
+          Tilted
+        </label>
+      )}
+      {part.type === "gps-neo6m" && (
+        <label className="flex items-center gap-2 text-stone-300">
+          <input
+            type="checkbox"
+            checked={part.props.fix !== false}
+            onChange={(e) => set("fix", e.target.checked)}
+            className="accent-sprout"
+          />
+          Satellite fix
+        </label>
+      )}
+      {part.type === "dip-switch-8" && (
+        <fieldset className="flex flex-wrap gap-2 text-stone-300">
+          <legend className="mb-1">Switches</legend>
+          {Array.from({ length: 8 }, (_, i) => {
+            const bits = Number(part.props.bits ?? 0);
+            return (
+              <label key={i} className="flex items-center gap-1">
+                <input
+                  type="checkbox"
+                  checked={((bits >> i) & 1) === 1}
+                  onChange={(e) =>
+                    set("bits", e.target.checked ? bits | (1 << i) : bits & ~(1 << i))
+                  }
+                  className="accent-sprout"
+                />
+                {i + 1}
+              </label>
+            );
+          })}
+        </fieldset>
+      )}
+      {part.type === "pir-motion-sensor" && onAction && (
+        <button
+          type="button"
+          onClick={() => onAction("motion")}
+          className="self-start rounded-md border border-stone-600 px-3 py-1 text-stone-100 hover:border-sprout focus-visible:ring-2 focus-visible:ring-sprout focus-visible:outline-none"
+        >
+          Wave in front of it
+        </button>
+      )}
+      {(part.type === "membrane-keypad" || part.type === "membrane-keypad-4x3") && (
+        <p className="text-xs text-stone-400">Press keys on the keypad while running.</p>
+      )}
+      {part.type === "ir-remote" && (
+        <p className="text-xs text-stone-400">Press the remote&rsquo;s buttons while running.</p>
+      )}
+      {part.type === "rotary-encoder" && (
+        <p className="text-xs text-stone-400">Turn the knob (drag or arrow keys) while running.</p>
+      )}
+    </>
   );
 }

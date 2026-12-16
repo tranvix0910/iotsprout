@@ -20,7 +20,20 @@ import { PartView, type PartInput } from "./PartView";
 import type { CanvasStore } from "./store";
 
 /** Parts a learner operates on the canvas while the sketch runs. */
-const INTERACTIVE = new Set(["pushbutton", "potentiometer", "slide-switch"]);
+const INTERACTIVE = new Set([
+  "pushbutton",
+  "pushbutton-6mm",
+  "potentiometer",
+  "slide-potentiometer",
+  "slide-switch",
+  "analog-joystick",
+  "dip-switch-8",
+  "membrane-keypad",
+  "membrane-keypad-4x3",
+  "ir-remote",
+  "rotary-encoder",
+  "rotary-dialer",
+]);
 export const PART_MIME = "application/x-iotsprout-part";
 
 type Gesture =
@@ -29,7 +42,11 @@ type Gesture =
   | { kind: "pinch"; dist: number; mid: Point };
 
 const isTyping = (t: EventTarget | null) =>
-  t instanceof HTMLElement && (t.isContentEditable || /^(INPUT|SELECT|TEXTAREA)$/.test(t.tagName));
+  t instanceof HTMLElement &&
+  (t.isContentEditable ||
+    /^(INPUT|SELECT|TEXTAREA)$/.test(t.tagName) ||
+    // The code editor has its own undo.
+    !!t.closest(".monaco-editor"));
 
 export function Canvas({
   store,
@@ -396,7 +413,7 @@ export function Canvas({
         </CanvasButton>
       </div>
       {pending && (
-        <p className="absolute top-3 left-1/2 -translate-x-1/2 rounded-md bg-stone-900/90 px-3 py-1 text-sm text-signal">
+        <p className="pointer-events-none absolute top-3 left-1/2 -translate-x-1/2 rounded-md bg-stone-900/90 px-3 py-1 text-sm text-signal">
           Click another pin to finish the wire. Click the grid to add a bend. Esc cancels.
         </p>
       )}

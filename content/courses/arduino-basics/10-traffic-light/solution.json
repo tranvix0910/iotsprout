@@ -1,0 +1,231 @@
+{
+  "version": 1,
+  "board": "arduino-uno",
+  "parts": [
+    {
+      "id": "uno",
+      "type": "arduino-uno",
+      "x": 60,
+      "y": 260,
+      "rotation": 0,
+      "props": {}
+    },
+    {
+      "id": "r1",
+      "type": "resistor",
+      "x": 130,
+      "y": 175,
+      "rotation": 0,
+      "props": {
+        "resistance": 220
+      }
+    },
+    {
+      "id": "led1",
+      "type": "led",
+      "x": 150,
+      "y": 80,
+      "rotation": 0,
+      "props": {
+        "color": "red"
+      }
+    },
+    {
+      "id": "r2",
+      "type": "resistor",
+      "x": 200,
+      "y": 175,
+      "rotation": 0,
+      "props": {
+        "resistance": 220
+      }
+    },
+    {
+      "id": "led2",
+      "type": "led",
+      "x": 220,
+      "y": 80,
+      "rotation": 0,
+      "props": {
+        "color": "yellow"
+      }
+    },
+    {
+      "id": "r3",
+      "type": "resistor",
+      "x": 270,
+      "y": 175,
+      "rotation": 0,
+      "props": {
+        "resistance": 220
+      }
+    },
+    {
+      "id": "led3",
+      "type": "led",
+      "x": 290,
+      "y": 80,
+      "rotation": 0,
+      "props": {
+        "color": "green"
+      }
+    },
+    {
+      "id": "btn",
+      "type": "pushbutton",
+      "x": 380,
+      "y": 120,
+      "rotation": 0,
+      "props": {
+        "color": "blue",
+        "pressed": false
+      }
+    }
+  ],
+  "wires": [
+    {
+      "id": "w1",
+      "from": {
+        "part": "uno",
+        "pin": "12"
+      },
+      "to": {
+        "part": "r1",
+        "pin": "1"
+      },
+      "color": "green",
+      "points": []
+    },
+    {
+      "id": "w2",
+      "from": {
+        "part": "r1",
+        "pin": "2"
+      },
+      "to": {
+        "part": "led1",
+        "pin": "A"
+      },
+      "color": "green",
+      "points": []
+    },
+    {
+      "id": "w3",
+      "from": {
+        "part": "led1",
+        "pin": "C"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "GND.1"
+      },
+      "color": "black",
+      "points": []
+    },
+    {
+      "id": "w4",
+      "from": {
+        "part": "uno",
+        "pin": "11"
+      },
+      "to": {
+        "part": "r2",
+        "pin": "1"
+      },
+      "color": "green",
+      "points": []
+    },
+    {
+      "id": "w5",
+      "from": {
+        "part": "r2",
+        "pin": "2"
+      },
+      "to": {
+        "part": "led2",
+        "pin": "A"
+      },
+      "color": "green",
+      "points": []
+    },
+    {
+      "id": "w6",
+      "from": {
+        "part": "led2",
+        "pin": "C"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "GND.1"
+      },
+      "color": "black",
+      "points": []
+    },
+    {
+      "id": "w7",
+      "from": {
+        "part": "uno",
+        "pin": "10"
+      },
+      "to": {
+        "part": "r3",
+        "pin": "1"
+      },
+      "color": "green",
+      "points": []
+    },
+    {
+      "id": "w8",
+      "from": {
+        "part": "r3",
+        "pin": "2"
+      },
+      "to": {
+        "part": "led3",
+        "pin": "A"
+      },
+      "color": "green",
+      "points": []
+    },
+    {
+      "id": "w9",
+      "from": {
+        "part": "led3",
+        "pin": "C"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "GND.1"
+      },
+      "color": "black",
+      "points": []
+    },
+    {
+      "id": "w10",
+      "from": {
+        "part": "uno",
+        "pin": "2"
+      },
+      "to": {
+        "part": "btn",
+        "pin": "1.l"
+      },
+      "color": "green",
+      "points": []
+    },
+    {
+      "id": "w11",
+      "from": {
+        "part": "btn",
+        "pin": "2.r"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "GND.2"
+      },
+      "color": "black",
+      "points": []
+    }
+  ],
+  "code": "// Traffic light with a pedestrian button.\n\nconst int RED = 12;\nconst int YELLOW = 11;\nconst int GREEN = 10;\nconst int BUTTON = 2;\n\nvoid setup() {\n  pinMode(RED, OUTPUT);\n  pinMode(YELLOW, OUTPUT);\n  pinMode(GREEN, OUTPUT);\n  pinMode(BUTTON, INPUT_PULLUP);\n  digitalWrite(GREEN, HIGH);       // cars may drive\n}\n\nvoid loop() {\n  if (digitalRead(BUTTON) == LOW) {   // someone wants to cross\n    letPeopleCross();\n  }\n}\n\nvoid letPeopleCross() {\n  digitalWrite(GREEN, LOW);\n  digitalWrite(YELLOW, HIGH);      // cars: get ready to stop\n  delay(1000);\n  digitalWrite(YELLOW, LOW);\n  digitalWrite(RED, HIGH);         // cars stop, people cross\n  delay(3000);\n  digitalWrite(RED, LOW);\n  digitalWrite(GREEN, HIGH);       // cars may drive again\n}\n"
+}

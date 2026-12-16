@@ -3,14 +3,19 @@
  * and what each board input pin reads.
  *
  * This is a level-based model for beginner circuits, not SPICE:
- * - A net is driven by a board output, a supply pin (5V, 3.3V, VIN) or ground. Closed switches
+ * - A net is driven by a board output, a supply pin (5V, 3.3V, VIN), ground or a logic part's
+ *   output. Closed switches
  *   and wires join nets directly; resistors pass a level through but lose to a direct drive.
  * - An LED lights when its anode reaches a HIGH source and its cathode reaches ground, through
  *   wires, closed switches and resistors.
  * - Voltage dividers (potentiometer, photoresistor) give an analog voltage on their output pin.
+ *
+ * A project with analog parts (transistors, capacitors, regulators...) is also solved as a real
+ * circuit (analog/project.ts), and that answer replaces the level-based one where it has one.
  */
+import { hasAnalogParts, mergeAnalog, solveAnalog, type AnalogFrame } from "./analog/project";
 import { buildNetlist, pinKey, type Netlist } from "./netlist";
-import { partDef, unoSimPin, unoSupply } from "./parts";
+import { partDef } from "./parts";
 import type { Behavior } from "./parts/types";
 import type { Part, Project } from "./schema";
 
@@ -21,6 +26,16 @@ export interface BoardState {
   outputs: Partial<Record<BoardPin, boolean>>;
   /** Pins configured INPUT_PULLUP. They read HIGH unless pulled low. */
   pullups?: BoardPin[];
+  /**
+   * Output pins of logic parts (gates, flip-flops, 74HC chips) by pin key ("u1:QA"), from
+   * LogicCircuit. They drive their nets like board outputs.
+   */
+  driven?: Record<string, boolean>;
+  /**
+   * The analog solve for this moment, from a running AnalogCircuit. Without it, a project with
+   * analog parts is solved at its DC operating point.
+   */
+  analog?: AnalogFrame;
 }
 
 export type Level = "high" | "low" | "floating";
@@ -41,6 +56,8 @@ export interface Resolution {
   analog: Partial<Record<BoardPin, number>>;
   /** Level of every net in the direct netlist (wires and closed switches only). */
   netLevels: Level[];
+  /** Set when the project has analog parts and the solver could not solve it. */
+  analogError?: string;
 }
 
 const behaviors = (part: Part) => partDef(part.type).behaviors;
@@ -67,18 +84,23 @@ function drivenNets(project: Project, net: Netlist, board: BoardState): Sources 
   const high = new Set<number>();
   const low = new Set<number>();
   for (const part of project.parts) {
-    if (part.type !== "arduino-uno") continue;
-    for (const pin of partDef(part.type).pins) {
+    const { board: bd, pins } = partDef(part.type);
+    if (!bd) continue;
+    for (const pin of pins) {
       const id = net.netOf.get(pinKey({ part: part.id, pin: pin.name }));
       if (id === undefined) continue;
       if (pin.kind === "ground") low.add(id);
-      else if (unoSupply(pin.name)) high.add(id);
-      const sim = unoSimPin(pin.name);
+      else if (bd.supply(pin.name)) high.add(id);
+      const sim = bd.simPin(pin.name);
       const out = sim && board.outputs[sim];
       if (out === true) high.add(id);
       if (out === false) low.add(id);
     }
     // power pins of other parts do not drive; only the board supplies power
+  }
+  for (const [key, level] of Object.entries(board.driven ?? {})) {
+    const id = net.netOf.get(key);
+    if (id !== undefined) (level ? high : low).add(id);
   }
   return { high, low };
 }
@@ -91,6 +113,13 @@ function levelOf(id: number, s: Sources): Level {
 }
 
 export function resolve(project: Project, board: BoardState): Resolution {
+  const levels = resolveLevels(project, board);
+  if (!board.analog && !hasAnalogParts(project)) return levels;
+  const frame = board.analog ?? solveAnalog(project, board);
+  return frame ? mergeAnalog(levels, frame) : levels;
+}
+
+function resolveLevels(project: Project, board: BoardState): Resolution {
   const direct = directNetlist(project);
   const conductive = conductiveNetlist(project);
   const dSrc = drivenNets(project, direct, board);
@@ -125,7 +154,9 @@ export function resolve(project: Project, board: BoardState): Resolution {
         if (b.channel) state.channels = { ...state.channels, [b.channel]: on };
         else state.lit = on;
       } else if (b.kind === "load") {
-        state.active = anodeHigh(part, b.signal) && reachesGround(part, b.ground);
+        const on = anodeHigh(part, b.signal) && reachesGround(part, b.ground);
+        if (b.channel) state.channels = { ...state.channels, [b.channel]: on };
+        else state.active = on;
       } else if (b.kind === "divider") {
         const powered = reachesHigh(part, b.high) && reachesGround(part, b.low);
         const volts = powered ? 5 * Math.min(1, Math.max(0, b.ratio(part))) : 0;
@@ -138,9 +169,10 @@ export function resolve(project: Project, board: BoardState): Resolution {
 
   const inputs: Partial<Record<BoardPin, boolean>> = {};
   for (const part of project.parts) {
-    if (part.type !== "arduino-uno") continue;
-    for (const pin of partDef(part.type).pins) {
-      const sim = unoSimPin(pin.name);
+    const { board: bd, pins } = partDef(part.type);
+    if (!bd) continue;
+    for (const pin of pins) {
+      const sim = bd.simPin(pin.name);
       if (!sim || board.outputs[sim] !== undefined) continue;
       const lvl = netLevels[at(direct, part, pin.name)] ?? "floating";
       if (lvl === "high") inputs[sim] = true;
@@ -160,9 +192,10 @@ export function resolve(project: Project, board: BoardState): Resolution {
 function boardPinsOn(project: Project, net: Netlist, id: number): BoardPin[] {
   const pins: BoardPin[] = [];
   for (const part of project.parts) {
-    if (part.type !== "arduino-uno") continue;
-    for (const pin of partDef(part.type).pins) {
-      const sim = unoSimPin(pin.name);
+    const { board: bd, pins: defs } = partDef(part.type);
+    if (!bd) continue;
+    for (const pin of defs) {
+      const sim = bd.simPin(pin.name);
       if (sim && net.netOf.get(pinKey({ part: part.id, pin: pin.name })) === id) pins.push(sim);
     }
   }

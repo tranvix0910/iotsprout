@@ -1,0 +1,147 @@
+import { existsSync, readdirSync } from "node:fs";
+import { join } from "node:path";
+import { checkCircuit, type Checkpoints, type Project } from "@iotsprout/circuit";
+import { boardState, grade, type GradeResult } from "@iotsprout/grader";
+import { AvrRunner, loadHex } from "@iotsprout/sim-core";
+import { describe, expect, it } from "vitest";
+import { courseSlugs, loadCourse, type Lesson } from "./index";
+
+const failed = (r: GradeResult) => r.results.filter((x) => !x.passed);
+const show = (r: GradeResult) => failed(r).map((x) => `${x.description}: ${x.reason}`);
+
+/**
+ * checkCircuit warnings with every pin the sketch uses as an output driven HIGH, the worst
+ * case for LEDs without resistors and shorts. Output pins are taken from a 1 s run.
+ */
+function warnings(project: Project, hex: string) {
+  const runner = new AvrRunner(loadHex(hex));
+  runner.runFor(1000);
+  const outputs = Object.fromEntries(Object.keys(boardState(runner).outputs).map((p) => [p, true]));
+  return checkCircuit(project, { outputs }).map((w) => w.code);
+}
+
+function hexOf(lesson: Lesson, key: string) {
+  const built = lesson.built[key];
+  if (!built) throw new Error(`${lesson.dir}/${key}.hex is missing. Run scripts/build-content.mjs`);
+  return built.hex;
+}
+
+/** Rules a step checks must all be in the lesson's final checkpoints, or be about wiring. */
+const labels = (cp: Checkpoints) => cp.rules.map((r) => r.label);
+
+for (const slug of courseSlugs()) {
+  const { course, lessons } = loadCourse(slug);
+
+  // Each lesson test runs firmware in the simulator for a few simulated seconds: about 1 s
+  // locally, but over 5 s on a busy CI runner, so allow more than vitest's default.
+  describe(`course ${slug}`, { timeout: 30_000 }, () => {
+    it("lists every lesson folder exactly once", () => {
+      const dirs = readdirSync(join(lessons[0]!.dir, ".."), { withFileTypes: true })
+        .filter((d) => d.isDirectory())
+        .map((d) => d.name);
+      expect([...course.lessons].sort()).toEqual(dirs.sort());
+    });
+
+    for (const lesson of lessons) {
+      const name = lesson.meta.slug;
+      describe(name, () => {
+        it("has step bodies with a Hint and a quiz with a valid answer", () => {
+          for (const step of lesson.steps)
+            expect(step.body, `Step ${step.number}`).toMatch(/\*\*Hint:?\*\*/);
+          expect(lesson.quiz.length).toBeGreaterThanOrEqual(3);
+          for (const q of lesson.quiz)
+            for (const a of [q.answer].flat()) expect(q.options[a]).toBeDefined();
+        });
+
+        it("lists the parts its solution uses", () => {
+          const used = new Set(
+            lesson.solution.parts.map((p) => p.type).filter((t) => t !== "arduino-uno"),
+          );
+          expect([...used].sort()).toEqual([...lesson.meta.parts].sort());
+        });
+
+        it("has precompiled firmware that matches the code", () => {
+          for (const [key, built] of Object.entries(lesson.built)) {
+            expect(built, `${key}.hex`).toBeDefined();
+            expect(built!.fresh, `${key}.hex is stale. Run scripts/build-content.mjs`).toBe(true);
+          }
+        });
+
+        it("solution has no circuit warnings", () => {
+          expect(checkCircuit(lesson.solution)).toEqual([]);
+          expect(warnings(lesson.solution, hexOf(lesson, "solution"))).toEqual([]);
+        });
+
+        it("solution passes its checkpoints", () => {
+          const r = grade(lesson.solution, hexOf(lesson, "solution"), lesson.checkpoints);
+          expect(show(r)).toEqual([]);
+        });
+
+        it("solution passes every step check", () => {
+          for (const step of lesson.steps) {
+            if (!step.checkpoints) continue;
+            const r = grade(lesson.solution, hexOf(lesson, "solution"), step.checkpoints);
+            expect(show(r), `Step ${step.number}`).toEqual([]);
+          }
+        });
+
+        it("start project fails with reasons", () => {
+          const r = grade(lesson.start, hexOf(lesson, "start"), lesson.checkpoints);
+          expect(r.passed).toBe(false);
+          for (const x of failed(r)) expect(x.reason.length).toBeGreaterThan(10);
+        });
+
+        it("has at least one wrong variant", () => {
+          expect(Object.values(lesson.variants).some((v) => v.expect === "fail")).toBe(true);
+        });
+
+        for (const [vname, v] of Object.entries(lesson.variants)) {
+          it(`variant ${vname} ${v.expect === "pass" ? "passes" : "fails as described"}`, () => {
+            const r = grade(v.project, hexOf(lesson, `variants/${vname}`), lesson.checkpoints);
+            expect(warnings(v.project, hexOf(lesson, `variants/${vname}`)).sort()).toEqual(
+              [...v.warnings].sort(),
+            );
+            if (v.expect === "pass") {
+              expect(show(r)).toEqual([]);
+              return;
+            }
+            expect(r.passed).toBe(false);
+            const failing = failed(r).map((x) => x.description);
+            for (const label of v.failing) expect(failing).toContain(label);
+            const reasons = failed(r)
+              .map((x) => x.reason)
+              .join("\n");
+            for (const text of v.reasonIncludes) expect(reasons).toContain(text);
+          });
+        }
+
+        it("names a step file only for steps that exist", () => {
+          const dir = join(lesson.dir, "steps");
+          const files = existsSync(dir) ? readdirSync(dir) : [];
+          expect(files.length).toBe(lesson.steps.filter((s) => s.checkpoints).length);
+          for (const s of lesson.steps)
+            for (const label of s.checkpoints ? labels(s.checkpoints) : [])
+              expect(label, `Step ${s.number} rule needs a label`).toBeTruthy();
+        });
+      });
+    }
+  });
+}
+
+// With a compiler running (COMPILER_URL=http://127.0.0.1:8010), also compile every solution
+// from source and grade that firmware, so the stored .hex cannot hide a toolchain change.
+const COMPILER_URL = process.env.COMPILER_URL;
+describe.runIf(COMPILER_URL)("solutions compiled by the live compiler", () => {
+  for (const slug of courseSlugs())
+    for (const lesson of loadCourse(slug).lessons)
+      it(`${slug}/${lesson.meta.slug} compiles and passes`, async () => {
+        const res = await fetch(`${COMPILER_URL}/compile`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ code: lesson.solution.code, board: "arduino:avr:uno" }),
+        });
+        const out = (await res.json()) as { ok: boolean; hex: string; log: string };
+        expect(out.ok, out.log).toBe(true);
+        expect(show(grade(lesson.solution, out.hex, lesson.checkpoints))).toEqual([]);
+      }, 120_000);
+});

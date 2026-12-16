@@ -1,0 +1,904 @@
+// Starter sketches for the modules IoTSprout draws itself. Each uses only the Arduino core and
+// permissively licensed libraries from services/compiler/libraries.txt.
+
+export const EPAPER = `// E-paper: a 2.9" black-and-white module (SSD1680, Waveshare V2 command set) on hardware SPI.
+// Adafruit GFX draws the picture 8 rows at a time, so the Uno needs only 128 bytes for it.
+// A full refresh takes about 2 s while BUSY is HIGH; the picture stays after power is gone.
+#include <SPI.h>
+#include <Adafruit_GFX.h>
+
+const int CS = 10, DC = 9, RST = 8, BUSY = 7;
+const int W = 128, H = 296, BAND = 8;
+GFXcanvas1 band(W, BAND);
+int refreshes = 0;
+
+void waitBusy() {
+  while (digitalRead(BUSY) == HIGH) {}
+}
+
+void command(uint8_t c) {
+  digitalWrite(DC, LOW);
+  digitalWrite(CS, LOW);
+  SPI.transfer(c);
+  digitalWrite(CS, HIGH);
+}
+
+void data(uint8_t d) {
+  digitalWrite(DC, HIGH);
+  digitalWrite(CS, LOW);
+  SPI.transfer(d);
+  digitalWrite(CS, HIGH);
+}
+
+void begin() {
+  digitalWrite(RST, LOW); // hardware reset
+  delay(10);
+  digitalWrite(RST, HIGH);
+  delay(10);
+  waitBusy();
+  command(0x12); // software reset
+  waitBusy();
+  command(0x01); // driver output: 296 gate lines
+  data((H - 1) & 0xFF);
+  data((H - 1) >> 8);
+  data(0x00);
+  command(0x11); // data entry: X then Y, both increasing
+  data(0x03);
+  command(0x44); // RAM X window, in bytes of 8 pixels
+  data(0);
+  data(W / 8 - 1);
+  command(0x45); // RAM Y window, in rows
+  data(0);
+  data(0);
+  data((H - 1) & 0xFF);
+  data((H - 1) >> 8);
+  command(0x3C); // border waveform
+  data(0x05);
+  command(0x21); // display update control 1: normal RAM
+  data(0x00);
+  data(0x80);
+  command(0x18); // internal temperature sensor
+  data(0x80);
+  waitBusy();
+}
+
+// The whole picture, shifted up by \`top\` so each band draws its own 8 rows. Colour 1 is white.
+void scene(Adafruit_GFX &g, int top) {
+  g.fillScreen(1);
+  g.drawRect(0, -top, W, H, 0);
+  g.setTextColor(0);
+  g.setTextSize(2);
+  g.setCursor(10, 16 - top);
+  g.print("IoTSprout");
+  g.fillCircle(64, 140 - top, 36, 0);
+  g.setTextSize(1);
+  g.setCursor(10, 240 - top);
+  g.print("Refresh ");
+  g.print(refreshes);
+}
+
+void show() {
+  command(0x4E); // RAM address counters to the top-left corner
+  data(0);
+  command(0x4F);
+  data(0);
+  data(0);
+  command(0x24); // write the black/white RAM: bit 1 = white
+  digitalWrite(DC, HIGH);
+  digitalWrite(CS, LOW);
+  for (int top = 0; top < H; top += BAND) {
+    scene(band, top);
+    uint8_t *buf = band.getBuffer();
+    for (int i = 0; i < W / 8 * BAND; i++) SPI.transfer(buf[i]);
+  }
+  digitalWrite(CS, HIGH);
+  command(0x22); // full update
+  data(0xF7);
+  command(0x20); // master activation
+  waitBusy();
+}
+
+void setup() {
+  Serial.begin(115200);
+  pinMode(CS, OUTPUT);
+  pinMode(DC, OUTPUT);
+  pinMode(RST, OUTPUT);
+  pinMode(BUSY, INPUT);
+  digitalWrite(CS, HIGH);
+  SPI.begin();
+  begin();
+}
+
+void loop() {
+  refreshes++;
+  show();
+  Serial.print("Refreshed ");
+  Serial.println(refreshes);
+  delay(5000);
+}
+`;
+
+export const OLED_I2C = `// OLED (4-pin I2C): a 0.96" SSD1306 module at address 0x3C shows a title and the uptime.
+#include <Wire.h>
+#include <Adafruit_GFX.h>
+#include <Adafruit_SSD1306.h>
+
+Adafruit_SSD1306 display(128, 64, &Wire, -1);
+
+void setup() {
+  Serial.begin(9600);
+  if (!display.begin(SSD1306_SWITCHCAPVCC, 0x3C)) {
+    Serial.println("Display not found");
+    for (;;) {}
+  }
+  Serial.println("Display ready");
+}
+
+void loop() {
+  unsigned long seconds = millis() / 1000;
+  display.clearDisplay();
+  display.setTextColor(SSD1306_WHITE);
+  display.setTextSize(2);
+  display.setCursor(0, 0);
+  display.print("IoTSprout");
+  display.setTextSize(1);
+  display.setCursor(0, 28);
+  display.print("Uptime: ");
+  display.print(seconds);
+  display.print(" s");
+  // A bar that fills up once a minute.
+  display.drawRect(0, 48, 128, 12, SSD1306_WHITE);
+  display.fillRect(2, 50, (seconds % 60) * 124 / 59, 8, SSD1306_WHITE);
+  display.display();
+  delay(200);
+}
+`;
+
+export const BMP280 = `// BMP280: read temperature, pressure and altitude over I2C (address 0x76) twice a second.
+// Select the sensor to change the weather.
+#include <Wire.h>
+#include <Adafruit_BMP280.h>
+
+Adafruit_BMP280 bmp;
+
+void setup() {
+  Serial.begin(9600);
+  if (!bmp.begin(0x76)) {
+    Serial.println("BMP280 not found");
+    for (;;) {}
+  }
+}
+
+void loop() {
+  Serial.print("Temperature: ");
+  Serial.print(bmp.readTemperature(), 2);
+  Serial.print(" C  Pressure: ");
+  Serial.print(bmp.readPressure() / 100.0, 2);
+  Serial.print(" hPa  Altitude: ");
+  Serial.print(bmp.readAltitude(1013.25), 1);
+  Serial.println(" m");
+  delay(500);
+}
+`;
+
+export const PHOTODIODE = `// Photodiode: AO on A0 rises in proportion to light (about 2.35 V at 1000 lux), and DO on
+// pin 2 goes LOW when it is brighter than the module's trimmer. Select it to change the light.
+const float VOLTS_PER_LUX = 2.35 / 1000;
+
+void setup() {
+  Serial.begin(9600);
+  pinMode(2, INPUT);
+  pinMode(LED_BUILTIN, OUTPUT);
+}
+
+void loop() {
+  float volts = analogRead(A0) * 5.0 / 1023;
+  bool bright = digitalRead(2) == LOW;
+  digitalWrite(LED_BUILTIN, bright ? LOW : HIGH); // a night light
+  Serial.print("Light: ");
+  Serial.print(volts / VOLTS_PER_LUX, 0);
+  Serial.print(" lux (");
+  Serial.print(volts, 2);
+  Serial.print(" V) ");
+  Serial.println(bright ? "bright" : "dark");
+  delay(250);
+}
+`;
+
+export const GPS = `// GPS: read the NEO-6M's NMEA sentences on Serial (GPS TX to the board's RX, pin 0) and print
+// the position from each $GPGGA sentence whose checksum is right. Select the module to move it.
+char line[100];
+byte len = 0;
+
+// Field n (0 = sentence name) of a comma-separated sentence, copied into out.
+void field(const char *s, int n, char *out, int size) {
+  while (n > 0 && *s) {
+    if (*s++ == ',') n--;
+  }
+  int i = 0;
+  while (*s && *s != ',' && *s != '*' && i < size - 1) out[i++] = *s++;
+  out[i] = 0;
+}
+
+bool checksumOk(const char *s) {
+  byte x = 0;
+  for (s++; *s && *s != '*'; s++) x ^= *s;
+  return *s == '*' && strtol(s + 1, NULL, 16) == x;
+}
+
+// ddmm.mmmmm and N/S (or dddmm.mmmmm and E/W) to signed decimal degrees.
+float toDegrees(const char *value, const char *hemisphere) {
+  float v = atof(value);
+  int d = int(v / 100);
+  float deg = d + (v - d * 100) / 60;
+  return (hemisphere[0] == 'S' || hemisphere[0] == 'W') ? -deg : deg;
+}
+
+void handle(const char *s) {
+  if (strncmp(s, "$GPGGA", 6) != 0 || !checksumOk(s)) return;
+  char time[12], lat[14], ns[2], lon[14], ew[2], quality[2], sats[4], alt[10];
+  field(s, 1, time, sizeof time);
+  field(s, 2, lat, sizeof lat);
+  field(s, 3, ns, sizeof ns);
+  field(s, 4, lon, sizeof lon);
+  field(s, 5, ew, sizeof ew);
+  field(s, 6, quality, sizeof quality);
+  field(s, 7, sats, sizeof sats);
+  field(s, 9, alt, sizeof alt);
+  if (quality[0] == '0') {
+    Serial.println("No fix");
+    return;
+  }
+  Serial.print("Lat: ");
+  Serial.print(toDegrees(lat, ns), 5);
+  Serial.print(" Lon: ");
+  Serial.print(toDegrees(lon, ew), 5);
+  Serial.print(" Alt: ");
+  Serial.print(alt);
+  Serial.print(" m Sats: ");
+  Serial.print(atoi(sats));
+  Serial.print(" UTC: ");
+  Serial.println(time);
+}
+
+void setup() {
+  Serial.begin(9600);
+  Serial.println("Waiting for GPS");
+}
+
+void loop() {
+  while (Serial.available()) {
+    char c = Serial.read();
+    if (c == '\\n') {
+      line[len] = 0;
+      handle(line);
+      len = 0;
+    } else if (c != '\\r' && len < sizeof line - 1) {
+      line[len++] = c;
+    }
+  }
+}
+`;
+
+export const DS3231 = `// DS3231: print the time and the chip's temperature each second. Alarm 1 fires 3 s after
+// start and pulls INT/SQW (pin 2) LOW until the sketch clears it.
+#include <RTClib.h>
+
+RTC_DS3231 rtc;
+
+void print2(int n) {
+  if (n < 10) Serial.print('0');
+  Serial.print(n);
+}
+
+void setup() {
+  Serial.begin(9600);
+  pinMode(2, INPUT_PULLUP);
+  if (!rtc.begin()) {
+    Serial.println("DS3231 not found");
+    for (;;) {}
+  }
+  if (rtc.lostPower()) rtc.adjust(DateTime(F(__DATE__), F(__TIME__)));
+  rtc.disable32K();
+  rtc.clearAlarm(1);
+  rtc.clearAlarm(2);
+  rtc.disableAlarm(2);
+  rtc.writeSqwPinMode(DS3231_OFF); // INT/SQW is the alarm interrupt
+  rtc.setAlarm1(rtc.now() + TimeSpan(3), DS3231_A1_Second);
+}
+
+void loop() {
+  static uint8_t last = 60;
+  DateTime now = rtc.now();
+  if (now.second() != last) {
+    last = now.second();
+    print2(now.hour());
+    Serial.print(':');
+    print2(now.minute());
+    Serial.print(':');
+    print2(now.second());
+    Serial.print("  ");
+    Serial.print(rtc.getTemperature(), 2);
+    Serial.println(" C");
+  }
+  if (digitalRead(2) == LOW) {
+    Serial.println("Alarm!");
+    rtc.clearAlarm(1);
+  }
+  delay(50);
+}
+`;
+
+export const A4988 = `// A4988: one turn forward and half a turn back, with STEP on pin 3, DIR on pin 4 and ENABLE
+// (active LOW) on pin 5. MS1-MS3 are low, so each pulse is a full 1.8 degree step.
+const int STEP = 3, DIR = 4, EN = 5;
+const int STEPS_PER_REV = 200;
+
+void turn(int steps, bool forward) {
+  digitalWrite(DIR, forward ? HIGH : LOW);
+  for (int i = 0; i < steps; i++) {
+    digitalWrite(STEP, HIGH);
+    delayMicroseconds(2000);
+    digitalWrite(STEP, LOW);
+    delayMicroseconds(2000);
+  }
+}
+
+void setup() {
+  Serial.begin(9600);
+  pinMode(STEP, OUTPUT);
+  pinMode(DIR, OUTPUT);
+  pinMode(EN, OUTPUT);
+  digitalWrite(EN, LOW);
+}
+
+void loop() {
+  Serial.println("forward one turn");
+  turn(STEPS_PER_REV, true);
+  delay(500);
+  Serial.println("back half a turn");
+  turn(STEPS_PER_REV / 2, false);
+  delay(500);
+}
+`;
+
+export const L293D = `// L293D: motor 1 speeds up and slows down with PWM on EN1 (pin 9), then turns the other way.
+// IN1 (pin 8) and IN2 (pin 7) set the direction; both LOW brakes.
+const int EN1 = 9, IN1 = 8, IN2 = 7;
+
+void run(bool forward) {
+  digitalWrite(IN1, forward ? HIGH : LOW);
+  digitalWrite(IN2, forward ? LOW : HIGH);
+  for (int speed = 0; speed <= 255; speed += 51) {
+    analogWrite(EN1, speed);
+    Serial.print(forward ? "forward " : "backward ");
+    Serial.println(speed);
+    delay(speed == 255 ? 1500 : 400); // stay at full speed a little longer
+  }
+}
+
+void setup() {
+  Serial.begin(9600);
+  pinMode(EN1, OUTPUT);
+  pinMode(IN1, OUTPUT);
+  pinMode(IN2, OUTPUT);
+}
+
+void loop() {
+  run(true);
+  run(false);
+  digitalWrite(IN1, LOW);
+  digitalWrite(IN2, LOW);
+  Serial.println("brake");
+  delay(1000);
+}
+`;
+
+export const RELAY_MODULE = `// Relay module: switch two lamps (LEDs here) through a 2-channel relay module. The inputs
+// are active LOW: writing LOW to IN1 (pin 7) or IN2 (pin 6) energizes that relay.
+const int IN1 = 7, IN2 = 6;
+
+void setup() {
+  Serial.begin(9600);
+  pinMode(IN1, OUTPUT);
+  pinMode(IN2, OUTPUT);
+  digitalWrite(IN1, HIGH); // both off
+  digitalWrite(IN2, HIGH);
+}
+
+void loop() {
+  digitalWrite(IN1, LOW);
+  Serial.println("relay 1 on");
+  delay(1000);
+  digitalWrite(IN1, HIGH);
+  digitalWrite(IN2, LOW);
+  Serial.println("relay 2 on");
+  delay(1000);
+  digitalWrite(IN2, HIGH);
+  Serial.println("both off");
+  delay(1000);
+}
+`;
+
+export const EPAPER_213_BWR = `// E-paper: a 2.13" 122x250 black/white/red module (SSD16xx command set) on hardware SPI.
+// Adafruit GFX draws the picture 8 rows at a time, so the Uno needs only 128 bytes for it.
+#include <SPI.h>
+#include <Adafruit_GFX.h>
+
+const int CS = 10, DC = 9, RST = 8, BUSY = 7;
+const int W = 122, H = 250, BAND = 8;
+const bool RED = true;
+GFXcanvas1 band(W, BAND);
+
+void waitBusy() {
+  while (digitalRead(BUSY) == HIGH) {}
+}
+
+void command(uint8_t c) {
+  digitalWrite(DC, LOW);
+  digitalWrite(CS, LOW);
+  SPI.transfer(c);
+  digitalWrite(CS, HIGH);
+  digitalWrite(DC, HIGH);
+}
+
+void data(uint8_t d) {
+  digitalWrite(CS, LOW);
+  SPI.transfer(d);
+  digitalWrite(CS, HIGH);
+}
+
+void begin() {
+  digitalWrite(RST, LOW);
+  delay(10);
+  digitalWrite(RST, HIGH);
+  delay(10);
+  waitBusy();
+  command(0x12); // software reset
+  waitBusy();
+  command(0x01); // driver output: H gate lines
+  data((H - 1) & 0xFF);
+  data((H - 1) >> 8);
+  data(0x00);
+  command(0x11); // data entry: X then Y, both increasing
+  data(0x03);
+  command(0x44); // RAM X window, in bytes of 8 pixels
+  data(0);
+  data((W + 7) / 8 - 1);
+  command(0x45); // RAM Y window
+  data(0);
+  data(0);
+  data((H - 1) & 0xFF);
+  data((H - 1) >> 8);
+}
+
+// Black ink (colour 0 on white 1): a border and a filled circle in the middle.
+void blackLayer(int top) {
+  band.fillScreen(1);
+  band.drawRect(0, -top, W, H, 0);
+  band.fillCircle(W / 2, H / 2 - top, min(W, H) / 4, 0);
+}
+
+// Red ink (colour 1 on 0): a 20x20 square near the top.
+void redLayer(int top) {
+  band.fillScreen(0);
+  band.fillRect(W / 2 - 10, 20 - top, 20, 20, 1);
+}
+
+void sendRam(uint8_t ram, void (*layer)(int)) {
+  command(0x4E); // address counters to the top-left corner
+  data(0);
+  command(0x4F);
+  data(0);
+  data(0);
+  command(ram);
+  digitalWrite(CS, LOW);
+  for (int top = 0; top < H; top += BAND) {
+    layer(top);
+    uint8_t *buf = band.getBuffer();
+    // The last band may run past the panel; the RAM window would wrap those rows to the top.
+    int rows = min(BAND, H - top);
+    for (int i = 0; i < (W + 7) / 8 * rows; i++) SPI.transfer(buf[i]);
+  }
+  digitalWrite(CS, HIGH);
+}
+
+void setup() {
+  Serial.begin(115200);
+  pinMode(CS, OUTPUT);
+  pinMode(DC, OUTPUT);
+  pinMode(RST, OUTPUT);
+  pinMode(BUSY, INPUT);
+  digitalWrite(CS, HIGH);
+  SPI.begin();
+  begin();
+  sendRam(0x24, blackLayer); // B/W RAM, 1 = white
+  if (RED) sendRam(0x26, redLayer); // RED RAM, 1 = red
+  command(0x22); // full update
+  data(0xF7);
+  command(0x20); // master activation
+  Serial.println("Refreshing");
+  waitBusy();
+  Serial.println("Refreshed");
+}
+
+void loop() {}
+`;
+
+export const EPAPER_290_BWR = `// E-paper: a 2.9" 128x296 black/white/red module (SSD16xx command set) on hardware SPI.
+// Adafruit GFX draws the picture 8 rows at a time, so the Uno needs only 128 bytes for it.
+#include <SPI.h>
+#include <Adafruit_GFX.h>
+
+const int CS = 10, DC = 9, RST = 8, BUSY = 7;
+const int W = 128, H = 296, BAND = 8;
+const bool RED = true;
+GFXcanvas1 band(W, BAND);
+
+void waitBusy() {
+  while (digitalRead(BUSY) == HIGH) {}
+}
+
+void command(uint8_t c) {
+  digitalWrite(DC, LOW);
+  digitalWrite(CS, LOW);
+  SPI.transfer(c);
+  digitalWrite(CS, HIGH);
+  digitalWrite(DC, HIGH);
+}
+
+void data(uint8_t d) {
+  digitalWrite(CS, LOW);
+  SPI.transfer(d);
+  digitalWrite(CS, HIGH);
+}
+
+void begin() {
+  digitalWrite(RST, LOW);
+  delay(10);
+  digitalWrite(RST, HIGH);
+  delay(10);
+  waitBusy();
+  command(0x12); // software reset
+  waitBusy();
+  command(0x01); // driver output: H gate lines
+  data((H - 1) & 0xFF);
+  data((H - 1) >> 8);
+  data(0x00);
+  command(0x11); // data entry: X then Y, both increasing
+  data(0x03);
+  command(0x44); // RAM X window, in bytes of 8 pixels
+  data(0);
+  data((W + 7) / 8 - 1);
+  command(0x45); // RAM Y window
+  data(0);
+  data(0);
+  data((H - 1) & 0xFF);
+  data((H - 1) >> 8);
+}
+
+// Black ink (colour 0 on white 1): a border and a filled circle in the middle.
+void blackLayer(int top) {
+  band.fillScreen(1);
+  band.drawRect(0, -top, W, H, 0);
+  band.fillCircle(W / 2, H / 2 - top, min(W, H) / 4, 0);
+}
+
+// Red ink (colour 1 on 0): a 20x20 square near the top.
+void redLayer(int top) {
+  band.fillScreen(0);
+  band.fillRect(W / 2 - 10, 20 - top, 20, 20, 1);
+}
+
+void sendRam(uint8_t ram, void (*layer)(int)) {
+  command(0x4E); // address counters to the top-left corner
+  data(0);
+  command(0x4F);
+  data(0);
+  data(0);
+  command(ram);
+  digitalWrite(CS, LOW);
+  for (int top = 0; top < H; top += BAND) {
+    layer(top);
+    uint8_t *buf = band.getBuffer();
+    // The last band may run past the panel; the RAM window would wrap those rows to the top.
+    int rows = min(BAND, H - top);
+    for (int i = 0; i < (W + 7) / 8 * rows; i++) SPI.transfer(buf[i]);
+  }
+  digitalWrite(CS, HIGH);
+}
+
+void setup() {
+  Serial.begin(115200);
+  pinMode(CS, OUTPUT);
+  pinMode(DC, OUTPUT);
+  pinMode(RST, OUTPUT);
+  pinMode(BUSY, INPUT);
+  digitalWrite(CS, HIGH);
+  SPI.begin();
+  begin();
+  sendRam(0x24, blackLayer); // B/W RAM, 1 = white
+  if (RED) sendRam(0x26, redLayer); // RED RAM, 1 = red
+  command(0x22); // full update
+  data(0xF7);
+  command(0x20); // master activation
+  Serial.println("Refreshing");
+  waitBusy();
+  Serial.println("Refreshed");
+}
+
+void loop() {}
+`;
+
+export const EPAPER_420 = `// E-paper: a 4.2" 400x300 black-and-white module (SSD16xx command set) on hardware SPI.
+// Adafruit GFX draws the picture 8 rows at a time, so the Uno needs only 400 bytes for it.
+#include <SPI.h>
+#include <Adafruit_GFX.h>
+
+const int CS = 10, DC = 9, RST = 8, BUSY = 7;
+const int W = 400, H = 300, BAND = 8;
+const bool RED = false;
+GFXcanvas1 band(W, BAND);
+
+void waitBusy() {
+  while (digitalRead(BUSY) == HIGH) {}
+}
+
+void command(uint8_t c) {
+  digitalWrite(DC, LOW);
+  digitalWrite(CS, LOW);
+  SPI.transfer(c);
+  digitalWrite(CS, HIGH);
+  digitalWrite(DC, HIGH);
+}
+
+void data(uint8_t d) {
+  digitalWrite(CS, LOW);
+  SPI.transfer(d);
+  digitalWrite(CS, HIGH);
+}
+
+void begin() {
+  digitalWrite(RST, LOW);
+  delay(10);
+  digitalWrite(RST, HIGH);
+  delay(10);
+  waitBusy();
+  command(0x12); // software reset
+  waitBusy();
+  command(0x01); // driver output: H gate lines
+  data((H - 1) & 0xFF);
+  data((H - 1) >> 8);
+  data(0x00);
+  command(0x11); // data entry: X then Y, both increasing
+  data(0x03);
+  command(0x44); // RAM X window, in bytes of 8 pixels
+  data(0);
+  data((W + 7) / 8 - 1);
+  command(0x45); // RAM Y window
+  data(0);
+  data(0);
+  data((H - 1) & 0xFF);
+  data((H - 1) >> 8);
+}
+
+// Black ink (colour 0 on white 1): a border and a filled circle in the middle.
+void blackLayer(int top) {
+  band.fillScreen(1);
+  band.drawRect(0, -top, W, H, 0);
+  band.fillCircle(W / 2, H / 2 - top, min(W, H) / 4, 0);
+}
+
+// Red ink (colour 1 on 0): a 20x20 square near the top.
+void redLayer(int top) {
+  band.fillScreen(0);
+  band.fillRect(W / 2 - 10, 20 - top, 20, 20, 1);
+}
+
+void sendRam(uint8_t ram, void (*layer)(int)) {
+  command(0x4E); // address counters to the top-left corner
+  data(0);
+  command(0x4F);
+  data(0);
+  data(0);
+  command(ram);
+  digitalWrite(CS, LOW);
+  for (int top = 0; top < H; top += BAND) {
+    layer(top);
+    uint8_t *buf = band.getBuffer();
+    // The last band may run past the panel; the RAM window would wrap those rows to the top.
+    int rows = min(BAND, H - top);
+    for (int i = 0; i < (W + 7) / 8 * rows; i++) SPI.transfer(buf[i]);
+  }
+  digitalWrite(CS, HIGH);
+}
+
+void setup() {
+  Serial.begin(115200);
+  pinMode(CS, OUTPUT);
+  pinMode(DC, OUTPUT);
+  pinMode(RST, OUTPUT);
+  pinMode(BUSY, INPUT);
+  digitalWrite(CS, HIGH);
+  SPI.begin();
+  begin();
+  sendRam(0x24, blackLayer); // B/W RAM, 1 = white
+  if (RED) sendRam(0x26, redLayer); // RED RAM, 1 = red
+  command(0x22); // full update
+  data(0xF7);
+  command(0x20); // master activation
+  Serial.println("Refreshing");
+  waitBusy();
+  Serial.println("Refreshed");
+}
+
+void loop() {}
+`;
+
+export const EPAPER_750 = `// E-paper: the 7.5" 800x480 black-and-white module (UC8179) on hardware SPI. A full refresh
+// draws a border and a circle; then a partial refresh fills a 64x64 square in the top-left.
+// Adafruit GFX draws the picture 8 rows at a time, so the Uno needs only 800 bytes for it.
+#include <SPI.h>
+#include <Adafruit_GFX.h>
+
+const int CS = 10, DC = 9, RST = 8, BUSY = 7;
+const int W = 800, H = 480, BAND = 8;
+GFXcanvas1 band(W, BAND);
+
+void waitBusy() {
+  while (digitalRead(BUSY) == LOW) {} // BUSY_N is LOW while the controller works
+}
+
+void command(uint8_t c) {
+  digitalWrite(DC, LOW);
+  digitalWrite(CS, LOW);
+  SPI.transfer(c);
+  digitalWrite(CS, HIGH);
+  digitalWrite(DC, HIGH);
+}
+
+void data(uint8_t d) {
+  digitalWrite(CS, LOW);
+  SPI.transfer(d);
+  digitalWrite(CS, HIGH);
+}
+
+void setup() {
+  Serial.begin(115200);
+  pinMode(CS, OUTPUT);
+  pinMode(DC, OUTPUT);
+  pinMode(RST, OUTPUT);
+  pinMode(BUSY, INPUT);
+  digitalWrite(CS, HIGH);
+  SPI.begin();
+  digitalWrite(RST, LOW);
+  delay(10);
+  digitalWrite(RST, HIGH);
+  delay(10);
+  waitBusy();
+  command(0x00); // panel setting: KW mode, scan up (top line first), shift right
+  data(0x1F);
+  command(0x61); // resolution 800 x 480
+  data(0x03);
+  data(0x20);
+  data(0x01);
+  data(0xE0);
+  command(0x50); // VCOM and data interval: copy NEW to OLD after refresh, DDX 01 (0 = black)
+  data(0x39);
+  data(0x07);
+  command(0x04); // power on
+  waitBusy();
+  command(0x10); // OLD image: blank
+  digitalWrite(CS, LOW);
+  for (long i = 0; i < (long)W / 8 * H; i++) SPI.transfer(0xFF);
+  digitalWrite(CS, HIGH);
+  command(0x13); // NEW image, 1 = white
+  digitalWrite(CS, LOW);
+  for (int top = 0; top < H; top += BAND) {
+    band.fillScreen(1);
+    band.drawRect(0, -top, W, H, 0);
+    band.fillCircle(W / 2, H / 2 - top, 120, 0);
+    uint8_t *buf = band.getBuffer();
+    for (int i = 0; i < W / 8 * BAND; i++) SPI.transfer(buf[i]);
+  }
+  digitalWrite(CS, HIGH);
+  command(0x12); // full refresh
+  Serial.println("Refreshing");
+  waitBusy();
+  Serial.println("Refreshed");
+  command(0x91); // partial in
+  command(0x90); // window: x 0-63, y 0-63, gates inside only
+  data(0);
+  data(0);
+  data(0);
+  data(63);
+  data(0);
+  data(0);
+  data(0);
+  data(63);
+  data(0x01);
+  command(0x13);
+  digitalWrite(CS, LOW);
+  for (int i = 0; i < 8 * 64; i++) SPI.transfer(0x00);
+  digitalWrite(CS, HIGH);
+  command(0x12); // partial refresh
+  waitBusy();
+  command(0x92); // partial out
+  Serial.println("Partial");
+}
+
+void loop() {}
+`;
+
+export const EPAPER_565 = `// E-paper: the 5.65" 600x448 seven-colour ACeP module on hardware SPI. Draws one bar of each
+// colour, two pixels per byte, straight to the controller (no frame buffer).
+#include <SPI.h>
+
+const int CS = 10, DC = 9, RST = 8, BUSY = 7;
+const int W = 600, H = 448;
+// Colour codes: 0 black, 1 white, 2 green, 3 blue, 4 red, 5 yellow, 6 orange.
+
+void waitBusy() {
+  while (digitalRead(BUSY) == LOW) {} // BUSY_N is LOW while the controller works
+}
+
+void command(uint8_t c) {
+  digitalWrite(DC, LOW);
+  digitalWrite(CS, LOW);
+  SPI.transfer(c);
+  digitalWrite(CS, HIGH);
+  digitalWrite(DC, HIGH);
+}
+
+void data(uint8_t d) {
+  digitalWrite(CS, LOW);
+  SPI.transfer(d);
+  digitalWrite(CS, HIGH);
+}
+
+// Seven 80-pixel bars from x = 20, y = 100 to 347; white paper elsewhere.
+uint8_t colourAt(int x, int y) {
+  if (y < 100 || y >= 348 || x < 20 || x >= 580) return 1;
+  return (x - 20) / 80;
+}
+
+void setup() {
+  Serial.begin(115200);
+  pinMode(CS, OUTPUT);
+  pinMode(DC, OUTPUT);
+  pinMode(RST, OUTPUT);
+  pinMode(BUSY, INPUT);
+  digitalWrite(CS, HIGH);
+  SPI.begin();
+  digitalWrite(RST, LOW);
+  delay(10);
+  digitalWrite(RST, HIGH);
+  delay(10);
+  waitBusy();
+  command(0x00); // panel setting
+  data(0xEF);
+  data(0x08);
+  command(0x61); // resolution 600 x 448
+  data(0x02);
+  data(0x58);
+  data(0x01);
+  data(0xC0);
+  command(0x50); // VCOM and data interval: DDX 1
+  data(0x37);
+  command(0x10); // image data, high nibble first
+  digitalWrite(CS, LOW);
+  for (int y = 0; y < H; y++)
+    for (int x = 0; x < W; x += 2) SPI.transfer(colourAt(x, y) << 4 | colourAt(x + 1, y));
+  digitalWrite(CS, HIGH);
+  command(0x04); // power on
+  waitBusy();
+  command(0x12); // refresh
+  Serial.println("Refreshing");
+  waitBusy();
+  command(0x02); // power off
+  waitBusy();
+  Serial.println("Refreshed");
+}
+
+void loop() {}
+`;

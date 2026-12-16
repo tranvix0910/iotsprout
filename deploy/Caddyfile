@@ -1,0 +1,51 @@
+# Public entry point (deploy/compose.yml). Caddy gets and renews the certificate itself.
+{
+	# Caddy is the edge and trusts no proxy, so it replaces any X-Forwarded-For a client
+	# sends with the real address; the web app and the compiler's rate limit rely on it.
+	email {$ACME_EMAIL}
+	# Preview hosts get certificates on first visit, only for names of the pr-<n> form.
+	on_demand_tls {
+		ask http://localhost:5555/allowed
+	}
+}
+
+# Answers Caddy's own question above; listens only inside the container.
+http://localhost:5555 {
+	@preview expression `{query.domain}.matches("^pr-[0-9]{1,6}[.]") && {query.domain}.endsWith(".{$PREVIEW_DOMAIN:previews.invalid}")`
+	respond @preview 200
+	respond 404
+}
+
+# Previews (deploy/preview.sh): pr-<n>.<PREVIEW_DOMAIN> goes to container iotsprout-pr-<n>.
+*.{$PREVIEW_DOMAIN:previews.invalid} {
+	tls {
+		on_demand
+	}
+	header X-Robots-Tag "noindex, nofollow"
+	@pr header_regexp pr Host ^pr-([0-9]{1,6})[.]
+	handle @pr {
+		reverse_proxy iotsprout-pr-{re.pr.1}:3000
+	}
+	respond 404
+}
+
+{$SITE_HOST} {
+	encode zstd gzip
+	header Strict-Transport-Security "max-age=31536000"
+	# ESP32 sessions and MQTT over WebSocket (only when those profiles are enabled).
+	handle /esp32/* {
+		uri strip_prefix /esp32
+		reverse_proxy esp32-gateway:8000
+	}
+	handle /mqtt {
+		reverse_proxy mqtt:8080
+	}
+	handle {
+		reverse_proxy web:3000
+	}
+}
+
+# Redirect www to the bare host.
+www.{$SITE_HOST} {
+	redir https://{$SITE_HOST}{uri} permanent
+}

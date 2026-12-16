@@ -62,6 +62,7 @@ export default function LessonWorkbench({
       store={store}
       code={code}
       onCode={setCode}
+      lockBoard
       info={warning && <span className="text-red-400">{warning}</span>}
     />
   );

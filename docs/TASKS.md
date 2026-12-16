@@ -54,7 +54,7 @@ Rules that apply to every task:
 - [x] **T0.5 License check in CI** ([#6](https://github.com/tranvix0910/iotsprout/issues/6))
   - Files: `.github/workflows/ci.yml`, `scripts/check-licenses.mjs`
   - Done when: CI fails if any production dependency is licensed GPL, AGPL, LGPL or SSPL. Size: S
-  - Exception: `@img/sharp-libvips-*` (LGPL-3.0), loaded at runtime by sharp for Next.js images. Listed with its reason in `scripts/check-licenses.mjs`.
+  - Result: the check is an allow-list (MIT, MIT-0, Apache-2.0, BSD, 0BSD, ISC, BlueOak-1.0.0), so unknown licenses fail too. Exceptions, each with its reason in `scripts/check-licenses.mjs` and `docs/LICENSING.md`: `@img/sharp-libvips-*` (LGPL-3.0, loaded at runtime by sharp for Next.js images), `caniuse-lite` (CC-BY-4.0), `lightningcss` (MPL-2.0, build time) and `sentry` (FSL-1.1-Apache-2.0, build time).
 
 ---
 

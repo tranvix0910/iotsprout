@@ -125,7 +125,7 @@ function drawBreadboard(bb: BreadboardDef): string {
   );
 }
 
-const junction = () => svg(10, 10, `<circle cx="5" cy="5" r="3.5" fill="${INK}"/>`);
+const junction = () => svg(20, 20, `<circle cx="10" cy="10" r="3.5" fill="${INK}"/>`);
 
 /** SVG markup for a logic part or breadboard type. */
 export function drawPart(type: string): string {

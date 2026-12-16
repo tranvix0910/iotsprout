@@ -34,11 +34,11 @@ interface Instance {
 }
 
 interface NetState {
-  /** Driver key ("ext" or "id.pin") → value. "z" drivers are removed. */
+  /** Driver key ("src:<source>" from outside, "out:<id>.<pin>" for a component) → value. "z" removes it. */
   drivers: Map<string, Logic>;
   pull?: 0 | 1;
-  /** Set while the external driver is an analog voltage. */
-  volts?: number;
+  /** Voltage of each outside source that drives the net with an analog value. */
+  analog: Map<string, number>;
   level: Logic;
   readers: Set<Instance>;
 }
@@ -52,6 +52,7 @@ interface Event {
   volts?: number;
 }
 
+/** Source id of outside drives that do not name one. */
 const EXT = "ext";
 
 export interface RunResult {
@@ -93,14 +94,17 @@ export class LogicSim {
     this.dirty.add(inst);
   }
 
-  /** Drive a net from outside (a board pin, a switch) from time `at`. "z" releases it. */
-  drive(net: string, value: Logic, at = this.now): void {
-    this.schedule(net, value, at, undefined);
+  /**
+   * Drive a net from outside (a board pin, a switch) from time `at`. "z" releases it. Each
+   * `source` is a separate driver, so two sources that disagree make the net unknown.
+   */
+  drive(net: string, value: Logic, at = this.now, source = EXT): void {
+    this.schedule(net, value, at, undefined, source);
   }
 
   /** Drive a net with a voltage from outside; digital inputs read it with 74HC thresholds. */
-  driveVolts(net: string, volts: number, at = this.now): void {
-    this.schedule(net, hcLevel(volts, this.vcc), at, volts);
+  driveVolts(net: string, volts: number, at = this.now, source = EXT): void {
+    this.schedule(net, hcLevel(volts, this.vcc), at, volts, source);
   }
 
   /** A pull resistor: sets the net while no driver does. */
@@ -145,15 +149,21 @@ export class LogicSim {
   private net(name: string): NetState {
     let n = this.nets.get(name);
     if (!n) {
-      n = { drivers: new Map(), level: "z", readers: new Set() };
+      n = { drivers: new Map(), analog: new Map(), level: "z", readers: new Set() };
       this.nets.set(name, n);
     }
     return n;
   }
 
-  private schedule(net: string, value: Logic, at: number, volts: number | undefined): void {
+  private schedule(
+    net: string,
+    value: Logic,
+    at: number,
+    volts: number | undefined,
+    source: string,
+  ): void {
     if (at < this.now) throw new Error(`cannot drive ${net} at ${at} ns, now is ${this.now} ns`);
-    const ev: Event = { t: at, seq: this.seq++, net, driver: EXT, value, volts };
+    const ev: Event = { t: at, seq: this.seq++, net, driver: `src:${source}`, value, volts };
     // An external drive at the current time takes effect at once, so level() reflects it.
     if (at === this.now) this.apply(ev);
     else this.push(ev);
@@ -161,14 +171,13 @@ export class LogicSim {
 
   private apply(ev: Event): void {
     const n = this.net(ev.net);
+    const before = n.analog.get(ev.driver);
     if (ev.value === "z") n.drivers.delete(ev.driver);
     else n.drivers.set(ev.driver, ev.value);
-    let voltsChanged = false;
-    if (ev.driver === EXT) {
-      voltsChanged = n.volts !== ev.volts;
-      n.volts = ev.value === "z" ? undefined : ev.volts;
-    }
-    this.update(ev.net, n, ev.t, voltsChanged);
+    if (ev.value !== "z" && ev.volts !== undefined) n.analog.set(ev.driver, ev.volts);
+    else n.analog.delete(ev.driver);
+    // A new voltage at the same level still re-evaluates readers (a Schmitt input moves).
+    this.update(ev.net, n, ev.t, before !== n.analog.get(ev.driver));
   }
 
   private update(name: string, n: NetState, t: number, force = false): void {
@@ -192,7 +201,11 @@ export class LogicSim {
         volts: (pin) => {
           const n = this.nets.get(inst.pins[pin] ?? "");
           if (!n) return undefined;
-          if (n.volts !== undefined && n.drivers.size === 1) return n.volts;
+          if (n.drivers.size === 1) {
+            const [only] = n.drivers.keys();
+            const v = n.analog.get(only!);
+            if (v !== undefined) return v;
+          }
           return n.level === 1 ? this.vcc : n.level === 0 ? 0 : undefined;
         },
       };
@@ -207,7 +220,7 @@ export class LogicSim {
           t: this.now + inst.delay,
           seq: this.seq++,
           net,
-          driver: `${inst.id}.${pin}`,
+          driver: `out:${inst.id}.${pin}`,
           value: v,
         });
       }

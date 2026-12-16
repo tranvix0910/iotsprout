@@ -199,6 +199,70 @@ describe("74HC595 (SN74HC595 function table)", () => {
     expect(outputs(sim)).toEqual([1, 0, 0, 0, 0, 0, 0, 0]);
   });
 
+  it("SRCLK going 0 → x → 1 shifts once", () => {
+    const sim = ready();
+    shiftIn(sim, [1]);
+    sim.drive("SER", 0);
+    sim.settle();
+    sim.drive("SRCLK", "x");
+    sim.settle();
+    sim.drive("SRCLK", 1);
+    sim.settle();
+    sim.drive("SRCLK", 0);
+    sim.settle();
+    pulse(sim, "RCLK");
+    // One shift of 0 after the 1: QA = 0, QB = 1.
+    expect(outputs(sim)).toEqual([0, 1, 0, 0, 0, 0, 0, 0]);
+  });
+
+  it("a shift edge while SRCLR is unknown merges the shifted data with a clear", () => {
+    const sim = ready();
+    sim.drive("SER", 1);
+    sim.drive("SRCLR", "x");
+    sim.settle();
+    pulse(sim, "SRCLK");
+    sim.drive("SRCLR", 1);
+    sim.settle();
+    pulse(sim, "RCLK");
+    // Shifted: QA = 1, others 0. Cleared: all 0. Only QA differs.
+    expect(outputs(sim)).toEqual(["x", 0, 0, 0, 0, 0, 0, 0]);
+  });
+
+  it("SRCLR low while SRCLK is unknown is not undone when the clock resolves", () => {
+    const sim = ready();
+    shiftIn(sim, [1]); // QA stage = 1
+    sim.drive("SER", 0);
+    sim.settle();
+    sim.drive("SRCLK", "x");
+    sim.settle();
+    sim.drive("SRCLR", 0);
+    sim.settle();
+    sim.drive("SRCLR", 1);
+    sim.settle();
+    sim.drive("SRCLK", 1); // one edge after the clear: shifts a 0 into an empty register
+    sim.settle();
+    sim.drive("SRCLK", 0);
+    sim.settle();
+    pulse(sim, "RCLK");
+    expect(outputs(sim)).toEqual([0, 0, 0, 0, 0, 0, 0, 0]);
+  });
+
+  it("SER that changes while SRCLK is unknown merges both values into QA", () => {
+    const sim = ready();
+    sim.drive("SER", 1);
+    sim.settle();
+    sim.drive("SRCLK", "x");
+    sim.settle();
+    sim.drive("SER", 0);
+    sim.settle();
+    sim.drive("SRCLK", 1);
+    sim.settle();
+    sim.drive("SRCLK", 0);
+    sim.settle();
+    pulse(sim, "RCLK");
+    expect(outputs(sim)).toEqual(["x", 0, 0, 0, 0, 0, 0, 0]);
+  });
+
   it("two chips cascade through QH' into SER", () => {
     const sim = new LogicSim();
     const shared = ["VCC", "GND", "SRCLK", "RCLK", "SRCLR", "OE"];

@@ -106,3 +106,14 @@ describe("74HC14 Schmitt thresholds (SN74HC14 typical values)", () => {
     expect(schmittLevel(1.0, 4.5, "x")).toBe(0);
   });
 });
+
+describe("74HC14 thresholds at low VCC (SN74HC14 typical: VT+ 1.2 V, VT- 0.6 V at 2 V)", () => {
+  it("matches the 2 V row and interpolates between 2 V and 4.5 V", () => {
+    const two = schmittThresholds(2);
+    expect(two.rise).toBeCloseTo(1.2, 9);
+    expect(two.fall).toBeCloseTo(0.6, 9);
+    const mid = schmittThresholds(3.25); // halfway between the 2 V and 4.5 V rows
+    expect(mid.rise).toBeCloseTo((1.2 + 2.5) / 2, 9);
+    expect(mid.fall).toBeCloseTo((0.6 + 1.6) / 2, 9);
+  });
+});

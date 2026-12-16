@@ -176,3 +176,24 @@ describe("feedback", () => {
     expect(sim.now).toBeLessThan(1e12);
   });
 });
+
+describe("external drivers", () => {
+  it("two outside sources that disagree on one net give unknown, keyed by source id", () => {
+    const sim = new LogicSim();
+    sim.drive("n", 1, sim.now, "uno:D2");
+    sim.drive("n", 1, sim.now, "btn1");
+    expect(sim.level("n")).toBe(1);
+    sim.drive("n", 0, sim.now, "btn1");
+    expect(sim.level("n")).toBe("x");
+    sim.drive("n", "z", sim.now, "btn1");
+    expect(sim.level("n")).toBe(1);
+  });
+
+  it("an analog source and a digital source on one net give unknown", () => {
+    const sim = new LogicSim({ vcc: 4.5 });
+    sim.driveVolts("n", 2.0, sim.now, "pot");
+    expect(sim.level("n")).toBe("x");
+    sim.drive("n", 0, sim.now, "uno:D3");
+    expect(sim.level("n")).toBe("x");
+  });
+});

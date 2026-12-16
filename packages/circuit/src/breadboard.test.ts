@@ -88,6 +88,16 @@ describe("a part leg plugged into a hole", () => {
     expect(holeAt(bb, { x: 0, y: 0, rotation: 90 }, [20, 40])).toBeUndefined();
   });
 
+  it("follows 180 and 270 degree rotations too (centre 325, 95; a1 offset -305, -55)", () => {
+    // 180°: (x, y) → (325 + 305, 95 + 55). 270°: (325 + dy, 95 - dx) = (270, 400).
+    expect(holeAt(bb, { x: 0, y: 0, rotation: 180 }, [630, 150])).toBe("a1");
+    expect(holeAt(bb, { x: 0, y: 0, rotation: 270 }, [270, 400])).toBe("a1");
+    // j63 at local (640, 150): offset (315, 55). 180° → (10, 40); 270° → (380, -220).
+    expect(holeAt(bb, { x: 0, y: 0, rotation: 180 }, [10, 40])).toBe("j63");
+    expect(holeAt(bb, { x: 0, y: 0, rotation: 270 }, [380, -220])).toBe("j63");
+    expect(holeAt(bb, { x: 0, y: 0, rotation: 270 }, [20, 40])).toBeUndefined();
+  });
+
   it("maps each leg to its hole and leaves legs off the board out", () => {
     const legs = [
       { key: "led1:A", at: [100 + a1.x, 200 + a1.y] as [number, number] },

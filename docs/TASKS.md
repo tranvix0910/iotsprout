@@ -242,7 +242,7 @@ Rules that apply to every task:
 - [x] **T5.2 Run and stop** ([#40](https://github.com/tranvix0910/iotsprout/issues/40))
   - Depends on: T1.1, T2.10, T5.1
   - Done when: Run compiles, loads and starts the simulation; Stop resets it; the button shows compiling/running/error states. Size: M
-  - Result: Run posts the sketch to `/api/compile`, a route handler that validates `{ code }` (string, 64 KB max), fixes the board to the Uno and forwards it to the server-side `COMPILER_URL` (503 when unset, 502/429/503 passed on with a learner-facing message). The HEX then loads into the canvas simulator. The status shows Compiling…, Loading…, Running, Compile failed or Error; Stop cancels a compile or resets the run. Tests: `editor.test.ts` (proxy) and `e2e/playground.spec.ts`.
+  - Result: Run posts the sketch to `/api/compile`, a route handler that validates `{ code, board }` (JSON only, code a string of 64 KB at most, board one of the project board ids, mapped to its FQBN on the server) and forwards it to the server-side `COMPILER_URL` (503 when unset, 502/429/503 passed on with a learner-facing message). The HEX then loads into the canvas simulator. The status shows Compiling…, Loading…, Running, Compile failed or Error; Stop cancels a compile or resets the run. Tests: `editor.test.ts` (proxy) and `e2e/playground.spec.ts`.
 
 - [x] **T5.3 Inline compiler errors** ([#41](https://github.com/tranvix0910/iotsprout/issues/41))
   - Depends on: T1.3
@@ -334,14 +334,16 @@ Rules that apply to every task:
 
 ## Phase 8: Checkpoints and auto-grading
 
-- [ ] **T8.1 Checkpoint rule format** ([#58](https://github.com/tranvix0910/iotsprout/issues/58))
+- [x] **T8.1 Checkpoint rule format** ([#58](https://github.com/tranvix0910/iotsprout/issues/58))
   - Files: `packages/circuit/src/checkpoints.ts`
   - Done when: rules such as `serialContains`, `pinToggles {pin, minTimes, withinMs}`, `partConnected {part, pin, toNet}` and `pinStateAfter` are defined in lesson frontmatter and validated. Size: S
-  - Status (timing tolerance, track grading-ui): added `pinPeriod {pin, minMs, maxMs, cycles}` and `sequence {fromMs?, steps: [{name?, parts?, pins? high|low|toggling, minMs?, maxMs?}]}`, which accept a range of timings instead of sampling fixed moments. Blink, Digital output, Fade, Buzzer melody and Traffic light now use them, and new `expect: "pass"` variants prove other valid timings pass: Blink 250/1000 ms, a 100 ms running light, Arduino's own Fade example (single loop, `delay(30)`), a faster melody, and 2 s yellow / 4 s red. Every wrong variant still fails with a reason. The lesson texts no longer ask learners to keep exact numbers.
+  - Result: the rules are zod schemas in `packages/circuit/src/checkpoints.ts` (`serialContains`, `pinToggles`, `pinPeriod`, `sequence`, `partConnected`, `pinStateAfter`, `partState`, `mqttPublishes`, `mqttSubscribes`). They live in each lesson's `checkpoints.json` and `steps/<N>.json` next to `lesson.md` instead of the frontmatter, and `@iotsprout/content` validates every file when it loads a course. Tests: `checkpoints.test.ts`.
+  - Timing tolerance (track grading-ui): added `pinPeriod {pin, minMs, maxMs, cycles}` and `sequence {fromMs?, steps: [{name?, parts?, pins? high|low|toggling, minMs?, maxMs?}]}`, which accept a range of timings instead of sampling fixed moments. Blink, Digital output, Fade, Buzzer melody and Traffic light now use them, and new `expect: "pass"` variants prove other valid timings pass: Blink 250/1000 ms, a 100 ms running light, Arduino's own Fade example (single loop, `delay(30)`), a faster melody, and 2 s yellow / 4 s red. Every wrong variant still fails with a reason. The lesson texts no longer ask learners to keep exact numbers.
 
-- [ ] **T8.2 Checkpoint runner** ([#59](https://github.com/tranvix0910/iotsprout/issues/59))
+- [x] **T8.2 Checkpoint runner** ([#59](https://github.com/tranvix0910/iotsprout/issues/59))
   - Depends on: T8.1, T2.10
   - Done when: a headless run of the learner's project evaluates the rules and returns pass/fail with a reason; tested against correct and incorrect solutions. Size: M
+  - Result: `packages/grader` (`grade(project, hex, checkpoints)`) runs the project headless in simulated time, at most `MAX_RUN_MS`, and returns each rule's pass or fail with a reason; it is deterministic. The lesson page runs it in a worker (T8.3). Tests: `grade.test.ts` against correct and wrong firmware (wrong pin, no `pinMode`, LED on the wrong pin, too slow, no pull-up), and `packages/content/src/courses.test.ts`, where every lesson's solution passes, its start project fails and each variant gets its expected result.
 
 - [x] **T8.3 Checkpoint UI** ([#60](https://github.com/tranvix0910/iotsprout/issues/60))
   - Done when: a "Check my work" button runs the checks, shows what passed and what failed, and unlocks the next step on success. Size: S
@@ -365,9 +367,10 @@ Rules that apply to every task:
   - Done when: hero, live mini demo, course list and call to action; Lighthouse performance ≥ 90 on mobile. Size: M
   - Result: `apps/web/src/app/page.tsx`. The mini demo runs the traffic-light lesson's compiled solution on the real Uno simulator in a worker (`features/landing/MiniDemo.tsx`), started after the load event and paused off screen; the button lets people cross and a logic trace shows pins 12, 11, 10. Lighthouse 12 mobile on `next start`: performance 98 (FCP 0.8 s, LCP 2.5 s, TBT 10 ms, CLS 0), accessibility, best practices and SEO 100. Browser test `e2e/landing.spec.ts`.
 
-- [ ] **T9.2 First course content: "Arduino Basics" (10 lessons)** ([#64](https://github.com/tranvix0910/iotsprout/issues/64))
+- [x] **T9.2 First course content: "Arduino Basics" (10 lessons)** ([#64](https://github.com/tranvix0910/iotsprout/issues/64))
   - Lessons: Blink, Digital output, Push button, Fade with PWM, Serial monitor, Potentiometer, Light sensor, Buzzer melody, Servo, Final project traffic light.
   - Done when: every lesson has steps, a starting project, a checkpoint and a solution, and passes its own checkpoint test in CI. Size: L (content-heavy)
+  - Result: `content/courses/arduino-basics/01-blink` to `10-traffic-light`, each with `lesson.md` (steps), `start.json`, `solution.json`, `checkpoints.json` and wrong and right `variants`. CI checks them twice: `courses.test.ts` grades the committed HEX files, and the `compiler-integration` job compiles every solution with the real compiler and grades the result.
 
 - [x] **T9.3 SEO and social** ([#65](https://github.com/tranvix0910/iotsprout/issues/65))
   - Done when: per-page titles and descriptions, sitemap, robots.txt and Open Graph images exist. Size: S
@@ -388,6 +391,7 @@ Rules that apply to every task:
 - [x] **T9.7 [review] Security review** ([#69](https://github.com/tranvix0910/iotsprout/issues/69))
   - Done when: a checklist is completed for the compiler sandbox, auth, project access control, rate limits, security headers (CSP) and secrets handling. Size: M
   - Result: `docs/SECURITY.md`, each item with its evidence (tests, `docker inspect`, no-network checks, a forged `X-Forwarded-For` that does not get around the compile limit, CSP with no violations in the browser). Fixed: `nodemailer`, `dompurify` and `esbuild` advisories (`pnpm audit` and `pip-audit` now clean); the Python services install hash-checked locked versions. Accepted with reasons: `script-src 'unsafe-inline'` (prerendered pages), in-memory web rate limits (one web container). Owner: enable Dependabot alerts.
+  - Follow-up review (2026-12-16) of `integration/all-phases`: OAuth needs a verified email ([#123](https://github.com/tranvix0910/iotsprout/pull/123)), `/api/compile` needs JSON and keeps compiler details private, `/api/search` limits project lookups per visitor, and compiler timeouts kill the whole process group, with builds kept out of the shared cache ([#124](https://github.com/tranvix0910/iotsprout/pull/124)). `docs/SECURITY.md` has the details.
 
 - [x] **T9.8 Legal pages** ([#70](https://github.com/tranvix0910/iotsprout/issues/70))
   - Done when: privacy policy, terms of use and third-party license notices (MIT attributions for avr8js, rp2040js, @wokwi/elements) are published. Size: S
@@ -435,6 +439,7 @@ Rules that apply to every task:
 
 - [ ] **T11.1 [review] MQTT broker** ([#78](https://github.com/tranvix0910/iotsprout/issues/78))
   - Done when: an EMQX or Mosquitto broker runs with TLS; each user gets credentials that only allow their own topic prefix `u/<userId>/#`. Size: M
+  - Status: built, waiting for a person's review. `services/mqtt` is an Aedes broker (MIT) instead of EMQX or Mosquitto, over TLS (8883) and WebSocket. It accepts only HS256 tokens from `POST /api/mqtt/token`, signed with `MQTT_AUTH_SECRET`: 1 hour for pages, 30 days with `?for=device`. Publish and subscribe are allowed only under `u/<userId>/`, and client ids are scoped per user. Tests: `broker.test.ts`, `servers.test.ts`, `token.test.ts`, and the `iot-broker` CI job. Known limit: a device token cannot be revoked before it expires (for example when the user is suspended), but it only reaches that user's own topics.
 
 - [x] **T11.2 Simulated network bridge** ([#79](https://github.com/tranvix0910/iotsprout/issues/79))
   - Done when: a simulated sketch can publish and subscribe through a bridge in the web app (simulated WiFi + MQTT API), without real sockets in the emulator. Size: L

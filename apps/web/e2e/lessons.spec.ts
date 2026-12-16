@@ -50,6 +50,9 @@ test.describe("signed out", () => {
     await openLesson(page);
     await expect(page.getByTestId("lesson-intro")).toContainText("Arduino Uno");
     await expect(page.getByTestId("part-list")).toHaveText("Arduino Uno, LED, Resistor");
+    // The lesson is graded on its own board, so the board cannot be switched here.
+    await expect(page.getByTestId("board")).toHaveText("Board: Arduino Uno");
+    await expect(page.getByLabel("Board", { exact: true })).toHaveCount(0);
     await expect(page.getByRole("heading", { name: "Step 1: Wire the LED" })).toBeVisible();
     // The start project: parts placed, no wires yet.
     await expect(wires(page)).toHaveCount(0);

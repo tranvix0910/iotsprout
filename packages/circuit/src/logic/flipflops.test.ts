@@ -152,4 +152,26 @@ describe("flip-flops: unknown clock that resolves, unknown J/K", () => {
     edge(sim);
     expect(sim.level("q")).toBe("x");
   });
+
+  it("data that changes while the clock is unknown merges both outcomes when the edge resolves", () => {
+    const sim = ff("d");
+    sim.drive("d", 1);
+    sim.settle();
+    sim.drive("clk", "x");
+    sim.settle();
+    sim.drive("d", 0); // the edge may have sampled 1 or 0
+    sim.settle();
+    sim.drive("clk", 1);
+    sim.settle();
+    expect(sim.level("q")).toBe("x");
+    // Data steady through the window: the edge's outcome is known.
+    const steady = ff("d");
+    steady.drive("d", 1);
+    steady.settle();
+    steady.drive("clk", "x");
+    steady.settle();
+    steady.drive("clk", 1);
+    steady.settle();
+    expect(steady.level("q")).toBe(1);
+  });
 });

@@ -102,7 +102,11 @@ function hc595(): IcDef {
     make() {
       let sr: Logic[] = Q8.map(() => 0);
       let st: Logic[] = Q8.map(() => 0);
+      // While SRCLK is unknown after 0: the register before the window, and the merged
+      // results of an edge at any moment of it (SER or SRCLR may change inside the window).
       let srBefore = sr;
+      let shifted = sr;
+      let pending = false;
       const shiftEdge = risingEdge();
       const latchEdge = risingEdge();
       return {
@@ -117,18 +121,30 @@ function hc595(): IcDef {
           else if (r === "maybe") st = merge(st, sr);
           const ser = known(io.level("SER"));
           const shift = (reg: Logic[]) => [ser, ...reg.slice(0, 7)];
-          if (s === "maybe") srBefore = sr;
+          const clockX = known(io.level("SRCLK")) === "x";
+          if (s === "maybe") {
+            srBefore = sr;
+            shifted = shift(sr);
+          } else if (pending && clockX && !s) shifted = merge(shifted, shift(srBefore));
+          if (s === "maybe") pending = true;
+          else if (!clockX) pending = false;
           const clocked =
             s === "edge"
               ? shift(sr)
               : s === "resolve"
-                ? shift(srBefore)
-                : s === "maybe"
-                  ? merge(sr, shift(sr))
+                ? merge(shifted, shift(srBefore))
+                : pending
+                  ? merge(srBefore, shifted)
                   : sr;
           const clr = known(io.level("SRCLR"));
           const zeros = Q8.map((): Logic => 0);
           sr = clr === 1 ? clocked : clr === 0 ? zeros : merge(clocked, zeros);
+          // A clear inside the window wins over any edge before it: the edge that resolves the
+          // window shifts the register as it is after the clear.
+          if (pending && clr !== 1) {
+            srBefore = sr;
+            shifted = shift(sr);
+          }
           const oe = known(io.level("OE"));
           const out: Record<string, Logic> = { "QH'": sr[7]! };
           Q8.forEach((q, i) => (out[q] = oe === 0 ? st[i]! : oe === 1 ? "z" : "x"));

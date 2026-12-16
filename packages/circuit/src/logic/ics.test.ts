@@ -228,6 +228,41 @@ describe("74HC595 (SN74HC595 function table)", () => {
     expect(outputs(sim)).toEqual(["x", 0, 0, 0, 0, 0, 0, 0]);
   });
 
+  it("SRCLR low while SRCLK is unknown is not undone when the clock resolves", () => {
+    const sim = ready();
+    shiftIn(sim, [1]); // QA stage = 1
+    sim.drive("SER", 0);
+    sim.settle();
+    sim.drive("SRCLK", "x");
+    sim.settle();
+    sim.drive("SRCLR", 0);
+    sim.settle();
+    sim.drive("SRCLR", 1);
+    sim.settle();
+    sim.drive("SRCLK", 1); // one edge after the clear: shifts a 0 into an empty register
+    sim.settle();
+    sim.drive("SRCLK", 0);
+    sim.settle();
+    pulse(sim, "RCLK");
+    expect(outputs(sim)).toEqual([0, 0, 0, 0, 0, 0, 0, 0]);
+  });
+
+  it("SER that changes while SRCLK is unknown merges both values into QA", () => {
+    const sim = ready();
+    sim.drive("SER", 1);
+    sim.settle();
+    sim.drive("SRCLK", "x");
+    sim.settle();
+    sim.drive("SER", 0);
+    sim.settle();
+    sim.drive("SRCLK", 1);
+    sim.settle();
+    sim.drive("SRCLK", 0);
+    sim.settle();
+    pulse(sim, "RCLK");
+    expect(outputs(sim)).toEqual(["x", 0, 0, 0, 0, 0, 0, 0]);
+  });
+
   it("two chips cascade through QH' into SER", () => {
     const sim = new LogicSim();
     const shared = ["VCC", "GND", "SRCLK", "RCLK", "SRCLR", "OE"];

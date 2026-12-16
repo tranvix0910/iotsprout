@@ -40,7 +40,11 @@ export const maybe = (now: Logic, next: Logic): Logic => (now === next ? now : "
  */
 function flipFlop(data: string[], next: (q: Logic, io: PinReader) => Logic): Component {
   let q: Logic = 0;
+  // While the clock is unknown after 0: Q before the window, and every outcome an edge at any
+  // moment of the window could give, merged (the data may change inside the window).
   let before: Logic = 0;
+  let outcome: Logic = 0;
+  let pending = false;
   const edge = risingEdge();
   return {
     inputs: [...data, "CLK"],
@@ -50,8 +54,17 @@ function flipFlop(data: string[], next: (q: Logic, io: PinReader) => Logic): Com
       if (e === "edge") q = next(q, io);
       else if (e === "maybe") {
         before = q;
-        q = maybe(q, next(q, io));
-      } else if (e === "resolve") q = next(before, io);
+        outcome = next(before, io);
+        pending = true;
+        q = maybe(before, outcome);
+      } else if (e === "resolve") {
+        q = maybe(outcome, next(before, io));
+        pending = false;
+      } else if (pending && known(io.level("CLK")) !== "x") pending = false;
+      else if (pending) {
+        outcome = maybe(outcome, next(before, io));
+        q = maybe(before, outcome);
+      }
       return { Q: q, QN: invert(q) };
     },
   };

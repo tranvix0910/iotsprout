@@ -6,6 +6,9 @@ import { expect, test, type Page } from "@playwright/test";
 import { openPlayground, typeCode } from "./helpers";
 
 test.setTimeout(240_000);
+// One worker, in order: each RP2040 variant's first compile builds its core, and the sandboxed
+// compiler has one CPU, so three cold builds at once outlast its 90 s RP2040 limit.
+test.describe.configure({ mode: "default" });
 const COMPILE = { timeout: 200_000 };
 
 // Serial.begin comes first: on the Franzininho, ATTinyCore's Serial receives on PB1, the LED

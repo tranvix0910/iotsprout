@@ -28,6 +28,9 @@ describe("starter examples", () => {
       "Photodiode light sensor",
       "GPS (NEO-6M)",
       "Real-time clock (DS3231)",
+      "Stepper driver (A4988)",
+      "DC motor driver (L293D)",
+      "Relay module",
     ]);
   });
 

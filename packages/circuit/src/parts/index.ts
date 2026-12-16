@@ -60,6 +60,6 @@ export const boardOf = (type: string) => PARTS[type]?.board;
 export { unoSimPin, unoSupply } from "./arduinoUno";
 export { drawPico } from "./pico";
 export { ldrOhms, ldrRatio } from "./basic";
-export { MODULES, ntcRatio } from "./catalog";
+export { MODULES, ntcRatio, relayModuleOn } from "./catalog";
 export { BOARD_IDS } from "./types";
 export type { Behavior, BoardDef, BoardId, PartDef, PartGroup, PinDef, PinKind } from "./types";

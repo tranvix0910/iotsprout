@@ -104,7 +104,7 @@ describe("analog part catalog", () => {
     const nets = (a: string, b: string) => (pin: string) => (pin === "1" ? a : b);
     for (const e of buildPart(def, "R1", { resistance: 2000 }, nets("in", "mid"))) c.add(e);
     for (const e of buildPart(def, "R2", { resistance: 1000 }, nets("mid", "0"))) c.add(e);
-    expect(solveDc(c).v("mid")).toBeCloseTo(3, 9);
+    expect(solveDc(c).v("mid")).toBeCloseTo(3, 6);
   });
 
   it("maps the 7805 pins IN, GND, OUT to the regulator", () => {

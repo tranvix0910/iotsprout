@@ -158,7 +158,7 @@ class System {
   newton(time: number, dt: number, scale: number, guess: Float64Array): boolean {
     const { mna, x, next, size, nodeCount } = this;
     x.set(guess);
-    let limited = false;
+    let limited: boolean;
     const ctx: StampContext = { x, prev: this.prev, dt, time, scale, limited: () => (limited = true) };
     for (let iteration = 0; iteration < this.maxIterations; iteration++) {
       limited = false;

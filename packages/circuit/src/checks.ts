@@ -1,9 +1,10 @@
+import { solveAnalog } from "./analog/project";
 import { pinKey, parsePinKey } from "./netlist";
 import { partDef } from "./parts";
 import { conductiveNetlist, directNetlist, type BoardState } from "./resolve";
 import type { Part, Project } from "./schema";
 
-export type WarningCode = "led-no-resistor" | "short-circuit" | "no-ground";
+export type WarningCode = "led-no-resistor" | "short-circuit" | "no-ground" | "analog-error";
 
 export interface CircuitWarning {
   code: WarningCode;
@@ -115,6 +116,17 @@ export function checkCircuit(
         });
       }
     }
+  }
+  // Why the analog solver gave up: from the running circuit, or a DC solve when stopped.
+  const error = board.analog ? board.analog.error : solveAnalog(project, board)?.error;
+  if (error) {
+    const named = /^([^:\s]+):/.exec(error)?.[1];
+    const part = project.parts.find((p) => p.id === named);
+    warnings.push({
+      code: "analog-error",
+      parts: part ? [part.id] : [],
+      message: `The analog circuit could not be solved: ${error}`,
+    });
   }
   return warnings;
 }

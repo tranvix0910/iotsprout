@@ -2,6 +2,20 @@ import { MODULES, type PartDef } from "@iotsprout/circuit";
 
 type Live = Record<string, unknown>;
 
+/**
+ * RGB of each e-paper pixel code (sim-core EPAPER_CODE): black, white, then the inks of the
+ * colour panels: red, green, blue, yellow, orange.
+ */
+export const EPAPER_INK: readonly (readonly [number, number, number])[] = [
+  [0, 0, 0],
+  [255, 255, 255],
+  [200, 30, 30],
+  [30, 140, 70],
+  [40, 70, 180],
+  [235, 200, 40],
+  [235, 120, 30],
+];
+
 /** Shows, rotates and labels the drawing's live elements (see circuit's catalog/art.ts). */
 function render(root: HTMLElement, live: Live): void {
   for (const el of root.querySelectorAll<SVGElement>("[data-show]"))
@@ -27,6 +41,8 @@ function defineModule(def: PartDef): void {
     private context: CanvasRenderingContext2D | null = null;
     /** A display's pixels; PartView writes them and calls redraw(). */
     imageData: ImageData | undefined;
+    /** Colour of each pixel code, for displays with more than on/off pixels. */
+    readonly ink = def.model === "epaper" ? EPAPER_INK : undefined;
 
     connectedCallback() {
       if (this.childElementCount) return;

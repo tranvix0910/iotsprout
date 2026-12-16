@@ -1,6 +1,6 @@
 import { checkValue } from "../errors";
 import { Element, volt, type Mna, type Paths, type StampContext } from "../element";
-import { Junction, VT, expLimited, expLimitedSlope, limitJunction } from "./junction";
+import { Junction, VT, limitJunction } from "./junction";
 
 export interface DiodeParams {
   /** Saturation current, A. */
@@ -19,13 +19,34 @@ export function diodeFromPoints(v1: number, i1: number, v2: number, i2: number):
 
 const PATHS: Paths = [[0, 1]];
 
+/** Breakdown junction slope, V: emission coefficient 2, so the knee is sharp. */
+const NBV = 2 * VT;
+
+/** Lambert W of e^L (the w > 0 with w + ln w = L), by bounded Newton iteration. */
+function lambertWExp(L: number): number {
+  if (L < -30) return Math.exp(L);
+  let w = L > 1 ? L - Math.log(L) : Math.exp(L);
+  for (let k = 0; k < 40; k++) {
+    const step = (w + Math.log(w) - L) / (1 + 1 / w);
+    w = Math.max(w - step, w / 10);
+    if (Math.abs(step) <= 1e-14 * w) break;
+  }
+  return w;
+}
+
 /**
- * Shockley diode, with an exponential reverse breakdown for Zeners that passes `izt` at
- * `vz` with slope resistance `zzt`. `current`: from anode to cathode.
+ * Shockley diode. A Zener adds a reverse breakdown: a junction of slope `NBV` in series with
+ * rz = ZZT − NBV/IZT, so it passes IZT at VZ with dynamic impedance ZZT there and keeps a sharp
+ * knee below it. The series current has the closed form Ib = (NBV/rz)·W((rz·IZT/NBV)·e^((Vr −
+ * Vk)/NBV)) with Vk = VZ − rz·IZT. `current`: from anode to cathode.
  */
 export class Diode extends Element {
   private readonly junction: Junction;
-  private readonly bvNvt: number;
+  /** Breakdown series resistance and knee voltage (see the class comment). */
+  private readonly rz: number;
+  private readonly vk: number;
+  /** Breakdown current at 0 V, subtracted so the diode passes nothing at 0 V. */
+  private readonly ib0: number;
   private lastReverse = 0;
   private readonly cur = [0, 0];
   private readonly jac = [0, 0, 0, 0];
@@ -46,7 +67,9 @@ export class Diode extends Element {
       checkValue(id, "Zener test current", z.izt, true);
       checkValue(id, "Zener impedance", z.zzt, true);
     }
-    this.bvNvt = z ? z.izt * z.zzt : 0;
+    this.rz = z ? Math.max(z.zzt - NBV / z.izt, z.zzt * 0.01) : 0;
+    this.vk = z ? z.vz - this.rz * z.izt : 0;
+    this.ib0 = z ? this.breakdown(0)[0] : 0;
   }
 
   paths(): Paths {
@@ -58,15 +81,22 @@ export class Diode extends Element {
     this.lastReverse = 0;
   }
 
+  /** Breakdown current (cathode to anode) at reverse voltage `vr`, and its slope by `vr`. */
+  private breakdown(vr: number): [number, number] {
+    const z = this.params.zener!;
+    const L = Math.log((this.rz * z.izt) / NBV) + (vr - this.vk) / NBV;
+    const ib = (NBV / this.rz) * lambertWExp(L);
+    return [ib, 1 / (NBV / ib + this.rz)];
+  }
+
   /** Current and slope at junction voltage `v` (anode − cathode). */
   private evaluate(v: number): [number, number] {
     let i = this.junction.current(v);
     let g = this.junction.slope(v);
-    const z = this.params.zener;
-    if (z) {
-      const u = (-v - z.vz) / this.bvNvt;
-      i -= z.izt * (expLimited(u) - Math.exp(-z.vz / this.bvNvt));
-      g += (z.izt / this.bvNvt) * expLimitedSlope(u);
+    if (this.params.zener) {
+      const [ib, gb] = this.breakdown(-v);
+      i -= ib - this.ib0;
+      g += gb;
     }
     return [i, g];
   }
@@ -79,8 +109,9 @@ export class Diode extends Element {
     if (z && v < 0) {
       // Limit the breakdown side the same way, measured from the Zener voltage.
       const u = -v - z.vz;
-      const crit = this.bvNvt * Math.log(this.bvNvt / (Math.SQRT2 * z.izt));
-      const limited = limitJunction(u, this.lastReverse, this.bvNvt, crit);
+      // Above the knee the series rz makes the current linear, so only the knee needs a guard.
+      const crit = NBV * Math.log(NBV / (Math.SQRT2 * z.izt));
+      const limited = limitJunction(u, this.lastReverse, NBV, crit);
       if (limited !== u) ctx.limited();
       this.lastReverse = limited;
       v = -limited - z.vz;

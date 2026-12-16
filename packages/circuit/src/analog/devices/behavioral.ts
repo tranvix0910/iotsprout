@@ -134,9 +134,23 @@ const smoothMax0Slope = (a: number) => (1 + a / Math.hypot(a, CORNER)) / 2;
 const REG_PATHS: Paths = [[2, 1]];
 
 /**
- * Three-terminal linear regulator: OUT − REF = min(vout, IN − REF − dropout), never below 0,
- * behind `rout`. The load current comes from IN; `iref` flows out of REF and is drawn from IN
- * as well. Terminals: input, ref, output. `current`: out of the output pin.
+ * The pass element only sources: its current is Ic·ln(1 + e^(g·d/Ic)) for d = target − output,
+ * a softplus with a 100 µA corner. It is g·d once the load draws well over 100 µA and dies off
+ * exponentially when the output is pulled above the target, so a regulator never sinks current
+ * into its input. An unloaded output (only GMIN) sits about 20·Ic·rout above its set point,
+ * a few µV.
+ */
+const PASS_CORNER_AMPS = 1e-4;
+const softplus = (u: number) => (u > 30 ? u : Math.log1p(Math.exp(u)));
+const sigmoid = (u: number) => 1 / (1 + Math.exp(-u));
+/** Quiescent and ADJ currents fade in over the first volts of input: 1 − e^(−Vin/0.5 V). */
+const POWER_SCALE = 0.5;
+
+/**
+ * Three-terminal linear regulator: OUT − REF aims at min(vout, IN − REF − dropout), never below
+ * 0, behind `rout`, and the output only sources current. The load current comes from IN;
+ * `iref` flows out of REF and is drawn from IN as well, only while IN is powered. Terminals:
+ * input, ref, output. `current`: out of the output pin.
  */
 export class Regulator extends Element {
   private readonly sign: number;
@@ -160,42 +174,54 @@ export class Regulator extends Element {
     return REG_PATHS;
   }
 
-  /** Internal source voltage (relative, sign-corrected) and its slope by the relative input. */
-  private internal(x: Float64Array): [number, number] {
-    const [i, r] = this.nodes as [number, number, number];
-    const vin = this.sign * (volt(x, i) - volt(x, r));
-    const room = vin - this.params.dropout;
-    const capped = smoothMin(this.params.vout, room);
-    return [smoothMax0(capped), smoothMax0Slope(capped) * smoothMinSlopeB(this.params.vout, room)];
+  /**
+   * Pass current (sign-corrected, ≥ 0) and its slopes by V(in), V(ref), V(out); then the
+   * powered fraction of `iref` and its slope by the relative input.
+   */
+  private evaluate(x: Float64Array): [number, number, number, number, number, number] {
+    const [i, r, o] = this.nodes as [number, number, number];
+    const s = this.sign;
+    const p = this.params;
+    const vin = s * (volt(x, i) - volt(x, r));
+    const room = vin - p.dropout;
+    const capped = smoothMin(p.vout, room);
+    const target = smoothMax0(capped);
+    const slope = smoothMax0Slope(capped) * smoothMinSlopeB(p.vout, room);
+    const d = target - s * (volt(x, o) - volt(x, r));
+    const g = 1 / p.rout;
+    const pass = PASS_CORNER_AMPS * softplus((g * d) / PASS_CORNER_AMPS);
+    const G = g * sigmoid((g * d) / PASS_CORNER_AMPS);
+    // dd/dV(in) = s·slope, dd/dV(ref) = s·(1 − slope), dd/dV(out) = −s.
+    const powered = vin > 0 ? 1 - Math.exp(-vin / POWER_SCALE) : 0;
+    const dPowered = vin > 0 ? Math.exp(-vin / POWER_SCALE) / POWER_SCALE : 0;
+    return [pass, G * slope, G * (1 - slope), -G, powered, dPowered];
   }
 
   stamp(m: Mna, ctx: StampContext): void {
-    const [, r, o] = this.nodes as [number, number, number];
     const s = this.sign;
-    const g = 1 / this.params.rout;
-    const [vint, slope] = this.internal(ctx.x);
-    const vout = s * (volt(ctx.x, o) - volt(ctx.x, r));
-    // Current leaving the OUT node into the regulator (negative while it sources).
-    const iOut = s * g * (vout - vint);
-    const iref = s * this.params.iref;
-    this.cur[2] = iOut;
-    this.cur[1] = -iref;
-    this.cur[0] = -iOut + iref;
-    const dIn = -g * slope;
-    const dRef = -g + g * slope;
+    const [pass, dIn, dRef, dOut, powered, dPowered] = this.evaluate(ctx.x);
+    const iref = this.params.iref;
+    // Currents leaving each node into the regulator: IN feeds the pass element and iref,
+    // OUT receives the pass current, REF receives iref.
+    this.cur[0] = s * (pass + iref * powered);
+    this.cur[1] = -s * iref * powered;
+    this.cur[2] = -s * pass;
+    // s² = 1, so the polarity cancels in every slope.
+    const q = iref * dPowered;
     const jac = this.jac;
-    jac[6] = dIn;
-    jac[7] = dRef;
-    jac[8] = g;
-    jac[0] = -dIn;
-    jac[1] = -dRef;
-    jac[2] = -g;
+    jac[0] = dIn + q;
+    jac[1] = dRef - q;
+    jac[2] = dOut;
+    jac[3] = -q;
+    jac[4] = q;
+    jac[5] = 0;
+    jac[6] = -dIn;
+    jac[7] = -dRef;
+    jac[8] = -dOut;
     m.nonlinear(this.nodes, ctx.x, this.cur, jac);
   }
 
   current(ctx: StampContext): number {
-    const [, r, o] = this.nodes as [number, number, number];
-    const vout = this.sign * (volt(ctx.x, o) - volt(ctx.x, r));
-    return (this.sign * (this.internal(ctx.x)[0] - vout)) / this.params.rout;
+    return this.sign * this.evaluate(ctx.x)[0];
   }
 }

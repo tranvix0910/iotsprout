@@ -115,3 +115,63 @@ describe("a ripple counter from two T flip-flops", () => {
     expect(seen).toEqual([1, 2, 3, 0]);
   });
 });
+
+describe("flip-flops: unknown clock that resolves, unknown J/K", () => {
+  it("a clock going 0 → x → 1 applies one edge from the state before x", () => {
+    const sim = ff("t");
+    sim.drive("t", 1);
+    sim.settle();
+    sim.drive("clk", "x");
+    sim.settle();
+    expect(sim.level("q")).toBe("x");
+    sim.drive("clk", 1);
+    sim.settle();
+    expect(sim.level("q")).toBe(1); // one toggle from 0, not two
+  });
+
+  it("a JK input at x gives x only where the two possible outcomes differ", () => {
+    // Q = 0, J = 1, K = x: set (K = 0) or toggle (K = 1) both give 1.
+    let sim = ff("jk");
+    sim.drive("j", 1);
+    sim.drive("k", "x");
+    sim.settle();
+    edge(sim);
+    expect(sim.level("q")).toBe(1);
+    // Q = 1, J = x, K = 0: hold or set both give 1.
+    sim.drive("j", "x");
+    sim.drive("k", 0);
+    sim.settle();
+    edge(sim);
+    expect(sim.level("q")).toBe(1);
+    // Q = 1, J = 1, K = x: set gives 1, toggle gives 0.
+    sim = ff("jk");
+    load(sim, "jk", 1);
+    sim.drive("j", 1);
+    sim.drive("k", "x");
+    sim.settle();
+    edge(sim);
+    expect(sim.level("q")).toBe("x");
+  });
+
+  it("data that changes while the clock is unknown merges both outcomes when the edge resolves", () => {
+    const sim = ff("d");
+    sim.drive("d", 1);
+    sim.settle();
+    sim.drive("clk", "x");
+    sim.settle();
+    sim.drive("d", 0); // the edge may have sampled 1 or 0
+    sim.settle();
+    sim.drive("clk", 1);
+    sim.settle();
+    expect(sim.level("q")).toBe("x");
+    // Data steady through the window: the edge's outcome is known.
+    const steady = ff("d");
+    steady.drive("d", 1);
+    steady.settle();
+    steady.drive("clk", "x");
+    steady.settle();
+    steady.drive("clk", 1);
+    steady.settle();
+    expect(steady.level("q")).toBe(1);
+  });
+});

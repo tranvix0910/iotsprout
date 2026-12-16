@@ -265,4 +265,29 @@ describe("review fixes: errors", () => {
     expect(r.analogError).toMatch(/short/i);
     expect(r.analogError).toMatch(names);
   });
+
+  it("a failed transient step is reported once, then the circuit restarts from its DC point", () => {
+    const p = circuit(
+      [
+        { id: "r1", type: "resistor", props: { resistance: 1000 } },
+        { id: "c1", type: "capacitor-ceramic", props: { capacitance: 1e-6 } },
+      ],
+      ["uno:5V r1:1", "r1:2 c1:1", "c1:2 uno:GND.1", "r1:2 uno:A0"],
+    );
+    const c = new AnalogCircuit(p);
+    const board = out({});
+    expect(c.frame(0, board).error).toBeUndefined();
+    // One step that does not converge, as a stiff moment would.
+    (c as unknown as { transient: unknown }).transient = {
+      time: 0,
+      step() {
+        throw new Error("did not converge");
+      },
+    };
+    expect(c.frame(10, board).error).toMatch(/did not converge/);
+    const next = c.frame(20, board);
+    expect(next.error).toBeUndefined();
+    // Restarted from the DC point: the capacitor sits at 5 V.
+    expect(next.analog.A0).toBeCloseTo(5, 2);
+  });
 });

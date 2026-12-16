@@ -102,16 +102,19 @@ export class AnalogCircuit {
   private previous = new Map<BoardPin, 0 | 1>();
   private transient: Transient | undefined;
   private last: Solution | undefined;
+  /** Why the circuit could not be built (a bad prop, a short): kept until it is rebuilt. */
   private failure: string | undefined;
+  /** Why the last transient step failed: reported by the next frame, then retried. */
+  private stepError: string | undefined;
+  /** Simulated time, ms, a fresh transient starts at (after a failed step, from its DC point). */
+  private restartMs: number;
 
   /**
    * `startMs`: simulated time the circuit starts at, when it is rebuilt during a run (a button
    * changed the wiring). It starts from its DC operating point there.
    */
-  constructor(
-    project: Project,
-    private readonly startMs = 0,
-  ) {
+  constructor(project: Project, startMs = 0) {
+    this.restartMs = startMs;
     const net = buildNetlist(project, isClosed);
     const grounds = groundNets(project, net);
     const name = (part: string, pin: string) => {
@@ -278,7 +281,7 @@ export class AnalogCircuit {
     try {
       if (!this.transient) {
         this.transient = new Transient(this.circuit);
-        this.transient.time = this.startMs / 1000;
+        this.transient.time = this.restartMs / 1000;
       }
       const sim = this.transient;
       const target = ms / 1000;
@@ -290,7 +293,11 @@ export class AnalogCircuit {
       const dt = Math.max(DT, gap / MAX_STEPS);
       while (target - sim.time > 1e-9) this.last = sim.step(Math.min(dt, target - sim.time));
     } catch (e) {
-      this.failure = message(e);
+      // Not sticky: the next step starts over from the DC operating point at `ms`.
+      this.stepError ??= message(e);
+      this.transient = undefined;
+      this.last = undefined;
+      this.restartMs = ms;
     }
   }
 
@@ -313,10 +320,12 @@ export class AnalogCircuit {
           sol = this.last;
         } else return this.dcFrame(board);
       } catch (e) {
-        this.failure = message(e);
+        this.stepError ??= message(e);
       }
     }
-    if (this.failure || !sol) return { ...empty, error: this.failure ?? "not solved" };
+    const error = this.failure ?? this.stepError;
+    this.stepError = undefined;
+    if (error || !sol) return { ...empty, error: error ?? "not solved" };
     return this.read(sol);
   }
 

@@ -191,7 +191,9 @@ describe("review fixes", () => {
     c.add(vsource("VN", "vn", "0", -5));
     c.add(vsource("VI", "src", "0", 1));
     c.add(resistor("RS", "src", "plus", 10e6));
-    c.add(opamp("U1", { plus: "plus", minus: "out", out: "out", vPos: "vp", vNeg: "vn" }, OPAMPS.ideal));
+    c.add(
+      opamp("U1", { plus: "plus", minus: "out", out: "out", vPos: "vp", vNeg: "vn" }, OPAMPS.ideal),
+    );
     c.add(resistor("RL", "out", "0", 10e3));
     const r = solveDc(c);
     expect(r.v("out")).toBeCloseTo(1, 3);

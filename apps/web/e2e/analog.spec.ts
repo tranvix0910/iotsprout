@@ -40,6 +40,27 @@ test("an electrolytic capacitor's value is picked from presets and drawn", async
   expect(errors).toEqual([]);
 });
 
+test("the pickers offer 22 kΩ and 1 MΩ resistors and a 22 pF ceramic capacitor", async ({
+  page,
+}) => {
+  const { errors } = await openPlayground(page);
+  await page.locator('[data-part="r1"]').click();
+  for (const label of ["22 kΩ", "1 MΩ"]) {
+    await page.getByLabel("Resistance").selectOption({ label });
+    await expect(page.getByLabel("Resistance")).toHaveValue(
+      label === "22 kΩ" ? "22000" : "1000000",
+    );
+  }
+  await page.getByLabel("Example").selectOption("new");
+  const box = page.getByRole("combobox", { name: "Search parts" });
+  await box.fill("capacitor-ceramic");
+  await box.press("Enter");
+  const cap = page.locator("[data-part]").last().locator("iotsprout-analog-capacitor-ceramic");
+  await page.getByLabel("Capacitance").selectOption({ label: "22pF" });
+  await expect(cap.locator("svg")).toContainText("22pF");
+  expect(errors).toEqual([]);
+});
+
 const part = (id: string, type: string, x: number, y: number, props = {}) => ({
   id,
   type,
@@ -223,6 +244,57 @@ void loop() {
       .toBeGreaterThan(3);
     for (const r of (await printed(page)).slice(-3))
       expect(Math.abs(r - 512)).toBeLessThanOrEqual(3);
+    expect(errors).toEqual([]);
+  });
+  test("picking 22 kΩ for the lower divider resistor moves A0 from 512 to 704", async ({
+    page,
+  }) => {
+    const errors = await runProject(
+      page,
+      "divider-22k",
+      project(
+        [
+          part("bat", "battery-9v", 380, 40),
+          part("u1", "regulator-7805", 460, 40),
+          part("r1", "resistor", 540, 120, { resistance: 10000 }),
+          part("r2", "resistor", 540, 180, { resistance: 10000 }),
+        ],
+        [
+          ["bat:+", "u1:IN"],
+          ["bat:-", "u1:GND"],
+          ["u1:GND", "uno:GND.1"],
+          ["u1:OUT", "r1:1"],
+          ["r1:2", "r2:1"],
+          ["r2:2", "uno:GND.2"],
+          ["r1:2", "uno:A0"],
+        ],
+        `void setup() {
+  Serial.begin(115200);
+}
+
+void loop() {
+  Serial.println(analogRead(A0));
+  delay(50);
+}
+`,
+      ),
+    );
+    /** The last three readings are all within 3 counts of `target`. */
+    const settled = (target: number) =>
+      expect
+        .poll(
+          async () => {
+            const r = (await printed(page)).slice(-3);
+            return r.length === 3 && r.every((v) => Math.abs(v - target) <= 3);
+          },
+          { timeout: 15_000 },
+        )
+        .toBe(true);
+    await settled(512);
+    // While running: 5 V × 22 k / (10 k + 22 k) = 3.4375 V, and 3.4375 × 1024 / 5 = 704.
+    await page.locator('[data-part="r2"]').click();
+    await page.getByLabel("Resistance").selectOption({ label: "22 kΩ" });
+    await settled(704);
     expect(errors).toEqual([]);
   });
 });

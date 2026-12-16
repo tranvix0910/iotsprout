@@ -8,9 +8,12 @@ import type { CanvasStore } from "./store";
 export const LED_COLORS = ["red", "green", "blue", "yellow", "orange", "white", "purple"];
 export const BUTTON_COLORS = ["red", "green", "blue", "yellow", "black", "white"];
 /** Common E12 values a beginner kit has. */
-export const RESISTOR_VALUES = [100, 220, 330, 470, 1000, 2200, 4700, 10000, 47000, 100000];
+/** E6/E12 values, the same list as the analog resistor's presets in packages/circuit. */
+export const RESISTOR_VALUES = [
+  100, 220, 330, 470, 1000, 2200, 4700, 10000, 22000, 47000, 100000, 1000000,
+];
 
-const ohms = (v: number) => (v >= 1000 ? `${v / 1000} kΩ` : `${v} Ω`);
+const ohms = (v: number) => (v >= 1e6 ? `${v / 1e6} MΩ` : v >= 1000 ? `${v / 1000} kΩ` : `${v} Ω`);
 
 /** Edits the selected part's props or wire's colour. Every change is saved in the project. */
 export function PropertiesPanel({

@@ -39,6 +39,17 @@ def flash(sketch: str, board: str = ESP32) -> str:
     return body["flash"]
 
 
+@pytest.fixture(scope="module", autouse=True)
+def compiled_first():
+    """Compiles every sketch before any session opens. A cold compile in a fresh compiler
+    container (building the core) takes longer than the sim's session limit, and a session's
+    wall clock starts when it opens, so compiling inside a session could end it early."""
+    for sketch in ("blink", "inputs", "serial_echo", "tone"):
+        flash(sketch)
+    for board in ("esp32:esp32:esp32s3", "esp32:esp32:esp32c3"):
+        flash("serial_echo", board)
+
+
 def ws_url() -> str:
     return SIM.replace("http", "ws", 1) + "/session"
 

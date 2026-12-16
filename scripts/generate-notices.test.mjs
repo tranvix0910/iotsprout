@@ -157,8 +157,8 @@ test("collectArduino adds automatic dependencies and refuses unknown libraries",
   );
   assert.throws(() => collectArduino("Mystery Lib@1.0.0\n", DOCKERFILE), /Mystery Lib/);
   assert.throws(
-    () => collectArduino("", DOCKERFILE.replace("arduino:avr", "esp32:esp32")),
-    /esp32:esp32/,
+    () => collectArduino("", DOCKERFILE.replace("arduino:avr", "mystery:core")),
+    /mystery:core/,
   );
 });
 
@@ -216,4 +216,11 @@ test("render picks a code fence longer than any backtick run in the text", () =>
 test("committed notices match the installed dependencies", () => {
   const root = path.resolve(import.meta.dirname, "..");
   assert.equal(readFileSync(path.join(root, OUTPUT), "utf8"), generate(root));
+});
+
+test("parseDockerfile resolves ARG defaults in core versions", () => {
+  const text = `ARG ARDUINO_CLI_VERSION=1.6.0
+ARG ESP32_CORE_VERSION=3.3.13
+RUN arduino-cli core install esp32:esp32@\${ESP32_CORE_VERSION}`;
+  assert.deepEqual(parseDockerfile(text).cores, [{ id: "esp32:esp32", version: "3.3.13" }]);
 });

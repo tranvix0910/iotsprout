@@ -23,6 +23,19 @@ function gpioIndex(pin: PicoPin): number {
 }
 
 /**
+ * RP2040 boards. On the Pico and Pico W, GP29 reads VSYS / 3 (about 1.67 V from USB). The Pico W
+ * core reads it at boot to tell the boards apart: a reading near 0 means "Pico W". The simulator
+ * has no CYW43 WiFi chip, so it reports VSYS like a Pico; the core then drives LED_BUILTIN on GP25
+ * instead of the radio's GPIO. On the Nano RP2040 Connect GP29 is the A3 header pin.
+ */
+export const RP2040_BOARDS = {
+  pico: { fqbn: "rp2040:rp2040:rpipico", vsysOnGp29: true },
+  picow: { fqbn: "rp2040:rp2040:rpipicow", vsysOnGp29: true },
+  nanoconnect: { fqbn: "rp2040:rp2040:arduino_nano_connect", vsysOnGp29: false },
+} as const;
+export type Rp2040Board = keyof typeof RP2040_BOARDS;
+
+/**
  * A Raspberry Pi Pico (RP2040) running an Arduino-Pico sketch, given the raw flash image
  * (`sketch.ino.bin`) the compiler returns. Only core 0 runs; rp2040js does not emulate core 1.
  */
@@ -42,7 +55,7 @@ export class PicoRunner {
   /** Set when the sketch stops for good (panic, breakpoint or reboot to USB boot). */
   halted = false;
 
-  constructor(flashImage: Uint8Array) {
+  constructor(flashImage: Uint8Array, board: Rp2040Board = "pico") {
     // Simulator only owns the clock here; runFor drives the CPU, never Simulator.execute.
     const sim = new Simulator();
     this.clock = sim.clock;
@@ -54,6 +67,8 @@ export class PicoRunner {
     chip.loadBootrom(rom.image);
     if (flashImage.length > PICO_FLASH_BYTES) throw new Error("Firmware exceeds 2 MB flash");
     chip.flash.set(flashImage);
+    if (RP2040_BOARDS[board].vsysOnGp29)
+      chip.adc.channelValues[3] = Math.round((5 / 3 / VCC) * 4095);
     chip.onBreak = () => {
       // bkpt is 2 bytes and PC already points past it.
       if (!rom.call(chip.core.PC - 2, chip)) this.halted = true;
@@ -105,6 +120,18 @@ export class PicoRunner {
   isOutput(pin: PicoPin): boolean {
     const v = this.chip.gpio[gpioIndex(pin)]!.value;
     return v === GPIOPinState.High || v === GPIOPinState.Low;
+  }
+
+  /** Pins the sketch set as outputs, and inputs with the pull-up on. */
+  pinModes(): { outputs: PicoPin[]; pullups: PicoPin[] } {
+    const modes = { outputs: [] as PicoPin[], pullups: [] as PicoPin[] };
+    this.chip.gpio.forEach((gpio, i) => {
+      if (i > 28) return;
+      const v = gpio.value;
+      if (v === GPIOPinState.High || v === GPIOPinState.Low) modes.outputs.push(`GP${i}`);
+      else if (v === GPIOPinState.InputPullUp) modes.pullups.push(`GP${i}`);
+    });
+    return modes;
   }
 
   /** Drive an input pin from outside, e.g. a button. */

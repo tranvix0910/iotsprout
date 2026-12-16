@@ -120,6 +120,21 @@ const adc: ADCConfig = {
 const PLLCSR = 0x47;
 const PLOCK = 0x01;
 
+// Analog comparator (datasheet section 16): ACSR at I/O 0x08, ANA_COMP is vector 8.
+const ACSR = 0x28;
+const ACBG = 1 << 6;
+const ACO = 1 << 5;
+const ACI = 1 << 4;
+const ACIE = 1 << 3;
+const ACD = 1 << 7;
+const comparatorIrq = {
+  address: 0x07,
+  flagRegister: ACSR,
+  flagMask: ACI,
+  enableRegister: ACSR,
+  enableMask: ACIE,
+};
+
 /** An ATtiny85 running a compiled sketch, with the same pin API as AvrRunner. */
 export class Attiny85Runner {
   readonly cpu: CPU;
@@ -128,6 +143,9 @@ export class Attiny85Runner {
   private analog = new Map<number, number>();
   private external = new Map<number, boolean>();
   private listeners: ((pin: TinyPin, high: boolean) => void)[] = [];
+  private serialListeners: ((text: string) => void)[] = [];
+  /** Cycle of the current start bit on TX (PB0), while a byte is being received from it. */
+  private txStart: number | undefined;
 
   constructor(hex: string) {
     this.cpu = new CPU(loadHex(hex, FLASH_BYTES), SRAM_BYTES);
@@ -138,6 +156,17 @@ export class Attiny85Runner {
     new AVRUSI(this.cpu, this.port, portB.PIN, 0, 2);
     // The PLL locks at once; the core waits for PLOCK before switching Timer1 to it.
     this.cpu.readHooks[PLLCSR] = () => (this.cpu.data[PLLCSR] ?? 0) | PLOCK;
+
+    // ATTinyCore's Serial receives on PB1 (AIN1) with the comparator interrupt, so model the
+    // comparator: + is AIN0 (PB0) or the 1.1 V bandgap, - is AIN1. Only digital levels are seen.
+    this.cpu.writeHooks[ACSR] = (value, old) => {
+      const flag = value & ACI ? 0 : old & ACI; // ACI clears by writing 1
+      this.cpu.data[ACSR] = (value & ~(ACI | ACO)) | flag | (old & ACO);
+      if (!flag) this.cpu.clearInterrupt(comparatorIrq, false);
+      this.cpu.updateInterruptEnable(comparatorIrq, this.cpu.data[ACSR]!);
+      this.updateComparator();
+      return true;
+    };
 
     this.adc = new AVRADC(this.cpu, adc);
     this.adc.onADCRead = (input) => {
@@ -153,6 +182,7 @@ export class Attiny85Runner {
     };
 
     this.port.addListener((value, old) => {
+      if ((value ^ old) & 1) this.txEdge((value & 1) !== 0);
       this.applyPullUps();
       for (let bit = 0; bit < 6; bit++) {
         const mask = 1 << bit;
@@ -173,9 +203,88 @@ export class Attiny85Runner {
     };
   }
 
+  /**
+   * ATTinyCore's `Serial` is a software UART: TX on PB0, RX on PB1, 8N1. Text is decoded from
+   * the TX pin's edges at `baud` (the rate the sketch passes to Serial.begin).
+   */
+  onSerial(fn: (text: string) => void, baud = 9600): () => void {
+    this.baud = baud;
+    this.serialListeners.push(fn);
+    return () => {
+      this.serialListeners = this.serialListeners.filter((l) => l !== fn);
+    };
+  }
+
+  /** Bits sent to RX (PB1) for the sketch's Serial.read(), as a terminal at `baud` would. */
+  writeSerial(text: string, baud = this.baud): void {
+    const bitCycles = ATTINY85_CLOCK_HZ / baud;
+    const bits: boolean[] = [];
+    for (const byte of new TextEncoder().encode(text)) {
+      bits.push(false); // start bit
+      for (let i = 0; i < 8; i++) bits.push(((byte >> i) & 1) === 1);
+      // Stop bit, then a frame of idle line. The core's UART is half duplex: while the sketch
+      // echoes a byte, interrupts are off and the next start bit would be missed.
+      bits.push(...Array<boolean>(11).fill(true));
+    }
+    let i = 0;
+    const next = () => {
+      if (i >= bits.length) return;
+      this.setPin("PB1", bits[i++]!);
+      this.cpu.addClockEvent(next, bitCycles);
+    };
+    next();
+  }
+
+  private baud = 9600;
+  private txLevels: { cycle: number; high: boolean }[] = [];
+
+  // A falling edge on an idle line starts a byte; sample its bits once the frame is over.
+  private txEdge(high: boolean): void {
+    if (!this.serialListeners.length || !this.isOutput("PB0")) return;
+    const now = this.cpu.cycles;
+    if (this.txStart === undefined) {
+      if (high) return;
+      this.txStart = now;
+      this.txLevels = [{ cycle: now, high: false }];
+      const bitCycles = ATTINY85_CLOCK_HZ / this.baud;
+      this.cpu.addClockEvent(() => this.txByte(bitCycles), Math.round(bitCycles * 9.5));
+      return;
+    }
+    this.txLevels.push({ cycle: now, high });
+  }
+
+  private txByte(bitCycles: number): void {
+    const start = this.txStart!;
+    const levelAt = (cycle: number) => {
+      let high = false;
+      for (const l of this.txLevels) if (l.cycle <= cycle) high = l.high;
+      return high;
+    };
+    let byte = 0;
+    for (let i = 0; i < 8; i++) if (levelAt(start + (i + 1.5) * bitCycles)) byte |= 1 << i;
+    this.txStart = undefined;
+    // An edge between the last data bit and now belongs to the stop bit; a later low starts the next byte.
+    const last = this.txLevels.at(-1);
+    this.txLevels = [];
+    const text = String.fromCharCode(byte);
+    for (const fn of this.serialListeners) fn(text);
+    if (last && !last.high && last.cycle > start + 9 * bitCycles) this.txEdge(false);
+  }
+
   /** Output level of a pin as last driven by the sketch. */
   readPin(pin: TinyPin): boolean {
     return ((this.cpu.data[portB.PORT] ?? 0) & (1 << bitOf(pin))) !== 0;
+  }
+
+  /** Pins the sketch set as outputs, and inputs with the pull-up on. */
+  pinModes(): { outputs: TinyPin[]; pullups: TinyPin[] } {
+    const modes = { outputs: [] as TinyPin[], pullups: [] as TinyPin[] };
+    for (const [bit, pin] of TINY_PINS.entries()) {
+      const state = this.port.pinState(bit);
+      if (state === PinState.High || state === PinState.Low) modes.outputs.push(pin);
+      else if (state === PinState.InputPullUp) modes.pullups.push(pin);
+    }
+    return modes;
   }
 
   /** Whether the sketch has made the pin an output. */
@@ -187,11 +296,27 @@ export class Attiny85Runner {
     const bit = bitOf(pin);
     this.external.set(bit, high);
     this.port.setPin(bit, high);
+    this.updateComparator();
   }
 
   releasePin(pin: TinyPin): void {
     this.external.delete(bitOf(pin));
     this.applyPullUps();
+    this.updateComparator();
+  }
+
+  /** Sets ACO from the input levels and raises ACI on the edge ACIS1:0 selects. */
+  private updateComparator(): void {
+    const acsr = this.cpu.data[ACSR] ?? 0;
+    if (acsr & ACD) return;
+    const level = (bit: number) => ((this.cpu.data[portB.PIN] ?? 0) & (1 << bit) ? VCC : 0);
+    const plus = acsr & ACBG ? 1.1 : level(0);
+    const out = plus > level(1);
+    if (out === !!(acsr & ACO)) return;
+    this.cpu.data[ACSR] = out ? acsr | ACO : acsr & ~ACO;
+    const mode = acsr & 0x03; // 0 toggle, 2 falling, 3 rising
+    if (mode === 0 || (mode === 2 && !out) || (mode === 3 && out))
+      this.cpu.setInterruptFlag(comparatorIrq);
   }
 
   /** Voltage (0–5 V) seen by analogRead on PB2–PB5. */

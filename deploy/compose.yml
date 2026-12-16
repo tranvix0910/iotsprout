@@ -83,6 +83,8 @@ services:
     environment:
       ALLOWED_ORIGINS: https://${SITE_HOST}
       MAX_SESSIONS: ${ESP32_MAX_SESSIONS:-4}
+      # Same value as the web app's ESP32_SESSION_SECRET: sessions need a ticket from /api/esp32.
+      SESSION_SECRET: ${ESP32_SESSION_SECRET:-}
     tmpfs: ["/tmp:size=256m"]
     pids_limit: 128
     mem_limit: 2g

@@ -48,6 +48,23 @@ export const arduinoUno: PartDef = {
   },
 };
 
+/**
+ * Arduino Leonardo (ATmega32U4). @wokwi/elements has no Leonardo drawing; the Leonardo keeps the
+ * Uno R3 header layout, so it uses the Uno's drawing and pin positions. Serial is the chip's own
+ * USB port; pins 0 and 1 are Serial1.
+ */
+export const arduinoLeonardo: PartDef = {
+  ...arduinoUno,
+  type: "arduino-leonardo",
+  label: "Arduino Leonardo",
+  board: {
+    ...arduinoUno.board!,
+    id: "arduino-leonardo",
+    fqbn: "arduino:avr:leonardo",
+    engine: "leonardo",
+  },
+};
+
 /** Board pin name → Arduino pin as sim-core names it ("13" → "D13", "A0" → "A0"). */
 export function unoSimPin(pin: string): `D${number}` | `A${number}` | undefined {
   if (/^([0-9]|1[0-3])$/.test(pin)) return `D${Number(pin)}`;

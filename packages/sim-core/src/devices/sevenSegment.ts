@@ -1,4 +1,4 @@
-import type { AvrRunner } from "../avr/AvrRunner";
+import type { ModelRunner } from "./runner";
 import type { ArduinoPin } from "../avr/pins";
 
 /** A board pin, or a pin tied to a supply ("high") or ground ("low"). */
@@ -16,7 +16,7 @@ export interface SevenSegmentPins {
 }
 
 /** Output level a pin is driven to, or undefined while it is an input (floating or pull-up). */
-export function drivenLevel(runner: AvrRunner, pin: PinSource | undefined): boolean | undefined {
+export function drivenLevel(runner: ModelRunner, pin: PinSource | undefined): boolean | undefined {
   if (pin === undefined) return undefined;
   if (pin === "high" || pin === "low") return pin === "high";
   return runner.isOutput(pin) ? runner.readPin(pin) : undefined;
@@ -35,7 +35,7 @@ export class SevenSegmentMux {
   private current: boolean[];
 
   constructor(
-    private readonly runner: AvrRunner,
+    private readonly runner: ModelRunner,
     private readonly pins: SevenSegmentPins,
     readonly common: "anode" | "cathode" = "cathode",
   ) {

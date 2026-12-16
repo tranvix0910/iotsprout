@@ -1,4 +1,5 @@
-import { type AvrRunner, type SPIDevice } from "../avr/AvrRunner";
+import type { SPIDevice } from "../avr/AvrRunner";
+import type { ModelRunner } from "./runner";
 import type { I2CDevice } from "../avr/i2c";
 import type { ArduinoPin } from "../avr/pins";
 
@@ -109,7 +110,7 @@ export class Bmp280 implements I2CDevice {
   private spiRead = false;
 
   constructor(
-    private readonly runner: AvrRunner,
+    private readonly runner: ModelRunner,
     private readonly csb?: ArduinoPin,
   ) {
     if (csb)

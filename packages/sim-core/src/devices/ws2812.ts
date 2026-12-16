@@ -1,4 +1,5 @@
-import { type AvrRunner, CLOCK_HZ } from "../avr/AvrRunner";
+import { CLOCK_HZ } from "../avr/AvrRunner";
+import type { ModelRunner } from "./runner";
 import type { ArduinoPin } from "../avr/pins";
 
 export interface Rgb {
@@ -23,7 +24,7 @@ export class Ws2812Strip {
   private byte = 0;
   private risenAt = 0;
 
-  constructor(runner: AvrRunner, pin: ArduinoPin, count: number) {
+  constructor(runner: ModelRunner, pin: ArduinoPin, count: number) {
     this.pixels = Array.from({ length: count }, () => ({ r: 0, g: 0, b: 0 }));
     const latch = () => this.latch();
     runner.onArduinoPin((p, high) => {

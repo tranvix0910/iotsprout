@@ -1,4 +1,5 @@
-import { type AvrRunner, CLOCK_HZ } from "../avr/AvrRunner";
+import { CLOCK_HZ } from "../avr/AvrRunner";
+import type { ModelRunner } from "./runner";
 import type { ArduinoPin } from "../avr/pins";
 
 /** NMEA checksum: XOR of every character between `$` and `*`, as two hex digits. */
@@ -91,6 +92,8 @@ const UART_RX: Record<string, Record<string, number>> = {
   uno: { D0: 0 },
   nano: { D0: 0 },
   mega: { D0: 0, D19: 1, D17: 2, D15: 3 },
+  // Serial1 (UART0) receives on GPIO 1, the Pico's GP1 and the Nano RP2040 Connect's RX.
+  rp2040: { D1: 0 },
 };
 
 /**
@@ -118,7 +121,7 @@ export class Gps implements GpsFix {
   private readonly bitCycles: number;
 
   constructor(
-    private readonly runner: AvrRunner,
+    private readonly runner: ModelRunner,
     private readonly tx: ArduinoPin | undefined,
     private readonly start: Date = new Date(),
     baud = 9600,

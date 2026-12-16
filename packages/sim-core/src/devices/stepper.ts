@@ -1,4 +1,5 @@
-import { type AvrRunner, CLOCK_HZ } from "../avr/AvrRunner";
+import { CLOCK_HZ } from "../avr/AvrRunner";
+import type { ModelRunner } from "./runner";
 import type { ArduinoPin } from "../avr/pins";
 
 /** The four coil ends of a bipolar stepper. A pin left undefined reads LOW. */
@@ -48,7 +49,7 @@ export class StepperMotor {
   };
 
   constructor(
-    private readonly runner: AvrRunner,
+    private readonly runner: ModelRunner,
     private readonly pins: StepperPins,
     /** Full steps per revolution of the output shaft. */
     readonly stepsPerRevolution = 200,
@@ -95,7 +96,12 @@ export class BiaxialStepper {
   readonly outer: StepperMotor;
   readonly inner: StepperMotor;
 
-  constructor(runner: AvrRunner, outer: StepperPins, inner: StepperPins, stepsPerRevolution = 200) {
+  constructor(
+    runner: ModelRunner,
+    outer: StepperPins,
+    inner: StepperPins,
+    stepsPerRevolution = 200,
+  ) {
     this.outer = new StepperMotor(runner, outer, stepsPerRevolution);
     this.inner = new StepperMotor(runner, inner, stepsPerRevolution);
   }

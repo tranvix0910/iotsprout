@@ -4,7 +4,9 @@ import { AvrRunner } from "../avr/AvrRunner";
 import { Attiny85Runner, type TinyPin } from "../avr/attiny85";
 import { AVR_BOARDS } from "../avr/boards";
 import { loadHex } from "../avr/hex";
+import type { ModelRunner } from "../devices/runner";
 import { PicoRunner, type PicoPin, type Rp2040Board } from "../rp2040/PicoRunner";
+import { attinyModelRunner, rp2040ModelRunner } from "./modelRunners";
 
 /**
  * Simulator engines the worker can run, by the board's `engine` in the circuit package.
@@ -64,15 +66,17 @@ export interface Engine {
   releasePin(pin: string): void;
   setAnalog(pin: string, volts: number): void;
   pinModes(): { outputs: string[]; pullups: string[] };
-  /** The AVR runner, for device models; undefined on boards they do not support yet. */
+  /** The AVR runner (the network module's I2C bus); undefined on the RP2040 and ATtiny85. */
   readonly avr?: AvrRunner<string>;
+  /** What device models attach to (devices/runner.ts). */
+  readonly models: ModelRunner;
 }
 
 export function createEngine(board: SimBoard, firmware: Firmware): Engine {
   const rp2040 = RP2040_ENGINES[board];
   if (rp2040) {
     if (!firmware.bin) throw new Error("The RP2040 needs a flash image (bin)");
-    return picoEngine(new PicoRunner(decodeBase64(firmware.bin), rp2040));
+    return picoEngine(new PicoRunner(decodeBase64(firmware.bin), rp2040), rp2040);
   }
   if (!firmware.hex) throw new Error("This board needs Intel HEX firmware");
   if (board === "attiny85") return tinyEngine(new Attiny85Runner(firmware.hex));
@@ -90,6 +94,8 @@ function avrEngine(runner: AvrRunner<string>): Engine {
   const known = (pin: string) => runner.hasPin(pin);
   return {
     avr: runner,
+    // Device models take Uno pin names in their types; the runner checks the board's own.
+    models: runner as unknown as ModelRunner,
     get millis() {
       return runner.millis;
     },
@@ -116,8 +122,9 @@ function picoPin(pin: string): PicoPin | undefined {
 }
 const picoName = (gp: number) => (gp >= PICO_ANALOG ? `A${gp - PICO_ANALOG}` : `D${gp}`);
 
-function picoEngine(runner: PicoRunner): Engine {
+function picoEngine(runner: PicoRunner, board: Rp2040Board): Engine {
   return {
+    models: rp2040ModelRunner(runner, board, picoPin, picoName),
     get millis() {
       return runner.millis;
     },
@@ -155,6 +162,7 @@ function picoEngine(runner: PicoRunner): Engine {
 function tinyEngine(runner: Attiny85Runner): Engine {
   const pb = (pin: string) => (/^D[0-5]$/.test(pin) ? (`PB${pin[1]}` as TinyPin) : undefined);
   return {
+    models: attinyModelRunner(runner),
     get millis() {
       return runner.millis;
     },

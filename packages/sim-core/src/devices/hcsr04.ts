@@ -1,9 +1,12 @@
-import { type AvrRunner, CLOCK_HZ } from "../avr/AvrRunner";
+import { CLOCK_HZ } from "../avr/AvrRunner";
+import type { ModelRunner } from "./runner";
 import type { ArduinoPin } from "../avr/pins";
 
 const us = (n: number) => Math.round((n * CLOCK_HZ) / 1e6);
 
-const MIN_TRIGGER = 10; // µs, from the HC-SR04 datasheet
+// µs: the datasheet asks for 10; the module also fires on ATTinyCore's delayMicroseconds(10),
+// which is 9.8 µs at 16 MHz.
+const MIN_TRIGGER = 8;
 const BURST = 200; // eight 40 kHz cycles go out before the echo line rises
 const NO_ECHO = 38_000; // µs high when nothing is in range
 const SPEED_OF_SOUND = 343; // m/s in air at 20 °C
@@ -24,7 +27,7 @@ export class HcSr04 {
   private risenAt: number | undefined;
   private busy = false;
 
-  constructor(runner: AvrRunner, trig: ArduinoPin, echo: ArduinoPin) {
+  constructor(runner: ModelRunner, trig: ArduinoPin, echo: ArduinoPin) {
     runner.setPin(echo, false);
     runner.onArduinoPin((p, high) => {
       if (p !== trig) return;

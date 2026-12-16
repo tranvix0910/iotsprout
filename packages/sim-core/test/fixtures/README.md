@@ -30,6 +30,11 @@ Batch 1 catalog sketches: `ir_receiver` (IRremote), `ds1307` (RTClib), `microsd`
 the models in `src/devices/catalog1.test.ts`. `attiny85/` holds Franzininho sketches built for
 `ATTinyCore:avr:attinyx5:chip=85,clock=16pll` and run with `Attiny85Runner`.
 
+Device models on other boards (`src/runtime/modelRunners.test.ts`): `pico/dht22`, `pico/ds1307`
+(Wire on GP4/GP5) and `pico/ili9341` (SPI0) on the Pico; `attiny85/hcsr04` and
+`attiny85/neopixel` on the Franzininho. `apps/web/e2e/device-models.spec.ts` also runs them and
+the Uno model sketches in the browser.
+
 Batch 2 catalog sketches (`stepper`, `led_ring`, `rotary_dialer`, `pir`, `gas_sensor`) drive
 the models in `src/devices/` (stepper, NeoPixel ring, rotary dialer, PIR, MQ-2); `stepper` uses
 the Stepper library and `led_ring` uses Adafruit NeoPixel.

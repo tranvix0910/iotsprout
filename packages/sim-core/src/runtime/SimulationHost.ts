@@ -115,15 +115,12 @@ export class SimulationHost {
       engine.avr.addI2CDevice(NETWORK_MODULE_ADDRESS, net);
       this.network = net;
     }
-    // shortcut: device models run on the AVR boards only; the RP2040 and ATtiny85 get the
-    // resolver's parts (LEDs, buttons, knobs). Port a model to them when a lesson needs it.
-    if (engine.avr)
-      for (const spec of load.models) {
-        const instance = attachModel(engine.avr as never, spec.model, spec);
-        if (!instance) continue;
-        this.devices.set(spec.part, instance);
-        for (const pin of instance.drives ?? []) this.driven.add(pin);
-      }
+    for (const spec of load.models) {
+      const instance = attachModel(engine.models, spec.model, spec);
+      if (!instance) continue;
+      this.devices.set(spec.part, instance);
+      for (const pin of instance.drives ?? []) this.driven.add(pin);
+    }
     this.pins = [];
     this.serial = "";
     this.modes = "";

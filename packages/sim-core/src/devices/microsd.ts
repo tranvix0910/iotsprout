@@ -1,4 +1,5 @@
-import type { AvrRunner, SPIDevice } from "../avr/AvrRunner";
+import type { SPIDevice } from "../avr/AvrRunner";
+import type { ModelRunner } from "./runner";
 import { type PinSource, drivenLevel } from "./sevenSegment";
 
 const SECTOR = 512;
@@ -266,7 +267,7 @@ export class MicroSd {
   private initialized = false;
 
   constructor(
-    private readonly runner: AvrRunner,
+    private readonly runner: ModelRunner,
     private readonly cs: PinSource | undefined,
   ) {
     if (cs && cs !== "high" && cs !== "low") {

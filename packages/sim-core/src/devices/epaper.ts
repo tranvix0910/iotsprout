@@ -1,4 +1,5 @@
-import { type AvrRunner, CLOCK_HZ, type SPIDevice } from "../avr/AvrRunner";
+import { CLOCK_HZ, type SPIDevice } from "../avr/AvrRunner";
+import type { ModelRunner } from "./runner";
 import type { ArduinoPin } from "../avr/pins";
 import { drivenLevel, type PinSource } from "./sevenSegment";
 
@@ -77,7 +78,7 @@ export class Epaper {
   private generation = 0;
 
   constructor(
-    private readonly runner: AvrRunner,
+    private readonly runner: ModelRunner,
     private readonly pins: EpaperPins = {},
     size: EpaperSize = "2.9",
   ) {

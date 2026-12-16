@@ -1,4 +1,4 @@
-import type { AvrRunner } from "../avr/AvrRunner";
+import type { ModelRunner } from "./runner";
 import type { ArduinoPin } from "../avr/pins";
 
 /**
@@ -12,7 +12,7 @@ export class AnalogSensorModule {
   private limit = 2.5;
 
   constructor(
-    private readonly runner: AvrRunner,
+    private readonly runner: ModelRunner,
     private readonly aout: ArduinoPin | undefined,
     private readonly dout: ArduinoPin | undefined,
     readonly activeLow = true,
@@ -70,7 +70,7 @@ export function mq2Volts(ppm: number): number {
 export class GasSensor extends AnalogSensorModule {
   private gas = 400;
 
-  constructor(runner: AvrRunner, aout: ArduinoPin | undefined, dout: ArduinoPin | undefined) {
+  constructor(runner: ModelRunner, aout: ArduinoPin | undefined, dout: ArduinoPin | undefined) {
     super(runner, aout, dout);
     this.threshold = 4.4;
     this.ppm = 400;

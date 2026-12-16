@@ -1,4 +1,4 @@
-import type { AvrRunner } from "../avr/AvrRunner";
+import type { ModelRunner } from "./runner";
 import type { ArduinoPin } from "../avr/pins";
 
 /**
@@ -12,7 +12,7 @@ export class FlameSensor {
   private limit: number;
 
   constructor(
-    private readonly runner: AvrRunner,
+    private readonly runner: ModelRunner,
     private readonly pins: { aout?: ArduinoPin; dout?: ArduinoPin },
     threshold = 2.5,
   ) {

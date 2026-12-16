@@ -1,4 +1,5 @@
-import { type AvrRunner, CLOCK_HZ } from "../avr/AvrRunner";
+import { CLOCK_HZ } from "../avr/AvrRunner";
+import type { ModelRunner } from "./runner";
 import type { ArduinoPin } from "../avr/pins";
 
 const BASELINE = 2.5; // V: the sensor's amplifier output idles at half the supply
@@ -28,7 +29,7 @@ export class HeartBeatSensor {
   private lastCycles = 0;
 
   constructor(
-    private readonly runner: AvrRunner,
+    private readonly runner: ModelRunner,
     out: ArduinoPin,
   ) {
     runner.setAnalog(out, () => this.volts());

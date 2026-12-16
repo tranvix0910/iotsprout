@@ -418,18 +418,22 @@ Rules that apply to every task:
 - [ ] **T11.1 [review] MQTT broker** ([#78](https://github.com/tranvix0910/iotsprout/issues/78))
   - Done when: an EMQX or Mosquitto broker runs with TLS; each user gets credentials that only allow their own topic prefix `u/<userId>/#`. Size: M
 
-- [ ] **T11.2 Simulated network bridge** ([#79](https://github.com/tranvix0910/iotsprout/issues/79))
+- [x] **T11.2 Simulated network bridge** ([#79](https://github.com/tranvix0910/iotsprout/issues/79))
   - Done when: a simulated sketch can publish and subscribe through a bridge in the web app (simulated WiFi + MQTT API), without real sockets in the emulator. Size: L
+  - Result: sketches that include `IoTSproutMQTT.h` get the virtual network module in the simulator Worker; the page carries its calls over MQTT.js on WebSocket to the broker (`MQTT_WS_URL`) with a one-hour token from `POST /api/mqtt/token`, or through an in-page broker (`LoopbackNetwork`) when signed out or no broker is set. The playground has a Network tab (live log, publish form). There is no WiFi API: the library is MQTT only, and the connection is the simulator's. `e2e/iot.spec.ts` switches the LED of a running sketch from the dashboard through the real broker (CI job `iot-broker`).
 
-- [ ] **T11.3 Device dashboard** ([#80](https://github.com/tranvix0910/iotsprout/issues/80))
+- [x] **T11.3 Device dashboard** ([#80](https://github.com/tranvix0910/iotsprout/issues/80))
   - Done when: a user can add gauges, charts and switches bound to their topics and see live data over WebSocket. Size: L
+  - Result: `/dashboard` with gauge, chart, switch and text widgets bound to topics in the user's space, live over the broker's WebSocket. The layout is validated (zod, 24 widgets, no wildcards) and saved per user (`dashboards` table, `GET`/`PUT /api/dashboard`), or in the browser when signed out. It starts with the smart-garden widgets.
 
-- [ ] **T11.4 Real hardware connection guide** ([#81](https://github.com/tranvix0910/iotsprout/issues/81))
+- [x] **T11.4 Real hardware connection guide** ([#81](https://github.com/tranvix0910/iotsprout/issues/81))
   - Done when: a lesson shows how to connect a physical ESP32 to the same broker with the user's credentials. Size: S
+  - Result: lesson `iot-with-mqtt/04-real-esp32`. The dashboard's "Connect a real board" panel shows host, port, username and a 30-day token (`?for=device`). The ESP32 sketch (ESP-IDF MQTT client over TLS, with a last will) is in the lesson and in `hardware/esp32_board.ino`; it compiles with the ESP32 core 3.3.13. Not tried on a physical board.
 
-- [ ] **T11.5 Second course: "IoT with MQTT" and a capstone project** ([#82](https://github.com/tranvix0910/iotsprout/issues/82))
+- [x] **T11.5 Second course: "IoT with MQTT" and a capstone project** ([#82](https://github.com/tranvix0910/iotsprout/issues/82))
   - Project: smart garden (soil moisture, pump relay, MQTT, dashboard, alerts).
   - Done when: lessons and the project pass their checkpoints in CI. Size: L
+  - Result: `content/courses/iot-with-mqtt`, five lessons in the Arduino Basics layout: Hello MQTT, Publish readings, Remote control, A real ESP32, and the smart-garden project (soil probe, pump relay with hysteresis, auto switch from the dashboard, alert LED and messages). New checkpoint rules `mqttPublishes` and `mqttSubscribes` and MQTT inputs grade them against an in-memory broker; every solution passes and 9 wrong variants fail with the expected reasons in `packages/content` tests.
 
 ---
 

@@ -1,0 +1,73 @@
+{
+  "about": "The knob is wired to A1, but the sketch reads A0.",
+  "expect": "fail",
+  "failing": ["The knob's middle pin (SIG) goes to A0", "Knob turned all the way up publishes 100"],
+  "reasonIncludes": ["SIG"],
+  "warnings": [],
+  "project": {
+    "version": 1,
+    "board": "arduino-uno",
+    "parts": [
+      {
+        "id": "uno",
+        "type": "arduino-uno",
+        "x": 60,
+        "y": 260,
+        "rotation": 0,
+        "props": {}
+      },
+      {
+        "id": "pot",
+        "type": "potentiometer",
+        "x": 360,
+        "y": 480,
+        "rotation": 0,
+        "props": {
+          "value": 0
+        }
+      }
+    ],
+    "wires": [
+      {
+        "id": "w1",
+        "from": {
+          "part": "pot",
+          "pin": "GND"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "GND.2"
+        },
+        "color": "black",
+        "points": []
+      },
+      {
+        "id": "w2",
+        "from": {
+          "part": "pot",
+          "pin": "SIG"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "A1"
+        },
+        "color": "green",
+        "points": []
+      },
+      {
+        "id": "w3",
+        "from": {
+          "part": "pot",
+          "pin": "VCC"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "5V"
+        },
+        "color": "red",
+        "points": []
+      }
+    ],
+    "code": "// Publish readings: send the knob's position to the broker twice a second.\n#include <IoTSproutMQTT.h>\n\nconst int KNOB = A0;\nconst unsigned long EVERY_MS = 500;\n\nIoTSproutMQTT mqtt;\nunsigned long lastSent = 0;\n\nvoid setup() {\n  Serial.begin(9600);\n  mqtt.begin();\n  while (!mqtt.connected()) delay(10);\n}\n\nvoid loop() {\n  mqtt.loop();\n  // Check the clock instead of delay(), so mqtt.loop() keeps running.\n  if (millis() - lastSent >= EVERY_MS) {\n    lastSent = millis();\n    int percent = map(analogRead(KNOB), 0, 1023, 0, 100);\n    char text[8];\n    itoa(percent, text, 10);  // the number as text, e.g. \"42\"\n    mqtt.publish(\"knob\", text);\n    Serial.print(\"knob: \");\n    Serial.println(text);\n  }\n}\n"
+  }
+}

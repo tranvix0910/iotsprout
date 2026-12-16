@@ -1,0 +1,47 @@
+{
+  "runMs": 1800,
+  "inputs": [
+    {
+      "atMs": 1200,
+      "part": "pot",
+      "props": {
+        "value": 1023
+      }
+    }
+  ],
+  "rules": [
+    {
+      "type": "partConnected",
+      "part": "pot",
+      "pin": "SIG",
+      "toNet": "uno:A0",
+      "label": "The knob's middle pin (SIG) goes to A0"
+    },
+    {
+      "type": "partConnected",
+      "part": "pot",
+      "pin": "VCC",
+      "toNet": "uno:5V",
+      "label": "The knob's VCC pin goes to 5V"
+    },
+    {
+      "type": "partConnected",
+      "part": "pot",
+      "pin": "GND",
+      "toNet": "GND",
+      "label": "The knob's GND pin goes to GND"
+    },
+    {
+      "type": "mqttPublishes",
+      "topic": "knob",
+      "withinMs": 700,
+      "label": "A reading is published on \"knob\" within 700 ms"
+    },
+    {
+      "type": "mqttPublishes",
+      "topic": "knob",
+      "text": "100",
+      "label": "Knob turned all the way up publishes 100"
+    }
+  ]
+}

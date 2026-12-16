@@ -1,0 +1,128 @@
+{
+  "runMs": 6000,
+  "inputs": [
+    {
+      "atMs": 1500,
+      "part": "soil",
+      "props": {
+        "value": 150
+      }
+    },
+    {
+      "atMs": 3500,
+      "part": "soil",
+      "props": {
+        "value": 800
+      }
+    },
+    {
+      "atMs": 4500,
+      "topic": "garden/auto",
+      "payload": "off"
+    },
+    {
+      "atMs": 5000,
+      "part": "soil",
+      "props": {
+        "value": 150
+      }
+    }
+  ],
+  "rules": [
+    {
+      "type": "partConnected",
+      "part": "soil",
+      "pin": "SIG",
+      "toNet": "uno:A0",
+      "label": "The soil probe's SIG pin goes to A0"
+    },
+    {
+      "type": "partConnected",
+      "part": "pump",
+      "pin": "COIL1",
+      "toNet": "uno:7",
+      "label": "The pump relay's coil goes to pin 7"
+    },
+    {
+      "type": "partConnected",
+      "part": "pump",
+      "pin": "COIL2",
+      "toNet": "GND",
+      "label": "The other end of the coil goes to GND"
+    },
+    {
+      "type": "partConnected",
+      "part": "led1",
+      "pin": "A",
+      "toNet": "uno:9",
+      "label": "The alert LED goes to pin ~9 through the resistor"
+    },
+    {
+      "type": "mqttSubscribes",
+      "topic": "garden/auto",
+      "label": "The garden listens on \"garden/auto\""
+    },
+    {
+      "type": "mqttPublishes",
+      "topic": "garden/moisture",
+      "text": "68",
+      "withinMs": 1000,
+      "label": "Moisture is published on \"garden/moisture\""
+    },
+    {
+      "type": "partState",
+      "part": "pump",
+      "active": false,
+      "afterMs": 1400,
+      "label": "The pump is off while the soil is moist"
+    },
+    {
+      "type": "partState",
+      "part": "pump",
+      "active": true,
+      "afterMs": 2500,
+      "label": "Dry soil switches the pump on"
+    },
+    {
+      "type": "mqttPublishes",
+      "topic": "garden/pump",
+      "text": "on",
+      "retain": true,
+      "label": "The pump state is reported (retained) on \"garden/pump\""
+    },
+    {
+      "type": "partState",
+      "part": "led1",
+      "lit": true,
+      "afterMs": 2500,
+      "label": "Very dry soil lights the alert LED"
+    },
+    {
+      "type": "mqttPublishes",
+      "topic": "garden/alert",
+      "text": "very dry",
+      "label": "Very dry soil sends an alert on \"garden/alert\""
+    },
+    {
+      "type": "partState",
+      "part": "pump",
+      "active": false,
+      "afterMs": 4200,
+      "label": "Wet soil switches the pump off"
+    },
+    {
+      "type": "partState",
+      "part": "led1",
+      "lit": false,
+      "afterMs": 4200,
+      "label": "The alert clears when the soil is wet"
+    },
+    {
+      "type": "partState",
+      "part": "pump",
+      "active": false,
+      "afterMs": 5800,
+      "label": "With automatic watering off, the pump stays off"
+    }
+  ]
+}

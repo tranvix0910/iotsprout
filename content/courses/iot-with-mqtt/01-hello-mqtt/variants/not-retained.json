@@ -1,0 +1,23 @@
+{
+  "about": "The status message is published without retain, so a dashboard that opens later never sees it.",
+  "expect": "fail",
+  "failing": ["It publishes a retained \"online\" on \"status\""],
+  "reasonIncludes": ["without retain"],
+  "warnings": [],
+  "project": {
+    "version": 1,
+    "board": "arduino-uno",
+    "parts": [
+      {
+        "id": "uno",
+        "type": "arduino-uno",
+        "x": 60,
+        "y": 260,
+        "rotation": 0,
+        "props": {}
+      }
+    ],
+    "wires": [],
+    "code": "// Hello, MQTT: your first messages to the broker.\n#include <IoTSproutMQTT.h>\n\nIoTSproutMQTT mqtt;\n\nvoid setup() {\n  Serial.begin(9600);\n  mqtt.begin();\n  // Wait until the simulator is connected to the broker.\n  while (!mqtt.connected()) delay(10);\n\n  mqtt.publish(\"hello\", \"Hello from my Uno!\");\n  // Retained: the broker keeps it and hands it to anyone who subscribes later.\n  mqtt.publish(\"status\", \"online\");\n  Serial.println(\"Published!\");\n}\n\nvoid loop() {\n  mqtt.loop();\n}\n"
+  }
+}

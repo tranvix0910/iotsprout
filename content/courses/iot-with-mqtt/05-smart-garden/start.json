@@ -1,0 +1,54 @@
+{
+  "version": 1,
+  "board": "arduino-uno",
+  "parts": [
+    {
+      "id": "uno",
+      "type": "arduino-uno",
+      "x": 60,
+      "y": 260,
+      "rotation": 0,
+      "props": {}
+    },
+    {
+      "id": "soil",
+      "type": "potentiometer",
+      "x": 360,
+      "y": 480,
+      "rotation": 0,
+      "props": {
+        "value": 700
+      }
+    },
+    {
+      "id": "pump",
+      "type": "relay",
+      "x": 330,
+      "y": 90,
+      "rotation": 0,
+      "props": {}
+    },
+    {
+      "id": "r1",
+      "type": "resistor",
+      "x": 190,
+      "y": 175,
+      "rotation": 0,
+      "props": {
+        "resistance": 220
+      }
+    },
+    {
+      "id": "led1",
+      "type": "led",
+      "x": 210,
+      "y": 80,
+      "rotation": 0,
+      "props": {
+        "color": "red"
+      }
+    }
+  ],
+  "wires": [],
+  "code": "// Smart garden: soil moisture, a pump relay, MQTT and alerts.\n// Step 1: wire the soil probe (knob) to A0, the pump relay coil to pin 7 and GND,\n// and the alert LED to pin 9 through the resistor.\n\nconst int SOIL = A0;\nconst int PUMP = 7;\nconst int ALERT_LED = 9;\n\nvoid setup() {\n  // Step 2: pins, MQTT, subscribe to \"garden/auto\".\n}\n\nvoid loop() {\n  // Step 3: every 500 ms publish the moisture on \"garden/moisture\".\n  // Step 4: water below 30 %, stop above 60 %, report the pump on \"garden/pump\".\n  // Step 5: alert below 20 % on \"garden/alert\" and with the LED.\n}\n"
+}

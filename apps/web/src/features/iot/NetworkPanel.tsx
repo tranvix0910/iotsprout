@@ -63,13 +63,13 @@ export function NetworkPanel() {
         className="min-h-0 flex-1 overflow-auto rounded-md bg-stone-900 p-2 font-mono text-xs"
       >
         {messages.length === 0 && (
-          <li className="text-stone-500">No messages yet. Run a sketch that uses IoTSproutMQTT.</li>
+          <li className="text-stone-400">No messages yet. Run a sketch that uses IoTSproutMQTT.</li>
         )}
         {messages.map((m, i) => (
           <li key={`${m.at}-${i}`}>
-            <span className="text-stone-500">{new Date(m.at).toLocaleTimeString()}</span>{" "}
+            <span className="text-stone-400">{new Date(m.at).toLocaleTimeString()}</span>{" "}
             <span className="text-sprout">{m.topic}</span> {m.text}
-            {m.retain && <span className="text-stone-500"> (retained)</span>}
+            {m.retain && <span className="text-stone-400"> (retained)</span>}
           </li>
         ))}
       </ol>

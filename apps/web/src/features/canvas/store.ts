@@ -1,4 +1,11 @@
-import { partDef, type Part, type PinRef, type Project, type Wire } from "@iotsprout/circuit";
+import {
+  partDef,
+  type BoardId,
+  type Part,
+  type PinRef,
+  type Project,
+  type Wire,
+} from "@iotsprout/circuit";
 import { createStore } from "zustand/vanilla";
 import type { Point } from "./geometry";
 
@@ -20,6 +27,11 @@ export interface CanvasState {
   /** Replace the whole project, e.g. when loading an example. Clears history. */
   load(project: Project): void;
   addPart(type: string, x: number, y: number): string;
+  /**
+   * Switch the project to another board: the board part changes type in place (same id and
+   * position) and wires to header pins the new board does not have are removed.
+   */
+  setBoard(board: BoardId): void;
   /** Pass the same `gesture` for every step of one drag so it undoes in one step. */
   movePart(id: string, x: number, y: number, gesture?: string): void;
   rotatePart(id: string): void;
@@ -107,6 +119,23 @@ export function createCanvasStore(initial: Project = emptyProject()) {
         return id;
       },
 
+      setBoard: (board) =>
+        edit((p) => {
+          if (p.board === board) return p;
+          const old = p.parts.find((x) => partDef(x.type).board);
+          const pins = new Set(partDef(board).pins.map((x) => x.name));
+          const keeps = (ref: PinRef) => ref.part !== old?.id || pins.has(ref.pin);
+          const part: Part = old
+            ? { ...old, type: board, props: {} }
+            : { id: "uno", type: board, x: 60, y: 60, rotation: 0, props: {} };
+          return {
+            ...p,
+            board,
+            parts: old ? p.parts.map((x) => (x === old ? part : x)) : [part, ...p.parts],
+            wires: p.wires.filter((w) => keeps(w.from) && keeps(w.to)),
+          };
+        }),
+
       movePart: (id, x, y, gesture) =>
         edit(
           mapPart(id, (part) => (part.x === x && part.y === y ? part : { ...part, x, y })),
@@ -124,7 +153,7 @@ export function createCanvasStore(initial: Project = emptyProject()) {
       deletePart(id) {
         // The board is the circuit's anchor; it cannot be removed.
         edit((p) =>
-          p.parts.some((x) => x.id === id && x.type !== "arduino-uno")
+          p.parts.some((x) => x.id === id && !partDef(x.type).board)
             ? {
                 ...p,
                 parts: p.parts.filter((x) => x.id !== id),

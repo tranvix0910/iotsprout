@@ -20,7 +20,20 @@ import { PartView, type PartInput } from "./PartView";
 import type { CanvasStore } from "./store";
 
 /** Parts a learner operates on the canvas while the sketch runs. */
-const INTERACTIVE = new Set(["pushbutton", "potentiometer", "slide-switch"]);
+const INTERACTIVE = new Set([
+  "pushbutton",
+  "pushbutton-6mm",
+  "potentiometer",
+  "slide-potentiometer",
+  "slide-switch",
+  "analog-joystick",
+  "dip-switch-8",
+  "membrane-keypad",
+  "membrane-keypad-4x3",
+  "ir-remote",
+  "rotary-encoder",
+  "rotary-dialer",
+]);
 export const PART_MIME = "application/x-iotsprout-part";
 
 type Gesture =

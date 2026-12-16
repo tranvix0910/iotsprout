@@ -9,7 +9,8 @@ export {
   unoSimPin,
   unoSupply,
 } from "./parts";
-export type { Behavior, BoardDef, PartDef, PartGroup, PinDef, PinKind } from "./parts";
+export type { Behavior, BoardDef, BoardId, PartDef, PartGroup, PinDef, PinKind } from "./parts";
+export { BOARD_IDS } from "./parts/types";
 export { buildNetlist, parsePinKey, pinKey, type Net, type Netlist, type PinKey } from "./netlist";
 export {
   conductiveNetlist,
@@ -39,3 +40,16 @@ export {
   stepRange,
 } from "./checkpoints";
 export { CIRCUIT_MODELS, modelBindings, resolveWithModels, type ModelBinding } from "./models";
+export * from "./logic";
+export {
+  BREADBOARD_FULL,
+  BREADBOARD_MINI,
+  LEG_CATCH,
+  PITCH,
+  holeAt,
+  pluggedLegs,
+  stripOf,
+  type BreadboardDef,
+  type Hole,
+} from "./breadboard";
+export { pinPoint, pluggedPins } from "./plugged";

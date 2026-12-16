@@ -17,6 +17,14 @@ describe("content security policy", () => {
     expect(directive(csp, "object-src")).toEqual(["'none'"]);
     expect(directive(csp, "frame-ancestors")).toEqual(["'none'"]);
     expect(csp).not.toContain("upgrade-insecure-requests");
+    // Only the sign-in providers' avatar hosts, for profile pictures.
+    expect(directive(csp, "img-src")).toEqual([
+      "'self'",
+      "data:",
+      "blob:",
+      "https://avatars.githubusercontent.com",
+      "https://lh3.googleusercontent.com",
+    ]);
   });
 
   it("allows the MQTT broker's WebSocket origin only when it is configured", () => {

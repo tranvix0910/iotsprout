@@ -91,7 +91,11 @@ export function elementProps(part: Part): Record<string, unknown> {
       return { ledPower: false, ledD0: false };
     default:
       // Modules IoTSprout draws: their LEDs and shafts go back to rest when a run stops.
-      return { ...partDef(part.type).live };
+      // Analog parts draw their own value (capacitance, supply voltage) from the props.
+      return {
+        ...partDef(part.type).live,
+        ...(partDef(part.type).analog && { analogProps: p }),
+      };
   }
 }
 

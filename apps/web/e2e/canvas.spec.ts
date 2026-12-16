@@ -221,3 +221,18 @@ test.describe("with the compiler", () => {
     await expect.poll(last).toBeLessThan(120);
   });
 });
+
+test("the parts list exposes only its options to keyboard and screen readers", async ({ page }) => {
+  await openPlayground(page);
+  const list = page.getByRole("listbox", { name: "Parts" });
+  await expect(list.getByRole("group", { name: "Input" })).toBeVisible();
+  // Part previews are web components with controls of their own; none may take focus.
+  const previews = list.locator('[role="option"] > [aria-hidden="true"]');
+  expect(await previews.count()).toBeGreaterThan(10);
+  const notInert = await previews.evaluateAll(
+    (els) => els.filter((e) => !(e as HTMLElement).inert).length,
+  );
+  expect(notInert).toBe(0);
+  // The playground's controls sit inside the main landmark.
+  await expect(page.getByRole("main").getByLabel("Board", { exact: true })).toBeVisible();
+});

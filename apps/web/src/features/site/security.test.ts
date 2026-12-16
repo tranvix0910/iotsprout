@@ -41,6 +41,20 @@ describe("content security policy", () => {
     ).toEqual(["'self'"]);
   });
 
+  it("allows the esp32-sim session origin only when it is a WebSocket URL", () => {
+    const csp = contentSecurityPolicy({
+      NODE_ENV: "production",
+      ESP32_SIM_URL: "wss://esp32.iotsprout.example/base",
+    });
+    expect(directive(csp, "connect-src")).toEqual(["'self'", "wss://esp32.iotsprout.example"]);
+    expect(
+      directive(
+        contentSecurityPolicy({ NODE_ENV: "production", ESP32_SIM_URL: "https://x.example" }),
+        "connect-src",
+      ),
+    ).toEqual(["'self'"]);
+  });
+
   it("allows eval and the HMR socket only in development", () => {
     const csp = contentSecurityPolicy({ NODE_ENV: "development" });
     expect(directive(csp, "script-src")).toContain("'unsafe-eval'");

@@ -4,11 +4,45 @@ import { AvrRunner } from "../avr/AvrRunner";
 import { Attiny85Runner, type TinyPin } from "../avr/attiny85";
 import { AVR_BOARDS } from "../avr/boards";
 import { loadHex } from "../avr/hex";
-import { PicoRunner, type PicoPin } from "../rp2040/PicoRunner";
+import { PicoRunner, type PicoPin, type Rp2040Board } from "../rp2040/PicoRunner";
 
-/** Simulator engines the worker can run, by the board's `engine` in the circuit package. */
-export type SimBoard = "uno" | "nano" | "mega" | "rp2040" | "attiny85";
-export const SIM_BOARDS: readonly SimBoard[] = ["uno", "nano", "mega", "rp2040", "attiny85"];
+/**
+ * Simulator engines the worker can run, by the board's `engine` in the circuit package.
+ * "rp2040" is the Raspberry Pi Pico; "picow" and "nanoconnect" are the same chip with the Pico W
+ * and Nano RP2040 Connect wiring (see RP2040_BOARDS).
+ */
+export type SimBoard =
+  | "uno"
+  | "nano"
+  | "mega"
+  | "promini"
+  | "leonardo"
+  | "micro"
+  | "rp2040"
+  | "picow"
+  | "nanoconnect"
+  | "attiny85";
+export const SIM_BOARDS: readonly SimBoard[] = [
+  "uno",
+  "nano",
+  "mega",
+  "promini",
+  "leonardo",
+  "micro",
+  "rp2040",
+  "picow",
+  "nanoconnect",
+  "attiny85",
+];
+
+const RP2040_ENGINES: Partial<Record<SimBoard, Rp2040Board>> = {
+  rp2040: "pico",
+  picow: "picow",
+  nanoconnect: "nanoconnect",
+};
+
+/** ATTinyCore's Serial is a software UART at the rate Serial.begin asks; 9600 is its default. */
+const TINY_BAUD = 9600;
 
 /** Compiled firmware: Intel HEX for the AVR boards, a base64 flash image for the RP2040. */
 export interface Firmware {
@@ -35,13 +69,16 @@ export interface Engine {
 }
 
 export function createEngine(board: SimBoard, firmware: Firmware): Engine {
-  if (board === "rp2040") {
+  const rp2040 = RP2040_ENGINES[board];
+  if (rp2040) {
     if (!firmware.bin) throw new Error("The RP2040 needs a flash image (bin)");
-    return picoEngine(new PicoRunner(decodeBase64(firmware.bin)));
+    return picoEngine(new PicoRunner(decodeBase64(firmware.bin), rp2040));
   }
   if (!firmware.hex) throw new Error("This board needs Intel HEX firmware");
   if (board === "attiny85") return tinyEngine(new Attiny85Runner(firmware.hex));
-  const config = AVR_BOARDS[board];
+  const config = Object.hasOwn(AVR_BOARDS, board)
+    ? AVR_BOARDS[board as keyof typeof AVR_BOARDS]
+    : undefined;
   if (!config) throw new Error(`Unknown board "${String(board)}"`);
   return avrEngine(
     new AvrRunner<string>(loadHex(firmware.hex, config.flashBytes), config as never),
@@ -123,9 +160,9 @@ function tinyEngine(runner: Attiny85Runner): Engine {
     },
     runFor: (ms) => runner.runFor(ms),
     onPin: (fn) => void runner.onPin((pin, high) => fn(`D${pin[2]}`, high)),
-    // The ATtiny85 has no UART; ATTinyCore's software Serial is not modelled.
-    onSerial: () => {},
-    writeSerial: () => {},
+    // ATTinyCore's Serial: a software UART, TX on PB0 and RX on PB1.
+    onSerial: (fn) => void runner.onSerial(fn, TINY_BAUD),
+    writeSerial: (text) => runner.writeSerial(text, TINY_BAUD),
     setPin: (pin, high) => {
       const p = pb(pin);
       if (p) runner.setPin(p, high);

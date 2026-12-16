@@ -1,6 +1,8 @@
 import asyncio
 import base64
 import json
+import os
+import signal
 import stat
 import sys
 import time
@@ -90,6 +92,62 @@ def test_timeout(client, tmp_path, monkeypatch):
     monkeypatch.setattr(main, "TIMEOUT_S", 0.5)
     body = client.post("/compile", json={"code": "x"}).json()
     assert body["ok"] is False and "timed out" in body["log"]
+
+
+def test_build_files_are_removed_after_each_compile(client, tmp_path, monkeypatch):
+    args_file = tmp_path / "args.json"
+    script = tmp_path / "fake-arduino-cli"
+    script.write_text(
+        f"#!{sys.executable}\n"
+        "import json, pathlib, sys\n"
+        f"pathlib.Path({str(args_file)!r}).write_text(json.dumps(sys.argv))\n"
+        "build = pathlib.Path(sys.argv[sys.argv.index('--build-path') + 1])\n"
+        "build.mkdir(parents=True)\n"
+        "(build / 'sketch.ino.elf').write_bytes(b'x' * 1000)\n"
+        "sys.exit(1)\n"
+    )
+    script.chmod(script.stat().st_mode | stat.S_IEXEC)
+    monkeypatch.setattr(main, "ARDUINO_CLI", str(script))
+    client.post("/compile", json={"code": "x"})
+    args = json.loads(args_file.read_text())
+    build = Path(args[args.index("--build-path") + 1])
+    sketch = Path(args[-1])
+    assert build.parent == sketch.parent  # in the compile's own temporary directory
+    assert not build.exists()
+
+
+def running(pid: int) -> bool:
+    """True while the process exists and is not a zombie waiting to be reaped."""
+    try:
+        return Path(f"/proc/{pid}/stat").read_text().rsplit(")", 1)[1].split()[0] != "Z"
+    except FileNotFoundError:
+        return False
+
+
+def test_timeout_stops_the_compilers_arduino_cli_started(client, tmp_path, monkeypatch):
+    # arduino-cli runs gcc as child processes; a timeout must stop them too, or a sketch that
+    # compiles forever keeps using CPU after its slot is free again.
+    pid_file = tmp_path / "child.pid"
+    script = tmp_path / "fake-arduino-cli"
+    script.write_text(
+        f"#!{sys.executable}\n"
+        "import subprocess, sys, time\n"
+        f"child = subprocess.Popen([{sys.executable!r}, '-c', 'import time; time.sleep(60)'])\n"
+        f"open({str(pid_file)!r}, 'w').write(str(child.pid))\n"
+        "time.sleep(60)\n"
+    )
+    script.chmod(script.stat().st_mode | stat.S_IEXEC)
+    monkeypatch.setattr(main, "ARDUINO_CLI", str(script))
+    monkeypatch.setattr(main, "TIMEOUT_S", 1)
+    body = client.post("/compile", json={"code": "x"}).json()
+    assert "timed out" in body["log"]
+    child = int(pid_file.read_text())
+    deadline = time.monotonic() + 5
+    while running(child) and time.monotonic() < deadline:
+        time.sleep(0.05)
+    if running(child):
+        os.kill(child, signal.SIGKILL)
+        pytest.fail("the compiler's child process outlived the timeout")
 
 
 def test_rejects_unknown_board(client):

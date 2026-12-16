@@ -32,11 +32,16 @@ type Tab = "serial" | "plotter" | "problems";
 
 /** The playground: a saved or example project in the workbench. */
 export default function Playground() {
-  const [exampleId, setExampleId] = useState(EXAMPLES[0]!.id);
+  // ?example=<id> (search results link to examples) picks the first example shown.
+  const [first] = useState(
+    () =>
+      exampleById(new URLSearchParams(window.location.search).get("example") ?? "") ?? EXAMPLES[0]!,
+  );
+  const [exampleId, setExampleId] = useState(first.id);
   const example = exampleById(exampleId);
-  const [store] = useState(() => createCanvasStore(structuredClone(EXAMPLES[0]!.project)));
+  const [store] = useState(() => createCanvasStore(structuredClone(first.project)));
   // Code is kept apart from the canvas store so circuit undo never reverts code edits.
-  const [code, setCode] = useState(EXAMPLES[0]!.project.code);
+  const [code, setCode] = useState(first.project.code);
   const bench = useRef<WorkbenchHandle>(null);
 
   /** Puts a project into the canvas and editor, resetting the run state. */
@@ -48,7 +53,7 @@ export default function Playground() {
   const session = useProjectSession({
     store,
     code,
-    initialName: EXAMPLES[0]!.title,
+    initialName: first.title,
     open(next) {
       setExampleId("");
       open(next);

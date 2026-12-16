@@ -2,6 +2,7 @@
 import type { Project } from "@iotsprout/circuit";
 import Link from "next/link";
 import { useRef, useState } from "react";
+import { ReportButton } from "../admin/ReportButton";
 import type { ProjectSession } from "./useProjectSession";
 import { exportFileName, nameFromFileName, parseProjectFile } from "./validate";
 
@@ -90,6 +91,9 @@ export function ProjectBar({
         <button type="button" onClick={() => void s.fork()} disabled={s.busy} className={button}>
           Fork
         </button>
+      )}
+      {!s.owned && s.id && s.account === "signed-in" && (
+        <ReportButton target={{ projectId: s.id }} signedIn />
       )}
       {!s.owned && s.account === "signed-out" && (
         <span className="text-stone-400">Sign in to fork it.</span>

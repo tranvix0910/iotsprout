@@ -93,7 +93,7 @@ async function Lesson({ params }: { params: PageProps<"/courses/[course]/[lesson
             body: <Markdown>{s.body}</Markdown>,
             hint: s.hint === undefined ? undefined : <Markdown>{s.hint}</Markdown>,
           }))}
-          quiz={<Quiz questions={entry.lesson.quiz} />}
+          quiz={<Quiz questions={entry.lesson.quiz} lessonId={entry.id} />}
           start={entry.lesson.start}
           solution={entry.lesson.solution}
         />

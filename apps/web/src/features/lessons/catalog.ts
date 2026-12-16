@@ -57,3 +57,21 @@ export const findCourse = (slug: string) => catalog().find((c) => c.course.slug 
 export function stepCounts(courses = catalog()): Map<string, number> {
   return new Map(courses.flatMap((c) => c.lessons.map((l) => [l.id, l.steps.length] as const)));
 }
+
+/** Right answers per lesson id, for scoring quizzes on the server. */
+export function quizKeys(courses = catalog()): Map<string, number[]> {
+  return new Map(
+    courses.flatMap((c) =>
+      c.lessons
+        .filter((l) => l.lesson.quiz.length)
+        .map((l) => [l.id, l.lesson.quiz.map((q) => q.answer)] as const),
+    ),
+  );
+}
+
+/** Lesson titles per lesson id, in course order. */
+export function lessonTitles(courses = catalog()): Map<string, string> {
+  return new Map(
+    courses.flatMap((c) => c.lessons.map((l) => [l.id, l.lesson.meta.title] as const)),
+  );
+}

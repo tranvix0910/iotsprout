@@ -39,6 +39,11 @@ export async function saveProgress(
         steps,
         currentStep: input.current,
         status: steps.length >= total ? "completed" : "started",
+        // The first time every step is done; later visits keep it.
+        completedAt:
+          steps.length >= total
+            ? sql`coalesce(${progress.completedAt}, now())`
+            : progress.completedAt,
         updatedAt: sql`now()`,
       })
       .where(and(eq(progress.userId, userId), eq(progress.lessonId, lessonId)))

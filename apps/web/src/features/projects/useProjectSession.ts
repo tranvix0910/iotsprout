@@ -87,6 +87,7 @@ export function useProjectSession({
   );
   const [message, setMessage] = useState<ProjectSession["message"]>();
   const [issues, setIssues] = useState<string[]>([]);
+  const keepDraft = useRef(new URLSearchParams(window.location.search).has("example"));
   const openRef = useRef(open);
   useEffect(() => {
     openRef.current = open;
@@ -113,7 +114,9 @@ export function useProjectSession({
       return true;
     };
     if (!wanted) {
-      restore(draftKey(undefined), "Restored your unsaved project from this browser.");
+      // A link to an example opens that example; the draft stays for the next plain visit.
+      if (!new URLSearchParams(window.location.search).has("example"))
+        restore(draftKey(undefined), "Restored your unsaved project from this browser.");
       return () => {
         live = false;
       };
@@ -173,7 +176,10 @@ export function useProjectSession({
     const s = storage();
     if (!s || !owned) return;
     const key = draftKey(id);
+    if (dirty) keepDraft.current = false;
     if (!dirty) {
+      // Opening an example link must not wipe a draft the learner has not looked at yet.
+      if (keepDraft.current && !id) return;
       clearDraft(s, key);
       return;
     }

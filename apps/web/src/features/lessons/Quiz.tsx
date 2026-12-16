@@ -1,11 +1,27 @@
 "use client";
 import type { QuizQuestion } from "@iotsprout/content";
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 
-/** The lesson's quiz: pick an answer to see whether it is right and why. */
-export function Quiz({ questions }: { questions: QuizQuestion[] }) {
+/**
+ * The lesson's quiz: pick an answer to see whether it is right and why. Once every question
+ * is answered, signed-in learners' answers are stored (and scored on the server) for their
+ * teacher; signed out nothing is kept.
+ */
+export function Quiz({ questions, lessonId }: { questions: QuizQuestion[]; lessonId: string }) {
   const id = useId();
   const [picked, setPicked] = useState<(number | undefined)[]>([]);
+  const complete = questions.length > 0 && questions.every((_, i) => picked[i] !== undefined);
+  const key = complete ? picked.join(",") : "";
+  useEffect(() => {
+    if (!key) return;
+    void fetch("/api/quiz", {
+      method: "PUT",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ lessonId, answers: key.split(",").map(Number) }),
+    })
+      .then((r) => r.body?.cancel())
+      .catch(() => undefined);
+  }, [key, lessonId]);
   const right = questions.filter((q, i) => picked[i] === q.answer).length;
   const answered = picked.filter((p) => p !== undefined).length;
   return (

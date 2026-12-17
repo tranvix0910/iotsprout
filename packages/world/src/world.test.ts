@@ -297,6 +297,11 @@ describe("WorldSpec", () => {
     ).toThrow();
     expect(() => worldSpec.parse({ version: 2 })).toThrow();
     expect(() => worldSpec.parse({ version: 1, goals: [{ id: "g", center: [0, NaN] }] })).toThrow();
+    const hf = { kind: "heightfield", size: [4, 4], rows: 3, cols: 3 } as const;
+    expect(() => worldSpec.parse({ version: 1, floor: { ...hf, heights: [0, 0] } })).toThrow();
+    expect(
+      worldSpec.parse({ version: 1, floor: { ...hf, heights: Array(9).fill(0) } }),
+    ).toBeTruthy();
   });
 
   it("builds a heightfield floor the car rests on", async () => {

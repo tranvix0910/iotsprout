@@ -45,17 +45,22 @@ export const floor = z.discriminatedUnion("kind", [
    * Placeholder for rough terrain (T15.20): heights on a grid of rows × cols points spread over
    * `size`. Built as a Rapier heightfield.
    */
-  z.object({
-    kind: z.literal("heightfield"),
-    size: z.tuple([positive.max(1000), positive.max(1000)]),
-    rows: z.number().int().min(2).max(256),
-    cols: z.number().int().min(2).max(256),
-    /** rows × cols heights in metres, row-major. */
-    heights: z.array(finite.min(-100).max(100)).max(65536),
-    friction: finite.min(0).max(5).default(0.8),
-    color: color.default("#b5a27a"),
-    lines: z.array(floorLine).max(64).default([]),
-  }),
+  z
+    .object({
+      kind: z.literal("heightfield"),
+      size: z.tuple([positive.max(1000), positive.max(1000)]),
+      rows: z.number().int().min(2).max(256),
+      cols: z.number().int().min(2).max(256),
+      /** rows × cols heights in metres, row-major. */
+      heights: z.array(finite.min(-100).max(100)).max(65536),
+      friction: finite.min(0).max(5).default(0.8),
+      color: color.default("#b5a27a"),
+      lines: z.array(floorLine).max(64).default([]),
+    })
+    .refine((f) => f.heights.length === f.rows * f.cols, {
+      message: "heights must have rows × cols values",
+      path: ["heights"],
+    }),
 ]);
 
 /** A straight wall standing on the floor from one point to another. */

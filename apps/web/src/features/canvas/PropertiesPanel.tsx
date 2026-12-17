@@ -380,6 +380,8 @@ function ModelInputs({
           </label>
           <Field label="Card UID (4 hex bytes)" htmlFor={`${id}-uid`}>
             <input
+              // Uncontrolled while typing; a different reader gets its own box.
+              key={part.id}
               id={`${id}-uid`}
               type="text"
               defaultValue={String(part.props.uid ?? def.defaults?.uid ?? "")}

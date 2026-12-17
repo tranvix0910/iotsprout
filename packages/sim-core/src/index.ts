@@ -191,4 +191,5 @@ export {
 } from "./devices/rcReceiver";
 export { LIDAR_CMD, Lidar, descriptor, parseSamples, scanSample } from "./devices/lidar";
 export { UartRx, UartTx } from "./devices/uart";
-export { roomRange } from "./devices/models";
+export { partDevice, roomRange } from "./devices/models";
+export type { ModelRunner } from "./devices/runner";

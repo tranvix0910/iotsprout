@@ -66,6 +66,47 @@ export const casterSpec = z.object({
   radius: positive.max(5),
 });
 
+/**
+ * Where a sensor sits on the robot and which circuit part (sim-core device model) it feeds.
+ * The sensor bridge (sensors/bridge.ts) reads the world for each mount and sets the device's
+ * inputs. `position` is in the chassis frame; `yaw` turns the sensor about +y (0 faces forward,
+ * positive to the left) and `pitch` tilts it (positive up, −90 looks straight down).
+ */
+export const sensorMount = z.object({
+  part: id,
+  kind: z.enum([
+    "sonar",
+    "ir-obstacle",
+    "tof",
+    "line",
+    "imu",
+    "compass",
+    "barometer",
+    "depth",
+    "gps",
+    "encoder",
+    "bumper",
+    "load-cell",
+    "color",
+    "power",
+    "lidar",
+    "wind",
+  ]),
+  position: vec3.default([0, 0, 0]),
+  yaw: finite.min(-360).max(360).default(0),
+  pitch: finite.min(-90).max(90).default(0),
+  /** Encoder: the wheel it counts. */
+  wheel: id.optional(),
+  /** Line sensors: eyes across the robot, sensor 1 on the left, and their spacing in m. */
+  eyes: z.number().int().min(1).max(16).optional(),
+  spacing: positive.max(0.2).optional(),
+  /** Bumper: full size of the contact box, m. */
+  size: z.tuple([positive.max(2), positive.max(2), positive.max(2)]).optional(),
+  /** Noise scale: 0 for exact readings, 1 for the defaults in sensors/bridge.ts. */
+  noise: finite.min(0).max(10).default(1),
+});
+export type SensorMount = z.output<typeof sensorMount>;
+
 export const robotSpec = z.object({
   version: z.literal(1),
   chassis: z.object({
@@ -77,6 +118,8 @@ export const robotSpec = z.object({
   casters: z.array(casterSpec).max(8).default([]),
   /** Feeds every motor. Without one, motors see their rated voltage. */
   battery: batteryParams.optional(),
+  /** Sensors fed from the world (T15.3). */
+  sensors: z.array(sensorMount).max(32).default([]),
 });
 export type RobotSpec = z.output<typeof robotSpec>;
 export type RobotSpecInput = z.input<typeof robotSpec>;

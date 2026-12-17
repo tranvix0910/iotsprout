@@ -1001,6 +1001,11 @@ function registry(runner: ModelRunner) {
   return r;
 }
 
+/** The device attached for part `id` on this board, if any (sensor bridges feed it). */
+export function partDevice(runner: ModelRunner, id: string): object | undefined {
+  return attached.get(runner)?.parts.get(id)?.device;
+}
+
 /** Runs `fn` with part `id`'s device once it is attached (now, if it already is). */
 function withPart(runner: ModelRunner, id: string, fn: (i: ModelInstance) => void): void {
   const r = registry(runner);

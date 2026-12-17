@@ -1,5 +1,5 @@
 import type { ModelInputValue, ModelView } from "../devices/models";
-import type { SimBoard } from "./engines";
+import type { Engine, SimBoard } from "./engines";
 
 /** A board pin as the circuit names it for the simulator: "D13", "A0" (any board). */
 export type SimPin = `D${number}` | `A${number}`;
@@ -40,6 +40,16 @@ export type ToWorker =
   | { type: "serialIn"; text: string }
   /** A canvas input for a device model, e.g. { part: "dht1", name: "temperature", value: 30 }. */
   | { type: "input"; part: string; name: string; value: ModelInputValue }
+  /**
+   * Put a robot in a 3D sandbox (robot worker only, see @iotsprout/world). `robot` and `world`
+   * are a RobotSpec and a WorldSpec, validated in the worker. Physics then steps 1 ms in lockstep
+   * with the CPU.
+   */
+  | { type: "robot"; robot: unknown; world: unknown; seed?: number }
+  /** Drop the robot and its sandbox. */
+  | { type: "robotClear" }
+  /** An actuator command for the sandbox, e.g. { id: "left", value: 0.5 } (motor duty). */
+  | { type: "actuator"; id: string; value: number }
   /** The page's broker connection went up or down. */
   | { type: "netConnected"; connected: boolean }
   /** A message for the sketch, topic relative to the user's space. */
@@ -63,4 +73,36 @@ export type FromWorker =
   | ({ type: "net" } & NetOp)
   /** What each device model shows (LCD text, pixels, angles), keyed by part id. */
   | { type: "devices"; views: Record<string, ModelView> }
-  | { type: "status"; running: boolean; simulatedMs: number; speed: number };
+  | { type: "status"; running: boolean; simulatedMs: number; speed: number }
+  /** The sandbox was built: its streamed bodies, in pose-buffer order. */
+  | { type: "world"; bodies: PhysicsBody[] }
+  /**
+   * Body poses at simulated time `ms`: 7 floats per body (position x, y, z, quaternion x, y, z,
+   * w), in the order of the last "world" message. Sent as a transferable.
+   */
+  | { type: "poses"; poses: Float32Array; ms: number };
+
+/** A body in the sandbox the page draws. */
+export interface PhysicsBody {
+  id: string;
+  kind: string;
+}
+
+/** The physics side of a robot simulation, as SimulationHost steps it (see @iotsprout/world). */
+export interface PhysicsSession {
+  readonly bodies: PhysicsBody[];
+  /** One fixed 1 ms step. */
+  step(): void;
+  /** A fresh pose buffer, safe to transfer. */
+  poses(): Float32Array;
+  setInput(id: string, value: number): void;
+  free(): void;
+}
+
+/** Builds physics sessions; given to SimulationHost by the robot worker only. */
+export interface PhysicsFactory {
+  /** Loads the physics engine (WASM). Called once before the first create. */
+  init(): Promise<void>;
+  /** Builds the sandbox for a "robot" message; `engine` is the running board, for bridges. */
+  create(load: { robot: unknown; world: unknown; seed?: number }, engine: Engine): PhysicsSession;
+}

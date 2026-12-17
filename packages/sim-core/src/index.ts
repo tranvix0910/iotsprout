@@ -29,7 +29,17 @@ export { ARDUINO_PINS, adcChannelOf, pinOf, type ArduinoPin, type PortName } fro
 export { Scheduler, type SchedulerOptions, type Steppable } from "./runtime/Scheduler";
 export { SimulationHost } from "./runtime/SimulationHost";
 export { SimulatorClient, type SimulatorEvents } from "./runtime/SimulatorClient";
-export type { FromWorker, ModelSpec, NetOp, PinChange, SimPin, ToWorker } from "./runtime/protocol";
+export type {
+  FromWorker,
+  ModelSpec,
+  NetOp,
+  PhysicsBody,
+  PhysicsFactory,
+  PhysicsSession,
+  PinChange,
+  SimPin,
+  ToWorker,
+} from "./runtime/protocol";
 export {
   SIM_BOARDS,
   createEngine,

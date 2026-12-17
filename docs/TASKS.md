@@ -607,10 +607,13 @@ type, basic to advanced, is in scope. Stack: three.js, @react-three/fiber, @reac
 (`@dimforge/rapier3d-compat`) in the simulation worker with a fixed 1 ms step and a seeded RNG;
 robot visuals are procedural. Pages without robots do not load three.js or Rapier.
 
-- [ ] **T15.1 `packages/world` and the lockstep loop** ([#172](https://github.com/tranvix0910/iotsprout/issues/172))
-  - Files: `packages/world/src/` (world, stepper, rng), hook in `packages/sim-core/src/runtime/worker.ts`
+- [x] **T15.1 `packages/world` and the lockstep loop** ([#172](https://github.com/tranvix0910/iotsprout/issues/172))
+  - Files: `packages/world/src/` (`world.ts`, `lockstep.ts`, `rng.ts`, `hash.ts`, `math.ts`, `robotSpec.ts`, `session.ts`, `physicsFactory.ts`, `robot.worker.ts`, `client.ts`), the hook in `packages/sim-core/src/runtime/SimulationHost.ts` and `protocol.ts`, docs in `packages/world/README.md`
   - Depends on: —
   - Done when: a 2-wheel box robot at a fixed duty travels v·t (error < 2%); 2 runs with the same input give the same trajectory hash; 1 s of simulated 2WD runs on Node in < 100 ms. Rapier (`@dimforge/rapier3d-compat`) with a fixed 1 ms step and a seeded RNG. Size: L
+  - Result: `World` builds a Rapier world from a `RobotSpec` and a `WorldSpec`. The robot has a box chassis, wheels on force-based revolute joint motors and frictionless ball casters. `step()` runs plugins' `beforeStep`, one 1 ms Rapier step, then `afterStep`, and folds the chassis pose into an FNV-1a `trajectoryHash`. `setInput` records every actuator change, and `replay()` re-runs a recording to the same hash. `runHeadless()` and `Lockstep` serve Node tests and grading. `SimulationHost` takes an optional `PhysicsFactory`. With one, a `robot` message builds the sandbox, the CPU (AVR or RP2040) and physics step together 1 ms at a time (fractions carry over), Reset rebuilds the sandbox, and poses stream as a transferred `Float32Array` (7 floats per body) about every 16 simulated ms. The robot worker (`@iotsprout/world/client`, `createRobotSimulator`) is separate from sim-core's worker, so pages without robots never load Rapier. The `WorldPlugin` API (setup, beforeStep, afterStep) and `BridgeFactory` (plugins that see the running board) are where T15.2, T15.3 and later force models plug in. Measured: 0.4% error from v·t at half duty, and about 22 ms for 1 s of a 2WD car on the line track after warm-up (Apple silicon, Node 24).
+  - Decision: `RobotSpec` in `packages/world/src/robotSpec.ts` is provisional and minimal (chassis box, wheels with an optional motor, casters, battery). T15.4 owns the full schema in `packages/robot`. Map it onto this shape or replace the file when it lands.
+  - Known limits: no tyre slip or rolling resistance; casters are frictionless balls fixed to the chassis; determinism holds on the same Rapier WASM build only (`rapier3d-deterministic-compat` can replace it if cross-machine replays are needed); AVR `millis` can end a few cycles past a whole ms because `runFor` stops on an instruction boundary; the ESP32 (QEMU) is not in lockstep (T15.30).
 
 - [ ] **T15.2 Actuator bridge** ([#173](https://github.com/tranvix0910/iotsprout/issues/173))
   - Files: `packages/world/src/actuators/`, `packages/sim-core/src/devices/` (L298N, L293D, TB6612FNG, servo, PCA9685, A4988, 28BYJ-48 + ULN2003, ESC)
@@ -627,15 +630,19 @@ robot visuals are procedural. Pages without robots do not load three.js or Rapie
   - Depends on: —
   - Done when: mass, centre of mass and thrust-to-weight of 3 sample robots match hand calculations; `RobotSpec` links wheels and joints to circuit parts by id and carries a `version`. Size: M
 
-- [ ] **T15.5 Basic force models** ([#176](https://github.com/tranvix0910/iotsprout/issues/176))
-  - Files: `packages/world/src/forces/` (`dcMotor`, `servo`, `stepper`, `battery`)
+- [x] **T15.5 Basic force models** ([#176](https://github.com/tranvix0910/iotsprout/issues/176))
+  - Files: `packages/world/src/forces/` (`dcMotor.ts`, `servo.ts`, `stepper.ts`, `battery.ts`, `joints.ts`, `forces.test.ts`), tests in `packages/world/src/world.test.ts`
   - Depends on: T15.1
   - Done when: each model follows its datasheet, has unit tests against hand-computed values and a "Known limits" note. Size: M
+  - Result: `dcMotor` derives k_e, k_t and R from rated voltage, no-load speed, stall torque and stall current, and gives τ = k_t(V − k_e ω)/R. The world applies it as a velocity motor (ω₀ = V/k_e, damping k_t k_e/R) so Rapier solves it implicitly. `TT_MOTOR` holds the yellow TT motor's datasheet values. `servo` maps pulse to angle linearly between the end pulses, slews at the datasheet speed (SG90: 0.1 s/60°) and pushes with at most the stall torque. `servoPlugin` drives any revolute joint that way. `stepper` gives the step angle and the ±2-step sync rule, losing a whole electrical cycle (4 steps) beyond it. `stepperPlugin` drives a joint at the field angle with the holding torque as its limit. `NEMA17` and `BYJ48` are included. `battery` is a Thevenin pack: OCV(soc) tables for Li-ion, LiPo, NiMH and alkaline, internal resistance and coulomb counting. It feeds every wheel motor, so a car slows as the pack sags.
+  - Known limits: each file's header has them. PWM is averaged and the motor's inductance and friction are ignored. The servo loop is an ideal spring-damper. Stepper pull-out torque does not fall with step rate. The battery has no RC relaxation, temperature or Peukert effect.
 
-- [ ] **T15.6 `WorldSpec` and the first sample sandboxes** ([#177](https://github.com/tranvix0910/iotsprout/issues/177))
-  - Files: `packages/world/src/worldSpec.ts`, `packages/world/src/sandboxes/` (line track, maze)
+- [x] **T15.6 `WorldSpec` and the first sample sandboxes** ([#177](https://github.com/tranvix0910/iotsprout/issues/177))
+  - Files: `packages/world/src/worldSpec.ts`, `packages/world/src/sandboxes/` (`lineTrack.ts`, `maze.ts`, `index.ts`)
   - Depends on: T15.1
   - Done when: floor, line, walls, obstacles and goal zones load from a zod-validated `WorldSpec`; the line track and maze sandboxes build in Rapier and are covered by tests. Size: M
+  - Result: `worldSpec` (zod, `version: 1`) holds a flat or heightfield floor with painted lines as polylines, walls, fixed obstacles and movable objects (box, cylinder, sphere), goal zones (circle or rectangle), scripted objects moving along paths (kinematic bodies, there and back), a spawn pose, and placeholders for water, wind and the geographic origin. Coordinates, sizes and counts are capped, because specs are untrusted worker input. `floorColorAt`, `distanceToLine` and `inGoal` serve sensor bridges and grading. Sandboxes: `lineTrack()` (an oval of 1.2 m straights and 0.5 m bends in 19 mm tape) and `maze({ cells, cell, seed })` (a seeded depth-first maze, 18 cm Micromouse cells, goal in the far corner), listed in `SANDBOXES` with `micromouse-16`.
+  - Known limits: the heightfield builds in Rapier but no sandbox uses it yet (T15.20); water and wind have no force model yet (T15.21, T15.23); lines have no collider and no texture (Scene3D draws them, T15.7); traffic lights, signs and opponent robots are not in the schema yet (T15.19, T15.25).
 
 - [ ] **T15.7 [review] Scene3D and the Sandbox tab** ([#178](https://github.com/tranvix0910/iotsprout/issues/178))
   - Files: `apps/web/src/features/robot/` (Scene3D with @react-three/fiber and drei, Telemetry), `apps/web/e2e/robot.spec.ts`

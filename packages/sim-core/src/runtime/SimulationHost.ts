@@ -1,7 +1,14 @@
 import { attachModel, type ModelInstance } from "../devices/models";
 import { NETWORK_MODULE_ADDRESS, NetworkModule } from "../net/NetworkModule";
 import { createEngine, SIM_BOARDS, type Engine, type SimBoard } from "./engines";
-import type { FromWorker, ModelSpec, SimPin, ToWorker } from "./protocol";
+import type {
+  FromWorker,
+  ModelSpec,
+  PhysicsFactory,
+  PhysicsSession,
+  SimPin,
+  ToWorker,
+} from "./protocol";
 import { Scheduler, type SchedulerOptions } from "./Scheduler";
 
 /** Device views go to the page at most this often, in simulated ms (10 frames a second). */
@@ -9,6 +16,10 @@ const VIEW_MS = 100;
 /** Bounds on what the page may ask for: messages are untrusted input to the worker. */
 const MAX_MODELS = 64;
 const MAX_SERIAL_IN = 4096;
+/** Poses go to the page at most this often, in simulated ms (about 60 frames a second). */
+const POSE_MS = 16;
+
+type Post = (msg: FromWorker, transfer?: Transferable[]) => void;
 
 /**
  * The simulation side of the worker protocol. Kept free of worker globals so it can be tested
@@ -30,11 +41,26 @@ export class SimulationHost {
   private modes = "";
   private lastPost = -Infinity;
   private lastViews = -Infinity;
+  /** The last "robot" message; the sandbox is rebuilt from it on every (re)start. */
+  private robot: Extract<ToWorker, { type: "robot" }> | undefined;
+  private physicsReady: Promise<void> | undefined;
+  private physicsLoaded = false;
+  private session: PhysicsSession | undefined;
+  /** Fraction of a ms the scheduler asked for but lockstep has not run yet. */
+  private owed = 0;
+  private lastPoses = -Infinity;
 
   constructor(
-    private readonly post: (msg: FromWorker) => void,
+    private readonly post: Post,
     private readonly schedulerOptions: SchedulerOptions = {},
+    /** Physics for robot sandboxes; without it "robot" messages are refused. */
+    private readonly physics?: PhysicsFactory,
   ) {}
+
+  /** Resolves when the last "robot" message has been applied (for tests). */
+  get robotReady(): Promise<void> {
+    return this.physicsReady ?? Promise.resolve();
+  }
 
   handle(msg: ToWorker): void {
     try {
@@ -52,6 +78,18 @@ export class SimulationHost {
       return;
     }
     if (msg.type === "netDeliver") return this.network?.deliver(msg.topic, msg.payload);
+    if (msg.type === "robot") return this.loadRobot(msg);
+    if (msg.type === "robotClear") {
+      this.robot = undefined;
+      this.session?.free();
+      this.session = undefined;
+      return;
+    }
+    if (msg.type === "actuator") {
+      if (typeof msg.id === "string" && Number.isFinite(msg.value))
+        this.session?.setInput(msg.id, msg.value);
+      return;
+    }
     if (msg.type === "load") {
       const board = msg.board ?? "uno";
       if (!SIM_BOARDS.includes(board)) throw new Error(`Unknown board "${String(board)}"`);
@@ -92,6 +130,62 @@ export class SimulationHost {
     }
   }
 
+  private loadRobot(msg: Extract<ToWorker, { type: "robot" }>): void {
+    const physics = this.physics;
+    if (!physics) throw new Error("This simulator has no 3D sandbox");
+    this.robot = msg;
+    this.physicsReady = physics.init().then(
+      () => {
+        // A newer robot message or a clear may have arrived while the engine loaded.
+        this.physicsLoaded = true;
+        if (this.robot === msg) this.buildSession();
+      },
+      (e: unknown) => this.post({ type: "error", message: `3D sandbox: ${String(e)}` }),
+    );
+  }
+
+  /** (Re)builds the sandbox from the last robot message, so Reset restarts physics too. */
+  private buildSession(): void {
+    this.session?.free();
+    this.session = undefined;
+    const engine = this.engine;
+    if (!this.robot || !this.physics || !this.physicsLoaded || !engine) return;
+    try {
+      this.session = this.physics.create(this.robot, engine);
+    } catch (e) {
+      this.post({ type: "error", message: e instanceof Error ? e.message : String(e) });
+      return;
+    }
+    this.owed = 0;
+    this.lastPoses = -Infinity;
+    this.post({ type: "world", bodies: this.session.bodies.map((b) => ({ ...b })) });
+    this.postPoses();
+  }
+
+  /**
+   * Without a sandbox the CPU runs whatever slice the scheduler asks for. With one, CPU and
+   * physics run in lockstep 1 ms at a time; fractions carry over, so results never depend on
+   * the wall-clock schedule.
+   */
+  private runFor(engine: Engine, ms: number): void {
+    const session = this.session;
+    if (!session) return engine.runFor(ms);
+    this.owed += ms;
+    while (this.owed >= 1 - 1e-9) {
+      engine.runFor(1);
+      session.step();
+      this.owed -= 1;
+    }
+  }
+
+  private postPoses(): void {
+    const s = this.session;
+    if (!s || !this.engine) return;
+    const poses = s.poses();
+    this.lastPoses = this.engine.millis;
+    this.post({ type: "poses", poses, ms: this.engine.millis }, [poses.buffer]);
+  }
+
   private start(): void {
     const load = this.load_!;
     const engine = createEngine(load.board, load);
@@ -126,7 +220,8 @@ export class SimulationHost {
     this.modes = "";
     this.lastPost = -Infinity;
     this.lastViews = -Infinity;
-    const flushing = { runFor: (ms: number) => (engine.runFor(ms), this.flush()) };
+    this.buildSession();
+    const flushing = { runFor: (ms: number) => (this.runFor(engine, ms), this.flush()) };
     if (this.scheduler) this.scheduler.reset(flushing);
     else {
       this.scheduler = new Scheduler(flushing, this.schedulerOptions);
@@ -159,6 +254,7 @@ export class SimulationHost {
       for (const [part, d] of this.devices) if (d.view) views[part] = d.view();
       if (Object.keys(views).length) this.post({ type: "devices", views });
     }
+    if (this.session && ms - this.lastPoses >= POSE_MS) this.postPoses();
   }
 
   private status(): void {

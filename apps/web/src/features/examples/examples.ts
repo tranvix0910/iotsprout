@@ -1121,8 +1121,8 @@ EXAMPLES.push(
       MODULE.TB6612,
       [
         part("tb1", "tb6612", 330, 40),
-        part("motorA", "dc-motor", 460, -70),
-        part("motorB", "dc-motor", 460, 60),
+        part("motorA", "dc-motor", 460, -30),
+        part("motorB", "dc-motor", 460, 100),
       ],
       wires(
         "tb1:PWMA uno:5",
@@ -1150,9 +1150,9 @@ EXAMPLES.push(
     project: project(
       MODULE.PCA9685_SERVOS,
       [
-        part("pca1", "pca9685", 300, 60),
-        part("servo0", "servo", 330, -120),
-        part("servo1", "servo", 520, -120),
+        part("pca1", "pca9685", 300, 150),
+        part("servo0", "servo", 330, -30),
+        part("servo1", "servo", 520, -30),
       ],
       wires(
         "pca1:GND uno:GND.2 black",

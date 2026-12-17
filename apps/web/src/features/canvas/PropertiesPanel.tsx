@@ -282,6 +282,7 @@ export const SLIDERS: Record<string, Slider[]> = {
     ["satellites", "Satellites", 3, 12, 1, ""],
   ],
   ds3231: [["temperature", "Temperature", -40, 85, 0.25, "°C"]],
+  "dc-motor": [["rpm", "Speed at 5 V", 10, 1000, 10, "rpm"]],
   "analog-joystick": [
     ["x", "Horizontal", -1, 1, 0.05, ""],
     ["y", "Vertical", -1, 1, 0.05, ""],
@@ -356,6 +357,19 @@ function ModelInputs({
           Tilted
         </label>
       )}
+      {part.type === "l298n" &&
+        (["enaJumper", "enbJumper"] as const).map((key) => (
+          <label key={key} className="flex items-center gap-2 text-stone-300">
+            <input
+              type="checkbox"
+              checked={part.props[key] !== false}
+              onChange={(e) => set(key, e.target.checked)}
+              className="accent-sprout"
+            />
+            {key === "enaJumper" ? "ENA" : "ENB"} jumper on (motor {key === "enaJumper" ? "A" : "B"}{" "}
+            always enabled)
+          </label>
+        ))}
       {part.type === "gps-neo6m" && (
         <label className="flex items-center gap-2 text-stone-300">
           <input

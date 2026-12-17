@@ -35,6 +35,9 @@ describe("starter examples", () => {
       "Real-time clock (DS3231)",
       "Stepper driver (A4988)",
       "DC motor driver (L293D)",
+      "DC motor",
+      "Dual motor driver (L298N)",
+      "28BYJ-48 geared motor (ULN2003)",
       "Relay module",
     ]);
   });

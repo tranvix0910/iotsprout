@@ -280,6 +280,44 @@ describe.skipIf(!URL_)("starter examples compile and run", { timeout: 60_000 }, 
     expect(s.serial).toMatch(/clockwise\r\ncounter-clockwise\r\n/);
   });
 
+  it("DC motor follows the L293D: full and half speed, backward, braked", () => {
+    const s = sim("dc-motor");
+    const speeds: string[] = [];
+    for (let i = 0; i < 70; i++) {
+      s.run(100);
+      const v = String(s.devices.motor1?.speed ?? "");
+      if (speeds.at(-1) !== v) speeds.push(v);
+    }
+    expect(speeds).toContain("+200 rpm");
+    expect(speeds).toContain("-200 rpm");
+    expect(speeds.some((v) => /^\+(9\d|10\d) rpm$/.test(v))).toBe(true); // PWM 128 ≈ half
+    expect(speeds).toContain("0 rpm");
+    expect(s.serial).toMatch(/forward 255\r\nforward 128\r\nbackward 255\r\nbrake/);
+  });
+
+  it("L298N runs motor A at the ENA duty and motor B full speed through its jumper", () => {
+    const s = sim("l298n");
+    s.run(800);
+    expect(Number(String(s.devices.motorA!.speed).replace(" rpm", ""))).toBeCloseTo(50, -1);
+    expect(s.devices.motorB!.speed).toBe("+200 rpm");
+    s.run(1500);
+    expect(s.devices.motorA!.speed).toBe("+200 rpm");
+    s.run(1500);
+    expect(s.devices.motorA!.speed).toBe("-200 rpm");
+    expect(s.devices.motorB!.speed).toBe("-200 rpm");
+    expect(s.devices.drv1).toEqual({ power: true });
+  });
+
+  it("28BYJ-48 turns a quarter turn in 1.5 s at 10 rpm, with two coil LEDs lit", () => {
+    const s = sim("uln2003");
+    s.run(1500);
+    const v = s.devices.step1!;
+    expect(Number(v.angle)).toBeGreaterThan(80);
+    expect(Number(v.angle)).toBeLessThan(100);
+    expect([v.ledA, v.ledB, v.ledC, v.ledD].filter(Boolean)).toHaveLength(2);
+    expect(s.serial).toContain("full steps: one turn forward");
+  });
+
   // Pixel codes: 0 black, 1 white, 2 red, 3 green, 4 blue, 5 yellow, 6 orange.
   it.each([
     [

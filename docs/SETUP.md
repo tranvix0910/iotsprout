@@ -146,6 +146,10 @@ playground keeps unsaved work in the browser, and Export/Import still work.
 5. In production also set `AUTH_URL` to the public URL (for example
    `https://iotsprout.example`), so links and OAuth callbacks use it rather than the request's
    Host header.
+   Leave `AUTH_URL` unset for local development. In particular, do not set it to
+   `http://127.0.0.1:<port>`: Next.js turns 127.0.0.1 in the request URL into `localhost`, so
+   the magic link's callback redirects to `localhost` while the session cookie was set for
+   `127.0.0.1`, and you land signed out.
 
 Sessions are stored in the `sessions` table; the browser gets only an httpOnly, SameSite=Lax
 session cookie (Secure on HTTPS).

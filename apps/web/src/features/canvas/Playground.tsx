@@ -21,6 +21,7 @@ import { useProjectSession } from "../projects/useProjectSession";
 import { SerialMonitor } from "../serial/SerialMonitor";
 import { SerialPlotter } from "../serial/SerialPlotter";
 import { parsePlotLine, PlotData, SerialLog } from "../serial/serial";
+import { Splitter } from "@/components/Splitter";
 import { Canvas } from "./Canvas";
 import { useWokwiElements } from "./elements";
 import { Palette } from "./Palette";
@@ -153,6 +154,9 @@ export function Workbench({
   const [compileLog, setCompileLog] = useState("");
   const [tab, setTab] = useState<Tab>("serial");
   const editor = useRef<CodeEditorHandle>(null);
+  const partsPanel = useRef<HTMLElement>(null);
+  const codePanel = useRef<HTMLElement>(null);
+  const outputPanel = useRef<HTMLDivElement>(null);
   // ESP32 boards need the esp32-sim service; list them only when the server has it.
   const [esp32, setEsp32] = useState(false);
   useEffect(() => {
@@ -252,7 +256,10 @@ export function Workbench({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
-      <aside className="flex shrink-0 flex-col gap-4 overflow-y-auto border-b border-stone-800 p-3 lg:w-60 lg:border-r lg:border-b-0">
+      <aside
+        ref={partsPanel}
+        className="flex shrink-0 flex-col gap-4 overflow-y-auto border-b border-stone-800 p-3 lg:w-[var(--size,15rem)] lg:border-b-0"
+      >
         <h2 className="text-sm font-semibold text-stone-300">Parts</h2>
         {ready && <Palette store={store} />}
         <PropertiesPanel
@@ -287,6 +294,14 @@ export function Workbench({
           )}
         </section>
       </aside>
+      <Splitter
+        target={partsPanel}
+        storageKey="iotsprout:size:parts"
+        label="Resize the parts panel"
+        min={180}
+        rest={520}
+        className="hidden lg:block"
+      />
 
       <main className="flex min-h-0 min-w-0 flex-1 flex-col">
         {header}
@@ -366,14 +381,37 @@ export function Workbench({
             )}
           </section>
 
+          <Splitter
+            target={codePanel}
+            storageKey="iotsprout:size:code"
+            label="Resize the code panel"
+            invert
+            min={280}
+            rest={240}
+            className="hidden xl:block"
+          />
           <section
+            ref={codePanel}
             aria-label="Code"
-            className="flex min-h-0 shrink-0 flex-col border-t border-stone-800 xl:w-[44%] xl:border-t-0 xl:border-l"
+            className="flex min-h-0 shrink-0 flex-col border-t border-stone-800 xl:w-[var(--size,44%)] xl:border-t-0"
           >
-            <div className="h-[45vh] min-h-0 xl:h-auto xl:flex-[3]">
+            <div className="h-[45vh] min-h-0 xl:h-auto xl:flex-1">
               <CodeEditor value={code} onChange={onCode} problems={problems} ref={editor} />
             </div>
-            <div className="flex h-72 min-h-0 flex-col border-t border-stone-800 xl:h-auto xl:flex-[2]">
+            <Splitter
+              target={outputPanel}
+              storageKey="iotsprout:size:output"
+              label="Resize the output panel"
+              axis="y"
+              invert
+              min={120}
+              rest={120}
+              className="hidden xl:block"
+            />
+            <div
+              ref={outputPanel}
+              className="flex h-72 min-h-0 flex-col border-t border-stone-800 xl:h-[var(--size,40%)] xl:border-t-0"
+            >
               <div role="tablist" aria-label="Output" className="flex gap-1 px-2 pt-2 text-sm">
                 {(
                   [

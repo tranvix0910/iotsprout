@@ -56,13 +56,13 @@ async function Lesson({ params }: { params: PageProps<"/courses/[course]/[lesson
 
   const intro = (
     <>
-      <p className="text-sm text-stone-400">
+      <p className="text-xs text-stone-400">
         <Link href={courseHref} className="hover:text-stone-200">
           {c.course.title}
         </Link>{" "}
         · Lesson {meta.order} of {c.lessons.length} · {meta.durationMinutes} min
       </p>
-      <h1 className="mt-1 text-2xl font-bold">{meta.title}</h1>
+      <h1 className="mt-1 text-xl font-bold">{meta.title}</h1>
       <Markdown embeds={embeds}>{entry.lesson.intro}</Markdown>
       <h2 className="mt-4 font-semibold text-stone-100">You will</h2>
       <ul className="my-2 list-disc space-y-1 pl-6 text-stone-300">

@@ -15,8 +15,8 @@ import { InlineSimulator } from "./InlineSimulator";
  * stays inert: an unknown simulator name renders as text, an unknown image as its alt text.
  */
 const components: Components = {
-  h3: (p) => <h3 className="mt-4 text-base font-semibold text-stone-100" {...p} />,
-  p: (p) => <p className="my-3 leading-relaxed" {...p} />,
+  h3: (p) => <h3 className="mt-4 text-sm font-semibold text-stone-100" {...p} />,
+  p: (p) => <p className="my-2.5" {...p} />,
   ul: (p) => <ul className="my-3 list-disc space-y-1 pl-6" {...p} />,
   ol: (p) => <ol className="my-3 list-decimal space-y-1 pl-6" {...p} />,
   strong: (p) => <strong className="font-semibold text-stone-50" {...p} />,
@@ -36,7 +36,7 @@ const components: Components = {
   ),
   pre: (p) => (
     <pre
-      className="my-3 overflow-x-auto rounded-md bg-stone-900 p-3 font-mono text-sm text-stone-200"
+      className="my-3 overflow-x-auto rounded-md bg-stone-900 p-3 font-mono text-xs leading-5 text-stone-200"
       {...p}
     />
   ),

@@ -238,12 +238,13 @@ function AddWidget({ taken, onAdd }: { taken: string[]; onAdd(w: Widget): void }
     setTopic("");
   };
 
-  const field = "rounded-md bg-stone-900 px-2 py-1";
+  const field =
+    "h-9 rounded-md border border-stone-600 bg-stone-950 px-2 text-stone-100 focus-visible:border-sprout focus-visible:ring-2 focus-visible:ring-sprout/40 focus-visible:outline-none";
   return (
     <form
       onSubmit={submit}
       aria-label="Add a widget"
-      className="flex flex-wrap items-end gap-3 rounded-lg border border-stone-800 p-4 text-sm"
+      className="flex flex-wrap items-end gap-3 rounded-lg border border-stone-800 bg-stone-900/60 p-4 text-sm text-stone-300"
     >
       <label className="flex flex-col gap-1">
         Kind
@@ -261,7 +262,12 @@ function AddWidget({ taken, onAdd }: { taken: string[]; onAdd(w: Widget): void }
       </label>
       <label className="flex flex-col gap-1">
         Title
-        <input value={title} onChange={(e) => setTitle(e.target.value)} className={field} />
+        <input
+          value={title}
+          placeholder="Soil moisture"
+          onChange={(e) => setTitle(e.target.value)}
+          className={field}
+        />
       </label>
       <label className="flex flex-col gap-1">
         Topic
@@ -302,7 +308,7 @@ function AddWidget({ taken, onAdd }: { taken: string[]; onAdd(w: Widget): void }
       )}
       <button
         type="submit"
-        className="rounded-md bg-sprout px-3 py-1 font-medium text-ink hover:bg-sprout-deep focus-visible:ring-2 focus-visible:ring-sprout focus-visible:outline-none"
+        className="h-9 rounded-md bg-sprout px-3 font-medium text-ink hover:bg-sprout-deep focus-visible:ring-2 focus-visible:ring-signal focus-visible:outline-none"
       >
         Add widget
       </button>

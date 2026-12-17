@@ -270,7 +270,7 @@ export function Workbench({
       <aside
         ref={partsPanel}
         aria-label="Parts"
-        className={`flex shrink-0 flex-col gap-4 overflow-y-auto border-b border-stone-800 p-3 lg:w-[var(--size,15rem)] lg:border-b-0 ${partsHidden ? "lg:hidden" : ""}`}
+        className={`flex shrink-0 flex-col gap-4 overflow-y-auto border-b border-stone-800 p-3 lg:w-[var(--size,15rem)] lg:overflow-hidden lg:border-b-0 ${partsHidden ? "lg:hidden" : ""}`}
       >
         <div className="flex items-center justify-between">
           <h2 className="text-sm font-semibold text-stone-300">Parts</h2>
@@ -279,41 +279,43 @@ export function Workbench({
           </span>
         </div>
         {ready && <Palette store={store} />}
-        <SidePanel title="Properties" openWhen={selection} testId="properties-panel">
-          <PropertiesPanel
-            store={store}
-            onAction={sim.running ? (part, name) => sim.input(part, name, true) : undefined}
-          />
-        </SidePanel>
-        <SidePanel
-          title="Circuit check"
-          badge={warnings.length || undefined}
-          openWhen={warnings.length || undefined}
-          testId="circuit-check"
-        >
-          {warnings.length ? (
-            <ul className="flex flex-col gap-2" data-testid="warnings">
-              {warnings.map((w, i) => (
-                <li
-                  key={i}
-                  className="rounded-md border border-sprout/40 bg-sprout/10 p-2 text-signal"
-                >
-                  <button
-                    type="button"
-                    className="text-left"
-                    onClick={() =>
-                      w.parts[0] && store.getState().select({ kind: "part", id: w.parts[0] })
-                    }
+        <div className="flex shrink-0 flex-col gap-3 lg:mt-auto">
+          <SidePanel title="Properties" openWhen={selection} testId="properties-panel">
+            <PropertiesPanel
+              store={store}
+              onAction={sim.running ? (part, name) => sim.input(part, name, true) : undefined}
+            />
+          </SidePanel>
+          <SidePanel
+            title="Circuit check"
+            badge={warnings.length || undefined}
+            openWhen={warnings.length || undefined}
+            testId="circuit-check"
+          >
+            {warnings.length ? (
+              <ul className="flex flex-col gap-2" data-testid="warnings">
+                {warnings.map((w, i) => (
+                  <li
+                    key={i}
+                    className="rounded-md border border-sprout/40 bg-sprout/10 p-2 text-signal"
                   >
-                    {w.message}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="text-sm text-stone-400">No problems found.</p>
-          )}
-        </SidePanel>
+                    <button
+                      type="button"
+                      className="text-left"
+                      onClick={() =>
+                        w.parts[0] && store.getState().select({ kind: "part", id: w.parts[0] })
+                      }
+                    >
+                      {w.message}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-sm text-stone-400">No problems found.</p>
+            )}
+          </SidePanel>
+        </div>
       </aside>
       <Splitter
         target={partsPanel}
@@ -629,7 +631,7 @@ function SidePanel({
           <span className="rounded-full bg-sprout/20 px-1.5 text-xs text-signal">{badge}</span>
         )}
       </summary>
-      <div className="mt-2">{children}</div>
+      <div className="mt-2 max-h-[35vh] overflow-y-auto pr-1">{children}</div>
     </details>
   );
 }

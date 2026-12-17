@@ -28,6 +28,10 @@ export function elementProps(part: Part): Record<string, unknown> {
       return { ledBuiltIn: false };
     case "pi-pico":
     case "pi-pico-w":
+    case "arduino-micro":
+    case "arduino-pro-mini":
+    case "esp32-s3-devkitc-1":
+    case "esp32-c3-devkitm-1":
       return { led: false };
     case "resistor":
       return { value: String(p.resistance ?? 220) };

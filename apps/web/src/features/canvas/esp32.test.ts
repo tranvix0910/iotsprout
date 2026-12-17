@@ -1,6 +1,6 @@
 import type { Esp32Client } from "@iotsprout/sim-core";
 import { describe, expect, it } from "vitest";
-import { esp32Sim, fromEsp32Pin, toEsp32Pin } from "./esp32";
+import { ESP32_GPIOS, esp32Sim, fromEsp32Pin, toEsp32Pin } from "./esp32";
 
 describe("ESP32 canvas adapter", () => {
   it("maps the circuit's Dn names to GPIOn and back", () => {
@@ -10,6 +10,11 @@ describe("ESP32 canvas adapter", () => {
     expect(toEsp32Pin("A0")).toBeUndefined();
     expect(toEsp32Pin("GPIO2")).toBeUndefined();
     expect(fromEsp32Pin("GPIO34")).toBe("D34");
+    // The S3 has GPIO 0–48 and the C3 GPIO 0–21 (their RGB LEDs are GPIO 48 and 8).
+    expect(toEsp32Pin("D48", ESP32_GPIOS["esp32:esp32:esp32s3"])).toBe("GPIO48");
+    expect(toEsp32Pin("D49", ESP32_GPIOS["esp32:esp32:esp32s3"])).toBeUndefined();
+    expect(toEsp32Pin("D21", ESP32_GPIOS["esp32:esp32:esp32c3"])).toBe("GPIO21");
+    expect(toEsp32Pin("D22", ESP32_GPIOS["esp32:esp32:esp32c3"])).toBeUndefined();
   });
 
   it("forwards pins, scales analog volts to 3.3 V and drops pins it cannot name", () => {

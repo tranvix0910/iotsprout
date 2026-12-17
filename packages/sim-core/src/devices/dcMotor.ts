@@ -1,3 +1,4 @@
+import { DriveMeters } from "./hbridge";
 import type { ModelRunner } from "./runner";
 
 /** Volts on a motor terminal right now, or undefined while it floats (an off driver output). */
@@ -10,6 +11,9 @@ export type Terminal = () => number | undefined;
  * it still (inertia is not modelled). The shaft turns by the integral of the voltage over time,
  * so PWM gives the duty cycle's fraction of the speed. Call `update()` after any terminal may
  * have changed; the time since the previous call is counted at the old voltage.
+ *
+ * This is the canvas's picture of the motor. In the 3D sandbox packages/world reads `meter()`
+ * (the average terminal voltage) and its dcMotor force model gives the real speed under load.
  */
 export class DcMotor {
   /** Shaft angle in degrees, 0–360. Positive voltage (M+ above M−) turns it clockwise. */
@@ -17,9 +21,9 @@ export class DcMotor {
   /** Average speed in rpm over the last window `sample()` read. */
   speed = 0;
   private volts = 0;
-  private integral = 0;
   private last: number;
-  private since: number;
+  private readonly meters: DriveMeters;
+  private readonly sampler: () => number;
 
   constructor(
     private readonly runner: ModelRunner,
@@ -28,8 +32,10 @@ export class DcMotor {
     readonly rpm = 200,
     readonly ratedVolts = 5,
   ) {
-    this.last = this.since = runner.millis;
+    this.last = runner.millis;
     this.volts = this.across();
+    this.meters = new DriveMeters(runner);
+    this.sampler = this.meter();
   }
 
   private across(): number {
@@ -42,7 +48,6 @@ export class DcMotor {
     const now = this.runner.millis;
     const dt = now - this.last;
     if (dt <= 0) return;
-    this.integral += this.volts * dt;
     const turn = (this.volts / this.ratedVolts) * this.rpm * 0.006 * dt; // rpm × 360° / 60000 ms
     this.angle = (((this.angle + turn) % 360) + 360) % 360;
     this.last = now;
@@ -55,17 +60,19 @@ export class DcMotor {
 
   update(): void {
     this.advance();
+    this.meters.advance();
     this.volts = this.across();
+  }
+
+  /** A new meter of the terminal voltage: each call returns the average since the previous one. */
+  meter(): () => number {
+    return this.meters.meter(() => this.volts);
   }
 
   /** Average speed in rpm since the previous call; also sets `speed`. */
   sample(): number {
     this.advance();
-    const window = this.last - this.since;
-    const volts = window > 0 ? this.integral / window : this.volts;
-    this.speed = (volts / this.ratedVolts) * this.rpm;
-    this.integral = 0;
-    this.since = this.last;
+    this.speed = (this.sampler() / this.ratedVolts) * this.rpm;
     return this.speed;
   }
 }

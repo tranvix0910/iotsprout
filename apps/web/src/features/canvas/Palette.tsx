@@ -89,7 +89,7 @@ export function Palette({ store }: { store: CanvasStore }) {
   };
 
   return (
-    <div className="flex min-h-0 flex-col gap-2">
+    <div className="flex min-h-0 flex-col gap-2 lg:flex-1">
       <label htmlFor={`${id}-q`} className="sr-only">
         Search parts
       </label>
@@ -118,7 +118,7 @@ export function Palette({ store }: { store: CanvasStore }) {
         id={`${id}-list`}
         role="listbox"
         aria-label="Parts"
-        className="flex max-h-[28rem] flex-col gap-3 overflow-y-auto pr-1"
+        className="flex max-h-[28rem] flex-col gap-3 overflow-y-auto pr-1 lg:max-h-none lg:min-h-0 lg:flex-1"
       >
         {sections(results).map(([group, heading]) => {
           const parts = results.filter((d) => d.group === group);

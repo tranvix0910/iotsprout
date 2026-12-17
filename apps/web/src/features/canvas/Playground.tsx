@@ -21,7 +21,7 @@ import { useProjectSession } from "../projects/useProjectSession";
 import { SerialMonitor } from "../serial/SerialMonitor";
 import { SerialPlotter } from "../serial/SerialPlotter";
 import { parsePlotLine, PlotData, SerialLog } from "../serial/serial";
-import { Splitter } from "@/components/Splitter";
+import { CollapseButton, PanelRail, Splitter, useCollapsed } from "@/components/Splitter";
 import { Canvas } from "./Canvas";
 import { useWokwiElements } from "./elements";
 import { Palette } from "./Palette";
@@ -186,6 +186,10 @@ export function Workbench({
       setSerialVersion((v) => v + 1);
     },
   });
+  const selection = useStore(store, (s) => s.selection);
+  const [partsHidden, setPartsHidden] = useCollapsed("parts");
+  const [codeHidden, setCodeHidden] = useCollapsed("code");
+  const [outputHidden, setOutputHidden] = useCollapsed("output");
   const warnings = useMemo(
     () => checkCircuit(project, sim.frame?.board),
     [project, sim.frame?.board],
@@ -256,43 +260,62 @@ export function Workbench({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
+      <PanelRail
+        label="Parts"
+        icon="⊞"
+        badge={warnings.length || undefined}
+        onOpen={() => setPartsHidden(false)}
+        className={partsHidden ? "hidden lg:flex" : "hidden"}
+      />
       <aside
         ref={partsPanel}
-        className="flex shrink-0 flex-col gap-4 overflow-y-auto border-b border-stone-800 p-3 lg:w-[var(--size,15rem)] lg:border-b-0"
+        aria-label="Parts"
+        className={`flex shrink-0 flex-col gap-4 overflow-y-auto border-b border-stone-800 p-3 lg:w-[var(--size,15rem)] lg:overflow-hidden lg:border-b-0 ${partsHidden ? "lg:hidden" : ""}`}
       >
-        <h2 className="text-sm font-semibold text-stone-300">Parts</h2>
+        <div className="flex items-center justify-between">
+          <h2 className="text-sm font-semibold text-stone-300">Parts</h2>
+          <span className="hidden lg:inline">
+            <CollapseButton label="Parts" onClick={() => setPartsHidden(true)} />
+          </span>
+        </div>
         {ready && <Palette store={store} />}
-        <PropertiesPanel
-          store={store}
-          onAction={sim.running ? (part, name) => sim.input(part, name, true) : undefined}
-        />
-        <section aria-labelledby="warnings-h" className="flex flex-col gap-2 text-sm">
-          <h2 id="warnings-h" className="font-semibold text-stone-100">
-            Circuit check
-          </h2>
-          {warnings.length ? (
-            <ul className="flex flex-col gap-2" data-testid="warnings">
-              {warnings.map((w, i) => (
-                <li
-                  key={i}
-                  className="rounded-md border border-sprout/40 bg-sprout/10 p-2 text-signal"
-                >
-                  <button
-                    type="button"
-                    className="text-left"
-                    onClick={() =>
-                      w.parts[0] && store.getState().select({ kind: "part", id: w.parts[0] })
-                    }
+        <div className="flex shrink-0 flex-col gap-3 lg:mt-auto">
+          <SidePanel title="Properties" openWhen={selection} testId="properties-panel">
+            <PropertiesPanel
+              store={store}
+              onAction={sim.running ? (part, name) => sim.input(part, name, true) : undefined}
+            />
+          </SidePanel>
+          <SidePanel
+            title="Circuit check"
+            badge={warnings.length || undefined}
+            openWhen={warnings.length || undefined}
+            testId="circuit-check"
+          >
+            {warnings.length ? (
+              <ul className="flex flex-col gap-2" data-testid="warnings">
+                {warnings.map((w, i) => (
+                  <li
+                    key={i}
+                    className="rounded-md border border-sprout/40 bg-sprout/10 p-2 text-signal"
                   >
-                    {w.message}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="text-stone-400">No problems found.</p>
-          )}
-        </section>
+                    <button
+                      type="button"
+                      className="text-left"
+                      onClick={() =>
+                        w.parts[0] && store.getState().select({ kind: "part", id: w.parts[0] })
+                      }
+                    >
+                      {w.message}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-sm text-stone-400">No problems found.</p>
+            )}
+          </SidePanel>
+        </div>
       </aside>
       <Splitter
         target={partsPanel}
@@ -300,7 +323,8 @@ export function Workbench({
         label="Resize the parts panel"
         min={180}
         rest={520}
-        className="hidden lg:block"
+        className={partsHidden ? "hidden" : "hidden lg:block"}
+        onCollapse={() => setPartsHidden(true)}
       />
 
       <main className="flex min-h-0 min-w-0 flex-1 flex-col">
@@ -388,13 +412,26 @@ export function Workbench({
             invert
             min={280}
             rest={240}
-            className="hidden xl:block"
+            className={codeHidden ? "hidden" : "hidden xl:block"}
+            onCollapse={() => setCodeHidden(true)}
+          />
+          <PanelRail
+            label="Code"
+            icon="</>"
+            side="right"
+            badge={problems.length || undefined}
+            onOpen={() => setCodeHidden(false)}
+            className={codeHidden ? "hidden xl:flex" : "hidden"}
           />
           <section
             ref={codePanel}
             aria-label="Code"
-            className="flex min-h-0 shrink-0 flex-col border-t border-stone-800 xl:w-[var(--size,44%)] xl:border-t-0"
+            className={`flex min-h-0 shrink-0 flex-col border-t border-stone-800 xl:w-[var(--size,44%)] xl:border-t-0 ${codeHidden ? "xl:hidden" : ""}`}
           >
+            <div className="hidden items-center justify-between border-b border-stone-800 px-3 py-1 text-xs text-stone-400 xl:flex">
+              <span className="font-semibold text-stone-300">Code</span>
+              <CollapseButton label="Code" side="right" onClick={() => setCodeHidden(true)} />
+            </div>
             <div className="h-[45vh] min-h-0 xl:h-auto xl:flex-1">
               <CodeEditor value={code} onChange={onCode} problems={problems} ref={editor} />
             </div>
@@ -406,40 +443,71 @@ export function Workbench({
               invert
               min={120}
               rest={120}
-              className="hidden xl:block"
+              className={outputHidden ? "hidden" : "hidden xl:block"}
+              onCollapse={() => setOutputHidden(true)}
             />
             <div
               ref={outputPanel}
-              className="flex h-72 min-h-0 flex-col border-t border-stone-800 xl:h-[var(--size,40%)] xl:border-t-0"
+              className={`flex min-h-0 flex-col border-t border-stone-800 xl:border-t-0 ${outputHidden ? "xl:h-auto" : "h-72 xl:h-[var(--size,40%)]"}`}
             >
-              <div role="tablist" aria-label="Output" className="flex gap-1 px-2 pt-2 text-sm">
-                {(
-                  [
-                    ["serial", "Serial monitor"],
-                    ["plotter", "Serial plotter"],
-                    ["problems", `Problems${problems.length ? ` (${problems.length})` : ""}`],
-                    ["network", "Network"],
-                  ] as const
-                ).map(([id, label]) => (
-                  <button
-                    key={id}
-                    type="button"
-                    role="tab"
-                    id={`tab-${id}`}
-                    aria-selected={tab === id}
-                    aria-controls={`panel-${id}`}
-                    onClick={() => setTab(id)}
-                    className={`rounded-t-md px-3 py-1 focus-visible:ring-2 focus-visible:ring-sprout focus-visible:outline-none ${tab === id ? "bg-stone-800 text-stone-100" : "text-stone-400 hover:text-stone-200"}`}
-                  >
-                    {label}
-                  </button>
-                ))}
+              <div className="flex items-center gap-1 px-2 pt-2 text-sm">
+                <div
+                  role="tablist"
+                  aria-label="Output"
+                  className="flex min-w-0 flex-1 gap-1 overflow-x-auto whitespace-nowrap"
+                >
+                  {(
+                    [
+                      ["serial", "Serial", "Serial monitor"],
+                      ["plotter", "Plotter", "Serial plotter"],
+                      ["problems", `Problems${problems.length ? ` (${problems.length})` : ""}`, ""],
+                      ["network", "Network", ""],
+                    ] as const
+                  ).map(([id, label, full]) => (
+                    <button
+                      key={id}
+                      type="button"
+                      role="tab"
+                      id={`tab-${id}`}
+                      aria-selected={tab === id}
+                      aria-controls={`panel-${id}`}
+                      aria-label={full || undefined}
+                      title={full || undefined}
+                      onClick={() => {
+                        setTab(id);
+                        setOutputHidden(false);
+                      }}
+                      className={`shrink-0 rounded-t-md px-2.5 py-1 focus-visible:ring-2 focus-visible:ring-sprout focus-visible:outline-none ${tab === id ? "bg-stone-800 text-stone-100" : "text-stone-400 hover:text-stone-200"}`}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+                <span className="hidden xl:inline">
+                  {outputHidden ? (
+                    <button
+                      type="button"
+                      onClick={() => setOutputHidden(false)}
+                      aria-label="Show output"
+                      title="Show output"
+                      className="rounded px-1.5 text-stone-400 hover:bg-stone-800 hover:text-stone-100 focus-visible:ring-2 focus-visible:ring-sprout focus-visible:outline-none"
+                    >
+                      <span aria-hidden>▴</span>
+                    </button>
+                  ) : (
+                    <CollapseButton
+                      label="output"
+                      side="down"
+                      onClick={() => setOutputHidden(true)}
+                    />
+                  )}
+                </span>
               </div>
               <div
                 role="tabpanel"
                 id={`panel-${tab}`}
                 aria-labelledby={`tab-${tab}`}
-                className="min-h-0 flex-1 bg-stone-800/40 p-2"
+                className={`min-h-0 flex-1 bg-stone-800/40 p-2 ${outputHidden ? "xl:hidden" : ""}`}
               >
                 {tab === "serial" && (
                   <SerialMonitor
@@ -518,3 +586,52 @@ function Problems({
 
 const buttonClass =
   "rounded-md border border-stone-600 px-3 py-1 font-medium focus-visible:ring-2 focus-visible:ring-sprout focus-visible:outline-none";
+
+/**
+ * A sidebar section the learner can fold away. It opens again by itself when `openWhen`
+ * changes to something new (a part is selected, a new circuit warning appears), so folding
+ * it never hides something the learner just asked for.
+ */
+function SidePanel({
+  title,
+  badge,
+  openWhen,
+  testId,
+  children,
+}: {
+  title: string;
+  badge?: number;
+  openWhen?: unknown;
+  testId: string;
+  children: ReactNode;
+}) {
+  const [open, setOpen] = useState(true);
+  const [seen, setSeen] = useState(openWhen);
+  // Adjusting state during render when a prop changes (React's documented pattern).
+  if (openWhen !== seen) {
+    setSeen(openWhen);
+    if (openWhen) setOpen(true);
+  }
+  return (
+    <details
+      open={open}
+      onToggle={(e) => setOpen(e.currentTarget.open)}
+      data-testid={testId}
+      className="group flex flex-col border-t border-stone-800 pt-3 text-sm"
+    >
+      <summary className="flex cursor-pointer list-none items-center gap-2 rounded-sm font-semibold text-stone-100 select-none focus-visible:ring-2 focus-visible:ring-sprout focus-visible:outline-none [&::-webkit-details-marker]:hidden">
+        <span
+          aria-hidden
+          className="text-xs text-stone-400 transition-transform group-open:rotate-90"
+        >
+          ▶
+        </span>
+        {title}
+        {badge !== undefined && (
+          <span className="rounded-full bg-sprout/20 px-1.5 text-xs text-signal">{badge}</span>
+        )}
+      </summary>
+      <div className="mt-2 max-h-[35vh] overflow-y-auto pr-1">{children}</div>
+    </details>
+  );
+}

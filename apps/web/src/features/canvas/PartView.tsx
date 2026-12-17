@@ -216,11 +216,13 @@ export function PartView({
 
   // A web component tag; typed as a plain element for JSX.
   const Tag = def.element as "div";
+  // lineHeight 0: an element whose drawing is an inline <svg> (wokwi-resistor) would otherwise
+  // sit on the text baseline, below its own pin positions.
   return (
     <Tag
       ref={ref as React.RefObject<HTMLDivElement>}
       data-part-element={part.id}
-      style={{ display: "block", width: def.width, height: def.height }}
+      style={{ display: "block", width: def.width, height: def.height, lineHeight: 0 }}
     />
   );
 }

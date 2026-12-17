@@ -1151,8 +1151,8 @@ EXAMPLES.push(
       MODULE.PCA9685_SERVOS,
       [
         part("pca1", "pca9685", 300, 150),
-        part("servo0", "servo", 330, -30),
-        part("servo1", "servo", 520, -30),
+        part("servo0", "servo", 110, -30),
+        part("servo1", "servo", 340, -30),
       ],
       wires(
         "pca1:GND uno:GND.2 black",

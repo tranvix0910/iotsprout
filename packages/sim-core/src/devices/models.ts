@@ -23,6 +23,9 @@ import { IrReceiver, IrRemote } from "./ir";
 import { LCD_I2C_ADDRESS, Lcd2004I2c } from "./lcd1602";
 import { SSD1306_I2C_ADDRESS } from "./ssd1306";
 import { L293d } from "./l293d";
+import { Max7219 } from "./max7219";
+import { MifareClassic1k, Mfrc522, parseUid } from "./mfrc522";
+import { Tm1637 } from "./tm1637";
 import { LcdParallel, type LcdParallelPins } from "./lcdParallel";
 import { MicroSd } from "./microsd";
 import { MPU6050_I2C_ADDRESS, Mpu6050 } from "./mpu6050";
@@ -538,6 +541,77 @@ export const DEVICE_MODELS: Record<string, Factory> = {
           motor2Speed: percent(m2),
         };
       },
+    };
+  },
+  // MAX7219 8x8 matrix modules, `modules` of them chained (1, or 4 on the 4-in-1 board).
+  max7219: (runner, b) => {
+    const pins = { din: source(b, "DIN"), clk: source(b, "CLK"), cs: source(b, "CS") };
+    const chain = new Max7219(runner, pins, count(b.props.modules, 1, 1, 8));
+    const bus = runner.board.buses;
+    if (boardPin(b, "DIN") === bus.mosi && boardPin(b, "CLK") === bus.sck)
+      joinSpi(runner, chain.transfer);
+    // One brightness level (0 dark, 1–16) per LED; the drawing colours them.
+    return { device: chain, view: () => ({ pixels: chain.matrix() }) };
+  },
+  // TM1637 4-digit clock module: segments a–g of each digit, and the colon (grid 1's bit 7).
+  tm1637: (runner, b) => {
+    const clk = boardPin(b, "CLK");
+    const dio = boardPin(b, "DIO");
+    if (!clk || !dio) return { device: {} };
+    const chip = new Tm1637(runner, clk, dio);
+    return {
+      device: chip,
+      drives: [clk, dio],
+      view: () => {
+        // The drawing's lit segments get an opacity from the pulse width (1 at 14/16).
+        const view: ModelView = {
+          colon: (chip.segments(1) & 0x80) !== 0,
+          glow: 0.35 + (0.65 * chip.duty * 16) / 14,
+        };
+        for (let d = 0; d < 4; d++)
+          for (let s = 0; s < 7; s++) view[`s${d}${s}`] = ((chip.segments(d) >> s) & 1) === 1;
+        return view;
+      },
+    };
+  },
+  // RC522 module: SDA is the SPI chip select. `card` puts the MIFARE Classic 1K tag with
+  // `uid` (4 hex bytes) on the antenna.
+  mfrc522: (runner, b) => {
+    const cs = boardPin(b, "SDA");
+    if (!cs) return { device: {} };
+    const reader = new Mfrc522(runner, cs, boardPin(b, "RST"));
+    const bus = runner.board.buses;
+    if (
+      boardPin(b, "MOSI") === bus.mosi &&
+      boardPin(b, "MISO") === bus.miso &&
+      boardPin(b, "SCK") === bus.sck
+    )
+      joinSpi(runner, reader.transfer);
+    let uid = parseUid(String(b.props.uid ?? "")) ?? [0xde, 0xad, 0xbe, 0xef];
+    let present = b.props.card === true;
+    const place = () => (reader.card = present ? new MifareClassic1k(uid) : undefined);
+    place();
+    return {
+      device: reader,
+      input: (name, value) => {
+        if (name === "card" && typeof value === "boolean") {
+          present = value;
+          place();
+        } else if (name === "uid" && typeof value === "string") {
+          const parsed = parseUid(value);
+          if (!parsed) return;
+          uid = parsed;
+          // A different UID is a different card: take the old one away first.
+          if (present) place();
+        }
+      },
+      view: () => ({
+        card: present,
+        uid: uid
+          .map((x) => x.toString(16).padStart(2, "0"))
+          .join(" ")
+          .toUpperCase(),
+      }),
     };
   },
   // L298N module: the ENA/ENB jumpers tie the enables to its +5 V; off, they take a PWM pin.

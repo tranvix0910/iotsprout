@@ -1044,4 +1044,75 @@ EXAMPLES.push(
   },
 );
 
+// Displays and RFID: MAX7219 matrices, the TM1637 clock display, the RC522 reader.
+EXAMPLES.push(
+  {
+    id: "max7219-matrix",
+    title: "LED matrix (MAX7219)",
+    summary: "LedControl draws a smiley on the 8x8 matrix, then runs a dot across every LED.",
+    project: project(
+      MODULE.MAX7219_MATRIX,
+      [part("mx1", "max7219-matrix", 360, 40)],
+      wires(
+        "mx1:VCC uno:5V red",
+        "mx1:GND uno:GND.2 black",
+        "mx1:DIN uno:11",
+        "mx1:CS uno:10 orange",
+        "mx1:CLK uno:13 blue",
+      ),
+    ),
+  },
+  {
+    id: "max7219-matrix-4",
+    title: "LED matrix 4-in-1 (MAX7219)",
+    summary: "Four chained MAX7219 matrices scroll a message from right to left.",
+    project: project(
+      MODULE.MAX7219_MATRIX_4,
+      [part("mx1", "max7219-matrix-4", 0, 40)],
+      wires(
+        "mx1:VCC uno:5V red",
+        "mx1:GND uno:GND.2 black",
+        "mx1:DIN uno:11",
+        "mx1:CS uno:10 orange",
+        "mx1:CLK uno:13 blue",
+      ),
+    ),
+  },
+  {
+    id: "tm1637",
+    title: "4-digit display (TM1637)",
+    summary:
+      "TM1637Display counts minutes and seconds with a blinking colon and rising brightness.",
+    project: project(
+      MODULE.TM1637,
+      [part("disp1", "tm1637", 330, 60)],
+      wires(
+        "disp1:CLK uno:2",
+        "disp1:DIO uno:3 blue",
+        "disp1:VCC uno:5V red",
+        "disp1:GND uno:GND.2 black",
+      ),
+    ),
+  },
+  {
+    id: "mfrc522",
+    title: "RFID reader (RC522)",
+    summary:
+      "The MFRC522 library prints the UID and block 4 of the card. Select the reader to present or remove the card.",
+    project: project(
+      MODULE.MFRC522_READER,
+      [part("rfid1", "mfrc522", 330, -60, { card: false, uid: "DE AD BE EF" })],
+      wires(
+        "rfid1:SDA uno:10 orange",
+        "rfid1:SCK uno:13 blue",
+        "rfid1:MOSI uno:11",
+        "rfid1:MISO uno:12 yellow",
+        "rfid1:RST uno:9 white",
+        "rfid1:GND uno:GND.2 black",
+        "rfid1:3.3V uno:3.3V red",
+      ),
+    ),
+  },
+);
+
 export const exampleById = (id: string) => EXAMPLES.find((e) => e.id === id);

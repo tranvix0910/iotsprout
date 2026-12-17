@@ -38,6 +38,9 @@ import {
 } from "./epaper";
 import { gpsNeo6m } from "./gps";
 import { l293d } from "./l293d";
+import { max7219Matrix, max7219Matrix4 } from "./max7219";
+import { mfrc522 } from "./mfrc522";
+import { tm1637 } from "./tm1637";
 import { photodiodeModule } from "./photodiode";
 import { relayModule1, relayModule2 } from "./relayModule";
 import { stepperMotor, biaxialStepper } from "./motors";
@@ -117,6 +120,10 @@ export const MODULES = [
   relayModule2,
   a4988,
   l293d,
+  max7219Matrix,
+  max7219Matrix4,
+  tm1637,
+  mfrc522,
   dcMotor,
   l298n,
   uln2003Stepper,

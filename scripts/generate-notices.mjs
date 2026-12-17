@@ -176,6 +176,25 @@ export const ARDUINO_LIBRARIES = {
     source: "https://github.com/WorldFamousElectronics/PulseSensorPlayground",
     texts: ["PulseSensor-Playground.txt"],
   },
+  LedControl: {
+    license: "MIT",
+    copyright: "Copyright (c) 2007-2015 Eberhard Fahle",
+    source: "https://github.com/wayoda/LedControl",
+    texts: ["LedControl.txt"],
+  },
+  TM1637: {
+    license: "LGPL-2.1-or-later",
+    copyright: "Avishay Orpaz (header of TM1637Display.h)",
+    source: "https://github.com/avishorp/TM1637",
+    // The sources say LGPL-2.1-or-later; the LICENSE file is LGPL-3.0, so its texts travel too.
+    texts: ["LGPL-2.1.txt", "LGPL-3.0.txt", "GPL-3.0.txt"],
+  },
+  MFRC522: {
+    license: "Unlicense",
+    copyright: "GithubCommunity (library.properties); public domain dedication",
+    source: "https://github.com/miguelbalboa/rfid",
+    texts: ["MFRC522.txt"],
+  },
 };
 
 export const ARDUINO_CORES = {

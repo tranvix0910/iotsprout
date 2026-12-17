@@ -181,6 +181,11 @@ const BOARD_LED: Record<string, [ArduinoPin, string]> = {
   "esp32-devkit-v1": ["D2", "led1"], // GPIO 2
   "pi-pico": ["D25", "led"], // GP25
   "pi-pico-w": ["D25", "led"], // GP25: the simulator has no CYW43, see packages/circuit
+  "arduino-micro": ["D13", "led"],
+  "arduino-pro-mini": ["D13", "led"],
+  // LED_BUILTIN drives the addressable RGB LED (arduino-esp32 variants: GPIO48 and GPIO8).
+  "esp32-s3-devkitc-1": ["D48", "led"],
+  "esp32-c3-devkitm-1": ["D8", "led"],
 };
 
 /** Segment order of the 7-segment element: A–G then DP. */

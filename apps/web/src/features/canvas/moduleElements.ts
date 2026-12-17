@@ -33,6 +33,31 @@ function render(root: HTMLElement, live: Live): void {
     el.textContent = String(live[el.dataset.text!] ?? "");
 }
 
+/**
+ * A `data-press` area (a touch pad) sends the button-press and button-release events the
+ * @wokwi/elements buttons send, by pointer or with Space/Enter while focused.
+ */
+function pressable(host: HTMLElement, pad: SVGElement): void {
+  let down = false;
+  const set = (on: boolean) => {
+    if (down === on) return;
+    down = on;
+    host.dispatchEvent(new CustomEvent(on ? "button-press" : "button-release"));
+  };
+  pad.addEventListener("pointerdown", () => set(true));
+  for (const e of ["pointerup", "pointerleave", "pointercancel", "blur"])
+    pad.addEventListener(e, () => set(false));
+  pad.addEventListener("keydown", (e) => {
+    if (e.key === " " || e.key === "Enter") {
+      e.preventDefault();
+      set(true);
+    }
+  });
+  pad.addEventListener("keyup", (e) => {
+    if (e.key === " " || e.key === "Enter") set(false);
+  });
+}
+
 function defineModule(def: PartDef): void {
   const keys = Object.keys(def.live ?? {});
   const markup = def.draw!();
@@ -60,6 +85,7 @@ function defineModule(def: PartDef): void {
         this.redraw();
       }
       render(this, this.values);
+      for (const pad of this.querySelectorAll<SVGElement>("[data-press]")) pressable(this, pad);
     }
 
     redraw() {

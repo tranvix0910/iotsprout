@@ -298,6 +298,8 @@ export function partInputs(
             if (name === "rotate-ccw") send(part.id, "turn", -1);
           },
         };
+      case "ttp223":
+        return { press: (pressed) => send(part.id, "touched", pressed) };
       case "rotary-dialer":
         return {
           event: (name, detail) => {

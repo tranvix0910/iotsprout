@@ -113,6 +113,66 @@ test.describe("modules in the run loop", () => {
     expect(errors).toEqual([]);
   });
 
+  test("the DHT11 reports whole numbers set in the panel", async ({ page }) => {
+    const { errors, serial } = await run(page, "dht11");
+    await expect(serial).toContainText("Temperature: 24 C  Humidity: 40 %", { timeout: 10_000 });
+    await page.locator('[data-part="dht1"]').focus();
+    await page.getByLabel(/^Temperature/).fill("37");
+    await page.getByLabel(/^Humidity/).fill("75");
+    await expect(serial).toContainText("Temperature: 37 C  Humidity: 75 %", { timeout: 10_000 });
+    expect(errors).toEqual([]);
+  });
+
+  test("the DS18B20 answers on the 1-Wire bus with the panel's temperature", async ({ page }) => {
+    const { errors, serial } = await run(page, "ds18b20");
+    await expect(serial).toContainText("Sensors found: 1", { timeout: 10_000 });
+    await expect(serial).toContainText("Temperature: 22.00 C", { timeout: 10_000 });
+    await page.locator('[data-part="ds1"]').focus();
+    await page.getByLabel(/^Temperature/).fill("-12.5");
+    await expect(serial).toContainText("Temperature: -12.50 C", { timeout: 10_000 });
+    expect(errors).toEqual([]);
+  });
+
+  test("the soil moisture slider changes the reading", async ({ page }) => {
+    const { errors, serial } = await run(page, "soil-moisture");
+    await expect(serial).toContainText(/Moisture: (29|30|31) %/, { timeout: 8000 });
+    await page.locator('[data-part="soil1"]').focus();
+    await page.getByLabel(/^Moisture/).fill("80");
+    await expect(serial).toContainText(/Moisture: (79|80|81) %/, { timeout: 8000 });
+    await page.getByLabel(/^Moisture/).fill("5");
+    await expect(serial).toContainText("water me!", { timeout: 8000 });
+    expect(errors).toEqual([]);
+  });
+
+  test("tapping the TTP223's pad on the canvas toggles the LED", async ({ page }) => {
+    const { errors, serial } = await run(page, "ttp223");
+    const pad = page.locator('[data-part="touch1"] [data-press]');
+    const touch = page.locator('[data-part="touch1"] iotsprout-ttp223');
+    await pad.hover();
+    await page.mouse.down();
+    await expect(touch).toHaveJSProperty("ledSignal", true, { timeout: 5000 });
+    await page.mouse.up();
+    await expect(serial).toContainText("Touched: LED on", { timeout: 5000 });
+    await expect(touch).toHaveJSProperty("ledSignal", false, { timeout: 5000 });
+    await pad.click();
+    await expect(serial).toContainText("Touched: LED off", { timeout: 5000 });
+    expect(errors).toEqual([]);
+  });
+
+  test("moving the line under another sensor changes the outputs and LEDs", async ({ page }) => {
+    const { errors, serial } = await run(page, "line-sensor");
+    await expect(serial).toContainText("010 straight", { timeout: 8000 });
+    const tracker = page.locator('[data-part="line1"] iotsprout-line-sensor');
+    await expect(tracker).toHaveJSProperty("ledSignal2", false, { timeout: 5000 });
+    await page.locator('[data-part="line1"]').focus();
+    await page.getByLabel("Line under sensor 2").uncheck();
+    await page.getByLabel("Line under sensor 1").check();
+    await expect(serial).toContainText("100 turn left", { timeout: 8000 });
+    await expect(tracker).toHaveJSProperty("ledSignal1", false, { timeout: 5000 });
+    await expect(tracker).toHaveJSProperty("ledSignal2", true, { timeout: 5000 });
+    expect(errors).toEqual([]);
+  });
+
   test("a GPS position set in the panel arrives as NMEA and is printed", async ({ page }) => {
     const { errors, serial } = await run(page, "gps");
     await expect(serial).toContainText(/Lat: 48\.858\d\d Lon: 2\.294\d\d Alt: 35\.0 m Sats: 8/, {

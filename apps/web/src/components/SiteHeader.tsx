@@ -5,15 +5,22 @@ import { getSessionUser } from "@/auth";
 import { signOutAction } from "@/features/auth/actions";
 import { QuickSearch } from "@/features/search/QuickSearch";
 
-/** The top bar: brand, page title and the account menu (which streams in per request). */
+/**
+ * The top bar: brand, page title and the account menu (which streams in per request). On a
+ * narrow screen the links wrap onto more lines and the page title is hidden, so nothing runs
+ * off the right edge.
+ */
 export function SiteHeader({ title }: { title?: string }) {
   return (
-    <header className="flex items-center gap-4 border-b border-stone-800 px-4 py-2">
+    <header className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-stone-800 px-4 py-2">
       <Link href="/" className="font-semibold text-sprout">
         IoTSprout
       </Link>
-      {title && <h1 className="text-sm text-stone-300">{title}</h1>}
-      <nav aria-label="Account" className="ml-auto flex items-center gap-3 text-sm">
+      {title && <h1 className="hidden text-sm text-stone-300 sm:block">{title}</h1>}
+      <nav
+        aria-label="Account"
+        className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-x-3 gap-y-1 text-sm"
+      >
         <Link href="/courses" className="text-stone-300 hover:text-stone-100">
           Courses
         </Link>
@@ -62,7 +69,7 @@ async function AccountMenu() {
       <Link href="/settings" className="text-stone-300 hover:text-stone-100">
         Settings
       </Link>
-      <span className="text-stone-400" data-testid="account-email">
+      <span className="max-w-48 truncate text-stone-400" data-testid="account-email">
         {user.email ?? user.name}
       </span>
       <form action={signOutAction}>

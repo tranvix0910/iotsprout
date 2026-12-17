@@ -22,12 +22,13 @@ Rules that apply to every task:
 
 ## Milestones
 
-| Milestone              | Phases | What a user can do                                          | Estimate  |
-| ---------------------- | ------ | ----------------------------------------------------------- | --------- |
-| M1 Playground          | 0–5    | Build an Uno circuit, write code, run it, see Serial output | 6–8 weeks |
-| M2 Learning platform   | 6–8    | Sign up, follow step-by-step lessons, save progress         | 5–7 weeks |
-| M3 Launch              | 9      | Use the public site at iotsprout.com                        | 2–3 weeks |
-| M4 IoT and more boards | 10–11  | Pico boards, MQTT projects, live dashboards                 | 6–8 weeks |
+| Milestone              | Phases | What a user can do                                          | Estimate    |
+| ---------------------- | ------ | ----------------------------------------------------------- | ----------- |
+| M1 Playground          | 0–5    | Build an Uno circuit, write code, run it, see Serial output | 6–8 weeks   |
+| M2 Learning platform   | 6–8    | Sign up, follow step-by-step lessons, save progress         | 5–7 weeks   |
+| M3 Launch              | 9      | Use the public site at iotsprout.com                        | 2–3 weeks   |
+| M4 IoT and more boards | 10–11  | Pico boards, MQTT projects, live dashboards                 | 6–8 weeks   |
+| M6 Robotics and 3D     | 15     | Design, wire, program and grade robots in a 3D sandbox      | 24–32 weeks |
 
 ---
 
@@ -595,6 +596,186 @@ playground: every board is selectable, and device models run in the browser on t
   - Known limits: the 5.65" refresh time uses Waveshare's "< 35 s" bound; the 7.5" power on/off time (20 ms) is not specified; LUTs, VCOM, border and the temperature sensor are not modelled.
   - Decision: the A4988 and L293D drawings include the motors they drive (a NEMA 17 face, two DC motor shafts with their speed), because device models bind to board pins only and cannot reach a separate motor part. Their coil and motor outputs are pins for wiring but are not simulated as nets.
   - Result: all three batches are merged into `integration/all-phases`: batch 1 (e-paper, 4-pin I2C OLED), batch 2 (#129: BMP280, photodiode, GPS, DS3231) and batch 3 (#131: A4988, L293D, 1- and 2-channel relay modules). Every module has a datasheet model with unit tests, a palette entry, run-loop wiring, a starter example and a Playwright check in `e2e/modules.spec.ts`.
+
+---
+
+## Phase 15: Robotics and 3D
+
+Milestone M6. Added on 2026-12-18 at the owner's request. The full plan, catalog (W, A, L, R, D, S, X
+robot IDs), force models, sensors, UI, lessons and wave order are in `docs/ROBOTICS-PLAN.md`. Every robot
+type, basic to advanced, is in scope. Stack: three.js, @react-three/fiber, @react-three/drei, and Rapier
+(`@dimforge/rapier3d-compat`) in the simulation worker with a fixed 1 ms step and a seeded RNG;
+robot visuals are procedural. Pages without robots do not load three.js or Rapier.
+
+- [ ] **T15.1 `packages/world` and the lockstep loop** ([#172](https://github.com/tranvix0910/iotsprout/issues/172))
+  - Files: `packages/world/src/` (world, stepper, rng), hook in `packages/sim-core/src/runtime/worker.ts`
+  - Depends on: —
+  - Done when: a 2-wheel box robot at a fixed duty travels v·t (error < 2%); 2 runs with the same input give the same trajectory hash; 1 s of simulated 2WD runs on Node in < 100 ms. Rapier (`@dimforge/rapier3d-compat`) with a fixed 1 ms step and a seeded RNG. Size: L
+
+- [ ] **T15.2 Actuator bridge** ([#173](https://github.com/tranvix0910/iotsprout/issues/173))
+  - Files: `packages/world/src/actuators/`, `packages/sim-core/src/devices/` (L298N, L293D, TB6612FNG, servo, PCA9685, A4988, 28BYJ-48 + ULN2003, ESC)
+  - Depends on: T15.1
+  - Done when: each driver outputs `{ duty, direction }`, `{ angle }` or `{ steps }` to `world`, with a unit test going from a compiled sketch to a speed or angle in `world`; the motor speed code inside `L293d` is split out and shared. Reuses the L298N, DC motor and 28BYJ-48 models from `integration/all-phases`. Size: M
+
+- [ ] **T15.3 Basic sensor bridge** ([#174](https://github.com/tranvix0910/iotsprout/issues/174))
+  - Files: `packages/world/src/sensors/` (HC-SR04, line tracking, IR obstacle, MPU6050, encoder, bumper, BMP280, GPS)
+  - Depends on: T15.1
+  - Done when: with a wall at 50 cm the sketch prints 50 ± 1 cm; tilting the car 10° gives an MPU6050 angle of 10 ± 0.5°. Size: M
+
+- [ ] **T15.4 `packages/robot`: schema and calculations** ([#175](https://github.com/tranvix0910/iotsprout/issues/175))
+  - Files: `packages/robot/src/` (`RobotSpec` zod schema, mechanical parts catalog, mass properties)
+  - Depends on: —
+  - Done when: mass, centre of mass and thrust-to-weight of 3 sample robots match hand calculations; `RobotSpec` links wheels and joints to circuit parts by id and carries a `version`. Size: M
+
+- [ ] **T15.5 Basic force models** ([#176](https://github.com/tranvix0910/iotsprout/issues/176))
+  - Files: `packages/world/src/forces/` (`dcMotor`, `servo`, `stepper`, `battery`)
+  - Depends on: T15.1
+  - Done when: each model follows its datasheet, has unit tests against hand-computed values and a "Known limits" note. Size: M
+
+- [ ] **T15.6 `WorldSpec` and the first sample sandboxes** ([#177](https://github.com/tranvix0910/iotsprout/issues/177))
+  - Files: `packages/world/src/worldSpec.ts`, `packages/world/src/sandboxes/` (line track, maze)
+  - Depends on: T15.1
+  - Done when: floor, line, walls, obstacles and goal zones load from a zod-validated `WorldSpec`; the line track and maze sandboxes build in Rapier and are covered by tests. Size: M
+
+- [ ] **T15.7 [review] Scene3D and the Sandbox tab** ([#178](https://github.com/tranvix0910/iotsprout/issues/178))
+  - Files: `apps/web/src/features/robot/` (Scene3D with @react-three/fiber and drei, Telemetry), `apps/web/e2e/robot.spec.ts`
+  - Depends on: T15.1
+  - Done when: Playwright opens a sample lesson, presses Run and the telemetry changes; the bundle of pages without robots does not grow (three.js and Rapier lazy-loaded with `next/dynamic`, `ssr: false`); ≥ 50 fps on the reference machine; the 2D mode works without WebGL. Size: L
+
+- [ ] **T15.8 [review] Robot Builder** ([#179](https://github.com/tranvix0910/iotsprout/issues/179))
+  - Files: `apps/web/src/features/robot/builder/`
+  - Depends on: T15.4, T15.7
+  - Done when: an e2e test builds a 2WD car from scratch, saves, reloads and runs it; the stats panel shows mass, thrust-to-weight (warning below 2) and estimated run or flight time. Size: L
+
+- [ ] **T15.9 [review] World Editor** ([#180](https://github.com/tranvix0910/iotsprout/issues/180))
+  - Files: `apps/web/src/features/robot/world-editor/`
+  - Depends on: T15.6, T15.7
+  - Done when: an e2e test draws a line with a spline, places a wall and a goal zone, saves and reloads the sandbox. Size: M
+
+- [ ] **T15.10 [review] Overlays, plots, replay** ([#181](https://github.com/tranvix0910/iotsprout/issues/181))
+  - Files: `apps/web/src/features/robot/overlays/`, `replay.ts`
+  - Depends on: T15.7
+  - Done when: sensor rays, thrust vectors, centre of mass, travelled path and PID plots can be toggled; a stored run replays to the same trajectory hash; Playwright check. Size: M
+
+- [ ] **T15.11 Controller and virtual RC receiver** ([#182](https://github.com/tranvix0910/iotsprout/issues/182))
+  - Files: `apps/web/src/features/robot/gamepad.ts`, `packages/sim-core/src/devices/` (PPM/SBUS receiver)
+  - Depends on: T15.7
+  - Done when: Gamepad API and keyboard input reach a sketch as PPM or SBUS channel values, tested with a compiled sketch. Size: S
+
+- [ ] **T15.12 Sandbox grading rules** ([#183](https://github.com/tranvix0910/iotsprout/issues/183))
+  - Files: `packages/grader/src/rules/` (`reachZone`, `noCollision`, `followLine`, `withinTime`, `pathError`, `holdAltitude`, `maxTilt`, `hover`, `passGates`, `servoAngle`, `objectInZone`, `drawingMatches`, `stayAfloat`, `depthHold`, `batteryLeft`), `apps/web/src/features/lessons/grade.worker.ts`
+  - Depends on: T15.1, T15.3
+  - Done when: each rule has tests with a reference and a wrong solution, run headless in `grade.worker.ts`. Size: M
+
+- [ ] **T15.13 Basic wheeled vehicles** ([#184](https://github.com/tranvix0910/iotsprout/issues/184))
+  - Files: parts in `packages/robot`, `content/courses/self-driving-basics/`
+  - Depends on: T15.2, T15.3, T15.7, T15.12
+  - Done when: W1, W2 and W12 with procedural visuals and A1–A3 behaviours run in the sandbox; the "Self-driving basics" course has a reference and a wrong solution per lesson and a test proves the grader passes the first and fails the second. Size: M
+
+- [ ] **T15.14 Ackermann vehicles** ([#185](https://github.com/tranvix0910/iotsprout/issues/185))
+  - Files: `packages/world/src/forces/tire.ts`, `content/courses/car-steering/`
+  - Depends on: T15.13
+  - Done when: W3, W4 and W11 with the `tire` model and suspension; the "Car-like steering" course is graded like T15.13. Size: M
+
+- [ ] **T15.15 Special wheels** ([#186](https://github.com/tranvix0910/iotsprout/issues/186))
+  - Files: `packages/world/src/forces/rollerWheel.ts`, `track.ts`, `content/courses/special-wheels/`
+  - Depends on: T15.13
+  - Done when: W5, W6 and W7 move as their kinematics predict (Mecanum strafe, kiwi rotation, tank skid) in tests; the "Special wheels" course is graded. Size: M
+
+- [ ] **T15.16 Legged robots** ([#187](https://github.com/tranvix0910/iotsprout/issues/187))
+  - Files: `packages/world/src/` (multibody legs), PCA9685 model, `content/courses/legged-robots/`
+  - Depends on: T15.2, T15.5
+  - Done when: a 1-day spike first: L3 walks straight and stable on Rapier, otherwise MuJoCo WASM is evaluated; then L1–L6 walk with their gaits and the "Legged robots" course is graded. Size: L
+
+- [ ] **T15.17 Arms and fixed machines** ([#188](https://github.com/tranvix0910/iotsprout/issues/188))
+  - Files: `packages/world/src/` (gripping, conveyor, pen strokes, deposition), `content/courses/robot-arms/`, `content/courses/plotters-pan-tilt/`, `content/courses/puzzle-robots/`
+  - Depends on: T15.2, T15.5, T15.12
+  - Done when: R1–R13 run in the sandbox: gripper picks by friction, conveyor carries objects, pen strokes and printed layers appear, the R13 cube solver and chess robot move pieces; each course is graded. Size: L
+
+- [ ] **T15.18 Balance lessons** ([#189](https://github.com/tranvix0910/iotsprout/issues/189))
+  - Files: `content/courses/balance-control/`
+  - Depends on: T15.13, T15.14
+  - Done when: W9, W15, R11 and R12 reference PID solutions balance for 10 s; a wrong tuning falls and fails the grade. Size: M
+
+- [ ] **T15.19 Advanced self-driving** ([#190](https://github.com/tranvix0910/iotsprout/issues/190))
+  - Files: TCS34725 model, street and car park sandboxes, `content/courses/localisation-mazes/`
+  - Depends on: T15.13, T15.26
+  - Done when: A4–A6, A10 and A11 lessons are graded (maze solved, odometry error, parking without collision, stop on red). Size: M
+
+- [ ] **T15.20 Outdoors and GPS** ([#191](https://github.com/tranvix0910/iotsprout/issues/191))
+  - Files: heightfield terrain, QMC5883L model, `content/courses/outdoor-vehicles/`
+  - Depends on: T15.3, T15.26
+  - Done when: A7 waypoint navigation and W8 rocker-bogie on rough terrain are graded; the compass reading follows the robot heading in tests. Size: M
+
+- [ ] **T15.21 Multirotor drones** ([#192](https://github.com/tranvix0910/iotsprout/issues/192))
+  - Files: `packages/world/src/forces/rotor.ts`, `wind.ts`, ESC model, `content/courses/drones-first-flights/`
+  - Depends on: T15.2, T15.3
+  - Done when: D1–D7 and D12 fly; the reference solution holds 1 m ± 10 cm altitude for 10 s; a wrong PID falls and fails the grade. Size: L
+
+- [ ] **T15.22 Aircraft and helicopters** ([#193](https://github.com/tranvix0910/iotsprout/issues/193))
+  - Files: `packages/world/src/forces/wing.ts`, `rotorHead.ts`, `content/courses/aircraft-helicopters/`
+  - Depends on: T15.21
+  - Done when: D8–D11 fly, including the D11 VTOL transition and stall above ~15°; the course is graded. Size: L
+
+- [ ] **T15.23 Surface water** ([#194](https://github.com/tranvix0910/iotsprout/issues/194))
+  - Files: `packages/world/src/forces/` (`buoyancy`, `thruster`, `sail`, `fin`), water shader, `content/courses/boats-underwater/`
+  - Depends on: T15.5
+  - Done when: S1–S4 and S6 float and move as the models predict in tests; the boat lessons are graded. Size: L
+
+- [ ] **T15.24 Underwater** ([#195](https://github.com/tranvix0910/iotsprout/issues/195))
+  - Files: MS5837 model, 3-axis drag
+  - Depends on: T15.23
+  - Done when: the S5 ROV holds depth ± 5 cm in the reference solution; a wrong one fails `depthHold`. Size: M
+
+- [ ] **T15.25 Competitions** ([#196](https://github.com/tranvix0910/iotsprout/issues/196))
+  - Files: built-in opponent AI, `content/courses/competitions/`, leaderboard
+  - Depends on: T15.13, T15.21
+  - Done when: W14 sumo with a built-in opponent, line racing and drone gate racing are graded and ranked deterministically. Size: M
+
+- [ ] **T15.26 New sensor models** ([#197](https://github.com/tranvix0910/iotsprout/issues/197))
+  - Files: `packages/sim-core/src/devices/` (VL53L0X, QMC5883L, MS5837, INA219, TCS34725, IR obstacle)
+  - Depends on: —
+  - Done when: each model follows its datasheet, has unit tests and an example, like the Phase 14 models. Size: M
+
+- [ ] **T15.27 Several robots in one sandbox** ([#198](https://github.com/tranvix0910/iotsprout/issues/198))
+  - Files: `packages/world`, `packages/sim-core` (one CPU per robot), MQTT bridge
+  - Depends on: T15.1, T15.7
+  - Done when: two or more robots share one `world` and talk over MQTT; A13 platooning and D13 drone swarm lessons are graded. Size: L
+
+- [ ] **T15.28 360° lidar** ([#199](https://github.com/tranvix0910/iotsprout/issues/199))
+  - Files: lidar UART model + raycasts, `content/courses/lidar-mapping-cameras/`
+  - Depends on: T15.3
+  - Done when: a sketch decodes the UART packets; the occupancy grid and A\* lesson (A8) is graded. Size: M
+
+- [ ] **T15.29 Virtual camera** ([#200](https://github.com/tranvix0910/iotsprout/issues/200))
+  - Files: OffscreenCanvas renderer in the worker, MQTT image path
+  - Depends on: T15.7, T15.27
+  - Done when: A9 lane keeping and A12 behaviour cloning run; without rendering support camera lessons show a clear error and do not hang. Size: L
+
+- [ ] **T15.30 ESP32 lockstep and I2C** ([#201](https://github.com/tranvix0910/iotsprout/issues/201))
+  - Files: `services/esp32-sim` (QEMU `-icount`, QMP pause every 1 ms), shim `Wire`
+  - Depends on: T15.1
+  - Done when: the riskiest task, starting with a 1–2 day spike: an ESP32 sketch reads MPU6050 and BMP280 over `Wire` in lockstep with physics; if the spike fails, fast-loop robots support only Uno, Nano, Mega and Pico. Size: L
+
+- [ ] **T15.31 [review] Performance, accessibility, security** ([#202](https://github.com/tranvix0910/iotsprout/issues/202))
+  - Files: `packages/robot` and `packages/world` limits, `apps/web/src/features/robot/`
+  - Depends on: T15.7
+  - Done when: keyboard camera controls and screen-reader telemetry; zod limits on bodies, joints and rays so one project cannot hang the worker; a time budget per physics step, all tested. Size: M
+
+- [ ] **T15.32 [review] Procedural 3D visuals** ([#203](https://github.com/tranvix0910/iotsprout/issues/203))
+  - Files: `apps/web/src/features/robot/meshes/`
+  - Depends on: T15.7
+  - Done when: every part in the catalog has a procedural mesh from primitives (no downloaded models), with shared materials and a light-mode level of detail; Playwright renders each group. Size: L
+
+- [ ] **T15.33 Special robots** ([#204](https://github.com/tranvix0910/iotsprout/issues/204))
+  - Files: `packages/world/src/forces/` (`suction`, `anisotropicFriction`, `humanArm`), EMG and FSR models, climbing wall sandbox, `content/courses/special-robots/`
+  - Depends on: T15.2, T15.5, T15.16
+  - Done when: X1 wall climber, X2 cable climber, X3 sphere robot, X4 snake robot, X5 exoskeleton arm assist and X6 EMG prosthetic hand run in the sandbox; the "Special robots" course is graded. Size: L
+
+- [ ] **T15.34 Robotics fundamentals courses** ([#205](https://github.com/tranvix0910/iotsprout/issues/205))
+  - Files: `content/courses/robotics-fundamentals/` and follow-up theory courses
+  - Depends on: T15.12
+  - Done when: theory lessons with checkpoints and small sandboxes cover coordinate frames and transforms, forward and inverse kinematics, rigid body dynamics, motors and gearing, sensors and noise, filters (complementary, Kalman), PID and cascaded control, path planning (BFS, A\*, potential fields), localisation and mapping; each checkpoint has a reference and a wrong answer tested by the grader. Size: L
 
 ---
 

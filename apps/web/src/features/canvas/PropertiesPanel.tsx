@@ -283,6 +283,38 @@ export const SLIDERS: Record<string, Slider[]> = {
   ],
   ds3231: [["temperature", "Temperature", -40, 85, 0.25, "°C"]],
   "dc-motor": [["rpm", "Speed at 5 V", 10, 1000, 10, "rpm"]],
+  vl53l0x: [["distance", "Distance", 0, 2500, 1, "mm"]],
+  vl53l1x: [["distance", "Distance", 0, 4500, 1, "mm"]],
+  qmc5883l: [["heading", "Heading", 0, 359, 1, "°"]],
+  hmc5883l: [["heading", "Heading", 0, 359, 1, "°"]],
+  ms5837: [
+    ["depth", "Depth", 0, 50, 0.01, "m"],
+    ["temperature", "Water temperature", -20, 85, 0.1, "°C"],
+  ],
+  ina219: [
+    ["busVoltage", "Bus voltage", 0, 26, 0.01, "V"],
+    ["current", "Current", -3.2, 3.2, 0.01, "A"],
+  ],
+  tcs34725: [
+    ["r", "Red", 0, 255, 1, ""],
+    ["g", "Green", 0, 255, 1, ""],
+    ["b", "Blue", 0, 255, 1, ""],
+    ["brightness", "Light", 0, 4, 0.05, ""],
+  ],
+  "ir-obstacle": [
+    ["distance", "Object distance", 0, 100, 0.5, "cm"],
+    ["range", "Trimmer range", 2, 30, 1, "cm"],
+  ],
+  "wind-sensor": [
+    ["speed", "Wind speed", 0, 100, 0.5, "km/h"],
+    ["direction", "Wind from", 0, 337.5, 22.5, "°"],
+  ],
+  "rc-receiver": [
+    ["ch1", "Channel 1 (roll)", 1000, 2000, 5, "µs"],
+    ["ch2", "Channel 2 (pitch)", 1000, 2000, 5, "µs"],
+    ["ch3", "Channel 3 (throttle)", 1000, 2000, 5, "µs"],
+    ["ch4", "Channel 4 (yaw)", 1000, 2000, 5, "µs"],
+  ],
   "analog-joystick": [
     ["x", "Horizontal", -1, 1, 0.05, ""],
     ["y", "Vertical", -1, 1, 0.05, ""],
@@ -370,6 +402,52 @@ function ModelInputs({
             always enabled)
           </label>
         ))}
+      {part.type === "limit-switch" && (
+        <label className="flex items-center gap-2 text-stone-300">
+          <input
+            type="checkbox"
+            checked={part.props.pressed === true}
+            onChange={(e) => set("pressed", e.target.checked)}
+            className="accent-sprout"
+          />
+          Pressed
+        </label>
+      )}
+      {part.type === "rc-receiver" && (
+        <label className="flex items-center gap-2 text-stone-300">
+          <input
+            type="checkbox"
+            checked={part.props.connected !== false}
+            onChange={(e) => set("connected", e.target.checked)}
+            className="accent-sprout"
+          />
+          Transmitter on (link up)
+        </label>
+      )}
+      {part.type === "qtr-8" && (
+        <fieldset className="flex flex-wrap gap-2 text-stone-300">
+          <legend className="mb-1">Sensors over the black line</legend>
+          {Array.from({ length: 8 }, (_, i) => {
+            const line = String(part.props.line ?? def.defaults?.line ?? "00000000").padEnd(8, "0");
+            return (
+              <label key={i} className="flex items-center gap-1">
+                <input
+                  type="checkbox"
+                  checked={line[i] === "1"}
+                  onChange={(e) =>
+                    set(
+                      "line",
+                      line.slice(0, i) + (e.target.checked ? "1" : "0") + line.slice(i + 1, 8),
+                    )
+                  }
+                  className="accent-sprout"
+                />
+                {i + 1}
+              </label>
+            );
+          })}
+        </fieldset>
+      )}
       {part.type === "gps-neo6m" && (
         <label className="flex items-center gap-2 text-stone-300">
           <input

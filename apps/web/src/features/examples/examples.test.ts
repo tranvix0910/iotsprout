@@ -43,6 +43,18 @@ describe("starter examples", () => {
       "LED matrix 4-in-1 (MAX7219)",
       "4-digit display (TM1637)",
       "RFID reader (RC522)",
+      "Laser distance (VL53L0X)",
+      "Long-range laser distance (VL53L1X)",
+      "Compass (QMC5883L)",
+      "Compass (HMC5883L)",
+      "Depth sensor (MS5837)",
+      "Battery monitor (INA219)",
+      "Colour sensor (TCS34725)",
+      "Robot inputs: obstacle, bumper, encoder, line array",
+      "RC receiver (PPM)",
+      "RC receiver (SBUS, Mega)",
+      "Wind vane and anemometer",
+      "360° lidar (RPLIDAR A1, Mega)",
     ]);
   });
 

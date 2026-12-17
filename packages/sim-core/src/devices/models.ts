@@ -889,7 +889,7 @@ export const DEVICE_MODELS: Record<string, Factory> = {
       device: sensor,
       drives: defined(out),
       input: numbers(sensor, { distance: [0, 1000], range: [2, 30] }),
-      view: () => ({ ledSignal: sensor.detected }),
+      view: () => ({ ledPower: true, ledSignal: sensor.detected }),
     };
   },
   "qtr-8": (runner, b) => {
@@ -957,6 +957,7 @@ export const DEVICE_MODELS: Record<string, Factory> = {
       b.props.inverted !== false,
     );
     for (let ch = 1; ch <= 8; ch++) rx.set(ch, num(b.props[`ch${ch}`], rx.channels[ch - 1]!));
+    rx.connected = b.props.connected !== false;
     return {
       device: rx,
       drives: rx.drives,

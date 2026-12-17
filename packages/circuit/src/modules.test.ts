@@ -163,3 +163,28 @@ describe("module bindings", () => {
     expect(b.drv!.props).toEqual({ stepsPerRev: 200 });
   });
 });
+
+describe("motor bindings", () => {
+  it("binds a DC motor's terminals to the driver outputs it is wired to", () => {
+    const p = circuit(
+      [
+        { id: "drv", type: "l298n" },
+        { id: "m", type: "dc-motor" },
+        { id: "m2", type: "dc-motor" },
+      ],
+      [
+        "drv:ENA uno:9",
+        "drv:12V uno:VIN",
+        "m:+ drv:OUT1",
+        "m:- drv:OUT2",
+        "m2:+ uno:7",
+        "m2:- uno:GND.1",
+      ],
+    );
+    const b = Object.fromEntries(modelBindings(p).map((x) => [x.part, x]));
+    expect(b.m!.pins).toEqual({ "+": "drv:OUT1", "-": "drv:OUT2" });
+    expect(b.m2!.pins).toEqual({ "+": "D7", "-": "low" });
+    expect(b.drv!.pins).toMatchObject({ ENA: "D9", "12V": "high", OUT1: undefined });
+    expect(b.drv!.props).toEqual({ enaJumper: true, enbJumper: true });
+  });
+});

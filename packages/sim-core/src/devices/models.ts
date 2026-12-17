@@ -35,11 +35,18 @@ import { RotaryEncoder } from "./rotaryEncoder";
 import { SevenSegmentMux, type PinSource } from "./sevenSegment";
 import { SoundSensor } from "./soundSensor";
 import { BiaxialStepper, StepperMotor, type StepperPins } from "./stepper";
+import { DcMotor, type Terminal } from "./dcMotor";
+import { Uln2003Stepper } from "./uln2003";
 import { type Rgb, Ws2812Strip } from "./ws2812";
 
 /** What a part is wired to and set to, as the circuit package reports it. */
 export interface ModelBinding {
-  /** Each part pin's board pin ("D2", "A0"), "high"/"low" for supply/ground, or absent. */
+  /** The part's id; lets another part's pin ("hb1:OUT1") find this device. */
+  part?: string;
+  /**
+   * Each part pin's board pin ("D2", "A0"), "high"/"low" for supply/ground, another model
+   * part's output pin ("hb1:OUT1"), or absent.
+   */
   pins: Record<string, string | undefined>;
   props: Record<string, string | number | boolean>;
 }
@@ -62,6 +69,12 @@ export interface ModelInstance {
   input?(name: string, value: ModelInputValue): void;
   /** What the canvas draws for this device right now, in @wokwi/elements properties. */
   view?(): ModelView;
+  /** Drivers (motor H-bridges): volts on an output pin, undefined while it is off. */
+  outputs?: {
+    volts(pin: string): number | undefined;
+    /** Called after any output may have changed. */
+    onChange(fn: () => void): void;
+  };
 }
 
 type Factory = (runner: ModelRunner, binding: ModelBinding) => ModelInstance;
@@ -518,6 +531,7 @@ export const DEVICE_MODELS: Record<string, Factory> = {
     const percent = (v: number) => `${v > 0 ? "+" : ""}${Math.round(v * 100)}%`;
     return {
       device: chip,
+      outputs: bridgeOutputs(chip),
       view: () => {
         const [m1, m2] = chip.sample();
         return {
@@ -598,6 +612,50 @@ export const DEVICE_MODELS: Record<string, Factory> = {
           .join(" ")
           .toUpperCase(),
       }),
+    };
+  },
+  // L298N module: the ENA/ENB jumpers tie the enables to its +5 V; off, they take a PWM pin.
+  l298n: (runner, b) => {
+    const en = (pin: string, jumper: string) =>
+      b.props[jumper] === false ? source(b, pin) : "high";
+    const chip = new L293d(
+      runner,
+      [
+        { en: en("ENA", "enaJumper"), inA: source(b, "IN1"), inB: source(b, "IN2") },
+        { en: en("ENB", "enbJumper"), inA: source(b, "IN3"), inB: source(b, "IN4") },
+      ],
+      b.pins["12V"] === "high",
+    );
+    return {
+      device: chip,
+      outputs: bridgeOutputs(chip),
+      view: () => ({ power: b.pins["12V"] === "high" }),
+    };
+  },
+  "dc-motor": (runner, b) => {
+    // The terminals report changes from the moment they are made, before the motor exists.
+    const ref: { motor?: DcMotor } = {};
+    const changed = () => ref.motor?.update();
+    const plus = terminal(runner, b, "+", changed);
+    const minus = terminal(runner, b, "-", changed);
+    const m = (ref.motor = new DcMotor(runner, plus, minus, count(b.props.rpm, 200, 1, 20000)));
+    return {
+      device: m,
+      view: () => {
+        const rpm = Math.round(m.sample());
+        return { angle: m.angle, speed: `${rpm > 0 ? "+" : ""}${rpm} rpm` };
+      },
+    };
+  },
+  "uln2003-stepper": (runner, b) => {
+    const inputs = ["IN1", "IN2", "IN3", "IN4"].map((n) => source(b, n) ?? "low");
+    const motor = new Uln2003Stepper(runner, inputs, b.pins.VCC === "high");
+    return {
+      device: motor,
+      view: () => {
+        const [a, bb, c, d] = motor.coils();
+        return { angle: motor.angle, ledA: a, ledB: bb, ledC: c, ledD: d };
+      },
     };
   },
   "rotary-dialer": (runner, b) => {
@@ -729,6 +787,70 @@ export const DEVICE_MODELS: Record<string, Factory> = {
   },
 };
 
+/** Devices attached to each board by part id, and links waiting for a part not yet attached. */
+const attached = new WeakMap<
+  ModelRunner,
+  { parts: Map<string, ModelInstance>; waiting: Map<string, ((i: ModelInstance) => void)[]> }
+>();
+
+function registry(runner: ModelRunner) {
+  let r = attached.get(runner);
+  if (!r) attached.set(runner, (r = { parts: new Map(), waiting: new Map() }));
+  return r;
+}
+
+/** Runs `fn` with part `id`'s device once it is attached (now, if it already is). */
+function withPart(runner: ModelRunner, id: string, fn: (i: ModelInstance) => void): void {
+  const r = registry(runner);
+  const found = r.parts.get(id);
+  if (found) return fn(found);
+  r.waiting.set(id, [...(r.waiting.get(id) ?? []), fn]);
+}
+
+/** Volts a board can put on a pin when HIGH (sketch output or supply). */
+const BOARD_VOLTS = 5;
+
+/**
+ * A motor terminal: a supply or GND, a board pin the sketch drives, or a driver's output pin
+ * ("hb1:OUT1"). `changed` is called whenever its voltage may have changed.
+ */
+function terminal(
+  runner: ModelRunner,
+  b: ModelBinding,
+  name: string,
+  changed: () => void,
+): Terminal {
+  const p = b.pins[name];
+  if (p === "high") return () => BOARD_VOLTS;
+  if (p === "low") return () => 0;
+  const pin = boardPin(b, name);
+  if (pin) {
+    runner.onArduinoPin((q) => q === pin && changed());
+    return () => (runner.isOutput(pin) ? (runner.readPin(pin) ? BOARD_VOLTS : 0) : undefined);
+  }
+  const at = p?.indexOf(":") ?? -1;
+  if (!p || at < 0) return () => undefined;
+  let out: ModelInstance["outputs"];
+  withPart(runner, p.slice(0, at), (i) => {
+    out = i.outputs;
+    out?.onChange(changed);
+    changed();
+  });
+  return () => out?.volts(p.slice(at + 1));
+}
+
+/** Outputs OUT1–OUT4 of an L293D or L298N: HIGH is the motor supply, off while disabled. */
+function bridgeOutputs(chip: L293d): ModelInstance["outputs"] {
+  return {
+    volts: (pin) => {
+      const n = Number(/^OUT([1-4])$/.exec(pin)?.[1]);
+      const y = n ? chip.output(n) : undefined;
+      return y === undefined || y === "z" ? undefined : y * BOARD_VOLTS;
+    },
+    onChange: (fn) => chip.onChange(fn),
+  };
+}
+
 /** Attach the model a part definition names, or undefined if sim-core has none by that name. */
 export function attachModel(
   runner: ModelRunner,
@@ -738,9 +860,17 @@ export function attachModel(
   const factory = DEVICE_MODELS[model];
   if (!factory) return undefined;
   current = runner;
+  let instance: ModelInstance;
   try {
-    return factory(runner, binding);
+    instance = factory(runner, binding);
   } finally {
     current = undefined;
   }
+  if (binding.part) {
+    const r = registry(runner);
+    r.parts.set(binding.part, instance);
+    for (const fn of r.waiting.get(binding.part) ?? []) fn(instance);
+    r.waiting.delete(binding.part);
+  }
+  return instance;
 }

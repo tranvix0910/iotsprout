@@ -105,6 +105,8 @@ export { AnalogSensorModule, GasSensor, mq2Volts } from "./devices/analogSensor"
 export { PirSensor } from "./devices/pir";
 export { DIAL_BREAK_MS, DIAL_MAKE_MS, RotaryDialer } from "./devices/rotaryDialer";
 export { BiaxialStepper, StepperMotor, type StepperPins } from "./devices/stepper";
+export { DcMotor } from "./devices/dcMotor";
+export { BYJ48_HALF_STEPS_PER_TURN, Uln2003Stepper } from "./devices/uln2003";
 export {
   PICO_PINS,
   PicoRunner,

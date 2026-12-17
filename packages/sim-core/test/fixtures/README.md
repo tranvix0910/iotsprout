@@ -51,3 +51,6 @@ and Adafruit GFX bands to a 2.9" e-paper (`epaper.test.ts`). `bmp280` and `bmp28
 (Adafruit BMP280 Library, I2C and SPI), `photodiode`, `gps` (NMEA on Serial) and `ds3231`
 (RTClib) drive `bmp280.test.ts` and `sensors2.test.ts`. `a4988` (STEP/DIR/ENABLE pulses) and `l293d`
 (PWM on EN1) drive `drivers.test.ts`.
+
+Display and RFID sketches (`max7219`, `tm1637`, `mfrc522`) use LedControl, TM1637Display and
+MFRC522 and drive the models in `src/devices/displays.test.ts`.

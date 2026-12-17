@@ -13,7 +13,9 @@ describe("modules drawn by IoTSprout", () => {
     for (const p of def.pins) expect(markup).toContain(`>${p.name}<`);
     expect(markup).not.toMatch(/<script|on[a-z]+=/i);
     // Live values the drawing reacts to are all declared, with their idle values.
-    const keys = [...markup.matchAll(/data-(?:show|hide|rotate|text)="([^"]+)"/g)].map((m) => m[1]);
+    const keys = [...markup.matchAll(/data-(?:show|hide|rotate|text|opacity)="([^"]+)"/g)].map(
+      (m) => m[1],
+    );
     for (const key of keys) expect(Object.keys(def.live ?? {})).toContain(key);
     // A part with a model or behaviors does something when run.
     expect(def.model !== undefined || def.behaviors.length > 0).toBe(true);
@@ -38,6 +40,8 @@ describe("modules drawn by IoTSprout", () => {
       "epaper-565": [600, 448],
       "epaper-750": [800, 480],
       "ssd1306-i2c": [128, 64],
+      "max7219-matrix": [8, 8],
+      "max7219-matrix-4": [32, 8],
     };
     for (const [type, [w, h]] of Object.entries(sizes)) {
       const def = MODULES.find((d) => d.type === type)!;

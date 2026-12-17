@@ -350,6 +350,66 @@ describe.skipIf(!URL_)("starter examples compile and run", { timeout: 60_000 }, 
     expect(s.serial).toMatch(/on\r\noff\r\n/);
   });
 
+  it("LED matrix draws the smiley with LedControl", () => {
+    const s = sim("max7219-matrix");
+    for (let i = 0; i < 20 && !s.serial.includes("smiley"); i++) s.run(100);
+    s.run(100);
+    const px = (s.devices.mx1 as { pixels: Uint8Array }).pixels;
+    const rows = Array.from({ length: 8 }, (_, r) =>
+      Array.from(px.subarray(r * 8, r * 8 + 8), (v) => (v ? "#" : ".")).join(""),
+    );
+    expect(rows[0]).toBe("..####..");
+    expect(rows[2]).toBe("#.#..#.#");
+    expect(px[2]).toBe(9); // intensity 8
+  });
+
+  it("LED matrix 4-in-1 scrolls the text across all four modules", () => {
+    const s = sim("max7219-matrix-4");
+    const lit = () => {
+      const px = (s.devices.mx1 as { pixels: Uint8Array }).pixels;
+      const cols = new Set<number>();
+      px.forEach((v, i) => v && cols.add(i % 32));
+      return [...cols];
+    };
+    const seen = new Set<number>();
+    for (let i = 0; i < 40; i++) {
+      s.run(100);
+      for (const c of lit()) seen.add(Math.floor(c / 8));
+    }
+    expect(seen).toEqual(new Set([0, 1, 2, 3]));
+  });
+
+  it("TM1637 shows mm:ss with the colon blinking", () => {
+    const s = sim("tm1637");
+    const colons = new Set<boolean>();
+    for (let i = 0; i < 25; i++)
+      colons.add(s.run(100) && (s.devices.disp1 as { colon: boolean }).colon);
+    expect(colons).toEqual(new Set([true, false]));
+    expect(s.serial).toContain("time 2\r\n");
+    // 00:0x: the first digit is a zero, all of a–f lit and g dark.
+    const v = s.devices.disp1 as Record<string, boolean>;
+    expect([0, 1, 2, 3, 4, 5, 6].map((k) => v[`s0${k}`])).toEqual([
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+    ]);
+  });
+
+  it("RFID reader prints the card's UID and block 4 once the card is presented", () => {
+    const p = project("mfrc522");
+    const s = sim("mfrc522", p);
+    s.run(800);
+    expect(s.serial).toContain("Present a card");
+    expect(s.serial).not.toContain("Card UID");
+    s.input("rfid1", "card", true);
+    s.run(800);
+    expect(s.serial).toContain("Card UID: DE AD BE EF\r\nBlock 4: Hello, IoT!\r\n");
+  });
+
   it.each(["arduino-nano", "arduino-mega"] as const)(
     "the beginner examples run unchanged on the %s",
     async (board) => {

@@ -36,6 +36,10 @@ describe("starter examples", () => {
       "Stepper driver (A4988)",
       "DC motor driver (L293D)",
       "Relay module",
+      "LED matrix (MAX7219)",
+      "LED matrix 4-in-1 (MAX7219)",
+      "4-digit display (TM1637)",
+      "RFID reader (RC522)",
     ]);
   });
 

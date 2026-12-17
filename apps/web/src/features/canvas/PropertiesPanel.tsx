@@ -367,6 +367,34 @@ function ModelInputs({
           Satellite fix
         </label>
       )}
+      {part.type === "mfrc522" && (
+        <>
+          <label className="flex items-center gap-2 text-stone-300">
+            <input
+              type="checkbox"
+              checked={part.props.card === true}
+              onChange={(e) => set("card", e.target.checked)}
+              className="accent-sprout"
+            />
+            Card on the reader
+          </label>
+          <Field label="Card UID (4 hex bytes)" htmlFor={`${id}-uid`}>
+            <input
+              id={`${id}-uid`}
+              type="text"
+              defaultValue={String(part.props.uid ?? def.defaults?.uid ?? "")}
+              // Saved (and sent to the running reader) once it is 4 hex bytes.
+              onChange={(e) => {
+                const hex = e.target.value.replace(/[\s:-]/g, "");
+                if (/^[0-9a-fA-F]{8}$/.test(hex))
+                  set("uid", hex.toUpperCase().match(/../g)!.join(" "));
+              }}
+              spellCheck={false}
+              className={`${inputClass} font-mono`}
+            />
+          </Field>
+        </>
+      )}
       {part.type === "dip-switch-8" && (
         <fieldset className="flex flex-wrap gap-2 text-stone-300">
           <legend className="mb-1">Switches</legend>

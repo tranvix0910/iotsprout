@@ -115,6 +115,55 @@ test("clicking pin to pin makes a bent wire that can be recolored and deleted", 
   await expect(wires).toHaveCount(count + 1);
 });
 
+test("clicking an existing wire selects it and Delete removes it", async ({ page }) => {
+  await openPlayground(page);
+  const wires = page.locator("[data-wire]");
+  const count = await wires.count();
+  const hit = wires.first().locator("path[role=button]");
+  // A real mouse click on the stroke, not a dispatched event, so hit testing is exercised.
+  const at = await hit.evaluate((p: SVGPathElement) => {
+    const q = p.getPointAtLength(p.getTotalLength() / 4);
+    const m = p.getScreenCTM()!;
+    return { x: q.x * m.a + m.e, y: q.y * m.d + m.f };
+  });
+  await page.mouse.click(at.x, at.y);
+  await expect(hit).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("button", { name: "Delete wire" })).toBeVisible();
+  await page.keyboard.press("Delete");
+  await expect(wires).toHaveCount(count - 1);
+});
+
+test("dragging a wire slides its segment and keeps both ends on their pins", async ({ page }) => {
+  await openPlayground(page);
+  const hit = page.locator("[data-wire]").nth(1).locator("path[role=button]");
+  const before = (await hit.getAttribute("d"))!;
+  const at = await hit.evaluate((p: SVGPathElement) => {
+    const q = p.getPointAtLength(p.getTotalLength() / 2);
+    const m = p.getScreenCTM()!;
+    return { x: q.x * m.a + m.e, y: q.y * m.d + m.f };
+  });
+  await page.mouse.move(at.x, at.y);
+  await page.mouse.down();
+  await page.mouse.move(at.x + 40, at.y + 40, { steps: 6 });
+  await page.mouse.up();
+  await expect(hit).not.toHaveAttribute("d", before);
+  const corners = (d: string) =>
+    d
+      .split(/[ML]/)
+      .filter(Boolean)
+      .map((s) => s.trim());
+  const after = corners((await hit.getAttribute("d"))!);
+  expect(after[0]).toBe(corners(before)[0]);
+  expect(after.at(-1)).toBe(corners(before).at(-1));
+  // Still only horizontal and vertical segments.
+  const pts = after.map((s) => s.split(" ").map(Number));
+  for (let i = 1; i < pts.length; i++)
+    expect(pts[i]![0] === pts[i - 1]![0] || pts[i]![1] === pts[i - 1]![1]).toBe(true);
+  // One drag is one undo step.
+  await page.keyboard.press("ControlOrMeta+z");
+  await expect(hit).toHaveAttribute("d", before);
+});
+
 test("the properties panel edits resistor value and LED color", async ({ page }) => {
   await openPlayground(page);
   await page.locator('[data-part="r1"]').click();

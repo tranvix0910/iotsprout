@@ -1,10 +1,12 @@
 "use client";
-import { partDef, type Part, type PinRef } from "@iotsprout/circuit";
+import { partDef, type Part, type PinRef, type Wire } from "@iotsprout/circuit";
 import { useCallback, useEffect, useRef, useState, type PointerEvent } from "react";
 import { useStore } from "zustand";
 import { wireColor } from "./colors";
 import {
   GRID,
+  moveSegment,
+  nearestSegment,
   orthogonal,
   pinPosition,
   snap,
@@ -39,6 +41,7 @@ export const PART_MIME = "application/x-iotsprout-part";
 type Gesture =
   | { kind: "pan"; sx: number; sy: number; vx: number; vy: number }
   | { kind: "drag"; id: string; start: Point; x: number; y: number; key: string }
+  | { kind: "wire"; id: string; path: Point[]; seg: number; start: Point; key: string }
   | { kind: "pinch"; dist: number; mid: Point };
 
 const isTyping = (t: EventTarget | null) =>
@@ -190,6 +193,23 @@ export function Canvas({
     };
   };
 
+  /** Pressing on a wire selects it; dragging slides the segment under the pointer sideways. */
+  const startWireDrag = (e: PointerEvent, wire: Wire) => {
+    e.stopPropagation();
+    store.getState().select({ kind: "wire", id: wire.id });
+    const path = wirePath(store.getState().project, wire);
+    if (!path || track(e)) return;
+    const start = toWorld(view, ...local(e.clientX, e.clientY));
+    gesture.current = {
+      kind: "wire",
+      id: wire.id,
+      path,
+      seg: nearestSegment(path, start),
+      start,
+      key: `${e.pointerId}:${e.timeStamp}`,
+    };
+  };
+
   const onPointerMove = (e: PointerEvent) => {
     const p = local(e.clientX, e.clientY);
     if (pointers.current.has(e.pointerId)) pointers.current.set(e.pointerId, p);
@@ -202,6 +222,17 @@ export function Canvas({
       store
         .getState()
         .movePart(g.id, snap(g.x + wx - g.start[0]), snap(g.y + wy - g.start[1]), g.key);
+    } else if (g.kind === "wire") {
+      const [wx, wy] = toWorld(view, ...p);
+      const [a, b] = [g.path[g.seg]!, g.path[g.seg + 1]!];
+      const delta = snap(a[1] === b[1] ? wy - g.start[1] : wx - g.start[0]);
+      store
+        .getState()
+        .setWirePoints(
+          g.id,
+          delta ? moveSegment(g.path, g.seg, delta) : g.path.slice(1, -1),
+          g.key,
+        );
     } else if (pointers.current.size === 2) {
       const [a, b] = [...pointers.current.values()] as [Point, Point];
       const dist = Math.hypot(a[0] - b[0], a[1] - b[1]);
@@ -276,7 +307,7 @@ export function Canvas({
       >
         <div
           data-testid="world"
-          className="absolute top-0 left-0 origin-top-left"
+          className="absolute top-0 left-0 isolate origin-top-left"
           style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${s})` }}
         >
           {project.parts.map((part) => {
@@ -311,8 +342,10 @@ export function Canvas({
             );
           })}
 
+          {/* After the parts in Tab order, but drawn under them (-z-10), so a part a wire
+              crosses still takes the click. */}
           <svg
-            className="pointer-events-none absolute top-0 left-0 overflow-visible"
+            className="pointer-events-none absolute top-0 left-0 -z-10 overflow-visible"
             width={1}
             height={1}
           >
@@ -346,15 +379,14 @@ export function Canvas({
                     fill="none"
                     stroke="transparent"
                     strokeWidth={12}
-                    className="pointer-events-[stroke] cursor-pointer outline-none"
+                    // The svg is pointer-events none; only this wide stroke takes clicks.
+                    style={{ pointerEvents: "stroke" }}
+                    className="cursor-pointer outline-none"
                     tabIndex={0}
                     role="button"
                     aria-label={label}
                     aria-pressed={selected}
-                    onPointerDown={(e) => {
-                      e.stopPropagation();
-                      store.getState().select({ kind: "wire", id: w.id });
-                    }}
+                    onPointerDown={(e) => startWireDrag(e, w)}
                     onFocus={() => store.getState().select({ kind: "wire", id: w.id })}
                   />
                 </g>

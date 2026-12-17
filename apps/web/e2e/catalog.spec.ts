@@ -46,6 +46,29 @@ test("the palette lists every part by group and filters as you type", async ({ p
   expect(errors).toEqual([]);
 });
 
+test("every part's drawing starts at its box, so wires meet the pins", async ({ page }) => {
+  await openPlayground(page);
+  // The drawing is the element's first visible child (its <svg>, or light-DOM markup);
+  // an offset here moves the art away from the pin positions in packages/circuit.
+  const off = await page.evaluate(() =>
+    [...document.querySelectorAll<HTMLElement>('[data-part-element^="palette-"]')].flatMap((el) => {
+      const host = el.getBoundingClientRect();
+      const k = host.width / parseFloat(el.style.width);
+      const art = [...(el.shadowRoot?.children ?? el.children)].find(
+        (c) => c.tagName !== "STYLE" && c.tagName !== "INPUT",
+      );
+      if (!art) return [];
+      const box = art.getBoundingClientRect();
+      const dx = (box.x - host.x) / k;
+      const dy = (box.y - host.y) / k;
+      return Math.abs(dx) > 0.5 || Math.abs(dy) > 0.5
+        ? [`${el.dataset.partElement} dx=${dx.toFixed(2)} dy=${dy.toFixed(2)}`]
+        : [];
+    }),
+  );
+  expect(off).toEqual([]);
+});
+
 test("arrow keys and Enter place the highlighted part", async ({ page }) => {
   const { errors } = await openPlayground(page);
   await page.getByLabel("Example").selectOption("new");

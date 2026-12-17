@@ -5,6 +5,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useId, useRef, useState, type ReactNode } from "react";
+import { Splitter } from "@/components/Splitter";
 import { CheckPanel } from "./CheckPanel";
 import { clearLessonDraft } from "./LessonWorkbench";
 import { Quiz } from "./Quiz";
@@ -96,7 +97,7 @@ export function LessonPlayer({
       <section
         ref={panel}
         aria-label="Lesson steps"
-        className="flex shrink-0 flex-col gap-4 overflow-y-auto border-b border-stone-800 p-5 lg:w-[26rem] lg:border-r lg:border-b-0"
+        className="flex shrink-0 flex-col gap-4 overflow-y-auto border-b border-stone-800 p-5 text-sm leading-6 lg:w-[var(--size,26rem)] lg:border-b-0"
       >
         <nav aria-label="Steps" className="flex flex-wrap items-center gap-1.5">
           {steps.map((s) => (
@@ -129,7 +130,7 @@ export function LessonPlayer({
         {n === 1 && <div data-testid="lesson-intro">{intro}</div>}
 
         <article aria-labelledby={headingId} data-testid="step">
-          <h2 id={headingId} className="text-xl font-semibold">
+          <h2 id={headingId} className="text-lg font-semibold">
             Step {n}: {step.title}
           </h2>
           {step.body}
@@ -244,6 +245,14 @@ export function LessonPlayer({
           </>
         )}
       </section>
+      <Splitter
+        target={panel}
+        storageKey="iotsprout:size:lesson"
+        label="Resize the lesson panel"
+        min={280}
+        rest={480}
+        className="hidden lg:block"
+      />
 
       <div className="flex min-h-[70vh] min-w-0 flex-1 flex-col lg:min-h-0">
         <LessonWorkbench

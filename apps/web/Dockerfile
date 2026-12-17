@@ -18,19 +18,22 @@ RUN pnpm install --frozen-lockfile --filter @iotsprout/web... --filter @iotsprou
       --ignore-scripts
 COPY apps/web apps/web
 COPY packages packages
+# The web app imports the broker's token helpers (@iotsprout/mqtt/token).
+COPY services/mqtt/src services/mqtt/src
 COPY content content
 ARG SITE_URL
 ARG DEPLOY_ENV=production
 ARG NEXT_PUBLIC_PLAUSIBLE_DOMAIN
 ARG NEXT_PUBLIC_PLAUSIBLE_SRC
 ARG NEXT_PUBLIC_SENTRY_DSN
-# Only for the CSP, when the broker's WebSocket is on another host than the site.
+# Only for the CSP, when the broker's or esp32-sim's WebSocket is on another host than the site.
 ARG MQTT_WS_URL
+ARG ESP32_SIM_URL
 ENV NEXT_TELEMETRY_DISABLED=1 SITE_URL=$SITE_URL DEPLOY_ENV=$DEPLOY_ENV \
     NEXT_PUBLIC_PLAUSIBLE_DOMAIN=$NEXT_PUBLIC_PLAUSIBLE_DOMAIN \
     NEXT_PUBLIC_PLAUSIBLE_SRC=$NEXT_PUBLIC_PLAUSIBLE_SRC \
     NEXT_PUBLIC_SENTRY_DSN=$NEXT_PUBLIC_SENTRY_DSN
-RUN MQTT_WS_URL=$MQTT_WS_URL pnpm --filter @iotsprout/web build
+RUN MQTT_WS_URL=$MQTT_WS_URL ESP32_SIM_URL=$ESP32_SIM_URL pnpm --filter @iotsprout/web build
 # The migration runner (packages/migrate) with only its own dependencies, from the lockfile.
 RUN pnpm --filter @iotsprout/migrate deploy --prod --legacy --ignore-scripts /migrate \
  && cp -r apps/web/drizzle /migrate/drizzle

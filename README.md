@@ -20,12 +20,38 @@ Learn IoT step by step: wire a circuit, write the code, and run an Arduino simul
 
 ## Running locally
 
+### Everything with Docker Compose
+
+Requirements: Docker with Compose. One command builds and starts every part:
+
+```bash
+docker compose up -d --build   # first build takes a while (the ESP32 toolchain is large)
+```
+
+| What                      | Where                                       |
+| ------------------------- | ------------------------------------------- |
+| Site and playground       | http://localhost:3000                       |
+| Sign-in emails (Mailpit)  | http://localhost:8025                       |
+| Compiler (AVR, RP2040)    | http://localhost:8010                       |
+| ESP32 compiler / QEMU sim | http://localhost:8020 / ws://localhost:8030 |
+| MQTT broker               | ws://localhost:8080/mqtt, TLS on 8883       |
+| PostgreSQL                | localhost:5432 (iotsprout/iotsprout)        |
+
+Sign in with any email address, then open the link from Mailpit. To become an admin, put
+`ADMIN_EMAILS=you@example.com` in a `.env` file next to `docker-compose.yml` and run the
+command again. Ports and secrets can be changed the same way (`.env.example`, "Docker
+Compose"). `docker compose logs -f web` shows the site's log; `docker compose down` stops
+everything (add `-v` to also delete the database). The secrets in `docker-compose.yml` are
+local defaults; production uses `deploy/compose.yml` ([docs/DEPLOY.md](docs/DEPLOY.md)).
+
+### For development
+
 Requirements: Node 24+, pnpm, uv, Docker.
 
 ```bash
 pnpm install
+docker compose up -d compiler-gateway postgres   # compiler at :8010, database at :5432
 pnpm dev                      # http://localhost:3000, circuit canvas at /playground
-docker compose up --build     # compiler at http://localhost:8010
 ```
 
 Checks to run before every commit (the pre-commit hook runs Prettier and Ruff on staged files):

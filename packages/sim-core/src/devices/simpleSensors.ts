@@ -86,7 +86,10 @@ export class Ttp223 {
     }
     if (!this.touching || this.releasing) return;
     const left = this.touchedAt + TTP223_MIN_TOUCH - cpu.cycles;
-    if (left <= 0) return this.release();
+    if (left <= 0) {
+      this.release();
+      return;
+    }
     this.releasing = true;
     cpu.addClockEvent(this.release, left);
   }

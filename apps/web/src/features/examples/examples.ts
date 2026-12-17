@@ -1113,6 +1113,72 @@ EXAMPLES.push(
       ),
     ),
   },
+  {
+    id: "tb6612",
+    title: "Robot motor driver (TB6612FNG)",
+    summary: "Two DC motors forward, then spinning in place, then standby: a robot car's drive.",
+    project: project(
+      MODULE.TB6612,
+      [
+        part("tb1", "tb6612", 330, 40),
+        part("motorA", "dc-motor", 460, -70),
+        part("motorB", "dc-motor", 460, 60),
+      ],
+      wires(
+        "tb1:PWMA uno:5",
+        "tb1:AIN1 uno:7 blue",
+        "tb1:AIN2 uno:8 orange",
+        "tb1:STBY uno:9 white",
+        "tb1:BIN1 uno:4 yellow",
+        "tb1:BIN2 uno:2 blue",
+        "tb1:PWMB uno:6",
+        "tb1:GND.1 uno:GND.2 black",
+        "tb1:VCC uno:5V red",
+        "tb1:VM uno:VIN red",
+        "tb1:GND.2 uno:GND.3 black",
+        "motorA:+ tb1:AO1 red",
+        "motorA:- tb1:AO2 black",
+        "motorB:+ tb1:BO1 red",
+        "motorB:- tb1:BO2 black",
+      ),
+    ),
+  },
+  {
+    id: "pca9685",
+    title: "16-channel servo driver (PCA9685)",
+    summary: "Two servos on a PCA9685 sweep in opposite directions, set over I2C.",
+    project: project(
+      MODULE.PCA9685_SERVOS,
+      [
+        part("pca1", "pca9685", 300, 60),
+        part("servo0", "servo", 330, -120),
+        part("servo1", "servo", 520, -120),
+      ],
+      wires(
+        "pca1:GND uno:GND.2 black",
+        "pca1:SCL uno:A5 blue",
+        "pca1:SDA uno:A4",
+        "pca1:VCC uno:5V red",
+        "pca1:V+ uno:5V red",
+        "servo0:PWM pca1:PWM0 orange",
+        "servo0:V+ uno:5V red",
+        "servo0:GND uno:GND.3 black",
+        "servo1:PWM pca1:PWM1 orange",
+        "servo1:V+ uno:5V red",
+        "servo1:GND uno:GND.3 black",
+      ),
+    ),
+  },
+  {
+    id: "esc",
+    title: "Brushless motor and ESC",
+    summary: "The ESC arms at minimum throttle, then the propeller speeds up in 10% steps.",
+    project: project(
+      MODULE.ESC,
+      [part("esc1", "esc", 330, 60, { kv: 2300, volts: 11.1 })],
+      wires("esc1:SIG uno:9 orange", "esc1:GND uno:GND.2 black", "esc1:VBAT uno:VIN red"),
+    ),
+  },
 );
 
 export const exampleById = (id: string) => EXAMPLES.find((e) => e.id === id);

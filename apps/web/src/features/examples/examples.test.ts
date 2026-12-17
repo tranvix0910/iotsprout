@@ -43,6 +43,9 @@ describe("starter examples", () => {
       "LED matrix 4-in-1 (MAX7219)",
       "4-digit display (TM1637)",
       "RFID reader (RC522)",
+      "Robot motor driver (TB6612FNG)",
+      "16-channel servo driver (PCA9685)",
+      "Brushless motor and ESC",
     ]);
   });
 

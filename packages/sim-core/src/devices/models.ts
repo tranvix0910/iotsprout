@@ -744,13 +744,19 @@ export const DEVICE_MODELS: Record<string, Factory> = {
   // Brushless ESC with its motor: a 1000–2000 µs signal on SIG, battery on VBAT.
   esc: (runner, b) => {
     const esc = new Esc(runner, boardPin(b, "SIG"), b.pins.VBAT === "high");
-    const kv = count(b.props.kv, 2300, 100, 20000);
-    const volts = clamp(num(b.props.volts, 11.1), 1, 50);
+    let kv = count(b.props.kv, 2300, 100, 20000);
+    let volts = clamp(num(b.props.volts, 11.1), 1, 50);
     let angle = 0;
     let last = runner.millis;
     return {
       device: esc,
       actuators: () => ({ "": () => esc.throttle }),
+      input: (name, value) => {
+        const v = finite(value);
+        if (v === undefined) return;
+        if (name === "kv") kv = clamp(Math.trunc(v), 100, 20000);
+        else if (name === "volts") volts = clamp(v, 1, 50);
+      },
       view: () => {
         // The drawing turns at a slow fraction of the real speed, which no screen could show.
         const t = esc.throttle;

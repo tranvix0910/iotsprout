@@ -23,6 +23,7 @@ import {
   rotaryDialer,
 } from "./input";
 import { a4988 } from "./a4988";
+import { esc, pca9685, tb6612 } from "./actuators";
 import { bmp280 } from "./bmp280";
 import { dcMotor, l298n, uln2003Stepper } from "./dcMotors";
 import { ds3231 } from "./ds3231";
@@ -127,6 +128,9 @@ export const MODULES = [
   dcMotor,
   l298n,
   uln2003Stepper,
+  tb6612,
+  pca9685,
+  esc,
 ];
 
 export { ntcRatio } from "./sensors";

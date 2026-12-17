@@ -308,6 +308,44 @@ describe.skipIf(!URL_)("starter examples compile and run", { timeout: 60_000 }, 
     expect(s.devices.drv1).toEqual({ power: true });
   });
 
+  it("TB6612FNG runs both motors forward, B at half speed, then spins and stands by", () => {
+    const s = sim("tb6612");
+    s.run(1000);
+    expect(s.devices.motorA!.speed).toBe("+200 rpm");
+    expect(Number(String(s.devices.motorB!.speed).replace(" rpm", ""))).toBeCloseTo(100, -1);
+    expect(s.devices.tb1).toMatchObject({ standby: false, speedA: "+100%" });
+    s.run(1500);
+    expect(s.devices.motorB!.speed).toBe("-200 rpm");
+    s.run(1000);
+    expect(s.devices.tb1).toMatchObject({ standby: true, speedA: "0%" });
+    expect(s.serial).toContain("standby");
+  });
+
+  it("PCA9685 sets two servos' angles over I2C at 50 Hz", () => {
+    const s = sim("pca9685");
+    s.run(1400);
+    expect(s.devices.pca1).toMatchObject({ frequency: "50 Hz", led0: true, led1: true });
+    expect(s.serial).toContain("servo 0 at 90");
+    // 90° and its mirror, within the 12-bit count's rounding.
+    expect(Math.abs(Number(s.devices.servo0!.angle) - 90)).toBeLessThanOrEqual(1);
+    expect(Math.abs(Number(s.devices.servo1!.angle) - 90)).toBeLessThanOrEqual(1);
+    s.run(400);
+    expect(Number(s.devices.servo0!.angle)).toBeGreaterThan(115);
+    expect(Number(s.devices.servo1!.angle)).toBeLessThan(65);
+  });
+
+  it("the ESC arms at minimum throttle and then follows the pulse width", () => {
+    const s = sim("esc");
+    s.run(1000);
+    expect(s.devices.esc1).toMatchObject({ state: "disarmed", throttle: "0%" });
+    s.run(1400);
+    expect(s.serial).toContain("armed");
+    expect(s.devices.esc1).toMatchObject({ state: "armed" });
+    s.run(2400);
+    expect(s.serial).toContain("throttle 30%");
+    expect(String(s.devices.esc1!.throttle)).toMatch(/^(30|40)%$/);
+  });
+
   it("28BYJ-48 turns a quarter turn in 1.5 s at 10 rpm, with two coil LEDs lit", () => {
     const s = sim("uln2003");
     s.run(1500);

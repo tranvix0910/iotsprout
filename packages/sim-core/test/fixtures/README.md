@@ -59,3 +59,9 @@ MFRC522 and drive the models in `src/devices/displays.test.ts`.
 the Stepper library's full steps (2048) and one turn back with half steps (4096); it drives
 `motors.test.ts`. `l298n` ramps motor A of an L298N (ENA D9, IN1 D8, IN2 D7) and runs motor B
 (IN3 D5, IN4 D4) the other way; `motors.test.ts` checks it with DC motors on the outputs.
+
+Robot actuator sketches (T15.2): `tb6612` (two motors forward and backward on PWM, short brake,
+standby), `pca9685` (raw register writes over Wire: 50 Hz, two servo pulses, full on),
+`servo_steps` (Servo.h 0°, 90°, 180°) and `esc` (Servo.h `writeMicroseconds`: arm at 1000 µs,
+half, full) drive `src/devices/actuators.test.ts` and, with `l298n`, `l293d`, `a4988` and
+`uln2003`, the sketch-to-3D-world tests in `packages/world/src/actuators/bridge.test.ts`.

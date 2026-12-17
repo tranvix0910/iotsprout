@@ -165,6 +165,8 @@ export const servo: PartDef = {
     { name: "PWM", kind: "digital", x: 0, y: 69 },
   ],
   behaviors: [{ kind: "load", signal: "PWM", ground: "GND" }],
+  // The signal is also measured in sim-core, for the 3D world and for a PCA9685 output on PWM.
+  model: "servo",
 };
 
 /** Common-cathode RGB LED: each colour is its own diode into COM. */

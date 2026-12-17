@@ -115,6 +115,24 @@ test("clicking pin to pin makes a bent wire that can be recolored and deleted", 
   await expect(wires).toHaveCount(count + 1);
 });
 
+test("clicking an existing wire selects it and Delete removes it", async ({ page }) => {
+  await openPlayground(page);
+  const wires = page.locator("[data-wire]");
+  const count = await wires.count();
+  const hit = wires.first().locator("path[role=button]");
+  // A real mouse click on the stroke, not a dispatched event, so hit testing is exercised.
+  const at = await hit.evaluate((p: SVGPathElement) => {
+    const q = p.getPointAtLength(p.getTotalLength() / 4);
+    const m = p.getScreenCTM()!;
+    return { x: q.x * m.a + m.e, y: q.y * m.d + m.f };
+  });
+  await page.mouse.click(at.x, at.y);
+  await expect(hit).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("button", { name: "Delete wire" })).toBeVisible();
+  await page.keyboard.press("Delete");
+  await expect(wires).toHaveCount(count - 1);
+});
+
 test("the properties panel edits resistor value and LED color", async ({ page }) => {
   await openPlayground(page);
   await page.locator('[data-part="r1"]').click();

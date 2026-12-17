@@ -346,7 +346,9 @@ export function Canvas({
                     fill="none"
                     stroke="transparent"
                     strokeWidth={12}
-                    className="pointer-events-[stroke] cursor-pointer outline-none"
+                    // The svg is pointer-events none; only this wide stroke takes clicks.
+                    style={{ pointerEvents: "stroke" }}
+                    className="cursor-pointer outline-none"
                     tabIndex={0}
                     role="button"
                     aria-label={label}

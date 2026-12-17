@@ -5,7 +5,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useId, useRef, useState, type ReactNode } from "react";
-import { Splitter } from "@/components/Splitter";
+import { CollapseButton, PanelRail, Splitter, useCollapsed } from "@/components/Splitter";
 import { CheckPanel } from "./CheckPanel";
 import { clearLessonDraft } from "./LessonWorkbench";
 import { Quiz } from "./Quiz";
@@ -54,6 +54,7 @@ export function LessonPlayer({
   // Next keeps recently visited pages mounted but hidden, so ids must be unique per page.
   const headingId = useId();
   const panel = useRef<HTMLElement>(null);
+  const [hidden, setHidden] = useCollapsed("lesson");
   const progress = useProgress();
   const saved = progress.map[lessonId];
   const [picked, setPicked] = useState<number>();
@@ -94,10 +95,16 @@ export function LessonPlayer({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
+      <PanelRail
+        label="Lesson"
+        icon="📖"
+        onOpen={() => setHidden(false)}
+        className={hidden ? "hidden lg:flex" : "hidden"}
+      />
       <section
         ref={panel}
         aria-label="Lesson steps"
-        className="flex shrink-0 flex-col gap-4 overflow-y-auto border-b border-stone-800 p-5 text-sm leading-6 lg:w-[var(--size,26rem)] lg:border-b-0"
+        className={`flex shrink-0 flex-col gap-4 overflow-y-auto border-b border-stone-800 p-5 text-sm leading-6 lg:w-[var(--size,26rem)] lg:border-b-0 ${hidden ? "lg:hidden" : ""}`}
       >
         <nav aria-label="Steps" className="flex flex-wrap items-center gap-1.5">
           {steps.map((s) => (
@@ -119,6 +126,9 @@ export function LessonPlayer({
               : progress.source === "local"
                 ? "Progress saved in this browser"
                 : ""}
+          </span>
+          <span className="hidden lg:inline">
+            <CollapseButton label="lesson" onClick={() => setHidden(true)} />
           </span>
         </nav>
         {progress.error && (
@@ -251,7 +261,8 @@ export function LessonPlayer({
         label="Resize the lesson panel"
         min={280}
         rest={480}
-        className="hidden lg:block"
+        className={hidden ? "hidden" : "hidden lg:block"}
+        onCollapse={() => setHidden(true)}
       />
 
       <div className="flex min-h-[70vh] min-w-0 flex-1 flex-col lg:min-h-0">

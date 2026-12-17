@@ -1,5 +1,13 @@
 "use client";
-import { useEffect, useRef, type KeyboardEvent, type PointerEvent, type RefObject } from "react";
+import {
+  useEffect,
+  useRef,
+  useSyncExternalStore,
+  type KeyboardEvent,
+  type PointerEvent,
+  type ReactNode,
+  type RefObject,
+} from "react";
 
 const STEP = 16;
 
@@ -8,11 +16,15 @@ export function clampSize(size: number, min: number, parent: number, rest: numbe
   return Math.round(Math.max(min, Math.min(size, parent - rest)));
 }
 
+/** Dragging this far below `min` folds the panel to its rail. */
+const COLLAPSE_PAST = 60;
+
 /**
  * A drag handle that resizes `target` along one axis. It sets the target's `--size` CSS
  * variable (px), so the target's classes decide where that applies, for example
  * `lg:w-[var(--size,26rem)]`, and the stacked mobile layout stays as it is. The size is kept
- * in localStorage under `storageKey`. Mouse, touch and arrow keys all work.
+ * in localStorage under `storageKey`. Mouse, touch and arrow keys all work. With
+ * `onCollapse`, dragging the panel well past its minimum size folds it.
  */
 export function Splitter({
   target,
@@ -23,6 +35,7 @@ export function Splitter({
   min = 160,
   rest = 240,
   className = "",
+  onCollapse,
 }: {
   target: RefObject<HTMLElement | null>;
   storageKey: string;
@@ -35,6 +48,7 @@ export function Splitter({
   /** Space left for the target's siblings. */
   rest?: number;
   className?: string;
+  onCollapse?(): void;
 }) {
   const handle = useRef<HTMLDivElement>(null);
 
@@ -86,7 +100,9 @@ export function Splitter({
     const move = (ev: globalThis.PointerEvent) =>
       apply(start + sign * ((axis === "x" ? ev.clientX : ev.clientY) - from), false);
     const up = (ev: globalThis.PointerEvent) => {
-      apply(start + sign * ((axis === "x" ? ev.clientX : ev.clientY) - from), true);
+      const size = start + sign * ((axis === "x" ? ev.clientX : ev.clientY) - from);
+      if (onCollapse && size < min - COLLAPSE_PAST) onCollapse();
+      else apply(size, true);
       el.removeEventListener("pointermove", move);
       el.removeEventListener("pointerup", up);
       el.removeEventListener("pointercancel", up);
@@ -128,5 +144,103 @@ export function Splitter({
         className={`absolute ${axis === "x" ? "inset-y-0 -inset-x-1.5" : "inset-x-0 -inset-y-1.5"}`}
       />
     </div>
+  );
+}
+
+const listeners = new Set<() => void>();
+const notify = () => listeners.forEach((l) => l());
+const subscribe = (l: () => void) => {
+  listeners.add(l);
+  window.addEventListener("storage", l);
+  return () => {
+    listeners.delete(l);
+    window.removeEventListener("storage", l);
+  };
+};
+
+/** Whether a panel is folded to its rail, kept in localStorage so it survives a reload. */
+export function useCollapsed(key: string): [boolean, (v: boolean) => void] {
+  const k = `iotsprout:collapsed:${key}`;
+  const value = useSyncExternalStore(
+    subscribe,
+    () => {
+      try {
+        return localStorage.getItem(k) === "1";
+      } catch {
+        return false;
+      }
+    },
+    () => false,
+  );
+  const set = (v: boolean) => {
+    try {
+      if (v) localStorage.setItem(k, "1");
+      else localStorage.removeItem(k);
+    } catch {
+      // Not remembered; the panel still folds for this page.
+    }
+    notify();
+  };
+  return [value, set];
+}
+
+/** The thin bar a folded panel leaves behind: an icon and a vertical title; click to open. */
+export function PanelRail({
+  label,
+  icon,
+  onOpen,
+  side = "left",
+  badge,
+  className = "",
+}: {
+  label: string;
+  icon: ReactNode;
+  onOpen(): void;
+  side?: "left" | "right";
+  badge?: number;
+  className?: string;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      aria-label={`Open ${label}`}
+      title={`Open ${label}`}
+      data-testid={`rail-${label.toLowerCase().replace(/\s+/g, "-")}`}
+      className={`flex w-10 shrink-0 flex-col items-center gap-3 bg-stone-900/60 py-3 text-stone-400 hover:bg-stone-800 hover:text-stone-100 focus-visible:ring-2 focus-visible:ring-sprout focus-visible:outline-none focus-visible:ring-inset ${side === "left" ? "border-r" : "border-l"} border-stone-800 ${className}`}
+    >
+      <span aria-hidden className="relative text-lg leading-none">
+        {icon}
+        {badge ? (
+          <span className="absolute -top-1.5 -right-2 rounded-full bg-sprout px-1 text-[10px] font-semibold text-ink">
+            {badge}
+          </span>
+        ) : null}
+      </span>
+      <span className="text-xs font-medium tracking-wide [writing-mode:vertical-rl]">{label}</span>
+    </button>
+  );
+}
+
+/** The small button in a panel's header that folds it. */
+export function CollapseButton({
+  label,
+  onClick,
+  side = "left",
+}: {
+  label: string;
+  onClick(): void;
+  side?: "left" | "right" | "down";
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={`Hide ${label}`}
+      title={`Hide ${label}`}
+      className="rounded px-1.5 text-stone-400 hover:bg-stone-800 hover:text-stone-100 focus-visible:ring-2 focus-visible:ring-sprout focus-visible:outline-none"
+    >
+      <span aria-hidden>{side === "left" ? "«" : side === "right" ? "»" : "▾"}</span>
+    </button>
   );
 }

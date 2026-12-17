@@ -903,6 +903,116 @@ void setup() {
 void loop() {}
 `;
 
+export const DC_MOTOR = `// DC motor: an L293D drives the motor between OUT1 and OUT2. EN1 (pin 9) sets the speed with
+// PWM; IN1 (pin 8) and IN2 (pin 7) set the direction. Both inputs the same brakes it.
+const int EN1 = 9, IN1 = 8, IN2 = 7;
+
+void spin(bool forward, int speed) {
+  digitalWrite(IN1, forward ? HIGH : LOW);
+  digitalWrite(IN2, forward ? LOW : HIGH);
+  analogWrite(EN1, speed);
+  Serial.print(forward ? "forward " : "backward ");
+  Serial.println(speed);
+  delay(1500);
+}
+
+void setup() {
+  Serial.begin(9600);
+  pinMode(EN1, OUTPUT);
+  pinMode(IN1, OUTPUT);
+  pinMode(IN2, OUTPUT);
+}
+
+void loop() {
+  spin(true, 255);
+  spin(true, 128); // half the voltage on average: half the speed
+  spin(false, 255);
+  digitalWrite(IN1, LOW);
+  digitalWrite(IN2, LOW);
+  Serial.println("brake");
+  delay(1000);
+}
+`;
+
+export const L298N = `// L298N: two DC motors. Motor A's ENA jumper is off, so pin 9's PWM sets its speed; motor B's
+// ENB jumper is on, so it always runs at full speed. IN1/IN2 and IN3/IN4 set the directions.
+const int ENA = 9, IN1 = 8, IN2 = 7, IN3 = 5, IN4 = 4;
+
+void setup() {
+  Serial.begin(9600);
+  pinMode(ENA, OUTPUT);
+  pinMode(IN1, OUTPUT);
+  pinMode(IN2, OUTPUT);
+  pinMode(IN3, OUTPUT);
+  pinMode(IN4, OUTPUT);
+}
+
+void loop() {
+  // A and B forward; A speeds up.
+  digitalWrite(IN1, HIGH);
+  digitalWrite(IN2, LOW);
+  digitalWrite(IN3, HIGH);
+  digitalWrite(IN4, LOW);
+  for (int speed = 64; speed <= 255; speed += 191) {
+    analogWrite(ENA, speed);
+    Serial.print("A forward ");
+    Serial.println(speed);
+    delay(1500);
+  }
+  // Both backward at full speed.
+  digitalWrite(IN1, LOW);
+  digitalWrite(IN2, HIGH);
+  digitalWrite(IN3, LOW);
+  digitalWrite(IN4, HIGH);
+  Serial.println("both backward");
+  delay(1500);
+  // Brake both.
+  digitalWrite(IN2, LOW);
+  digitalWrite(IN4, LOW);
+  Serial.println("brake");
+  delay(1000);
+}
+`;
+
+export const ULN2003 = `// 28BYJ-48 stepper on a ULN2003 board: one output turn with full steps (2048 per turn, the
+// Stepper library), then one turn back with half steps (4096 per turn, written by hand).
+// The board's LEDs A-D show which coils are on.
+#include <Stepper.h>
+
+const int IN1 = 8, IN2 = 9, IN3 = 10, IN4 = 11;
+const int FULL_STEPS = 2048;
+// The library energizes its pins 1+3, 2+3, 2+4, 1+4, so give it IN1, IN3, IN2, IN4.
+Stepper motor(FULL_STEPS, IN1, IN3, IN2, IN4);
+
+// Half steps: one coil, then two neighbours, then the next one alone.
+const byte HALF[8] = {0b0001, 0b0011, 0b0010, 0b0110, 0b0100, 0b1100, 0b1000, 0b1001};
+
+void coils(byte bits) {
+  digitalWrite(IN1, bits & 1);
+  digitalWrite(IN2, bits & 2);
+  digitalWrite(IN3, bits & 4);
+  digitalWrite(IN4, bits & 8);
+}
+
+void setup() {
+  Serial.begin(9600);
+  motor.setSpeed(10); // rpm; the 28BYJ-48 manages about 15 at 5 V
+}
+
+void loop() {
+  Serial.println("full steps: one turn forward");
+  motor.step(FULL_STEPS);
+  delay(500);
+  Serial.println("half steps: one turn back");
+  for (int i = 4096; i > 0; i--) {
+    coils(HALF[i & 7]);
+    delay(2);
+  }
+  coils(0); // coils off: it holds by its gearbox and does not heat up
+  delay(500);
+}
+`;
+
 export const DHT11 = `// DHT11: read temperature and humidity every 2 seconds. The DHT11 reports whole degrees and
 // whole percent, 0-50 C and 20-90 %. Select the sensor to change its readings.
 #include <DHT.h>

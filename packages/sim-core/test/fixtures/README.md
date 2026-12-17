@@ -55,3 +55,8 @@ and Adafruit GFX bands to a 2.9" e-paper (`epaper.test.ts`). `bmp280` and `bmp28
 Sensors 2: `dht11` (DHT sensor library), `ds18b20` (OneWire and DallasTemperature, two sensors
 on D2), `ttp223` and `line_sensor` drive the models in `src/devices/sensors3.test.ts`; the soil
 moisture sensor uses `analog_read`.
+
+`uln2003` turns a 28BYJ-48 on a ULN2003 board (IN1–IN4 on D8–D11) one output turn forward with
+the Stepper library's full steps (2048) and one turn back with half steps (4096); it drives
+`motors.test.ts`. `l298n` ramps motor A of an L298N (ENA D9, IN1 D8, IN2 D7) and runs motor B
+(IN3 D5, IN4 D4) the other way; `motors.test.ts` checks it with DC motors on the outputs.

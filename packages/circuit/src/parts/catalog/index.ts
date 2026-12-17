@@ -24,6 +24,7 @@ import {
 } from "./input";
 import { a4988 } from "./a4988";
 import { bmp280 } from "./bmp280";
+import { dcMotor, l298n, uln2003Stepper } from "./dcMotors";
 import { ds3231 } from "./ds3231";
 import {
   epaper154,
@@ -122,6 +123,9 @@ export const MODULES = [
   relayModule2,
   a4988,
   l293d,
+  dcMotor,
+  l298n,
+  uln2003Stepper,
 ];
 
 export { ntcRatio } from "./sensors";

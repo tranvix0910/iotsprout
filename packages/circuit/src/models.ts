@@ -14,7 +14,10 @@ export interface ModelBinding {
   part: string;
   model: string;
   props: Part["props"];
-  /** Board pin ("D2", "A0") a part pin reaches, "high"/"low" for a supply or GND, or absent. */
+  /**
+   * Board pin ("D2", "A0") a part pin reaches, "high"/"low" for a supply or GND, another model
+   * part's output ("hb1:OUT1", see PartDef.outputs), or absent.
+   */
   pins: Record<string, string | undefined>;
 }
 
@@ -30,9 +33,21 @@ export function modelBindings(project: Project): ModelBinding[] {
   const conductive = conductiveNetlist(project);
   const directBoard = boardNets(project, direct);
   const conductiveBoard = boardNets(project, conductive);
-  const trace = (key: string) =>
-    directBoard.get(direct.netOf.get(key) ?? -1) ??
-    conductiveBoard.get(conductive.netOf.get(key) ?? -1);
+  // Driver outputs (an L298N's OUT1) by net, for the parts they drive (a DC motor).
+  const driven = new Map<number, string>();
+  for (const part of project.parts)
+    for (const pin of partDef(part.type).outputs ?? []) {
+      const id = direct.netOf.get(pinKey({ part: part.id, pin }));
+      if (id !== undefined && !driven.has(id)) driven.set(id, `${part.id}:${pin}`);
+    }
+  const trace = (key: string) => {
+    const out = driven.get(direct.netOf.get(key) ?? -1);
+    return (
+      directBoard.get(direct.netOf.get(key) ?? -1) ??
+      conductiveBoard.get(conductive.netOf.get(key) ?? -1) ??
+      (out === key ? undefined : out) // a driver's own output is not an input to it
+    );
+  };
   const out: ModelBinding[] = [];
   for (const part of project.parts) {
     const def = partDef(part.type);

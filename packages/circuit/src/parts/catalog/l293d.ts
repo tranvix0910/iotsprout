@@ -50,6 +50,7 @@ export const l293d: PartDef = {
   behaviors: [],
   defaults: { rpm: 120 },
   model: "l293d",
+  outputs: ["OUT1", "OUT2", "OUT3", "OUT4"],
   live: { motor1Angle: 0, motor2Angle: 0, motor1Speed: "", motor2Speed: "" },
   draw: () =>
     svg(

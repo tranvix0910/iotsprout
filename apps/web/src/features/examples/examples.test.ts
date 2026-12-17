@@ -35,7 +35,14 @@ describe("starter examples", () => {
       "Real-time clock (DS3231)",
       "Stepper driver (A4988)",
       "DC motor driver (L293D)",
+      "DC motor",
+      "Dual motor driver (L298N)",
+      "28BYJ-48 geared motor (ULN2003)",
       "Relay module",
+      "LED matrix (MAX7219)",
+      "LED matrix 4-in-1 (MAX7219)",
+      "4-digit display (TM1637)",
+      "RFID reader (RC522)",
     ]);
   });
 

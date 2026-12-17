@@ -25,6 +25,7 @@ import {
 } from "./input";
 import { a4988 } from "./a4988";
 import { bmp280 } from "./bmp280";
+import { dcMotor, l298n, uln2003Stepper } from "./dcMotors";
 import { ds3231 } from "./ds3231";
 import {
   epaper154,
@@ -38,6 +39,9 @@ import {
 } from "./epaper";
 import { gpsNeo6m } from "./gps";
 import { l293d } from "./l293d";
+import { max7219Matrix, max7219Matrix4 } from "./max7219";
+import { mfrc522 } from "./mfrc522";
+import { tm1637 } from "./tm1637";
 import { photodiodeModule } from "./photodiode";
 import { relayModule1, relayModule2 } from "./relayModule";
 import { stepperMotor, biaxialStepper } from "./motors";
@@ -121,6 +125,13 @@ export const MODULES = [
   relayModule2,
   a4988,
   l293d,
+  max7219Matrix,
+  max7219Matrix4,
+  tm1637,
+  mfrc522,
+  dcMotor,
+  l298n,
+  uln2003Stepper,
 ];
 
 export { ntcRatio } from "./sensors";

@@ -7,6 +7,7 @@ import type { PinDef } from "../types";
  *   data-show="key" / data-hide="key"   shown while the live value `key` is truthy / falsy
  *   data-rotate="key" data-cx data-cy   rotated by `key` degrees about (cx, cy)
  *   data-text="key"                     text set to `key`
+ *   data-opacity="key"                  opacity set to `key` (0–1), e.g. LED brightness
  *   <canvas data-screen>                a display's pixels (ImageData, one byte per pixel)
  */
 

@@ -956,7 +956,7 @@ EXAMPLES.push(
     summary: "An L293D spins a DC motor at full and half speed (PWM), then backward, then brakes.",
     project: project(
       MODULE.DC_MOTOR,
-      [part("hb1", "l293d", 330, 60, { rpm: 120 }), part("motor1", "dc-motor", 300, -80)],
+      [part("hb1", "l293d", 330, 60, { rpm: 120 }), part("motor1", "dc-motor", 440, -30)],
       wires(
         "hb1:EN1 uno:9",
         "hb1:IN1 uno:8 blue",
@@ -976,9 +976,9 @@ EXAMPLES.push(
     project: project(
       MODULE.L298N,
       [
-        part("drv1", "l298n", 330, 30, { enaJumper: false, enbJumper: true }),
-        part("motorA", "dc-motor", 200, -100),
-        part("motorB", "dc-motor", 480, -100),
+        part("drv1", "l298n", 200, 30, { enaJumper: false, enbJumper: true }),
+        part("motorA", "dc-motor", 90, -40),
+        part("motorB", "dc-motor", 350, -40),
       ],
       wires(
         "drv1:ENA uno:9",

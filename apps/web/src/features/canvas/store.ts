@@ -40,6 +40,8 @@ export interface CanvasState {
   setProp(id: string, key: string, value: PropValue, opts?: { history?: boolean }): void;
   addWire(from: PinRef, to: PinRef, points?: Point[]): string | undefined;
   setWireColor(id: string, color: string): void;
+  /** Pass the same `gesture` for every step of one drag so it undoes in one step. */
+  setWirePoints(id: string, points: Point[], gesture?: string): void;
   deleteWire(id: string): void;
   deleteSelection(): void;
   undo(): void;
@@ -198,6 +200,15 @@ export function createCanvasStore(initial: Project = emptyProject()) {
           p.wires.some((w) => w.id === id && w.color !== color)
             ? { ...p, wires: p.wires.map((w) => (w.id === id ? { ...w, color } : w)) }
             : p,
+        ),
+
+      setWirePoints: (id, points, gesture) =>
+        edit(
+          (p) =>
+            p.wires.some((w) => w.id === id)
+              ? { ...p, wires: p.wires.map((w) => (w.id === id ? { ...w, points } : w)) }
+              : p,
+          gesture && `wire:${id}:${gesture}`,
         ),
 
       deleteWire(id) {

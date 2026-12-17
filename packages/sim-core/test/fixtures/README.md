@@ -59,3 +59,11 @@ MFRC522 and drive the models in `src/devices/displays.test.ts`.
 the Stepper library's full steps (2048) and one turn back with half steps (4096); it drives
 `motors.test.ts`. `l298n` ramps motor A of an L298N (ENA D9, IN1 D8, IN2 D7) and runs motor B
 (IN3 D5, IN4 D4) the other way; `motors.test.ts` checks it with DC motors on the outputs.
+
+Robot sensor sketches (Phase 15, T15.26) drive the models in `src/devices/robotSensors.test.ts`:
+`vl53l0x` and `vl53l1x` (Pololu libraries), `qmc5883l` and `hmc5883l` (raw Wire registers),
+`ms5837` (Blue Robotics MS5837), `ina219` and `tcs34725` (Adafruit), `robot_inputs` (IR obstacle,
+limit switch, encoder, QTR-8RC timing), `rc_ppm` (interrupt-timed PPM), `wind` (vane and
+anemometer), and on the Mega `mega/rc_sbus` (SBUS on Serial1 at 100000 8E2) and `mega/lidar`
+(RPLIDAR A1 on Serial1). `sonar_cm` and `mpu_tilt` drive the sandbox bridge tests in
+`packages/world/src/sensors/bridge.test.ts` (T15.3).

@@ -28,6 +28,10 @@ in Node tests and in `grade.worker.ts`.
   joint drivers.
 - `sandboxes/`: `lineTrack()`, `maze({ cells, cell, seed })`, and `SANDBOXES` by id.
 - `rng.ts`: a seeded PRNG (mulberry32).
+- `sensors/`: the sensor bridge (T15.3). `RobotSpec.sensors` mounts circuit parts on the chassis;
+  `sensorPlugin` feeds their sim-core devices from raycasts, floor colour, the chassis motion,
+  the atmosphere, water, the geographic origin, wheels, contacts and the battery every step.
+  `sensorBridge` is the worker's `BridgeFactory`. The maths is in `sensors/physics.ts`.
 
 ## Frames and units
 

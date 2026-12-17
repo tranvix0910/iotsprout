@@ -56,6 +56,8 @@ for (const [board, tag, prop, pin, serial] of [
   ["pi-pico-w", "iotsprout-pi-pico-w", "led", "LED_BUILTIN", true],
   ["nano-rp2040-connect", "wokwi-nano-rp2040-connect", "ledBuiltIn", "LED_BUILTIN", true],
   ["franzininho", "wokwi-franzininho", "led1", "PB1", false],
+  ["arduino-micro", "iotsprout-arduino-micro", "led", "LED_BUILTIN", true],
+  ["arduino-pro-mini", "iotsprout-arduino-pro-mini", "led", "LED_BUILTIN", true],
 ] as const)
   test(`${board}: Blink lights the on-board LED and Serial prints`, async ({ page }) => {
     test.skip(!process.env.COMPILER_URL, "needs COMPILER_URL (the compiler service)");
@@ -69,17 +71,81 @@ for (const [board, tag, prop, pin, serial] of [
     expect(errors).toEqual([]);
   });
 
-test("ESP32 DevKit: Blink on GPIO2 runs in QEMU and lights the on-board LED", async ({ page }) => {
-  test.skip(
-    !process.env.ESP32_COMPILER_URL || !process.env.ESP32_SIM_URL,
-    "needs ESP32_COMPILER_URL and ESP32_SIM_URL (the ESP32 compiler and esp32-sim)",
-  );
-  const { errors } = await openPlayground(page);
-  await runOn(page, "esp32-devkit-v1", blink("2"));
-  expect((await ledValues(page, "wokwi-esp32-devkit-v1", "led1")).sort()).toEqual([false, true]);
-  await expect(page.getByTestId("serial")).toContainText(/on\s*off/, { timeout: 20_000 });
-  expect(errors).toEqual([]);
-});
+// LED_BUILTIN on the S3 and C3 is the RGB LED (GPIO48, GPIO8); the harness reports it as a GPIO.
+for (const [board, label, tag, prop, pin] of [
+  ["esp32-devkit-v1", "ESP32 DevKit", "wokwi-esp32-devkit-v1", "led1", "2"],
+  [
+    "esp32-s3-devkitc-1",
+    "ESP32-S3 DevKitC-1",
+    "iotsprout-esp32-s3-devkitc-1",
+    "led",
+    "LED_BUILTIN",
+  ],
+  [
+    "esp32-c3-devkitm-1",
+    "ESP32-C3 DevKitM-1",
+    "iotsprout-esp32-c3-devkitm-1",
+    "led",
+    "LED_BUILTIN",
+  ],
+] as const)
+  test(`${label}: Blink runs in QEMU and lights the on-board LED`, async ({ page }) => {
+    test.skip(
+      !process.env.ESP32_COMPILER_URL || !process.env.ESP32_SIM_URL,
+      "needs ESP32_COMPILER_URL and ESP32_SIM_URL (the ESP32 compiler and esp32-sim)",
+    );
+    const { errors } = await openPlayground(page);
+    await runOn(page, board, blink(pin));
+    expect((await ledValues(page, tag, prop)).sort()).toEqual([false, true]);
+    await expect(page.getByTestId("serial")).toContainText(/on\s*off/, { timeout: 20_000 });
+    expect(errors).toEqual([]);
+  });
+
+// The boards IoTSprout draws: picked from the Board list (ESP32 boards are listed only with the
+// service, so this checks the AVR ones there and every one when it is configured).
+for (const board of [
+  "arduino-micro",
+  "arduino-pro-mini",
+  "esp32-s3-devkitc-1",
+  "esp32-c3-devkitm-1",
+] as const)
+  test(`${board}: the drawing starts at its box and every pin sits on its pad`, async ({
+    page,
+  }) => {
+    test.skip(
+      board.startsWith("esp32") && !process.env.ESP32_SIM_URL,
+      "ESP32 boards are listed only with ESP32_SIM_URL",
+    );
+    const { errors } = await openPlayground(page);
+    await page.getByLabel("Example").selectOption("new");
+    await page.getByLabel("Board", { exact: true }).selectOption(board);
+    const el = page.locator(`[data-part="uno"] iotsprout-${board}`);
+    await expect(el.locator("svg")).toBeVisible();
+    const off = await page.evaluate((board) => {
+      const host = document.querySelector<HTMLElement>(`iotsprout-${board}`)!;
+      const h = host.getBoundingClientRect();
+      const k = h.width / parseFloat(host.style.width);
+      const art = host.querySelector("svg")!.getBoundingClientRect();
+      const bad: string[] = [];
+      if (Math.abs(art.x - h.x) / k > 0.5 || Math.abs(art.y - h.y) / k > 0.5) bad.push("svg");
+      for (const pin of document.querySelectorAll<HTMLElement>('[data-pin^="uno:"]')) {
+        const name = pin.dataset.pin!.slice(4);
+        const pad = host.querySelector(`[data-pad="${CSS.escape(name)}"]`);
+        if (!pad) {
+          bad.push(`${name}: no pad`);
+          continue;
+        }
+        const a = pin.getBoundingClientRect();
+        const b = pad.getBoundingClientRect();
+        const dx = (a.x + a.width / 2 - (b.x + b.width / 2)) / k;
+        const dy = (a.y + a.height / 2 - (b.y + b.height / 2)) / k;
+        if (Math.abs(dx) > 0.5 || Math.abs(dy) > 0.5) bad.push(`${name} dx=${dx} dy=${dy}`);
+      }
+      return bad;
+    }, board);
+    expect(off).toEqual([]);
+    expect(errors).toEqual([]);
+  });
 
 test("the board list hides ESP32 boards when the service is off", async ({ page }) => {
   test.skip(!!process.env.ESP32_SIM_URL, "ESP32 is configured here");
@@ -89,5 +155,9 @@ test("the board list hides ESP32 boards when the service is off", async ({ page 
     .locator("option")
     .allTextContents();
   expect(options).toContain("Arduino Leonardo");
+  expect(options).toContain("Arduino Micro");
+  expect(options).toContain("Arduino Pro Mini (5 V, 16 MHz)");
   expect(options).not.toContain("ESP32 DevKit V1");
+  expect(options).not.toContain("ESP32-S3 DevKitC-1");
+  expect(options).not.toContain("ESP32-C3 DevKitM-1");
 });

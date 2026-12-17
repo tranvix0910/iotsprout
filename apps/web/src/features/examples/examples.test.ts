@@ -31,11 +31,23 @@ describe("starter examples", () => {
       "OLED (4-pin I2C)",
       "Pressure sensor (BMP280)",
       "Photodiode light sensor",
+      "Temperature and humidity (DHT11)",
+      "1-Wire thermometer (DS18B20)",
+      "Soil moisture sensor",
+      "Touch sensor (TTP223)",
+      "Line tracking sensor",
       "GPS (NEO-6M)",
       "Real-time clock (DS3231)",
       "Stepper driver (A4988)",
       "DC motor driver (L293D)",
+      "DC motor",
+      "Dual motor driver (L298N)",
+      "28BYJ-48 geared motor (ULN2003)",
       "Relay module",
+      "LED matrix (MAX7219)",
+      "LED matrix 4-in-1 (MAX7219)",
+      "4-digit display (TM1637)",
+      "RFID reader (RC522)",
     ]);
   });
 

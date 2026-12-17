@@ -28,6 +28,10 @@ export function elementProps(part: Part): Record<string, unknown> {
       return { ledBuiltIn: false };
     case "pi-pico":
     case "pi-pico-w":
+    case "arduino-micro":
+    case "arduino-pro-mini":
+    case "esp32-s3-devkitc-1":
+    case "esp32-c3-devkitm-1":
       return { led: false };
     case "resistor":
       return { value: String(p.resistance ?? 220) };
@@ -89,6 +93,12 @@ export function elementProps(part: Part): Record<string, unknown> {
       return { ledPower: false, ledSignal: false };
     case "gas-sensor":
       return { ledPower: false, ledD0: false };
+    case "l298n":
+      return {
+        ...partDef(part.type).live,
+        enaJumper: p.enaJumper !== false,
+        enbJumper: p.enbJumper !== false,
+      };
     default:
       // Modules IoTSprout draws: their LEDs and shafts go back to rest when a run stops.
       // Analog parts draw their own value (capacitance, supply voltage) from the props.
@@ -118,7 +128,8 @@ function apply(el: HTMLElement & Record<string, unknown>, key: string, value: un
   }
   if (key === "pixels" && value instanceof Uint8Array && el.imageData instanceof ImageData) {
     const data = el.imageData.data;
-    // E-paper pixels are colour codes (0 black, 1 white, 2+ inks); others are on/off.
+    // E-paper pixels are colour codes (0 black, 1 white, 2+ inks), LED matrix pixels brightness
+    // levels (MATRIX_INK); others are on/off.
     const ink = el.ink as readonly (readonly number[])[] | undefined;
     for (let i = 0; i < value.length; i++) {
       const rgb = ink?.[value[i]!];
@@ -298,6 +309,8 @@ export function partInputs(
             if (name === "rotate-ccw") send(part.id, "turn", -1);
           },
         };
+      case "ttp223":
+        return { press: (pressed) => send(part.id, "touched", pressed) };
       case "rotary-dialer":
         return {
           event: (name, detail) => {

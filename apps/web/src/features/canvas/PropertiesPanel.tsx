@@ -273,6 +273,12 @@ export const SLIDERS: Record<string, Slider[]> = {
     ["pressure", "Pressure", 300, 1100, 0.25, "hPa"],
   ],
   "photodiode-module": [["lux", "Light", 0, 2000, 10, "lux"]],
+  dht11: [
+    ["temperature", "Temperature", 0, 50, 1, "°C"],
+    ["humidity", "Humidity", 20, 90, 1, "%"],
+  ],
+  ds18b20: [["temperature", "Temperature", -55, 125, 0.5, "°C"]],
+  "soil-moisture": [["moisture", "Moisture", 0, 100, 1, "%"]],
   "gps-neo6m": [
     ["latitude", "Latitude", -90, 90, 0.00001, "°"],
     ["longitude", "Longitude", -180, 180, 0.00001, "°"],
@@ -282,6 +288,7 @@ export const SLIDERS: Record<string, Slider[]> = {
     ["satellites", "Satellites", 3, 12, 1, ""],
   ],
   ds3231: [["temperature", "Temperature", -40, 85, 0.25, "°C"]],
+  "dc-motor": [["rpm", "Speed at 5 V", 10, 1000, 10, "rpm"]],
   "analog-joystick": [
     ["x", "Horizontal", -1, 1, 0.05, ""],
     ["y", "Vertical", -1, 1, 0.05, ""],
@@ -356,6 +363,54 @@ function ModelInputs({
           Tilted
         </label>
       )}
+      {part.type === "line-sensor" &&
+        [1, 2, 3].map((n) => (
+          <label key={n} className="flex items-center gap-2 text-stone-300">
+            <input
+              type="checkbox"
+              checked={part.props[`line${n}`] === true}
+              onChange={(e) => set(`line${n}`, e.target.checked)}
+              className="accent-sprout"
+            />
+            Line under sensor {n}
+          </label>
+        ))}
+      {part.type === "ttp223" && (
+        <>
+          <label className="flex items-center gap-2 text-stone-300">
+            <input
+              type="checkbox"
+              checked={part.props.activeLow === true}
+              onChange={(e) => set("activeLow", e.target.checked)}
+              className="accent-sprout"
+            />
+            Jumper A closed (active low)
+          </label>
+          <label className="flex items-center gap-2 text-stone-300">
+            <input
+              type="checkbox"
+              checked={part.props.toggle === true}
+              onChange={(e) => set("toggle", e.target.checked)}
+              className="accent-sprout"
+            />
+            Jumper B closed (toggle)
+          </label>
+          <p className="text-xs text-stone-400">Tap the touch pad while running.</p>
+        </>
+      )}
+      {part.type === "l298n" &&
+        (["enaJumper", "enbJumper"] as const).map((key) => (
+          <label key={key} className="flex items-center gap-2 text-stone-300">
+            <input
+              type="checkbox"
+              checked={part.props[key] !== false}
+              onChange={(e) => set(key, e.target.checked)}
+              className="accent-sprout"
+            />
+            {key === "enaJumper" ? "ENA" : "ENB"} jumper on (motor {key === "enaJumper" ? "A" : "B"}{" "}
+            always enabled)
+          </label>
+        ))}
       {part.type === "gps-neo6m" && (
         <label className="flex items-center gap-2 text-stone-300">
           <input
@@ -366,6 +421,36 @@ function ModelInputs({
           />
           Satellite fix
         </label>
+      )}
+      {part.type === "mfrc522" && (
+        <>
+          <label className="flex items-center gap-2 text-stone-300">
+            <input
+              type="checkbox"
+              checked={part.props.card === true}
+              onChange={(e) => set("card", e.target.checked)}
+              className="accent-sprout"
+            />
+            Card on the reader
+          </label>
+          <Field label="Card UID (4 hex bytes)" htmlFor={`${id}-uid`}>
+            <input
+              // Uncontrolled while typing; a different reader gets its own box.
+              key={part.id}
+              id={`${id}-uid`}
+              type="text"
+              defaultValue={String(part.props.uid ?? def.defaults?.uid ?? "")}
+              // Saved (and sent to the running reader) once it is 4 hex bytes.
+              onChange={(e) => {
+                const hex = e.target.value.replace(/[\s:-]/g, "");
+                if (/^[0-9a-fA-F]{8}$/.test(hex))
+                  set("uid", hex.toUpperCase().match(/../g)!.join(" "));
+              }}
+              spellCheck={false}
+              className={`${inputClass} font-mono`}
+            />
+          </Field>
+        </>
       )}
       {part.type === "dip-switch-8" && (
         <fieldset className="flex flex-wrap gap-2 text-stone-300">

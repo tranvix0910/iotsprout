@@ -21,6 +21,17 @@
 
 #define NPINS SOC_GPIO_PIN_COUNT
 
+// On the ESP32-S3 and C3 DevKits LED_BUILTIN is the addressable RGB LED, numbered
+// SOC_GPIO_PIN_COUNT + its GPIO (48 and 8). The core would drive it over RMT; here it is a
+// plain GPIO, so Blink with LED_BUILTIN reports that pin like any other.
+#ifdef RGB_BUILTIN
+static inline uint8_t gpioOf(uint8_t pin) {
+  return pin == RGB_BUILTIN ? RGB_BUILTIN - SOC_GPIO_PIN_COUNT : pin;
+}
+#else
+static inline uint8_t gpioOf(uint8_t pin) { return pin; }
+#endif
+
 extern "C" {
 void __pinMode(uint8_t pin, uint8_t mode);
 void __digitalWrite(uint8_t pin, uint8_t val);
@@ -146,6 +157,7 @@ static void pollLoop(void *) {
 extern "C" {
 
 void ARDUINO_ISR_ATTR pinMode(uint8_t pin, uint8_t mode) {
+  pin = gpioOf(pin);
   if (pin >= NPINS) return;
   __pinMode(pin, mode);
   modes[pin] = mode;  // driven[] is the outside circuit's level, so pinMode leaves it alone
@@ -156,6 +168,7 @@ void ARDUINO_ISR_ATTR pinMode(uint8_t pin, uint8_t mode) {
 }
 
 void ARDUINO_ISR_ATTR digitalWrite(uint8_t pin, uint8_t val) {
+  pin = gpioOf(pin);
   if (pin >= NPINS) return;
   __digitalWrite(pin, val);
   int8_t level = val ? 1 : 0;
@@ -168,6 +181,7 @@ void ARDUINO_ISR_ATTR digitalWrite(uint8_t pin, uint8_t val) {
 }
 
 int ARDUINO_ISR_ATTR digitalRead(uint8_t pin) {
+  pin = gpioOf(pin);
   if (pin >= NPINS) return LOW;
   pollInputs();
   return levelOf(pin);

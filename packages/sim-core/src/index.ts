@@ -38,7 +38,9 @@ export {
   type SimBoard,
 } from "./runtime/engines";
 export { KEYPAD_4X3, KEYPAD_4X4, MembraneKeypad } from "./devices/keypad";
-export { Dht22, dht22Frame } from "./devices/dht22";
+export { Dht11, Dht22, dht11Frame, dht22Frame } from "./devices/dht22";
+export { DS18B20_CONVERSION_MS, Ds18b20, crc8, ds18b20Raw } from "./devices/ds18b20";
+export { LineSensor, SoilMoistureSensor, Ttp223, soilVolts } from "./devices/simpleSensors";
 export { HcSr04, echoMicros } from "./devices/hcsr04";
 export { LCD_I2C_ADDRESS, Lcd1602 } from "./devices/lcd1602";
 export { SSD1306_I2C_ADDRESS, Ssd1306 } from "./devices/ssd1306";
@@ -73,6 +75,9 @@ export { DS3231_I2C_ADDRESS, Ds3231 } from "./devices/ds3231";
 export { Gps, nmeaBurst, nmeaChecksum, type GpsFix } from "./devices/gps";
 export { PhotodiodeModule, photodiodeVolts } from "./devices/photodiode";
 export { A4988, a4988Microsteps, type A4988Pins } from "./devices/a4988";
+export { Max7219, Max7219Chip, type Max7219Pins } from "./devices/max7219";
+export { MifareClassic1k, Mfrc522, crcA, parseUid } from "./devices/mfrc522";
+export { TM1637_PULSE, Tm1637 } from "./devices/tm1637";
 export { L293d, type DriverOutput, type L293dBridgePins } from "./devices/l293d";
 export {
   EPAPER_BUSY_MS,
@@ -102,6 +107,8 @@ export { AnalogSensorModule, GasSensor, mq2Volts } from "./devices/analogSensor"
 export { PirSensor } from "./devices/pir";
 export { DIAL_BREAK_MS, DIAL_MAKE_MS, RotaryDialer } from "./devices/rotaryDialer";
 export { BiaxialStepper, StepperMotor, type StepperPins } from "./devices/stepper";
+export { DcMotor } from "./devices/dcMotor";
+export { BYJ48_HALF_STEPS_PER_TURN, Uln2003Stepper } from "./devices/uln2003";
 export {
   PICO_PINS,
   PicoRunner,

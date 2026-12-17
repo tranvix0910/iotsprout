@@ -56,6 +56,9 @@ Sensors 2: `dht11` (DHT sensor library), `ds18b20` (OneWire and DallasTemperatur
 on D2), `ttp223` and `line_sensor` drive the models in `src/devices/sensors3.test.ts`; the soil
 moisture sensor uses `analog_read`.
 
+Display and RFID sketches (`max7219`, `tm1637`, `mfrc522`) use LedControl, TM1637Display and
+MFRC522 and drive the models in `src/devices/displays.test.ts`.
+
 `uln2003` turns a 28BYJ-48 on a ULN2003 board (IN1–IN4 on D8–D11) one output turn forward with
 the Stepper library's full steps (2048) and one turn back with half steps (4096); it drives
 `motors.test.ts`. `l298n` ramps motor A of an L298N (ENA D9, IN1 D8, IN2 D7) and runs motor B

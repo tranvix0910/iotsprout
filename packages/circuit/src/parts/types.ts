@@ -57,6 +57,10 @@ export const BOARD_IDS = [
   "pi-pico",
   "pi-pico-w",
   "esp32-devkit-v1",
+  "arduino-micro",
+  "arduino-pro-mini",
+  "esp32-s3-devkitc-1",
+  "esp32-c3-devkitm-1",
 ] as const;
 export type BoardId = (typeof BOARD_IDS)[number];
 
@@ -74,6 +78,8 @@ export interface BoardDef {
     | "nano"
     | "mega"
     | "leonardo"
+    | "micro"
+    | "promini"
     | "rp2040"
     | "picow"
     | "nanoconnect"

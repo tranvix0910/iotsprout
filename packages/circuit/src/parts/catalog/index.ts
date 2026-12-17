@@ -1,5 +1,6 @@
 // Parts for every other @wokwi/elements component, grouped by palette section.
 import { esp32DevkitV1, franzininho, nanoRp2040Connect } from "./boards";
+import { arduinoMicro, arduinoProMini, esp32C3DevkitM1, esp32S3DevkitC1 } from "./devBoards";
 import { irReceiver, irRemote, ds1307, microsdCard } from "./communication";
 import {
   sevenSegment,
@@ -63,6 +64,10 @@ export const CATALOG = [
   nanoRp2040Connect,
   franzininho,
   esp32DevkitV1,
+  arduinoMicro,
+  arduinoProMini,
+  esp32S3DevkitC1,
+  esp32C3DevkitM1,
   irReceiver,
   irRemote,
   ds1307,

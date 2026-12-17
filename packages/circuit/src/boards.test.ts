@@ -130,6 +130,75 @@ describe("board parts", () => {
     expect(tiny.supply("VCC.2")).toBe(5);
   });
 
+  it("Micro: Arduino's pinout, 0–17 and A0–A5 on the 32U4 engine, LED on D13", () => {
+    const def = partDef("arduino-micro");
+    const b = def.board!;
+    expect([b.engine, b.fqbn]).toEqual(["micro", "arduino:avr:micro"]);
+    expect(def.pins).toHaveLength(34);
+    expect(def.pins[0]).toMatchObject({ name: "13", x: 10 }); // top left, by the USB port
+    expect(def.pins.at(-1)).toMatchObject({ name: "16", x: def.width - 10 }); // MOSI
+    expect(b.simPin("17")).toBe("D17");
+    expect(b.simPin("18")).toBeUndefined();
+    expect(b.simPin("A5")).toBe("A5");
+    expect(b.simPin("NC.1")).toBeUndefined();
+    expect(b.supply("3.3V")).toBe(3.3);
+    const p = circuit([], [], "arduino-micro");
+    expect(same(p, "uno:GND.1", "uno:GND.2")).toBe(true);
+  });
+
+  it("Pro Mini: SparkFun's header, FTDI copies of 0/1 and VCC, A4–A7 inboard", () => {
+    const def = partDef("arduino-pro-mini");
+    const b = def.board!;
+    expect([b.engine, b.fqbn]).toEqual(["promini", "arduino:avr:pro:cpu=16MHzatmega328"]);
+    expect(b.simPin("13")).toBe("D13");
+    expect(b.simPin("A7")).toBe("A7");
+    expect(b.simPin("0.2")).toBeUndefined();
+    expect(b.supply("VCC.2")).toBe(5);
+    const p = circuit([], [], "arduino-pro-mini");
+    expect(same(p, "uno:1", "uno:1.2")).toBe(true);
+    expect(same(p, "uno:GND.4", "uno:GND.1")).toBe(true); // CTS is tied to GND
+  });
+
+  it.each([
+    ["esp32-s3-devkitc-1", "esp32:esp32:esp32s3", 44, ["TX", 43], ["48", 48], "49"],
+    ["esp32-c3-devkitm-1", "esp32:esp32:esp32c3", 30, ["TX", 21], ["8", 8], "22"],
+  ] as const)(
+    "%s: Espressif's J1/J3 headers, GPIO names as Dn",
+    (type, fqbn, n, uart, led, bad) => {
+      const def = partDef(type);
+      const b = def.board!;
+      expect([b.engine, b.fqbn]).toEqual(["esp32", fqbn]);
+      expect(def.pins).toHaveLength(n);
+      expect(b.simPin(uart[0])).toBe(`D${uart[1]}`);
+      expect(b.simPin(led[0])).toBe(`D${led[1]}`);
+      expect(b.simPin(bad)).toBeUndefined();
+      expect(b.simPin("04")).toBeUndefined();
+      expect(b.simPin("RST")).toBeUndefined();
+      expect(b.supply("3V3.2")).toBe(3.3);
+      expect(b.supply("5V")).toBe(5);
+    },
+  );
+
+  it("drawn boards put every pin on the 10 px grid and its pad in the drawing", () => {
+    for (const type of [
+      "arduino-micro",
+      "arduino-pro-mini",
+      "esp32-s3-devkitc-1",
+      "esp32-c3-devkitm-1",
+    ]) {
+      const def = partDef(type);
+      const markup = def.draw!();
+      expect(markup).toMatch(new RegExp(`^<svg [^>]*width="${def.width}" height="${def.height}"`));
+      expect(markup).toContain('id="led"');
+      for (const p of def.pins) {
+        expect(markup).toContain(`data-pad="${p.name}" x="${p.x - 3}" y="${p.y - 3}"`);
+        // Header pins plug into breadboard holes; the Pro Mini's FTDI and A4–A7 pads do not.
+        if (!(type === "arduino-pro-mini" && p.x > 10 && p.x < def.width - 10))
+          expect([p.x % 10, p.y % 10], `${type}:${p.name}`).toEqual([0, 0]);
+      }
+    }
+  });
+
   it("an ESP32 divider resolves on the circuit's 5 V scale (the engine scales it to 3.3 V)", () => {
     const p = circuit(
       [{ id: "pot", type: "potentiometer", props: { value: 1023 / 2 } }],

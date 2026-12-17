@@ -1,51 +1,221 @@
+# The whole app on one machine, for local development and trying it out:
+#   docker compose up -d --build        then open http://localhost:3000
+# Production uses deploy/compose.yml instead (real secrets, HTTPS, images from GHCR).
+# Ports and secrets can be changed in a .env file next to this one (see .env.example,
+# "Docker Compose"). The secrets below are local-only defaults: never use them on a server.
+name: iotsprout
+
+x-hardened: &hardened
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+
+x-local-secrets:
+  auth: &auth-secret ${AUTH_SECRET:-local-dev-auth-secret-not-for-production-0000}
+  mqtt: &mqtt-secret ${MQTT_AUTH_SECRET:-local-dev-mqtt-secret-not-for-production-0000}
+  esp32: &esp32-secret ${ESP32_SESSION_SECRET:-local-dev-esp32-secret-not-for-production-00}
+
 services:
-  # Sketches are untrusted code. The compiler sits only on an internal network, so it has
-  # no route to the internet; the gateway is the one thing that can reach it.
-  compiler:
-    build: ./services/compiler
+  # The site. Its build bakes in the public URLs the browser uses (CSP and metadata).
+  # It applies database migrations before it starts.
+  web:
+    <<: *hardened
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+      args:
+        SITE_URL: http://localhost:${WEB_PORT:-3000}
+        DEPLOY_ENV: local
+        MQTT_WS_URL: ws://localhost:${MQTT_WS_PORT:-8080}/mqtt
+        ESP32_SIM_URL: ws://localhost:${ESP32_SIM_PORT:-8030}
+    command: ["sh", "-c", "node /app/migrate/migrate.mjs && exec node server.js"]
+    ports: ["127.0.0.1:${WEB_PORT:-3000}:3000"]
     environment:
-      RATE_LIMIT_PER_MIN: "10" # compiles per client per minute (cache hits are free)
-      MAX_CONCURRENT_COMPILES: "2" # extra requests wait up to QUEUE_TIMEOUT_S, then get 503
-      QUEUE_TIMEOUT_S: "10"
-      CACHE_ENTRIES: "500"
-      # The gateway hides client IPs; set this only when a trusted proxy sets the header.
-      # TRUST_PROXY_HEADER: x-forwarded-for
-    networks:
-      sandbox:
-        aliases: [compiler]
-    read_only: true
-    tmpfs: ["/tmp:size=256m"]
-    cap_drop: [ALL]
-    security_opt: ["no-new-privileges:true"]
-    pids_limit: 128
-    mem_limit: 1g
-    cpus: 1.0
+      COMPILER_URL: http://compiler-gateway:8000
+      DATABASE_URL: postgres://iotsprout:iotsprout@postgres:5432/iotsprout
+      AUTH_SECRET: *auth-secret
+      # localhost, not 127.0.0.1: sign-in cookies are set for the name in this URL.
+      AUTH_URL: http://localhost:${WEB_PORT:-3000}
+      AUTH_TRUST_HOST: "true"
+      # Sign-in links land in Mailpit (http://localhost:8025) instead of a real inbox.
+      EMAIL_SERVER: smtp://mailpit:1025
+      EMAIL_FROM: IoTSprout <no-reply@localhost>
+      ADMIN_EMAILS: ${ADMIN_EMAILS:-}
+      AUTH_GITHUB_ID: ${AUTH_GITHUB_ID:-}
+      AUTH_GITHUB_SECRET: ${AUTH_GITHUB_SECRET:-}
+      AUTH_GOOGLE_ID: ${AUTH_GOOGLE_ID:-}
+      AUTH_GOOGLE_SECRET: ${AUTH_GOOGLE_SECRET:-}
+      MQTT_AUTH_SECRET: *mqtt-secret
+      MQTT_WS_URL: ws://localhost:${MQTT_WS_PORT:-8080}/mqtt
+      MQTT_TLS_HOST: localhost
+      ESP32_COMPILER_URL: http://esp32-compiler-gateway:8000
+      ESP32_SIM_URL: ws://localhost:${ESP32_SIM_PORT:-8030}
+      ESP32_SESSION_SECRET: *esp32-secret
+    tmpfs: [/tmp]
+    networks: [edge]
+    depends_on:
+      postgres: { condition: service_healthy }
+      compiler-gateway: { condition: service_started }
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:3000/robots.txt').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+    restart: unless-stopped
 
-  # Forwards host port 8010 to the compiler. Ports published on an internal network are
-  # not reachable from the host, which is why this hop exists.
-  compiler-gateway:
-    image: alpine/socat:1.8.0.3
-    command: TCP-LISTEN:8000,fork,reuseaddr TCP:compiler:8000
-    ports: ["127.0.0.1:8010:8000"]
-    networks: [sandbox, edge]
-    read_only: true
-    cap_drop: [ALL]
-    security_opt: ["no-new-privileges:true"]
-    depends_on: [compiler]
-
-  # Accounts and saved projects (apps/web, DATABASE_URL). Data lives in the pgdata volume.
   postgres:
     image: postgres:17.11-alpine
     environment:
       POSTGRES_USER: iotsprout
       POSTGRES_PASSWORD: iotsprout # local development only
       POSTGRES_DB: iotsprout
-    ports: ["127.0.0.1:5432:5432"]
+    ports: ["127.0.0.1:${POSTGRES_PORT:-5432}:5432"]
     volumes: [pgdata:/var/lib/postgresql/data]
     networks: [edge]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "iotsprout"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    restart: unless-stopped
+
+  # Catches sign-in emails. Web inbox at http://localhost:8025.
+  mailpit:
+    image: axllent/mailpit:v1.27
+    ports: ["127.0.0.1:${MAILPIT_PORT:-8025}:8025"]
+    networks: [edge]
+    restart: unless-stopped
+
+  # Sketches are untrusted code. The compiler sits only on an internal network, so it has
+  # no route to the internet; the gateway is the one thing that can reach it.
+  compiler:
+    <<: *hardened
+    build: ./services/compiler
+    environment:
+      RATE_LIMIT_PER_MIN: ${COMPILER_RATE_LIMIT_PER_MIN:-10} # per visitor (cache hits are free)
+      MAX_CONCURRENT_COMPILES: "2" # extra requests wait up to QUEUE_TIMEOUT_S, then get 503
+      QUEUE_TIMEOUT_S: "10"
+      CACHE_ENTRIES: "500"
+      # The web app sends each visitor's address; the gateway listens on 127.0.0.1 only, so
+      # nothing outside this machine can forge the header.
+      TRUST_PROXY_HEADER: x-forwarded-for
+    networks:
+      sandbox:
+        aliases: [compiler]
+    tmpfs: ["/tmp:size=256m"]
+    pids_limit: 128
+    mem_limit: 1g
+    cpus: 1.0
+    restart: unless-stopped
+
+  # Forwards to the compiler. Ports published on an internal network are not reachable,
+  # which is why this hop exists. Also on 127.0.0.1:8010 for `pnpm dev` and the tests.
+  compiler-gateway:
+    <<: *hardened
+    image: alpine/socat:1.8.0.3
+    command: TCP-LISTEN:8000,fork,reuseaddr TCP:compiler:8000
+    ports: ["127.0.0.1:${COMPILER_PORT:-8010}:8000"]
+    networks: [sandbox, edge]
+    depends_on: [compiler]
+    restart: unless-stopped
+
+  # ESP32 sketches compile in their own image (Espressif toolchains), sandboxed the same way.
+  esp32-compiler:
+    <<: *hardened
+    build:
+      context: ./services/compiler
+      dockerfile: Dockerfile.esp32
+    environment:
+      RATE_LIMIT_PER_MIN: ${COMPILER_RATE_LIMIT_PER_MIN:-10}
+      MAX_CONCURRENT_COMPILES: "2"
+      TRUST_PROXY_HEADER: x-forwarded-for
+    # The ESP32 toolchain runs helper binaries from its build folder, so /tmp needs exec.
+    tmpfs: ["/tmp:size=1g,exec"]
+    pids_limit: 256
+    mem_limit: 2g
+    cpus: 2
+    networks:
+      sandbox:
+        aliases: [esp32-compiler]
+    restart: unless-stopped
+
+  esp32-compiler-gateway:
+    <<: *hardened
+    image: alpine/socat:1.8.0.3
+    command: TCP-LISTEN:8000,fork,reuseaddr TCP:esp32-compiler:8000
+    ports: ["127.0.0.1:${ESP32_COMPILER_PORT:-8020}:8000"]
+    networks: [sandbox, edge]
+    depends_on: [esp32-compiler]
+    restart: unless-stopped
+
+  # ESP32 firmware runs in Espressif's QEMU (GPL-2.0, an unmodified separate program) with
+  # no route out. The browser opens a WebSocket to it through the gateway.
+  esp32-sim:
+    <<: *hardened
+    build: ./services/esp32-sim
+    environment:
+      ALLOWED_ORIGINS: http://localhost:${WEB_PORT:-3000}
+      MAX_SESSIONS: "4"
+      SESSION_SECRET: *esp32-secret
+    tmpfs: ["/tmp:size=256m"]
+    pids_limit: 128
+    mem_limit: 2g
+    cpus: 2
+    networks:
+      sandbox:
+        aliases: [esp32-sim]
+    restart: unless-stopped
+
+  esp32-sim-gateway:
+    <<: *hardened
+    image: alpine/socat:1.8.0.3
+    command: TCP-LISTEN:8000,fork,reuseaddr TCP:esp32-sim:8000
+    ports: ["127.0.0.1:${ESP32_SIM_PORT:-8030}:8000"]
+    networks: [sandbox, edge]
+    depends_on: [esp32-sim]
+    restart: unless-stopped
+
+  # MQTT broker for the IoT lessons and the device dashboard. Browsers use the WebSocket
+  # port; real boards use MQTT over TLS on 8883 with the self-signed certificate below.
+  mqtt:
+    <<: *hardened
+    build:
+      context: .
+      dockerfile: services/mqtt/Dockerfile
+    environment:
+      MQTT_AUTH_SECRET: *mqtt-secret
+      MQTT_TLS_CERT: /certs/cert.pem
+      MQTT_TLS_KEY: /certs/key.pem
+    volumes: [mqtt-certs:/certs:ro]
+    ports:
+      - "127.0.0.1:${MQTT_WS_PORT:-8080}:8080"
+      - "127.0.0.1:${MQTT_TLS_PORT:-8883}:8883"
+    networks: [edge]
+    depends_on:
+      mqtt-certs: { condition: service_completed_successfully }
+    restart: unless-stopped
+
+  # Makes a self-signed certificate for the broker once (kept in the mqtt-certs volume).
+  mqtt-certs:
+    image: alpine/openssl:3.5.4
+    entrypoint: ["sh", "-c"]
+    command:
+      - >-
+        test -s /certs/key.pem || (openssl req -x509 -newkey rsa:2048 -nodes -days 825
+        -subj /CN=localhost -addext subjectAltName=DNS:localhost,IP:127.0.0.1
+        -keyout /certs/key.pem -out /certs/cert.pem && chmod 644 /certs/key.pem /certs/cert.pem)
+    volumes: [mqtt-certs:/certs]
+    network_mode: none
 
 volumes:
   pgdata: {}
+  mqtt-certs: {}
 
 networks:
   sandbox:

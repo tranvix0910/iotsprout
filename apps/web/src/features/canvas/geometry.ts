@@ -48,6 +48,36 @@ export function orthogonal(points: Point[]): Point[] {
   return out;
 }
 
+/** The segment of an orthogonal path nearest to `p`, as the index of its first corner. */
+export function nearestSegment(path: Point[], p: Point): number {
+  let best = 0;
+  let bestD = Infinity;
+  for (let i = 0; i + 1 < path.length; i++) {
+    const [a, b] = [path[i]!, path[i + 1]!];
+    const x = Math.min(Math.max(p[0], Math.min(a[0], b[0])), Math.max(a[0], b[0]));
+    const y = Math.min(Math.max(p[1], Math.min(a[1], b[1])), Math.max(a[1], b[1]));
+    const d = Math.hypot(p[0] - x, p[1] - y);
+    if (d < bestD) [best, bestD] = [i, d];
+  }
+  return best;
+}
+
+/**
+ * Bend points after sliding segment `i` of `path` (from wirePath) by `delta`, sideways only: a
+ * horizontal segment moves up or down, a vertical one left or right. The ends stay on their
+ * pins; a moved end segment gets a short stub from the pin so the wire still reaches it.
+ */
+export function moveSegment(path: Point[], i: number, delta: number): Point[] {
+  const [a, b] = [path[i]!, path[i + 1]!];
+  const horizontal = a[1] === b[1];
+  const shift = (q: Point): Point => (horizontal ? [q[0], q[1] + delta] : [q[0] + delta, q[1]]);
+  const out = path.map((q, k) => (k === i || k === i + 1 ? shift(q) : q));
+  // Keep the pins fixed: re-insert the original end and let orthogonal() add the corner.
+  if (i === 0) out.unshift(path[0]!);
+  if (i + 1 === path.length - 1) out.push(path.at(-1)!);
+  return orthogonal(out).slice(1, -1);
+}
+
 export const toSvgPath = (points: Point[]) =>
   points.map(([x, y], i) => `${i ? "L" : "M"}${x} ${y}`).join(" ");
 

@@ -1,6 +1,7 @@
 import { CLOCK_HZ } from "../avr/AvrRunner";
 import type { ModelRunner } from "./runner";
 import type { ArduinoPin } from "../avr/pins";
+import { UartTx } from "./uart";
 
 /** NMEA checksum: XOR of every character between `$` and `*`, as two hex digits. */
 export function nmeaChecksum(body: string): string {
@@ -87,15 +88,6 @@ export function nmeaBurst(f: GpsFix, time: Date): string {
   ].join("");
 }
 
-/** Board pins wired to a hardware UART's RX, by board: Serial (0) and the Mega's Serial1–3. */
-const UART_RX: Record<string, Record<string, number>> = {
-  uno: { D0: 0 },
-  nano: { D0: 0 },
-  mega: { D0: 0, D19: 1, D17: 2, D15: 3 },
-  // Serial1 (UART0) receives on GPIO 1, the Pico's GP1 and the Nano RP2040 Connect's RX.
-  rp2040: { D1: 0 },
-};
-
 /**
  * A u-blox NEO-6M GPS module (GY-NEO6MV2). Once a second it sends the NMEA burst for the set
  * position from TX at `baud` (9600 by default, 8N1). Wired to a board's hardware RX pin the
@@ -115,20 +107,15 @@ export class Gps implements GpsFix {
   fix = true;
   /** Bursts sent so far. */
   bursts = 0;
-  private readonly uart: number | undefined;
-  private queue: number[] = [];
-  private sending = false;
-  private readonly bitCycles: number;
+  private readonly uart: UartTx;
 
   constructor(
     private readonly runner: ModelRunner,
-    private readonly tx: ArduinoPin | undefined,
+    tx: ArduinoPin | undefined,
     private readonly start: Date = new Date(),
     baud = 9600,
   ) {
-    this.bitCycles = CLOCK_HZ / baud;
-    this.uart = tx ? UART_RX[runner.board.id]?.[tx] : undefined;
-    if (tx && this.uart === undefined) runner.setPin(tx, true); // UART idle level
+    this.uart = new UartTx(runner, tx, baud);
     const period = CLOCK_HZ;
     const tick = () => {
       this.send(nmeaBurst(this, this.time()));
@@ -144,34 +131,6 @@ export class Gps implements GpsFix {
   }
 
   private send(text: string): void {
-    if (!this.tx) return;
-    if (this.uart !== undefined) {
-      this.runner.writeSerial(text, this.uart);
-      return;
-    }
-    for (let i = 0; i < text.length; i++) this.queue.push(text.charCodeAt(i) & 0xff);
-    if (!this.sending) this.nextByte();
-  }
-
-  /** Bit-bang one byte: start bit, 8 data bits LSB first, stop bit. */
-  private nextByte(): void {
-    const byte = this.queue.shift();
-    const tx = this.tx!;
-    if (byte === undefined) {
-      this.sending = false;
-      return;
-    }
-    this.sending = true;
-    const levels = [false, ...Array.from({ length: 8 }, (_, i) => ((byte >> i) & 1) === 1), true];
-    const t0 = this.runner.cpu.cycles;
-    let bit = 0;
-    const step = () => {
-      this.runner.setPin(tx, levels[bit]!);
-      bit++;
-      const next = t0 + Math.round(bit * this.bitCycles) - this.runner.cpu.cycles;
-      if (bit < levels.length) this.runner.cpu.addClockEvent(step, Math.max(1, next));
-      else this.runner.cpu.addClockEvent(() => this.nextByte(), Math.max(1, next));
-    };
-    step();
+    this.uart.send(text);
   }
 }

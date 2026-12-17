@@ -73,7 +73,8 @@ function defineModule(def: PartDef): void {
       if (this.childElementCount) return;
       // Constant markup from packages/circuit, never user input.
       this.innerHTML = markup;
-      this.setAttribute("role", "img");
+      // An img's children are hidden from assistive tech, so a drawing with a pad is a group.
+      this.setAttribute("role", this.querySelector("[data-press]") ? "group" : "img");
       this.setAttribute("aria-label", def.label);
       const canvas = this.querySelector<HTMLCanvasElement>("canvas[data-screen]");
       this.context = canvas?.getContext("2d") ?? null;

@@ -156,6 +156,10 @@ test.describe("modules in the run loop", () => {
     await expect(touch).toHaveJSProperty("ledSignal", false, { timeout: 5000 });
     await pad.click();
     await expect(serial).toContainText("Touched: LED off", { timeout: 5000 });
+    // The pad is a named button for assistive tech and works from the keyboard.
+    await page.getByRole("button", { name: "Touch pad" }).focus();
+    await page.keyboard.press("Space");
+    await expect(serial).toContainText(/LED off[\s\S]*Touched: LED on/, { timeout: 5000 });
     expect(errors).toEqual([]);
   });
 

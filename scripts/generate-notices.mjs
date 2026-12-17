@@ -170,6 +170,18 @@ export const ARDUINO_LIBRARIES = {
     source: "https://github.com/adafruit/Adafruit_BMP280_Library",
     texts: ["Adafruit-BMP280.txt"],
   },
+  OneWire: {
+    license: "MIT",
+    copyright: "Copyright (c) 2007, Jim Studt; Copyright (C) 2000 Dallas Semiconductor Corporation",
+    source: "https://github.com/PaulStoffregen/OneWire",
+    texts: ["OneWire.txt"],
+  },
+  DallasTemperature: {
+    license: "MIT",
+    copyright: "Copyright (c) 2024 Miles Burton",
+    source: "https://github.com/milesburton/Arduino-Temperature-Control-Library",
+    texts: ["DallasTemperature.txt"],
+  },
   "PulseSensor Playground": {
     license: "MIT",
     copyright: "Copyright (c) 2015-2024 World Famous Electroncs LLC, Brooklyn, New York.",

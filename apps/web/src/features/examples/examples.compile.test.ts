@@ -237,6 +237,59 @@ describe.skipIf(!URL_)("starter examples compile and run", { timeout: 60_000 }, 
     expect(s.serial).toContain("Temperature: -5.5 C  Humidity: 87.0 %");
   });
 
+  it("DHT11 reads whole degrees and percent", () => {
+    const s = sim("dht11");
+    s.run(2600);
+    expect(s.serial).toContain("Temperature: 24 C  Humidity: 40 %");
+    s.input("dht1", "temperature", 31.4);
+    s.input("dht1", "humidity", 66.6);
+    s.run(2200);
+    expect(s.serial).toContain("Temperature: 31 C  Humidity: 67 %");
+  });
+
+  it("DS18B20 is found on the 1-Wire bus and reads the temperature set on it", () => {
+    const s = sim("ds18b20");
+    s.run(2000);
+    expect(s.serial).toContain("Sensors found: 1");
+    expect(s.serial).toContain("Temperature: 22.00 C");
+    s.input("ds1", "temperature", -10.125);
+    s.run(2000);
+    expect(s.serial).toContain("Temperature: -10.13 C");
+  });
+
+  it("Soil moisture prints the percentage and asks for water when dry", () => {
+    const s = sim("soil-moisture");
+    s.run(600);
+    expect(s.serial).toMatch(/Moisture: (29|30|31) % \(raw \d+\)\r\n/);
+    s.input("soil1", "moisture", 10);
+    s.run(600);
+    expect(s.serial).toMatch(/Moisture: (9|10|11) % \(raw \d+\) water me!/);
+    expect(s.tracker.board().outputs.D13).toBe(true);
+  });
+
+  it("Touch toggles the LED on each tap", () => {
+    const s = sim("ttp223");
+    s.run(100);
+    s.input("touch1", "touched", true);
+    s.run(100);
+    s.input("touch1", "touched", false);
+    s.run(100);
+    expect(s.serial).toBe("Touched: LED on\r\n");
+    s.input("touch1", "touched", true);
+    s.run(100);
+    expect(s.serial).toContain("Touched: LED off");
+  });
+
+  it("Line tracker steers toward the line", () => {
+    const s = sim("line-sensor");
+    s.run(400);
+    expect(s.serial).toContain("010 straight");
+    s.input("line1", "line2", false);
+    s.input("line1", "line3", true);
+    s.run(400);
+    expect(s.serial.trim().split(/\r?\n/).at(-1)).toBe("001 turn right");
+  });
+
   it("Ultrasonic prints the distance set on the sensor", () => {
     const s = sim("ultrasonic");
     s.run(600);

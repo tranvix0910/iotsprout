@@ -882,6 +882,66 @@ EXAMPLES.push(
     ),
   },
   {
+    id: "dht11",
+    title: "Temperature and humidity (DHT11)",
+    summary:
+      "The DHT sensor library reads whole degrees and percent every 2 s. Select it to change them.",
+    project: project(
+      MODULE.DHT11,
+      [part("dht1", "dht11", 300, 60, { temperature: 24, humidity: 40 })],
+      wires("dht1:VCC uno:5V red", "dht1:GND uno:GND.2 black", "dht1:DATA uno:2"),
+    ),
+  },
+  {
+    id: "ds18b20",
+    title: "1-Wire thermometer (DS18B20)",
+    summary:
+      "OneWire and DallasTemperature read the sensor on pin 2 once a second. Select it to change it.",
+    project: project(
+      MODULE.DS18B20,
+      [part("ds1", "ds18b20", 300, 60, { temperature: 22 })],
+      wires("ds1:VDD uno:5V red", "ds1:GND uno:GND.2 black", "ds1:DQ uno:2"),
+    ),
+  },
+  {
+    id: "soil-moisture",
+    title: "Soil moisture sensor",
+    summary:
+      "analogRead turns AOUT into a moisture percentage; the LED asks for water when it is dry.",
+    project: project(
+      MODULE.SOIL_MOISTURE,
+      [part("soil1", "soil-moisture", 320, 60, { moisture: 30 })],
+      wires("soil1:VCC uno:5V red", "soil1:GND uno:GND.2 black", "soil1:AOUT uno:A0 orange"),
+    ),
+  },
+  {
+    id: "ttp223",
+    title: "Touch sensor (TTP223)",
+    summary: "Each tap on the touch pad toggles the built-in LED. Tap the pad while running.",
+    project: project(
+      MODULE.TTP223,
+      [part("touch1", "ttp223", 320, 60)],
+      wires("touch1:VCC uno:5V red", "touch1:GND uno:GND.2 black", "touch1:SIG uno:2"),
+    ),
+  },
+  {
+    id: "line-sensor",
+    title: "Line tracking sensor",
+    summary:
+      "Three TCRT5000 channels tell a line follower which way to steer. Select it to move the line.",
+    project: project(
+      MODULE.LINE_SENSOR,
+      [part("line1", "line-sensor", 300, 40, { line2: true })],
+      wires(
+        "line1:VCC uno:5V red",
+        "line1:GND uno:GND.2 black",
+        "line1:OUT1 uno:2",
+        "line1:OUT2 uno:3 blue",
+        "line1:OUT3 uno:4 yellow",
+      ),
+    ),
+  },
+  {
     id: "gps",
     title: "GPS (NEO-6M)",
     summary:

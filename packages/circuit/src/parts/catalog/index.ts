@@ -43,6 +43,7 @@ import { max7219Matrix, max7219Matrix4 } from "./max7219";
 import { mfrc522 } from "./mfrc522";
 import { tm1637 } from "./tm1637";
 import { photodiodeModule } from "./photodiode";
+import { dht11, ds18b20, lineSensor, soilMoisture, ttp223 } from "./sensorModules";
 import { relayModule1, relayModule2 } from "./relayModule";
 import { stepperMotor, biaxialStepper } from "./motors";
 import { ssd1306I2c } from "./oledI2c";
@@ -119,6 +120,11 @@ export const MODULES = [
   ssd1306I2c,
   bmp280,
   photodiodeModule,
+  dht11,
+  ds18b20,
+  soilMoisture,
+  ttp223,
+  lineSensor,
   gpsNeo6m,
   ds3231,
   relayModule1,

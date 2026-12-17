@@ -89,6 +89,12 @@ export function elementProps(part: Part): Record<string, unknown> {
       return { ledPower: false, ledSignal: false };
     case "gas-sensor":
       return { ledPower: false, ledD0: false };
+    case "l298n":
+      return {
+        ...partDef(part.type).live,
+        enaJumper: p.enaJumper !== false,
+        enbJumper: p.enbJumper !== false,
+      };
     default:
       // Modules IoTSprout draws: their LEDs and shafts go back to rest when a run stops.
       // Analog parts draw their own value (capacitance, supply voltage) from the props.
@@ -118,7 +124,8 @@ function apply(el: HTMLElement & Record<string, unknown>, key: string, value: un
   }
   if (key === "pixels" && value instanceof Uint8Array && el.imageData instanceof ImageData) {
     const data = el.imageData.data;
-    // E-paper pixels are colour codes (0 black, 1 white, 2+ inks); others are on/off.
+    // E-paper pixels are colour codes (0 black, 1 white, 2+ inks), LED matrix pixels brightness
+    // levels (MATRIX_INK); others are on/off.
     const ink = el.ink as readonly (readonly number[])[] | undefined;
     for (let i = 0; i < value.length; i++) {
       const rgb = ink?.[value[i]!];

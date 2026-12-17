@@ -16,6 +16,18 @@ export const EPAPER_INK: readonly (readonly [number, number, number])[] = [
   [235, 120, 30],
 ];
 
+/**
+ * RGB of each MAX7219 matrix LED level (sim-core Max7219.matrix): 0 an unlit LED, 1–16 the
+ * intensity register + 1, brighter red at each step.
+ */
+export const MATRIX_INK: readonly (readonly [number, number, number])[] = [
+  [58, 16, 16],
+  ...Array.from({ length: 16 }, (_, i) => {
+    const k = 0.45 + (0.55 * (i + 1)) / 16;
+    return [Math.round(255 * k), Math.round(40 * k), Math.round(30 * k)] as const;
+  }),
+];
+
 /** Shows, rotates and labels the drawing's live elements (see circuit's catalog/art.ts). */
 function render(root: HTMLElement, live: Live): void {
   for (const el of root.querySelectorAll<SVGElement>("[data-show]"))
@@ -31,6 +43,10 @@ function render(root: HTMLElement, live: Live): void {
   }
   for (const el of root.querySelectorAll<SVGElement>("[data-text]"))
     el.textContent = String(live[el.dataset.text!] ?? "");
+  for (const el of root.querySelectorAll<SVGElement>("[data-opacity]")) {
+    const v = Number(live[el.dataset.opacity!] ?? 1);
+    el.style.opacity = String(Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : 1);
+  }
 }
 
 function defineModule(def: PartDef): void {
@@ -42,7 +58,8 @@ function defineModule(def: PartDef): void {
     /** A display's pixels; PartView writes them and calls redraw(). */
     imageData: ImageData | undefined;
     /** Colour of each pixel code, for displays with more than on/off pixels. */
-    readonly ink = def.model === "epaper" ? EPAPER_INK : undefined;
+    readonly ink =
+      def.model === "epaper" ? EPAPER_INK : def.model === "max7219" ? MATRIX_INK : undefined;
 
     connectedCallback() {
       if (this.childElementCount) return;
@@ -54,9 +71,11 @@ function defineModule(def: PartDef): void {
       this.context = canvas?.getContext("2d") ?? null;
       if (canvas && this.context) {
         this.imageData = this.context.createImageData(canvas.width, canvas.height);
-        // Paper is white until the first refresh; OLED glass starts dark.
+        // Paper is white until the first refresh; OLED glass starts dark; matrix LEDs unlit.
         if (def.model === "epaper") this.imageData.data.fill(255);
-        else for (let i = 3; i < this.imageData.data.length; i += 4) this.imageData.data[i] = 255;
+        else
+          for (let i = 0; i < this.imageData.data.length; i += 4)
+            this.imageData.data.set([...(this.ink?.[0] ?? [0, 0, 0]), 255], i);
         this.redraw();
       }
       render(this, this.values);

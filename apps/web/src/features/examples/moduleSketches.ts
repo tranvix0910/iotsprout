@@ -902,3 +902,269 @@ void setup() {
 
 void loop() {}
 `;
+
+export const MAX7219_MATRIX = `// MAX7219 8x8 LED matrix: a smiley, then a dot that runs across the rows. LedControl talks
+// to the chip on DIN (pin 11), CLK (pin 13) and CS (pin 10).
+#include <LedControl.h>
+
+LedControl matrix(11, 13, 10, 1); // DIN, CLK, CS, one module
+
+const byte SMILEY[8] = {
+  0b00111100,
+  0b01000010,
+  0b10100101,
+  0b10000001,
+  0b10100101,
+  0b10011001,
+  0b01000010,
+  0b00111100,
+};
+
+void setup() {
+  Serial.begin(9600);
+  matrix.shutdown(0, false); // the chip starts in shutdown mode
+  matrix.setIntensity(0, 8); // brightness 0-15
+  matrix.clearDisplay(0);
+}
+
+void loop() {
+  for (int row = 0; row < 8; row++) matrix.setRow(0, row, SMILEY[row]);
+  Serial.println("smiley");
+  delay(1500);
+  matrix.clearDisplay(0);
+  for (int i = 0; i < 64; i++) {
+    matrix.setLed(0, i / 8, i % 8, true);
+    delay(20);
+    matrix.setLed(0, i / 8, i % 8, false);
+  }
+}
+`;
+
+export const MAX7219_MATRIX_4 = `// Four chained MAX7219 matrices (the 4-in-1 module) scroll "HI!" from right to left.
+// Device 0 is the matrix nearest the input header, on the right.
+#include <LedControl.h>
+
+const int MODULES = 4;
+const int WIDTH = MODULES * 8;
+LedControl matrix(11, 13, 10, MODULES); // DIN, CLK, CS
+
+// Columns of each letter, left to right; bit 0 is the top row.
+const byte TEXT[] = {
+  0x7F, 0x08, 0x08, 0x7F, 0x00, // H
+  0x41, 0x7F, 0x41, 0x00,       // I
+  0x5F, 0x00, 0x00, 0x00,       // !
+};
+const int TEXT_LEN = sizeof(TEXT);
+
+void setup() {
+  Serial.begin(9600);
+  for (int m = 0; m < MODULES; m++) {
+    matrix.shutdown(m, false);
+    matrix.setIntensity(m, 4);
+    matrix.clearDisplay(m);
+  }
+}
+
+// Draw the text with its first column at x (0 = leftmost LED), one setRow per row and module.
+void draw(int x) {
+  for (int row = 0; row < 8; row++) {
+    for (int m = 0; m < MODULES; m++) {
+      byte bits = 0;
+      for (int c = 0; c < 8; c++) {
+        int i = (MODULES - 1 - m) * 8 + c - x; // module 0 is on the right
+        if (i >= 0 && i < TEXT_LEN && (TEXT[i] >> row) & 1) bits |= 0x80 >> c;
+      }
+      matrix.setRow(m, row, bits);
+    }
+  }
+}
+
+void loop() {
+  for (int x = WIDTH; x > -TEXT_LEN; x--) {
+    draw(x);
+    delay(40);
+  }
+  Serial.println("scrolled");
+}
+`;
+
+export const TM1637 = `// TM1637 4-digit display: a clock-style mm:ss counter with a blinking colon, brightness
+// stepping up every 10 seconds. CLK on pin 2, DIO on pin 3.
+#include <TM1637Display.h>
+
+TM1637Display display(2, 3);
+
+void setup() {
+  Serial.begin(9600);
+  display.setBrightness(0);
+  display.clear();
+}
+
+void loop() {
+  unsigned long s = millis() / 1000;
+  int shown = (s / 60) * 100 + s % 60;
+  bool colon = (millis() / 500) % 2 == 0;
+  display.setBrightness((s / 10) % 8);
+  display.showNumberDecEx(shown, colon ? 0b01000000 : 0, true);
+  static unsigned long printed = 99999;
+  if (s != printed) {
+    printed = s;
+    Serial.print("time ");
+    Serial.println(shown);
+  }
+  delay(100);
+}
+`;
+
+export const MFRC522_READER = `// RC522 RFID reader: prints each card's UID and the text in block 4. Tick "Card on the
+// reader" in the properties panel to present the card; change its UID there.
+// SDA (chip select) on pin 10, RST on pin 9, SCK 13, MOSI 11, MISO 12.
+#include <SPI.h>
+#include <MFRC522.h>
+
+MFRC522 rfid(10, 9);
+MFRC522::MIFARE_Key key;
+
+void setup() {
+  Serial.begin(9600);
+  SPI.begin();
+  rfid.PCD_Init();
+  for (byte i = 0; i < 6; i++) key.keyByte[i] = 0xFF; // factory key A
+  Serial.println("Present a card");
+}
+
+void loop() {
+  if (!rfid.PICC_IsNewCardPresent() || !rfid.PICC_ReadCardSerial()) return;
+  Serial.print("Card UID:");
+  for (byte i = 0; i < rfid.uid.size; i++) {
+    Serial.print(rfid.uid.uidByte[i] < 0x10 ? " 0" : " ");
+    Serial.print(rfid.uid.uidByte[i], HEX);
+  }
+  Serial.println();
+
+  byte block = 4;
+  if (rfid.PCD_Authenticate(MFRC522::PICC_CMD_MF_AUTH_KEY_A, block, &key, &rfid.uid) ==
+      MFRC522::STATUS_OK) {
+    byte text[16] = "Hello, IoT!";
+    rfid.MIFARE_Write(block, text, 16);
+    byte buffer[18];
+    byte size = sizeof(buffer);
+    if (rfid.MIFARE_Read(block, buffer, &size) == MFRC522::STATUS_OK) {
+      Serial.print("Block 4: ");
+      Serial.println((char *)buffer);
+    }
+  }
+  rfid.PICC_HaltA();
+  rfid.PCD_StopCrypto1();
+}
+`;
+
+export const DC_MOTOR = `// DC motor: an L293D drives the motor between OUT1 and OUT2. EN1 (pin 9) sets the speed with
+// PWM; IN1 (pin 8) and IN2 (pin 7) set the direction. Both inputs the same brakes it.
+const int EN1 = 9, IN1 = 8, IN2 = 7;
+
+void spin(bool forward, int speed) {
+  digitalWrite(IN1, forward ? HIGH : LOW);
+  digitalWrite(IN2, forward ? LOW : HIGH);
+  analogWrite(EN1, speed);
+  Serial.print(forward ? "forward " : "backward ");
+  Serial.println(speed);
+  delay(1500);
+}
+
+void setup() {
+  Serial.begin(9600);
+  pinMode(EN1, OUTPUT);
+  pinMode(IN1, OUTPUT);
+  pinMode(IN2, OUTPUT);
+}
+
+void loop() {
+  spin(true, 255);
+  spin(true, 128); // half the voltage on average: half the speed
+  spin(false, 255);
+  digitalWrite(IN1, LOW);
+  digitalWrite(IN2, LOW);
+  Serial.println("brake");
+  delay(1000);
+}
+`;
+
+export const L298N = `// L298N: two DC motors. Motor A's ENA jumper is off, so pin 9's PWM sets its speed; motor B's
+// ENB jumper is on, so it always runs at full speed. IN1/IN2 and IN3/IN4 set the directions.
+const int ENA = 9, IN1 = 8, IN2 = 7, IN3 = 5, IN4 = 4;
+
+void setup() {
+  Serial.begin(9600);
+  pinMode(ENA, OUTPUT);
+  pinMode(IN1, OUTPUT);
+  pinMode(IN2, OUTPUT);
+  pinMode(IN3, OUTPUT);
+  pinMode(IN4, OUTPUT);
+}
+
+void loop() {
+  // A and B forward; A speeds up.
+  digitalWrite(IN1, HIGH);
+  digitalWrite(IN2, LOW);
+  digitalWrite(IN3, HIGH);
+  digitalWrite(IN4, LOW);
+  for (int speed = 64; speed <= 255; speed += 191) {
+    analogWrite(ENA, speed);
+    Serial.print("A forward ");
+    Serial.println(speed);
+    delay(1500);
+  }
+  // Both backward at full speed.
+  digitalWrite(IN1, LOW);
+  digitalWrite(IN2, HIGH);
+  digitalWrite(IN3, LOW);
+  digitalWrite(IN4, HIGH);
+  Serial.println("both backward");
+  delay(1500);
+  // Brake both.
+  digitalWrite(IN2, LOW);
+  digitalWrite(IN4, LOW);
+  Serial.println("brake");
+  delay(1000);
+}
+`;
+
+export const ULN2003 = `// 28BYJ-48 stepper on a ULN2003 board: one output turn with full steps (2048 per turn, the
+// Stepper library), then one turn back with half steps (4096 per turn, written by hand).
+// The board's LEDs A-D show which coils are on.
+#include <Stepper.h>
+
+const int IN1 = 8, IN2 = 9, IN3 = 10, IN4 = 11;
+const int FULL_STEPS = 2048;
+// The library energizes its pins 1+3, 2+3, 2+4, 1+4, so give it IN1, IN3, IN2, IN4.
+Stepper motor(FULL_STEPS, IN1, IN3, IN2, IN4);
+
+// Half steps: one coil, then two neighbours, then the next one alone.
+const byte HALF[8] = {0b0001, 0b0011, 0b0010, 0b0110, 0b0100, 0b1100, 0b1000, 0b1001};
+
+void coils(byte bits) {
+  digitalWrite(IN1, bits & 1);
+  digitalWrite(IN2, bits & 2);
+  digitalWrite(IN3, bits & 4);
+  digitalWrite(IN4, bits & 8);
+}
+
+void setup() {
+  Serial.begin(9600);
+  motor.setSpeed(10); // rpm; the 28BYJ-48 manages about 15 at 5 V
+}
+
+void loop() {
+  Serial.println("full steps: one turn forward");
+  motor.step(FULL_STEPS);
+  delay(500);
+  Serial.println("half steps: one turn back");
+  for (int i = 4096; i > 0; i--) {
+    coils(HALF[i & 7]);
+    delay(2);
+  }
+  coils(0); // coils off: it holds by its gearbox and does not heat up
+  delay(500);
+}
+`;

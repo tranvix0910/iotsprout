@@ -27,6 +27,7 @@ export class L293d {
   private since: number;
   private last: number;
   private levels = new Map<ArduinoPin, boolean>();
+  private listeners: (() => void)[] = [];
   /** Motor shaft angles in degrees, from the speed history. */
   readonly angles = [0, 0];
   /** Average speed (−1…1) of each motor over the last window read. */
@@ -52,6 +53,7 @@ export class L293d {
       if (!watched.has(p)) return;
       this.advance();
       this.levels.set(p, high);
+      for (const fn of this.listeners) fn();
     });
   }
 
@@ -71,6 +73,16 @@ export class L293d {
       const y = (p: PinSource | undefined): DriverOutput => (en ? (this.level(p) ? 1 : 0) : "z");
       return [y(b.inA), y(b.inB)];
     });
+  }
+
+  /** Output `n` (1Y–4Y), off without motor supply: what a motor part wired to it sees. */
+  output(n: number): DriverOutput | undefined {
+    return this.powered ? this.outputs()[n - 1] : "z";
+  }
+
+  /** Called after any input changes, once the outputs follow it. */
+  onChange(fn: () => void): void {
+    this.listeners.push(fn);
   }
 
   /** Drive of each motor right now: +1 forward, −1 backward, 0 braked or coasting. */

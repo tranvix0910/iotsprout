@@ -1,429 +1,492 @@
-# Kế hoạch: robot, xe tự lái và drone mô phỏng 3D
+# Plan: robots, self-driving vehicles and drones in a 3D simulator
 
-Bản nháp ngày 2026-12-18, để chủ dự án duyệt. Khi duyệt xong, các task ở mục 8 sẽ được chuyển vào
-`docs/TASKS.md` thành **Phase 15: Robotics và 3D** (milestone M6), mỗi task một issue.
+Draft of 2026-12-18, approved by the owner. The tasks in section 8 are in `docs/TASKS.md` as
+**Phase 15: Robotics and 3D** (milestone M6), one GitHub issue per task.
 
-## 1. Mục tiêu
+## 1. Goal
 
-Người học làm trọn một vòng trên trình duyệt:
+A learner completes a full loop in the browser:
 
-1. **Thiết kế** robot trong không gian 3D từ linh kiện cơ khí (khung, bánh, khớp, motor, cánh quạt,
-   thân tàu, pin, giá gắn cảm biến). Trang tự tính khối lượng, trọng tâm, lực đẩy/khối lượng, thời gian
-   chạy hoặc bay ước tính.
-2. **Đi dây** trên canvas mạch đang có (Uno, Nano, Mega, Pico, ESP32 + driver, servo, cảm biến).
-3. **Viết code** Arduino; firmware thật chạy trong trình mô phỏng như các bài hiện nay.
-4. **Chạy trong sa bàn 3D có vật lý.** Motor, servo và ESC nhận tín hiệu từ firmware; cảm biến đọc
-   giá trị từ sa bàn.
-5. **Được chấm bài tự động** theo kết quả trong sa bàn, ví dụ "tới đích trong 30 s mà không va chạm".
+1. **Design** a robot in 3D from mechanical parts (frames, wheels, joints, motors, propellers, hulls,
+   batteries, sensor mounts). The page computes mass, centre of mass, thrust-to-weight ratio and
+   estimated run or flight time.
+2. **Wire** it on the existing circuit canvas (Uno, Nano, Mega, Pico, ESP32 plus drivers, servos,
+   sensors).
+3. **Write** Arduino code; the real firmware runs in the simulator, as in today's lessons.
+4. **Run it in a 3D physics sandbox.** Motors, servos and ESCs take their signals from the firmware;
+   sensors read their values from the sandbox.
+5. **Get auto-graded** on what happens in the sandbox, for example "reach the goal within 30 s
+   without a collision".
 
-Mọi loại robot dùng chung một lõi: `packages/world` (vật lý), `packages/robot` (thiết kế) và
-`features/robot` (giao diện 3D). Mỗi loại robot chỉ thêm linh kiện, mô hình lực riêng, sa bàn mẫu và bài học.
+Every robot type shares one core: `packages/world` (physics), `packages/robot` (design) and
+`features/robot` (3D UI). Each robot type only adds its parts, its own force models, sample
+sandboxes and lessons.
 
-## 2. Hiện trạng dùng lại được (đã đọc code trên `main`)
+## 2. What we can reuse (read from the code on `main`)
 
-- `packages/sim-core`: firmware chạy trong Web Worker (`runtime/worker.ts`, `SimulationHost.ts`),
-  thời gian tính theo chu kỳ 16 MHz (`CLOCK_HZ`), model thiết bị gắn qua giao diện `ModelRunner`.
-- Model có sẵn dùng cho robot: `Hcsr04`, `Mpu6050`, `Bmp280`, `Gps`, `L293d` (đã tích phân tốc độ motor
-  theo duty PWM), `A4988`, `Stepper`, `RotaryEncoder`, `Hx711`, `Ir` (remote), `Pir`, `FlameSensor`,
-  `Ws2812`. Đợt boards/modules đang chạy thêm module dò line, motor DC, L298N, 28BYJ-48 + ULN2003.
-- `packages/grader`: luật chấm theo pin và trạng thái linh kiện, chạy headless trong `grade.worker.ts`.
-- `@iotsprout/mqtt` và `services/mqtt` (Phase 11): dùng cho bài nhiều robot và trạm điều khiển mặt đất.
-- `services/esp32-sim`: ESP32 chạy bằng QEMU ở server. **Giới hạn:** shim GPIO không thấy I2C/SPI, và
-  QEMU không khóa theo thời gian thực. Vì vậy robot cần vòng điều khiển nhanh chạy trước trên Uno,
-  Nano, Mega hoặc Pico. Các board này chạy ngay trong worker nên có thể chạy **lockstep** với vật lý:
-  CPU chạy 1 ms, vật lý bước 1 ms, cảm biến cập nhật, rồi lặp lại.
+- `packages/sim-core`: firmware runs in a Web Worker (`runtime/worker.ts`, `SimulationHost.ts`),
+  time is counted in 16 MHz cycles (`CLOCK_HZ`), and device models attach through the `ModelRunner`
+  interface.
+- Existing models useful for robots: `Hcsr04`, `Mpu6050`, `Bmp280`, `Gps`, `L293d` (already
+  integrates motor speed from the PWM duty), `A4988`, `Stepper`, `RotaryEncoder`, `Hx711`, `Ir`
+  (remote), `Pir`, `FlameSensor`, `Ws2812`. The boards and modules workflow is adding the line
+  tracking module, DC motor, L298N, and 28BYJ-48 + ULN2003.
+- `packages/grader`: grading rules on pins and part state, run headless in `grade.worker.ts`.
+- `@iotsprout/mqtt` and `services/mqtt` (Phase 11): used for multi-robot lessons and ground
+  control stations.
+- `services/esp32-sim`: the ESP32 runs in QEMU on the server. **Limits:** the GPIO shim does not see
+  I2C or SPI, and QEMU is not locked to simulated time. So robots that need a fast control loop run
+  first on the Uno, Nano, Mega or Pico. Those boards run inside the worker, so they can run in
+  **lockstep** with the physics: the CPU runs 1 ms, physics steps 1 ms, sensors update, repeat.
 
-## 3. Danh mục robot, drone và xe tự lái
+## 3. Catalog of robots, drones and self-driving vehicles
 
-Cột "Đợt" khớp với mục 9. Ký hiệu cột Board: U = Uno/Nano, M = Mega, P = Pico, E = ESP32 (cần T15.30).
+The "Wave" column matches section 9. Board column: U = Uno/Nano, M = Mega, P = Pico,
+E = ESP32 (needs T15.30).
 
-### 3.1 Xe và robot đi bằng bánh
+### 3.1 Wheeled vehicles and robots
 
-| #   | Loại                                             | Cơ cấu                                   | Mô phỏng 3D                                                                     | Board | Đợt |
-| --- | ------------------------------------------------ | ---------------------------------------- | ------------------------------------------------------------------------------- | ----- | --- |
-| W1  | Xe 2 bánh vi sai (2WD)                           | 2 motor TT + bánh tự lựa, L298N          | 2 khớp quay có motor, ma sát lăn, bánh tự lựa là khớp cầu                       | U     | B   |
-| W2  | Xe 4 bánh vi sai (4WD)                           | 4 motor, rẽ bằng trượt bánh              | 4 khớp quay, ma sát ngang của lốp quyết định độ trượt                           | U     | B   |
-| W3  | Xe lái kiểu ô tô (Ackermann)                     | 1 servo bẻ lái + 1 motor kéo qua vi sai  | khớp lái quay theo góc servo, hình học Ackermann, giảm xóc lò xo                | U     | B   |
-| W4  | Xe đua tỉ lệ 1/10 (kiểu F1TENTH)                 | Ackermann + ESC brushless                | như W3, thêm ESC, mô hình lốp có trượt (Pacejka rút gọn)                        | U, E  | D   |
-| W5  | Xe bánh Mecanum                                  | 4 bánh con lăn 45°, đi ngang được        | bánh là hình trụ; lực ma sát tách theo hướng con lăn (lực tự tính)              | M     | C   |
-| W6  | Xe bánh omni 3 bánh (kiwi)                       | 3 bánh omni lệch nhau 120°               | như W5, con lăn 90°                                                             | U     | C   |
-| W7  | Xe xích (tank)                                   | 2 motor, 2 dải xích                      | mỗi bên 5–7 bánh ẩn chịu lực; xích vẽ bằng texture chạy theo tốc độ             | U     | C   |
-| W8  | Xe 6 bánh rocker-bogie (kiểu xe tự hành sao Hỏa) | 6 motor + 4 servo lái                    | khớp rocker và bogie tự do, địa hình đá gồ ghề                                  | M     | E   |
-| W9  | Robot 2 bánh tự cân bằng                         | 2 motor + MPU6050 + encoder              | con lắc ngược: thân cao, trọng tâm trên trục bánh                               | U     | C   |
-| W10 | Ballbot                                          | 3 bánh omni đẩy quả bóng                 | quả bóng là vật thể riêng, bánh omni tiếp xúc trên bóng                         | M     | E   |
-| W11 | Xe kéo rơ-moóc                                   | Ackermann + toa kéo                      | khớp cầu nối toa, bài lùi xe có toa                                             | U     | E   |
-| W12 | Robot hút bụi                                    | 2WD tròn + bumper + cảm biến chống rơi   | bumper là cảm biến va chạm, chống rơi là raycast xuống sàn, bản đồ vùng đã quét | U     | C   |
-| W13 | Xe tuần tra kho (AGV)                            | 2WD hoặc Mecanum + RFID/mã vạch trên sàn | thẻ RC522 đặt trên sàn, đọc khi xe đi qua                                       | U, M  | D   |
-| W14 | Robot sumo / thi đấu                             | 2WD nặng, cảm biến line ở viền           | sàn tròn, 2 robot đẩy nhau, robot đối thủ do AI dựng sẵn                        | U     | D   |
-| W15 | Xe đạp / xe máy tự cân bằng                      | 1 servo lái + motor + MPU6050            | cân bằng bằng cách bẻ lái, mô hình xe 2 bánh dọc                                | U     | E   |
+| #   | Type                                      | Mechanism                                   | 3D simulation                                                                          | Board | Wave |
+| --- | ----------------------------------------- | ------------------------------------------- | -------------------------------------------------------------------------------------- | ----- | ---- |
+| W1  | Two-wheel differential drive (2WD)        | 2 TT motors + caster wheel, L298N           | 2 motorised revolute joints, rolling friction, the caster is a ball joint              | U     | B    |
+| W2  | Four-wheel differential drive (4WD)       | 4 motors, skid steering                     | 4 revolute joints; tyre lateral friction decides how much it skids                     | U     | B    |
+| W3  | Car-like steering (Ackermann)             | 1 steering servo + 1 drive motor via a diff | steering joints follow the servo angle, Ackermann geometry, spring suspension          | U     | B    |
+| W4  | 1/10 scale race car (F1TENTH style)       | Ackermann + brushless ESC                   | like W3, plus ESC and a tyre model with slip (simplified Pacejka)                      | U, E  | D    |
+| W5  | Mecanum wheel vehicle                     | 4 wheels with 45° rollers, moves sideways   | wheels are cylinders; friction force split along the roller direction (custom force)   | M     | C    |
+| W6  | Three-wheel omni vehicle (kiwi drive)     | 3 omni wheels 120° apart                    | like W5, rollers at 90°                                                                | U     | C    |
+| W7  | Tracked vehicle (tank)                    | 2 motors, 2 tracks                          | 5–7 hidden load wheels per side; the track is drawn with a texture scrolling at speed  | U     | C    |
+| W8  | Six-wheel rocker-bogie (Mars rover style) | 6 motors + 4 steering servos                | free rocker and bogie joints, rough rocky terrain                                      | M     | E    |
+| W9  | Two-wheel self-balancing robot            | 2 motors + MPU6050 + encoders               | inverted pendulum: tall body, centre of mass above the wheel axle                      | U     | C    |
+| W10 | Ballbot                                   | 3 omni wheels driving a ball                | the ball is its own body; omni wheels touch the ball                                   | M     | E    |
+| W11 | Car with trailer                          | Ackermann + towed trailer                   | ball joint hitch, reversing-with-trailer lesson                                        | U     | E    |
+| W12 | Robot vacuum cleaner                      | round 2WD + bumper + cliff sensors          | bumper is a contact sensor, cliff sensors are raycasts to the floor, map of swept area | U     | C    |
+| W13 | Warehouse patrol vehicle (AGV)            | 2WD or Mecanum + RFID or barcodes on floor  | RC522 tags placed on the floor, read when the vehicle passes over                      | U, M  | D    |
+| W14 | Sumo / competition robot                  | heavy 2WD, line sensors at the edge         | round ring, 2 robots push each other, the opponent is a built-in AI                    | U     | D    |
+| W15 | Self-balancing bicycle / motorbike        | 1 steering servo + motor + MPU6050          | balances by steering, single-track two-wheel model                                     | U     | E    |
 
-### 3.2 Kiểu tự lái (áp dụng cho các xe ở 3.1)
+### 3.2 Self-driving behaviours (apply to the vehicles in 3.1)
 
-| #   | Kiểu                             | Cảm biến                             | Thuật toán dạy                                   | Mô phỏng 3D                                    | Đợt     |
-| --- | -------------------------------- | ------------------------------------ | ------------------------------------------------ | ---------------------------------------------- | ------- |
-| A1  | Dò line                          | 2–5 mắt hồng ngoại, mảng 8 mắt QTR   | so sánh trái/phải, PID                           | lấy mẫu màu sàn dưới từng mắt từ bản đồ line   | B       |
-| A2  | Tránh vật cản                    | HC-SR04, có thể gắn servo để quét    | dừng, quay đầu, chọn hướng trống                 | raycast trong nón 15°                          | B       |
-| A3  | Bám tường                        | 1–2 HC-SR04 hoặc VL53L0X bên hông    | PID giữ khoảng cách                              | raycast ngang                                  | B       |
-| A4  | Giải mê cung (Micromouse)        | 3–5 cảm biến khoảng cách + encoder   | luật bàn tay trái, flood fill                    | mê cung 16×16 ô sinh ngẫu nhiên có seed        | C       |
-| A5  | Odometry, đi tới tọa độ          | encoder + MPU6050                    | tính vị trí từ quãng đường và góc quay           | so với vị trí thật để chấm sai số              | C       |
-| A6  | Bám theo vật / người             | HC-SR04 hoặc cảm biến hồng ngoại     | giữ khoảng cách và hướng                         | vật mục tiêu di chuyển theo kịch bản           | C       |
-| A7  | Theo GPS waypoint                | GPS + la bàn QMC5883L                | tính hướng và khoảng cách tới điểm kế tiếp       | sa bàn ngoài trời lớn, có tọa độ địa lý        | D       |
-| A8  | Lidar 2D, dựng bản đồ, tìm đường | lidar quét 360° (UART)               | lưới chiếm chỗ, A*, SLAM đơn giản                | 360 tia raycast mỗi vòng quay                  | E       |
-| A9  | Bám làn bằng camera              | camera ảo                            | ngưỡng ảnh, tìm vạch làn                         | render ảnh nhỏ từ camera gắn trên xe (mục 5.5) | E       |
-| A10 | Đọc biển báo, đèn giao thông     | camera ảo hoặc cảm biến màu TCS34725 | nhận màu, dừng khi đèn đỏ                        | biển báo và đèn tín hiệu có kịch bản           | D       |
-| A11 | Đỗ xe tự động                    | HC-SR04 bên hông và phía sau         | tìm khoảng trống, lùi theo quỹ đạo               | bãi đỗ có xe đậu sẵn                           | D       |
-| A12 | Học theo người lái (end-to-end)  | camera ảo                            | ghi dữ liệu lái tay, mô hình chạy ngoài firmware | ghi ảnh + góc lái, chạy mô hình qua MQTT       | Backlog |
-| A13 | Đoàn xe và giao lộ               | các cảm biến trên + MQTT             | chạy theo đoàn, nhường đường                     | nhiều robot trong một sa bàn (T15.27)          | E       |
+| #   | Behaviour                        | Sensors                                  | Algorithm taught                                        | 3D simulation                                        | Wave |
+| --- | -------------------------------- | ---------------------------------------- | ------------------------------------------------------- | ---------------------------------------------------- | ---- |
+| A1  | Line following                   | 2–5 IR eyes, 8-eye QTR array             | left/right compare, PID                                 | sample the floor colour under each eye from line map | B    |
+| A2  | Obstacle avoidance               | HC-SR04, optionally on a scanning servo  | stop, turn, pick the free direction                     | raycasts in a 15° cone                               | B    |
+| A3  | Wall following                   | 1–2 side HC-SR04 or VL53L0X              | PID on distance                                         | horizontal raycasts                                  | B    |
+| A4  | Maze solving (Micromouse)        | 3–5 distance sensors + encoders          | left-hand rule, flood fill                              | seeded random 16×16 maze                             | C    |
+| A5  | Odometry, drive to a coordinate  | encoders + MPU6050                       | position from distance travelled and turn angle         | compared with the true pose to grade the error       | C    |
+| A6  | Follow an object or person       | HC-SR04 or IR sensor                     | hold distance and heading                               | target moves along a script                          | C    |
+| A7  | GPS waypoint navigation          | GPS + QMC5883L compass                   | bearing and distance to the next waypoint               | large outdoor sandbox with geographic coordinates    | D    |
+| A8  | 2D lidar, mapping, path planning | 360° scanning lidar (UART)               | occupancy grid, A\*, simple SLAM                        | 360 raycasts per revolution                          | E    |
+| A9  | Camera lane keeping              | virtual camera                           | image thresholding, lane line detection                 | small image rendered from a car camera (section 5.5) | E    |
+| A10 | Traffic signs and lights         | virtual camera or TCS34725 colour sensor | colour recognition, stop on red                         | scripted signs and traffic lights                    | D    |
+| A11 | Automatic parking                | side and rear HC-SR04                    | find a gap, reverse along a path                        | car park with parked cars                            | D    |
+| A12 | Behaviour cloning (end-to-end)   | virtual camera                           | record manual driving, run a model outside the firmware | record images + steering angle, run model over MQTT  | F    |
+| A13 | Platooning and intersections     | the sensors above + MQTT                 | follow in a convoy, give way                            | several robots in one sandbox (T15.27)               | E    |
 
-### 3.3 Robot có chân
+### 3.3 Legged robots
 
-| #   | Loại                           | Cơ cấu                       | Mô phỏng 3D                                          | Board       | Đợt |
-| --- | ------------------------------ | ---------------------------- | ---------------------------------------------------- | ----------- | --- |
-| L1  | Biped nhỏ (kiểu Otto)          | 4 servo SG90                 | chuỗi khớp có motor vị trí, bàn chân phẳng có ma sát | U           | C   |
-| L2  | Biped 6–10 bậc                 | 6–10 servo qua PCA9685       | multibody joint, cân bằng tĩnh theo trọng tâm        | U, M        | E   |
-| L3  | Quadruped 8 servo              | 4 chân × 2 khớp              | multibody, dáng đi trot/crawl                        | U + PCA9685 | D   |
-| L4  | Quadruped 12 servo (robot chó) | 4 chân × 3 khớp + MPU6050    | như L3, động học nghịch 3 khớp                       | M + PCA9685 | E   |
-| L5  | Hexapod 12 / 18 servo          | 6 chân × 2–3 khớp            | dáng đi 3 chân luân phiên, đi trên dốc               | M + PCA9685 | E   |
-| L6  | Robot nhện kiểu Theo Jansen    | 1–2 motor + cơ cấu thanh nối | chuỗi khép kín bằng impulse joint                    | U           | E   |
+| #   | Type                             | Mechanism                   | 3D simulation                                           | Board       | Wave |
+| --- | -------------------------------- | --------------------------- | ------------------------------------------------------- | ----------- | ---- |
+| L1  | Small biped (Otto style)         | 4 SG90 servos               | chain of position-motor joints, flat feet with friction | U           | C    |
+| L2  | Biped with 6–10 DOF              | 6–10 servos via PCA9685     | multibody joints, static balance on the centre of mass  | U, M        | E    |
+| L3  | Quadruped, 8 servos              | 4 legs × 2 joints           | multibody, trot and crawl gaits                         | U + PCA9685 | D    |
+| L4  | Quadruped, 12 servos (robot dog) | 4 legs × 3 joints + MPU6050 | like L3, 3-joint inverse kinematics                     | M + PCA9685 | E    |
+| L5  | Hexapod, 12 / 18 servos          | 6 legs × 2–3 joints         | alternating tripod gait, walking on slopes              | M + PCA9685 | E    |
+| L6  | Theo Jansen walker               | 1–2 motors + linkage        | closed kinematic chains with impulse joints             | U           | E    |
 
-### 3.4 Cánh tay và robot cố định
+### 3.4 Arms and fixed robots
 
-| #   | Loại                                   | Cơ cấu                                | Mô phỏng 3D                                            | Board | Đợt     |
-| --- | -------------------------------------- | ------------------------------------- | ------------------------------------------------------ | ----- | ------- |
-| R1  | Pan-tilt                               | 2 servo, gắn cảm biến hoặc laser      | 2 khớp quay; tia laser vẽ chấm lên tường               | U     | B       |
-| R2  | Cánh tay 2–3 bậc                       | 2–3 servo                             | multibody, động học thuận/nghịch                       | U     | C       |
-| R3  | Cánh tay 4–6 bậc có kẹp                | 4–6 servo, kẹp servo                  | kẹp gắp vật nhờ ma sát tiếp xúc, vật có khối lượng     | U, M  | C       |
-| R4  | SCARA                                  | 2 khớp quay + trục đứng stepper       | khớp quay + khớp tịnh tiến                             | U     | D       |
-| R5  | Máy vẽ XY / plotter                    | 2 stepper A4988 + servo nâng bút      | 2 khớp tịnh tiến, nét bút vẽ lên texture giấy          | U     | B       |
-| R6  | Máy CNC / máy khắc laser mini          | 3 stepper, chạy G-code                | như R5 + trục Z, vết cắt hiện trên phôi                | U     | D       |
-| R7  | Máy in 3D (mô phỏng di chuyển đầu in)  | 3–4 stepper + gia nhiệt               | đầu in đắp từng lớp sợi nhựa (dựng mesh theo đường đi) | M     | E       |
-| R8  | Delta robot                            | 3 servo + tay song song               | chuỗi khép kín, động học song song                     | U     | E       |
-| R9  | Băng chuyền phân loại                  | motor + cảm biến màu + servo gạt      | băng chuyền là bề mặt có vận tốc, vật lăn trên băng    | U     | C       |
-| R10 | Tháp pháo bám mục tiêu (bắn bóng mềm)  | pan-tilt + motor bắn                  | đạn là vật thể bay theo quỹ đạo                        | U     | D       |
-| R11 | Con lắc ngược trên xe ray              | 1 motor + encoder                     | xe chạy trên ray, con lắc gắn khớp tự do               | U     | C       |
-| R12 | Bóng cân bằng trên tấm (ball-on-plate) | 2 servo nghiêng tấm + cảm biến vị trí | quả bóng lăn trên tấm nghiêng                          | U     | D       |
-| R13 | Robot giải Rubik / chơi cờ             | nhiều servo hoặc stepper              | Backlog: cần mô phỏng nhiều vật nhỏ và nhận diện       | —     | Backlog |
+| #   | Type                                | Mechanism                               | 3D simulation                                                                                 | Board | Wave |
+| --- | ----------------------------------- | --------------------------------------- | --------------------------------------------------------------------------------------------- | ----- | ---- |
+| R1  | Pan-tilt                            | 2 servos, carries a sensor or laser     | 2 revolute joints; the laser draws a dot on the wall                                          | U     | B    |
+| R2  | 2–3 DOF arm                         | 2–3 servos                              | multibody, forward and inverse kinematics                                                     | U     | C    |
+| R3  | 4–6 DOF arm with gripper            | 4–6 servos, servo gripper               | gripper holds objects by contact friction, objects have mass                                  | U, M  | C    |
+| R4  | SCARA                               | 2 revolute joints + vertical stepper    | revolute + prismatic joints                                                                   | U     | D    |
+| R5  | XY plotter                          | 2 A4988 steppers + pen-lift servo       | 2 prismatic joints, pen strokes drawn on a paper texture                                      | U     | B    |
+| R6  | Mini CNC / laser engraver           | 3 steppers, runs G-code                 | like R5 plus a Z axis, cuts show on the workpiece                                             | U     | D    |
+| R7  | 3D printer (print head motion)      | 3–4 steppers + heater                   | the head lays filament layer by layer (mesh built from the path)                              | M     | E    |
+| R8  | Delta robot                         | 3 servos + parallel arms                | closed chains, parallel kinematics                                                            | U     | E    |
+| R9  | Sorting conveyor                    | motor + colour sensor + pusher servo    | the belt is a surface with velocity, objects ride on it                                       | U     | C    |
+| R10 | Target-tracking turret (soft balls) | pan-tilt + launcher motor               | projectiles fly ballistic paths                                                               | U     | D    |
+| R11 | Inverted pendulum on a cart         | 1 motor + encoder                       | cart on a rail, pendulum on a free joint                                                      | U     | C    |
+| R12 | Ball on plate                       | 2 servos tilt a plate + position sensor | ball rolls on the tilted plate                                                                | U     | D    |
+| R13 | Rubik's cube solver / chess robot   | several servos or steppers              | many small bodies (cubies, chess pieces) with scripted recognition; arm or gripper moves them | M     | F    |
 
-### 3.5 Drone và máy bay
+### 3.5 Drones and aircraft
 
-| #   | Loại                            | Cơ cấu                                    | Mô phỏng 3D                                                         | Board | Đợt     |
-| --- | ------------------------------- | ----------------------------------------- | ------------------------------------------------------------------- | ----- | ------- |
-| D1  | Giá thử 1 trục (gimbal rig)     | 2 motor trên thanh quay quanh 1 trục      | 1 khớp quay; bài nhập môn PID cho drone                             | U, P  | C       |
-| D2  | Khí cầu điều khiển (blimp)      | 2–3 motor nhỏ + servo                     | lực nổi gần bằng trọng lượng, lực cản lớn, bay chậm                 | U     | C       |
-| D3  | Quadcopter X / +                | 4 motor + ESC, MPU6050                    | lực đẩy k·ω² và mô-men xoắn từng rotor, motor có độ trễ, pin sụt áp | U, P  | D       |
-| D4  | Quadcopter giữ độ cao và vị trí | D3 + BMP280 + VL53L0X hướng xuống + GPS   | hiệu ứng mặt đất, gió có nhiễu                                      | P, E  | D       |
-| D5  | Tricopter                       | 3 motor + servo xoay motor đuôi           | servo nghiêng vector lực đẩy để xoay hướng                          | P     | E       |
-| D6  | Hexacopter / octocopter         | 6–8 motor                                 | thêm bài hỏng 1 motor mà vẫn hạ cánh                                | P     | E       |
-| D7  | Đồng trục (coaxial)             | 2 cánh quạt quay ngược + servo nghiêng    | cân mô-men xoắn giữa 2 cánh                                         | P     | E       |
-| D8  | Trực thăng 1 rotor              | rotor chính + rotor đuôi + servo          | mô hình rút gọn: collective ra lực nâng, cyclic ra mô-men nghiêng   | P, E  | E       |
-| D9  | Máy bay cánh cố định            | 1 motor + servo aileron, elevator, rudder | lực nâng và lực cản theo góc tấn từng mặt cánh, có thất tốc         | P, E  | E       |
-| D10 | Cánh bay (flying wing)          | 1 motor + 2 servo elevon                  | như D9, trộn elevon                                                 | P, E  | E       |
-| D11 | VTOL lai                        | quad + motor đẩy tiến + cánh              | ghép mô hình D3 và D9, chuyển chế độ bay                            | E     | Backlog |
-| D12 | Drone giao hàng                 | D4 + servo thả hàng                       | gói hàng là vật thể gắn bằng khớp, nhả khi servo mở                 | P, E  | E       |
-| D13 | Bầy drone                       | nhiều D3 + MQTT                           | bay đội hình, tránh va chạm                                         | E     | Backlog |
+| #   | Type                                       | Mechanism                                   | 3D simulation                                                  | Board | Wave |
+| --- | ------------------------------------------ | ------------------------------------------- | -------------------------------------------------------------- | ----- | ---- |
+| D1  | Single-axis test rig (gimbal rig)          | 2 motors on a bar pivoting on 1 axis        | 1 revolute joint; introductory PID lesson for drones           | U, P  | C    |
+| D2  | Blimp                                      | 2–3 small motors + servo                    | buoyancy close to weight, high drag, slow flight               | U     | C    |
+| D3  | Quadcopter, X / + frame                    | 4 motors + ESCs, MPU6050                    | per-rotor thrust k·ω² and torque, motor lag, battery sag       | U, P  | D    |
+| D4  | Quadcopter with altitude and position hold | D3 + BMP280 + downward VL53L0X + GPS        | ground effect, noisy wind                                      | P, E  | D    |
+| D5  | Tricopter                                  | 3 motors + servo tilting the tail motor     | the servo tilts the thrust vector to yaw                       | P     | E    |
+| D6  | Hexacopter / octocopter                    | 6–8 motors                                  | plus a lesson where one motor fails and it still lands         | P     | E    |
+| D7  | Coaxial                                    | 2 counter-rotating propellers + tilt servos | balance torque between the 2 propellers                        | P     | E    |
+| D8  | Single-rotor helicopter                    | main rotor + tail rotor + servos            | simplified: collective gives lift, cyclic gives tilt torque    | P, E  | E    |
+| D9  | Fixed-wing aircraft                        | 1 motor + aileron, elevator, rudder servos  | lift and drag per surface from angle of attack, with stall     | P, E  | E    |
+| D10 | Flying wing                                | 1 motor + 2 elevon servos                   | like D9, elevon mixing                                         | P, E  | E    |
+| D11 | Hybrid VTOL                                | quad + forward pusher motor + wing          | combines the D3 and D9 models, transition between flight modes | E     | F    |
+| D12 | Delivery drone                             | D4 + payload release servo                  | the parcel is a body on a joint, released when the servo opens | P, E  | E    |
+| D13 | Drone swarm                                | several D3 + MQTT                           | formation flight, collision avoidance                          | E     | F    |
 
-### 3.6 Dưới nước và mặt nước
+### 3.6 Surface and underwater
 
-| #   | Loại                    | Cơ cấu                                     | Mô phỏng 3D                                                          | Board | Đợt |
-| --- | ----------------------- | ------------------------------------------ | -------------------------------------------------------------------- | ----- | --- |
-| S1  | Tàu mặt nước 2 chân vịt | 2 motor vi sai                             | lực nổi tính theo các điểm mẫu trên thân dưới mặt nước, lực cản nước | U     | D   |
-| S2  | Tàu lái bằng bánh lái   | 1 motor + servo bánh lái                   | như S1, bánh lái sinh lực ngang theo tốc độ                          | U     | D   |
-| S3  | Tàu tự hành theo GPS    | S1 + GPS + la bàn                          | sa bàn hồ có dòng chảy                                               | U, E  | D   |
-| S4  | Thuyền buồm             | servo buồm + servo bánh lái + cảm biến gió | lực buồm theo góc gió, bài học chạy ngược gió                        | U     | E   |
-| S5  | ROV lặn                 | 4–6 động cơ đẩy + cảm biến độ sâu MS5837   | lực nổi trung tính, lực cản 3 trục, nước tối dần theo độ sâu         | M, P  | E   |
-| S6  | Cá robot                | 1–2 servo vẫy đuôi                         | lực đẩy trung bình theo biên độ và tần số vẫy (mô hình rút gọn)      | U     | E   |
+| #   | Type                        | Mechanism                               | 3D simulation                                                           | Board | Wave |
+| --- | --------------------------- | --------------------------------------- | ----------------------------------------------------------------------- | ----- | ---- |
+| S1  | Twin-propeller surface boat | 2 differential motors                   | buoyancy from sample points on the hull below the waterline, water drag | U     | D    |
+| S2  | Rudder-steered boat         | 1 motor + rudder servo                  | like S1, the rudder makes a side force that grows with speed            | U     | D    |
+| S3  | GPS autonomous boat         | S1 + GPS + compass                      | lake sandbox with a current                                             | U, E  | D    |
+| S4  | Sailboat                    | sail servo + rudder servo + wind sensor | sail force from the apparent wind angle, sailing-upwind lesson          | U     | E    |
+| S5  | Underwater ROV              | 4–6 thrusters + MS5837 depth sensor     | neutral buoyancy, 3-axis drag, water gets darker with depth             | M, P  | E    |
+| S6  | Robot fish                  | 1–2 tail-flapping servos                | mean thrust from flap amplitude and frequency (simplified model)        | U     | E    |
 
-### 3.7 Đặc biệt (Backlog)
+### 3.7 Special robots
 
-- Robot leo tường bằng quạt hút, robot leo cáp, robot lăn hình cầu (sphero), robot rắn nhiều khớp,
-  khung xương trợ lực, tay giả điều khiển bằng EMG. Lõi đã đủ để làm, nhưng ít bài học phổ thông
-  nên để sau.
+These were backlog in the first draft. The owner wants every robot type, so they are in scope.
+The core is enough for all of them; each adds one force model or sensor.
 
-## 4. Công cụ và framework
+| #   | Type                        | Mechanism                                               | 3D simulation                                                                                                | Board       | Wave |
+| --- | --------------------------- | ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ | ----------- | ---- |
+| X1  | Wall climber                | 2WD + ducted suction fan (ESC)                          | `suction` force pushes the body onto the wall (pressure difference × skirt area); slips if friction < weight | U           | F    |
+| X2  | Cable climber               | 2 motorised friction wheels clamped on a cable          | prismatic joint along a vertical cable, wheel grip from the clamp force                                      | U           | F    |
+| X3  | Sphere robot (Sphero style) | internal 2WD or pendulum drive inside a shell + MPU6050 | the shell rolls; the inner drive shifts the centre of mass to make torque                                    | U           | F    |
+| X4  | Snake robot                 | 6–12 servo segments via PCA9685                         | servo chain with `anisotropicFriction` (low along the body, high sideways), serpentine gait                  | M + PCA9685 | F    |
+| X5  | Exoskeleton arm assist      | elbow servo + load cell / FSR + EMG sensor              | `humanArm` model (forearm mass, muscle torque from a script); the servo adds assist torque                   | U           | F    |
+| X6  | EMG prosthetic hand         | 5 finger servos + EMG sensor                            | scripted muscle activation drives the EMG envelope; fingers close on objects by contact                      | U, M        | F    |
 
-### Chọn dùng
+## 4. Tools and frameworks
 
-| Việc                      | Thư viện                                                                              | License                     | Lý do                                                                                                       |
-| ------------------------- | ------------------------------------------------------------------------------------- | --------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| Hiển thị 3D               | **three.js**                                                                          | MIT                         | chuẩn WebGL/WebGPU trên web                                                                                 |
-| 3D trong React            | **@react-three/fiber** + **@react-three/drei**                                        | MIT                         | web app là Next 16 + React 19                                                                               |
-| Hậu kỳ hình ảnh           | **@react-three/postprocessing** (chỉ bật ở chế độ đẹp)                                | MIT                         | bóng mờ, SSAO                                                                                               |
-| Vật lý                    | **Rapier** (`@dimforge/rapier3d-compat`, WASM)                                        | Apache-2.0                  | nhanh, chạy trong worker, tất định trên cùng bản build, có raycast, impulse joint, multibody joint có motor |
-| Lực khí động và thủy động | tự viết trong `packages/world`                                                        | MIT (của mình)              | Rapier không có sẵn; áp lực vào rigid body mỗi bước                                                         |
-| Mặt nước                  | shader mặt nước tự viết, hoặc `Water` trong three.js examples                         | MIT                         | dùng cho S1–S6                                                                                              |
-| Địa hình                  | heightfield collider của Rapier + mesh từ ảnh độ cao                                  |                             | dùng cho W8, A7, D4                                                                                         |
-| Model 3D                  | **glTF/.glb**, tối ưu bằng **gltf-transform** (meshopt/Draco, KTX2)                   | MIT                         | file nhỏ, tải nhanh                                                                                         |
-| Dựng model                | Blender (chỉ là công cụ, file xuất ra là của mình)                                    | GPL (không ảnh hưởng asset) |                                                                                                             |
-| Đầu vào lái tay           | **Gamepad API** của trình duyệt + bàn phím                                            | chuẩn web                   | tay cầm RC ảo cho xe và drone                                                                               |
-| Schema robot và sa bàn    | **zod** (đã có)                                                                       | MIT                         | kiểm tra khi lưu và tải                                                                                     |
-| Trạng thái UI             | **zustand** (đã có)                                                                   | MIT                         |                                                                                                             |
-| Test                      | vitest (vật lý chạy headless trên Node), Playwright + Chromium có WebGL (SwiftShader) |                             |                                                                                                             |
-| Import URDF (backlog)     | `urdf-loader`                                                                         | Apache-2.0                  | cho học sinh nâng cao                                                                                       |
+### Chosen
 
-Rapier chạy **trong worker mô phỏng**, cùng chỗ với CPU. Luồng chính chỉ nhận pose của các vật thể
-(`Float32Array` gửi dạng transferable) rồi nội suy để vẽ. Nhờ vậy grader chạy được cùng code vật lý mà
-không cần render.
+| Need                     | Library                                                                           | License      | Why                                                                                                               |
+| ------------------------ | --------------------------------------------------------------------------------- | ------------ | ----------------------------------------------------------------------------------------------------------------- |
+| 3D rendering             | **three.js**                                                                      | MIT          | the standard for WebGL/WebGPU on the web                                                                          |
+| 3D in React              | **@react-three/fiber** + **@react-three/drei**                                    | MIT          | the web app is Next 16 + React 19                                                                                 |
+| Post-processing          | **@react-three/postprocessing** (only in the high-quality mode)                   | MIT          | soft shadows, SSAO                                                                                                |
+| Physics                  | **Rapier** (`@dimforge/rapier3d-compat`, WASM)                                    | Apache-2.0   | fast, runs in a worker, deterministic on the same build, has raycasts, impulse joints, motorised multibody joints |
+| Aero- and hydrodynamics  | our own code in `packages/world`                                                  | MIT (ours)   | Rapier has none; forces are applied to rigid bodies each step                                                     |
+| Water surface            | our own water shader, or `Water` from the three.js examples                       | MIT          | for S1–S6                                                                                                         |
+| Terrain                  | Rapier heightfield collider + mesh from a height map                              |              | for W8, A7, D4                                                                                                    |
+| Robot and part visuals   | **procedural meshes from three.js primitives**, built in code                     | MIT (ours)   | no downloaded models, no licence risk, tiny bundle; see decision below                                            |
+| Manual control input     | browser **Gamepad API** + keyboard                                                | web standard | virtual RC transmitter for cars and drones                                                                        |
+| Robot and sandbox schema | **zod** (already used)                                                            | MIT          | validation on save and load                                                                                       |
+| UI state                 | **zustand** (already used)                                                        | MIT          |                                                                                                                   |
+| Tests                    | vitest (physics headless on Node), Playwright + Chromium with WebGL (SwiftShader) |              |                                                                                                                   |
+| URDF import (backlog)    | `urdf-loader`                                                                     | Apache-2.0   | for advanced learners                                                                                             |
 
-### Đã cân nhắc và không chọn
+Rapier runs **inside the simulation worker**, next to the CPU. The main thread only receives body
+poses (a `Float32Array` sent as a transferable) and interpolates them for drawing. So the grader runs
+the same physics code without rendering.
 
-- **Babylon.js** (Apache-2.0): engine đầy đủ nhưng nặng và không theo kiểu React.
-- **cannon-es**: không tất định, ít bảo trì. **Jolt (WASM)**: nhanh nhưng ít tích hợp React. **Ammo.js**: cũ.
-- **MuJoCo WASM** (Apache-2.0): rất hợp cho robot có chân, nhưng bản WASM chưa ổn định và phải tự viết
-  lớp nối với React. Đánh giá lại khi làm robot có chân (T15.16); nếu Rapier multibody không giữ được
-  dáng đi ổn định thì chuyển riêng các bài có chân sang MuJoCo.
-- **Gazebo, Webots, Isaac Sim, AirSim**: ứng dụng desktop/server, không chạy trong trình duyệt học sinh.
-- **Không đọc, không chép code** từ ArduPilot, Betaflight, MultiWii, iNav (GPL). PX4 là BSD nhưng vẫn
-  tự viết bộ điều khiển mẫu từ tài liệu lý thuyết, đúng rule 3 trong `TASKS.md`.
-- Model 3D từ Sketchfab/TurboSquid: rủi ro license. Ưu tiên tự dựng; asset CC-BY nào dùng thì ghi
-  nguồn trong `docs/LICENSING.md`.
+Decision (2026-12-18): every robot and part is drawn procedurally from primitives (boxes, cylinders,
+spheres, extrusions, lathes) in code, clean and recognisable. The first draft planned Blender-made
+glTF/.glb files optimised with gltf-transform (MIT); that stays an option for later polish but is
+not needed for any task.
 
-## 5. Kiến trúc
+### Considered and not chosen
+
+- **Babylon.js** (Apache-2.0): a full engine, but heavy and not React-style.
+- **cannon-es**: not deterministic, little maintenance. **Jolt (WASM)**: fast but little React
+  integration. **Ammo.js**: old.
+- **MuJoCo WASM** (Apache-2.0): a very good fit for legged robots, but the WASM build is not stable
+  yet and we would have to write the React bridge ourselves. Re-evaluate during the legged robots task
+  (T15.16); if Rapier multibody cannot hold a stable gait, move only the legged lessons to MuJoCo.
+- **Gazebo, Webots, Isaac Sim, AirSim**: desktop or server applications, they do not run in a
+  learner's browser.
+- **Never read or copy code** from ArduPilot, Betaflight, MultiWii or iNav (GPL). PX4 is BSD, but we
+  still write the reference controllers ourselves from textbook theory, as rule 3 of `TASKS.md`
+  requires.
+- 3D models from Sketchfab or TurboSquid: licence risk. Not used (see the procedural decision above).
+  Any CC-BY asset added later is credited in `docs/LICENSING.md`.
+
+## 5. Architecture
 
 ```
-apps/web  (luồng chính)
+apps/web  (main thread)
   features/robot/   RobotBuilder, WorldEditor, Scene3D (R3F), Telemetry, Gamepad
-        ▲ pose, telemetry (mỗi khung hình)      │ robot spec, world spec, lệnh, tay cầm
+        ▲ poses, telemetry (every frame)        │ robot spec, world spec, commands, gamepad
         │                                       ▼
 packages/sim-core  worker
-  CPU (avr8js / rp2040js) ──PWM, servo, ESC, stepper──▶ packages/world (Rapier, bước cố định 1 ms)
-        ▲                                                   │ lực: motor, rotor, cánh, nước, gió
-        └──── cảm biến (khoảng cách, line, IMU, la bàn, áp suất, GPS, lidar, camera...) ◀──┘
-packages/grader  dùng packages/world headless cho luật theo sa bàn
+  CPU (avr8js / rp2040js) ──PWM, servo, ESC, stepper──▶ packages/world (Rapier, fixed 1 ms step)
+        ▲                                                   │ forces: motor, rotor, wing, water, wind
+        └──── sensors (distance, line, IMU, compass, pressure, GPS, lidar, camera...) ◀──┘
+packages/grader  uses packages/world headless for sandbox rules
 ```
 
-### 5.1 Package mới
+### 5.1 New packages
 
-- `packages/robot`: schema `RobotSpec` (zod), catalog linh kiện cơ khí, tính khối lượng, trọng tâm,
-  quán tính, thrust-to-weight, thời gian chạy hoặc bay. Thuần TypeScript, không cần WebGL.
-- `packages/world`: dựng thế giới Rapier từ `RobotSpec` + `WorldSpec`, các mô hình lực, cảm biến,
-  vòng lockstep. Thuần TypeScript + WASM, chạy được trên Node để test.
+- `packages/robot`: the `RobotSpec` schema (zod), the mechanical parts catalog, and mass, centre of
+  mass, inertia, thrust-to-weight and run or flight time calculations. Pure TypeScript, no WebGL.
+- `packages/world`: builds the Rapier world from `RobotSpec` + `WorldSpec`, the force models, the
+  sensors and the lockstep loop. Pure TypeScript + WASM, runs on Node for tests.
 
-`RobotSpec` nối với mạch bằng id: ví dụ bánh trái `{ motor: "m1", driver: "l298n1", channel: "A" }`
-trỏ tới linh kiện `l298n1` trên canvas. Project lưu thêm `robot` và `world` cạnh `circuit`, có
-`version` để `packages/migrate` nâng cấp về sau.
+`RobotSpec` links to the circuit by id: for example the left wheel
+`{ motor: "m1", driver: "l298n1", channel: "A" }` points to part `l298n1` on the canvas. A project
+stores `robot` and `world` next to `circuit`, with a `version` so `packages/migrate` can upgrade it
+later.
 
-### 5.2 Mô hình lực (`packages/world/src/forces/`)
+### 5.2 Force models (`packages/world/src/forces/`)
 
-Mỗi mô hình là một hàm `apply(body, state, dt)` có test riêng và mục "Known limits".
+Each model is a function `apply(body, state, dt)` with its own tests and a "Known limits" note.
 
-| Mô hình       | Dùng cho                          | Nội dung                                                                                                         |
-| ------------- | --------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `dcMotor`     | W1–W15, R9, R11                   | mô-men = k·(V·duty − k_e·ω)/R, stall torque và tốc độ không tải từ datasheet                                     |
-| `servo`       | W3, L1–L6, R1–R13, D5, D9, S2, S4 | xung 1–2 ms ra góc mục tiêu, tốc độ quay và mô-men giới hạn theo datasheet                                       |
-| `stepper`     | R4–R7                             | góc theo bước từ model `A4988`/`Stepper` có sẵn, mất bước khi quá tải                                            |
-| `rollerWheel` | W5, W6, W10                       | tách lực ma sát theo hướng con lăn                                                                               |
-| `track`       | W7                                | lực kéo theo dải tiếp xúc của xích                                                                               |
-| `tire`        | W3, W4, W11, W15                  | lực ngang theo góc trượt (Pacejka rút gọn)                                                                       |
-| `rotor`       | D1–D13                            | lực đẩy T = k_T·ω², mô-men yaw Q = k_Q·ω², motor có hằng số thời gian ~30 ms, ESC 1000–2000 µs, hiệu ứng mặt đất |
-| `wing`        | D9–D11                            | lực nâng và lực cản theo góc tấn cho từng mặt cánh, thất tốc trên ~15°, mặt điều khiển nối servo                 |
-| `rotorHead`   | D8                                | collective ra lực nâng, cyclic ra mô-men nghiêng, rotor đuôi chống mô-men xoắn                                   |
-| `buoyancy`    | D2, S1–S6                         | lực nổi theo thể tích chìm tại các điểm mẫu, lực cản nước tuyến tính + bậc 2                                     |
-| `thruster`    | S1, S3, S5                        | lực đẩy chân vịt theo PWM, khác nhau khi quay tiến và lùi                                                        |
-| `sail`        | S4                                | lực buồm theo góc gió biểu kiến                                                                                  |
-| `fin`         | S6                                | lực đẩy trung bình theo biên độ và tần số vẫy                                                                    |
-| `wind`        | D, S                              | gió nền + nhiễu có seed                                                                                          |
-| `battery`     | tất cả                            | điện áp sụt theo dòng và dung lượng còn lại; motor yếu dần khi pin cạn                                           |
+| Model                 | Used by                                  | What it does                                                                                          |
+| --------------------- | ---------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `dcMotor`             | W1–W15, R9, R11, X1–X3                   | torque = k·(V·duty − k_e·ω)/R, stall torque and no-load speed from the datasheet                      |
+| `servo`               | W3, L1–L6, R1–R13, D5, D9, S2, S4, X4–X6 | 1–2 ms pulse to a target angle, rotation speed and torque limited per the datasheet                   |
+| `stepper`             | R4–R7, R13                               | angle per step from the existing `A4988`/`Stepper` models, missed steps when overloaded               |
+| `rollerWheel`         | W5, W6, W10                              | splits the friction force along the roller direction                                                  |
+| `track`               | W7                                       | traction along the track's contact strip                                                              |
+| `tire`                | W3, W4, W11, W15                         | lateral force from slip angle (simplified Pacejka)                                                    |
+| `rotor`               | D1–D13                                   | thrust T = k_T·ω², yaw torque Q = k_Q·ω², motor time constant ~30 ms, ESC 1000–2000 µs, ground effect |
+| `wing`                | D9–D11                                   | lift and drag from angle of attack per surface, stall above ~15°, control surfaces driven by servos   |
+| `rotorHead`           | D8                                       | collective gives lift, cyclic gives tilt torque, the tail rotor cancels the main rotor torque         |
+| `buoyancy`            | D2, S1–S6                                | buoyancy from submerged volume at sample points, linear + quadratic water drag                        |
+| `thruster`            | S1, S3, S5                               | propeller thrust from PWM, different forward and reverse                                              |
+| `sail`                | S4                                       | sail force from the apparent wind angle                                                               |
+| `fin`                 | S6                                       | mean thrust from flap amplitude and frequency                                                         |
+| `wind`                | D, S                                     | steady wind + seeded gusts                                                                            |
+| `battery`             | all                                      | voltage sags with current and remaining charge; motors weaken as the battery drains                   |
+| `suction`             | X1                                       | normal force = Δp·A from fan speed (fan pressure curve), lost when the skirt leaves the surface       |
+| `anisotropicFriction` | X4                                       | Coulomb friction with different coefficients along and across each segment                            |
+| `humanArm`            | X5                                       | forearm and hand as a rigid link with scripted muscle torque and a payload; reports the joint torque  |
 
-### 5.3 Cảm biến trong sa bàn
+### 5.3 Sensors in the sandbox
 
-| Cảm biến                             | Đã có model chip?                   | Cách lấy giá trị từ sa bàn                                        |
-| ------------------------------------ | ----------------------------------- | ----------------------------------------------------------------- |
-| HC-SR04                              | có                                  | raycast trong nón 15°                                             |
-| Dò line (TCRT5000, mảng QTR-8)       | đang làm                            | màu sàn ngay dưới từng mắt                                        |
-| Cảm biến vật cản hồng ngoại          | mới                                 | raycast ngắn, có ngưỡng                                           |
-| VL53L0X / VL53L1X (ToF, I2C)         | **mới**                             | raycast hẹp                                                       |
-| Lidar quét 360° (UART, kiểu RPLIDAR) | **mới**                             | 360 tia mỗi vòng, gói UART tự định nghĩa theo datasheet giao thức |
-| MPU6050                              | có                                  | gia tốc riêng và vận tốc góc của thân, có nhiễu và bias theo seed |
-| QMC5883L / HMC5883L (la bàn)         | **mới**                             | từ trường Trái Đất cố định theo sa bàn, xoay theo hướng robot     |
-| BMP280                               | có                                  | áp suất theo độ cao (khí quyển chuẩn)                             |
-| MS5837 (độ sâu)                      | **mới**                             | áp suất nước theo độ sâu                                          |
-| GPS NEO-6M                           | có                                  | vị trí, tốc độ, hướng; sa bàn có gốc tọa độ địa lý                |
-| Encoder bánh                         | có (`RotaryEncoder`)                | xung theo góc bánh                                                |
-| Công tắc hành trình / bumper         | có (nút nhấn)                       | sự kiện va chạm của Rapier                                        |
-| TCS34725 (cảm biến màu)              | **mới**                             | màu bề mặt hoặc vật trước cảm biến                                |
-| HX711 + loadcell                     | có                                  | lực tiếp xúc ở kẹp hoặc trọng lượng trên băng chuyền              |
-| INA219 (dòng, áp pin)                | **mới**                             | lấy từ mô hình `battery`                                          |
-| RC522 RFID                           | đang làm                            | thẻ đặt trên sàn, đọc khi ở gần                                   |
-| Camera ảo                            | **mới**, chỉ cho ESP32-S3 hoặc MQTT | xem 5.5                                                           |
-| Bộ thu RC (PPM/SBUS)                 | **mới**                             | lấy từ tay cầm Gamepad API                                        |
-| Cảm biến gió (cho S4)                | **mới**                             | hướng và tốc độ gió biểu kiến                                     |
+| Sensor                                    | Chip model exists?             | How the value comes from the sandbox                                        |
+| ----------------------------------------- | ------------------------------ | --------------------------------------------------------------------------- |
+| HC-SR04                                   | yes                            | raycasts in a 15° cone                                                      |
+| Line tracking (TCRT5000, QTR-8 array)     | in progress (other workflow)   | floor colour right under each eye                                           |
+| IR obstacle sensor                        | new                            | short raycast with a threshold                                              |
+| VL53L0X / VL53L1X (ToF, I2C)              | **new**                        | narrow raycast                                                              |
+| 360° scanning lidar (UART, RPLIDAR style) | **new**                        | 360 rays per revolution, UART packets defined from the protocol datasheet   |
+| MPU6050                                   | yes                            | body specific force and angular rate, with seeded noise and bias            |
+| QMC5883L / HMC5883L (compass)             | **new**                        | fixed Earth field per sandbox, rotated into the robot frame                 |
+| BMP280                                    | yes                            | pressure from altitude (standard atmosphere)                                |
+| MS5837 (depth)                            | **new**                        | water pressure from depth                                                   |
+| GPS NEO-6M                                | yes                            | position, speed, course; the sandbox has a geographic origin                |
+| Wheel encoder                             | yes (`RotaryEncoder`)          | pulses from wheel angle                                                     |
+| Limit switch / bumper                     | yes (push button)              | Rapier contact events                                                       |
+| TCS34725 (colour sensor)                  | **new**                        | colour of the surface or object in front of the sensor                      |
+| HX711 + load cell                         | yes                            | contact force at a gripper or weight on a conveyor                          |
+| INA219 (battery current and voltage)      | **new**                        | from the `battery` model                                                    |
+| RC522 RFID                                | in progress (other workflow)   | tags placed on the floor, read when close                                   |
+| Virtual camera                            | **new**, ESP32-S3 or MQTT only | see 5.5                                                                     |
+| RC receiver (PPM/SBUS)                    | **new**                        | from the Gamepad API controller                                             |
+| Wind sensor (for S4)                      | **new**                        | apparent wind direction and speed                                           |
+| EMG sensor (MyoWare-style envelope)       | **new**                        | analog envelope from a scripted or slider-driven muscle activation (X5, X6) |
+| FSR (force sensitive resistor)            | **new**                        | contact force at a fingertip or cuff, as a resistance into a divider        |
 
-Driver mới: **PCA9685** (16 kênh servo, I2C), bắt buộc cho robot có chân và cánh tay nhiều bậc;
-**ESC** (đọc xung servo, có trình tự arm); **TB6612FNG** (driver motor nhỏ phổ biến cho xe mini).
+New drivers: **PCA9685** (16-channel servo, I2C), required for legged robots, snakes and many-DOF
+arms; **ESC** (reads a servo pulse, has an arming sequence); **TB6612FNG** (a common small motor
+driver for mini cars).
 
-### 5.4 Thế giới và sa bàn
+### 5.4 World and sandboxes
 
-`WorldSpec` gồm: sàn (phẳng, heightfield, texture line), tường và vật cản, vật có thể đẩy hoặc gắp,
-vùng đích, mặt nước (mực nước, dòng chảy), gió, tọa độ địa lý gốc, đèn giao thông và biển báo có kịch
-bản, vật di chuyển theo đường đi, robot đối thủ dựng sẵn (cho W14). Sa bàn mẫu: đường line, mê cung,
-phòng khách (W12), kho hàng (W13), đường phố có giao lộ và bãi đỗ (A10, A11), sàn sumo, địa hình sao
-Hỏa (W8), sân bay có cổng bay qua (D3, D4), hồ nước (S1–S4), bể lặn (S5).
+`WorldSpec` holds: the floor (flat, heightfield, line texture), walls and obstacles, objects that can
+be pushed or picked, goal zones, water (level, current), wind, the geographic origin, scripted
+traffic lights and signs, objects moving along paths, and built-in opponent robots (for W14), plus
+vertical walls and cables for X1 and X2. Sample sandboxes: line track, maze, living room (W12),
+warehouse (W13), streets with an intersection and a car park (A10, A11), sumo ring, Mars terrain
+(W8), drone field with gates to fly through (D3, D4), lake (S1–S4), dive tank (S5), climbing wall
+(X1, X2), table with a cube or chessboard (R13).
 
-### 5.5 Camera ảo
+### 5.5 Virtual camera
 
-Worker dùng `OffscreenCanvas` để render ảnh nhỏ (ví dụ 80×60 xám, 10 hình/s) từ camera gắn trên robot.
-Ảnh không vào được Uno hay Nano. Có hai đường:
+The worker uses `OffscreenCanvas` to render small images (for example 80×60 grayscale at 10 fps)
+from a camera mounted on the robot. Images cannot reach an Uno or Nano. There are two paths:
 
-1. ESP32-S3 đọc ảnh qua API giả lập `esp_camera` trong shim (cần T15.30).
-2. Ảnh gửi qua MQTT tới chương trình ngoài, rồi lệnh lái gửi ngược về board.
-   Không render được thì bài camera báo lỗi rõ ràng, không treo.
+1. The ESP32-S3 reads images through an emulated `esp_camera` API in the shim (needs T15.30).
+2. Images go over MQTT to an outside program, and driving commands come back to the board.
+   If rendering is not available, camera lessons show a clear error and do not hang.
 
-### 5.6 Tất định
+### 5.6 Determinism
 
-Bước cố định 1 ms, nhiễu dùng PRNG có seed, thứ tự áp lực cố định. Cùng code và cùng sa bàn luôn ra
-cùng quỹ đạo, nên grader chấm công bằng và có thể phát lại (replay) lần chạy.
+Fixed 1 ms step, noise from a seeded PRNG, a fixed order of applied forces. The same code and the
+same sandbox always give the same trajectory, so the grader is fair and runs can be replayed.
 
-## 6. Giao diện 3D
+## 6. 3D UI
 
-- **Tab "Sa bàn"** cạnh tab "Mạch", tải lười bằng `next/dynamic` (`ssr: false`). Trang không có robot
-  không phải tải three.js hay Rapier.
-- **Camera:** quỹ đạo, theo sau robot, góc nhìn thứ nhất, nhìn từ trên xuống (2D) cho máy yếu.
-- **Robot Builder:** kéo linh kiện cơ khí, gắn theo snap point, xoay, chỉnh khớp; bảng thông số
-  (khối lượng, thrust-to-weight, cảnh báo khi < 2, thời gian bay ước tính).
-- **World Editor:** vẽ line bằng spline, đặt tường, vật cản, vùng đích, mặt nước, gió.
-- **Lớp phủ:** tia cảm biến, vector lực đẩy, trọng tâm, quỹ đạo đã đi, đồ thị PID theo thời gian.
-- **Telemetry:** bảng chữ (vị trí, tốc độ, góc, giá trị cảm biến), đọc được bằng screen reader.
-- **Replay:** tua lại lần chạy (lưu input, không lưu video, nhờ tất định).
-- **Tay cầm:** Gamepad API hoặc bàn phím, ra tín hiệu bộ thu RC cho firmware.
-- **Chế độ nhẹ:** tắt bóng, giới hạn pixel ratio, mesh đơn giản; tôn trọng `prefers-reduced-motion`.
+- **"Sandbox" tab** next to the "Circuit" tab, lazy-loaded with `next/dynamic` (`ssr: false`).
+  Pages without a robot do not load three.js or Rapier.
+- **Camera:** orbit, chase, first person, and a top-down (2D) view for slow machines.
+- **Robot Builder:** drag mechanical parts, attach at snap points, rotate, adjust joints; a stats
+  panel (mass, thrust-to-weight with a warning below 2, estimated flight time).
+- **World Editor:** draw lines with splines, place walls, obstacles, goal zones, water, wind.
+- **Overlays:** sensor rays, thrust vectors, centre of mass, travelled path, PID plots over time.
+- **Telemetry:** a text panel (position, speed, angles, sensor values) readable by screen readers.
+- **Replay:** rewind a run (inputs are stored, not video, thanks to determinism).
+- **Controller:** Gamepad API or keyboard, producing RC receiver signals for the firmware.
+- **Light mode:** shadows off, capped pixel ratio, simple meshes; respects `prefers-reduced-motion`.
 
-## 7. Bài học và chấm bài
+## 7. Lessons and grading
 
-Luật chấm mới trong `packages/grader`: `reachZone`, `noCollision`, `followLine` (tỉ lệ thời gian trên
-line), `withinTime`, `pathError` (sai số so với quỹ đạo mẫu), `holdAltitude`, `maxTilt`, `hover`,
-`passGates` (bay qua cổng theo thứ tự), `servoAngle`, `objectInZone` (đã gắp vật đúng chỗ),
-`drawingMatches` (nét vẽ khớp hình mẫu), `stayAfloat`, `depthHold`, `batteryLeft`.
+New rules in `packages/grader`: `reachZone`, `noCollision`, `followLine` (share of time on the
+line), `withinTime`, `pathError` (error against a reference path), `holdAltitude`, `maxTilt`,
+`hover`, `passGates` (fly through gates in order), `servoAngle`, `objectInZone` (object picked and
+placed in the right spot), `drawingMatches` (pen strokes match a target shape), `stayAfloat`,
+`depthHold`, `batteryLeft`.
 
-Khóa học (mỗi khóa 5–8 bài, có lời giải mẫu và lời giải sai mẫu để test luật chấm):
+Courses (5–8 lessons each, every lesson with a reference solution and a wrong solution to test the
+grading rules). Every lesson teaches thoroughly: concept and intuition, the math, wiring, a full code
+walkthrough, common mistakes, exercises, checkpoints, and "going further".
 
-| Khóa                      | Loại robot                              | Đợt |
-| ------------------------- | --------------------------------------- | --- |
-| Xe tự lái cơ bản          | W1, A1–A3                               | B   |
-| Máy vẽ và pan-tilt        | R1, R5                                  | B   |
-| Lái kiểu ô tô             | W3, A10, A11                            | B–D |
-| Cánh tay robot            | R2, R3, R9                              | C   |
-| Điều khiển cân bằng (PID) | W9, R11, R12, D1                        | C–D |
-| Định vị và mê cung        | A4, A5, A6, W12                         | C   |
-| Bánh đặc biệt             | W5, W6, W7                              | C   |
-| Robot có chân             | L1, L3–L5                               | C–E |
-| Drone nhập môn            | D1–D4                                   | C–D |
-| Máy bay và trực thăng     | D5–D10                                  | E   |
-| Tàu và robot dưới nước    | S1–S6                                   | D–E |
-| Xe tự hành ngoài trời     | A7, W8, S3                              | D–E |
-| Lidar, bản đồ và camera   | A8, A9, A13                             | E   |
-| Thi đấu                   | W14, sumo, đua line, đua drone qua cổng | D   |
+| Course                         | Robot types                               | Wave |
+| ------------------------------ | ----------------------------------------- | ---- |
+| Robotics fundamentals (theory) | none; see T15.34                          | B–E  |
+| Self-driving basics            | W1, A1–A3                                 | B    |
+| Plotters and pan-tilt          | R1, R5                                    | B    |
+| Car-like steering              | W3, A10, A11                              | B–D  |
+| Robot arms                     | R2, R3, R9                                | C    |
+| Balance control (PID)          | W9, R11, R12, D1                          | C–D  |
+| Localisation and mazes         | A4, A5, A6, W12                           | C    |
+| Special wheels                 | W5, W6, W7                                | C    |
+| Legged robots                  | L1, L3–L5                                 | C–E  |
+| Drones: first flights          | D1–D4                                     | C–D  |
+| Aircraft and helicopters       | D5–D11                                    | E–F  |
+| Boats and underwater robots    | S1–S6                                     | D–E  |
+| Outdoor autonomous vehicles    | A7, W8, S3                                | D–E  |
+| Lidar, mapping and cameras     | A8, A9, A13                               | E    |
+| Competitions                   | W14, sumo, line racing, drone gate racing | D    |
+| Swarms and machine learning    | A12, D13                                  | F    |
+| Puzzle and game robots         | R13                                       | F    |
+| Special robots                 | X1–X6                                     | F    |
 
-## 8. Danh sách task
+## 8. Task list
 
-Kích thước: S ≤ nửa ngày, M ≈ 1–2 ngày, L ≈ 3–5 ngày (một người). `[review]` = cần người kiểm tra.
+Sizes: S ≤ half a day, M ≈ 1–2 days, L ≈ 3–5 days (one developer). `[review]` = a person must check.
 
-### 8.1 Lõi
+### 8.1 Core
 
-- **T15.1 `packages/world` và vòng lockstep** (L)
-  - Files: `packages/world/src/` (world, stepper, rng), hook trong `packages/sim-core/src/runtime/worker.ts`.
-  - Done when: robot hộp 2 bánh chạy duty cố định đi đúng quãng v·t (sai số < 2%); 2 lần chạy cùng
-    input cho cùng hash quỹ đạo; 1 s mô phỏng xe 2WD chạy trên Node trong < 100 ms.
-- **T15.2 Cầu nối cơ cấu chấp hành** (M), phụ thuộc T15.1
-  - L298N, L293D, TB6612FNG, servo, PCA9685, A4988/28BYJ-48 và ESC xuất `{ duty, direction }`,
-    `{ angle }` hoặc `{ steps }` cho `world`. Tách phần tính tốc độ motor đang nằm trong `L293d`.
-  - Done when: mỗi driver có unit test đi từ sketch đã biên dịch tới tốc độ hoặc góc trong `world`.
-- **T15.3 Cầu nối cảm biến cơ bản** (M), phụ thuộc T15.1
-  - HC-SR04, dò line, hồng ngoại vật cản, MPU6050, encoder, bumper, BMP280, GPS.
-  - Done when: tường cách 50 cm thì sketch in 50 ± 1 cm; xe nghiêng 10° thì góc từ MPU6050 là 10 ± 0,5°.
-- **T15.4 `packages/robot`: schema và tính toán** (M)
-  - Done when: khối lượng, trọng tâm, thrust-to-weight của 3 robot mẫu khớp số tính tay.
-- **T15.5 Mô hình lực cơ bản** (M), phụ thuộc T15.1: `dcMotor`, `servo`, `stepper`, `battery`.
-- **T15.6 `WorldSpec` và sa bàn mẫu đầu tiên** (M): sàn, line, tường, vật cản, vùng đích; sa bàn line và mê cung.
+- **T15.1 `packages/world` and the lockstep loop** (L)
+  - Files: `packages/world/src/` (world, stepper, rng), hook in `packages/sim-core/src/runtime/worker.ts`.
+  - Done when: a 2-wheel box robot at a fixed duty travels v·t (error < 2%); 2 runs with the same
+    input give the same trajectory hash; 1 s of simulated 2WD runs on Node in < 100 ms.
+- **T15.2 Actuator bridge** (M), depends on T15.1
+  - L298N, L293D, TB6612FNG, servo, PCA9685, A4988/28BYJ-48 and ESC output `{ duty, direction }`,
+    `{ angle }` or `{ steps }` to `world`. Split out the motor speed code now inside `L293d`.
+  - Done when: each driver has a unit test going from a compiled sketch to a speed or angle in `world`.
+- **T15.3 Basic sensor bridge** (M), depends on T15.1
+  - HC-SR04, line tracking, IR obstacle, MPU6050, encoder, bumper, BMP280, GPS.
+  - Done when: with a wall at 50 cm the sketch prints 50 ± 1 cm; tilting the car 10° gives an MPU6050
+    angle of 10 ± 0.5°.
+- **T15.4 `packages/robot`: schema and calculations** (M)
+  - Done when: mass, centre of mass and thrust-to-weight of 3 sample robots match hand calculations.
+- **T15.5 Basic force models** (M), depends on T15.1: `dcMotor`, `servo`, `stepper`, `battery`.
+- **T15.6 `WorldSpec` and the first sample sandboxes** (M): floor, line, walls, obstacles, goal
+  zones; line track and maze sandboxes.
 
-### 8.2 Giao diện
+### 8.2 UI
 
-- **T15.7 Scene3D và tab Sa bàn** (L) `[review]`, phụ thuộc T15.1
-  - Done when: Playwright mở bài mẫu, bấm Run thì telemetry đổi; bundle của trang không có robot
-    không tăng; ≥ 50 fps trên máy chuẩn đã chọn; chế độ 2D chạy được khi không có WebGL.
-- **T15.8 Robot Builder** (L) `[review]`, phụ thuộc T15.4, T15.7
-  - Done when: e2e dựng xe 2WD từ đầu, lưu, tải lại và chạy được.
-- **T15.9 World Editor** (M) `[review]`, phụ thuộc T15.6, T15.7
-- **T15.10 Lớp phủ, đồ thị, replay** (M) `[review]`
-- **T15.11 Tay cầm và bộ thu RC ảo** (S): Gamepad API, bàn phím, model PPM/SBUS.
-- **T15.12 Luật chấm theo sa bàn** (M), phụ thuộc T15.1, T15.3
-  - Done when: mỗi luật có test với lời giải đúng và lời giải sai mẫu, chạy headless trong `grade.worker.ts`.
+- **T15.7 Scene3D and the Sandbox tab** (L) `[review]`, depends on T15.1
+  - Done when: Playwright opens a sample lesson, presses Run and the telemetry changes; the bundle of
+    pages without robots does not grow; ≥ 50 fps on the chosen reference machine; the 2D mode works
+    without WebGL.
+- **T15.8 Robot Builder** (L) `[review]`, depends on T15.4, T15.7
+  - Done when: an e2e test builds a 2WD car from scratch, saves, reloads and runs it.
+- **T15.9 World Editor** (M) `[review]`, depends on T15.6, T15.7
+- **T15.10 Overlays, plots, replay** (M) `[review]`
+- **T15.11 Controller and virtual RC receiver** (S): Gamepad API, keyboard, PPM/SBUS model.
+- **T15.12 Sandbox grading rules** (M), depends on T15.1, T15.3
+  - Done when: each rule has tests with a reference and a wrong solution, run headless in
+    `grade.worker.ts`.
 
-### 8.3 Theo nhóm robot
+### 8.3 Per robot group
 
-- **T15.13 Xe bánh cơ bản** (M): W1, W2, W12, linh kiện và .glb, khóa "Xe tự lái cơ bản".
-- **T15.14 Xe Ackermann** (M): W3, W11, mô hình `tire`, giảm xóc; khóa "Lái kiểu ô tô".
-- **T15.15 Bánh đặc biệt** (M): W5, W6, W7, mô hình `rollerWheel` và `track`.
-- **T15.16 Robot có chân** (L): L1–L6, PCA9685, multibody joint. Bắt đầu bằng bản thử 1 ngày: L3 đi
-  thẳng ổn định trên Rapier. Không đạt thì đánh giá MuJoCo WASM (mục 4).
-- **T15.17 Cánh tay và máy cố định** (L): R1–R12, kẹp gắp, băng chuyền, nét vẽ, đầu in đắp lớp.
-- **T15.18 Bài cân bằng** (M): W9, W15, R11, R12.
-- **T15.19 Tự lái nâng cao** (M): A4–A6, A10, A11; model TCS34725; sa bàn đường phố và bãi đỗ.
-- **T15.20 Ngoài trời và GPS** (M): A7, W8, heightfield, model QMC5883L.
-- **T15.21 Drone nhiều rotor** (L), phụ thuộc T15.2, T15.3: D1–D7, D12, mô hình `rotor` và `wind`,
-  ESC, VL53L0X hướng xuống. Done when: lời giải mẫu giữ độ cao 1 m ± 10 cm trong 10 s; PID sai thì
-  rơi và bị chấm trượt.
-- **T15.22 Máy bay và trực thăng** (L): D8–D10, mô hình `wing` và `rotorHead`.
-- **T15.23 Mặt nước** (L): S1–S4, S6, `buoyancy`, `thruster`, `sail`, `fin`, shader mặt nước.
-- **T15.24 Dưới nước** (M): S5, model MS5837, lực cản 3 trục.
-- **T15.25 Thi đấu** (M): W14 với robot đối thủ dựng sẵn, đua line, đua drone qua cổng, bảng xếp hạng.
+- **T15.13 Basic wheeled vehicles** (M): W1, W2, W12, parts and procedural visuals, the
+  "Self-driving basics" course.
+- **T15.14 Ackermann vehicles** (M): W3, W11, `tire` model, suspension; the "Car-like steering" course.
+- **T15.15 Special wheels** (M): W5, W6, W7, `rollerWheel` and `track` models.
+- **T15.16 Legged robots** (L): L1–L6, PCA9685, multibody joints. Start with a 1-day spike: L3 walks
+  straight and stable on Rapier. If not, evaluate MuJoCo WASM (section 4).
+- **T15.17 Arms and fixed machines** (L): R1–R13, gripping, conveyor, pen strokes, layer-by-layer
+  printing, and the R13 Rubik's cube solver and chess robot.
+- **T15.18 Balance lessons** (M): W9, W15, R11, R12.
+- **T15.19 Advanced self-driving** (M): A4–A6, A10, A11; TCS34725 model; street and car park sandboxes.
+- **T15.20 Outdoors and GPS** (M): A7, W8, heightfield, QMC5883L model.
+- **T15.21 Multirotor drones** (L), depends on T15.2, T15.3: D1–D7, D12, `rotor` and `wind` models,
+  ESC, downward VL53L0X. Done when: the reference solution holds 1 m ± 10 cm altitude for 10 s; a
+  wrong PID falls and fails the grade.
+- **T15.22 Aircraft and helicopters** (L): D8–D11, `wing` and `rotorHead` models, D11 VTOL transition.
+- **T15.23 Surface water** (L): S1–S4, S6, `buoyancy`, `thruster`, `sail`, `fin`, water shader.
+- **T15.24 Underwater** (M): S5, MS5837 model, 3-axis drag.
+- **T15.25 Competitions** (M): W14 with a built-in opponent, line racing, drone gate racing, leaderboard.
 
-### 8.4 Cảm biến nâng cao, nhiều robot, ESP32
+### 8.4 Advanced sensors, multiple robots, ESP32
 
-- **T15.26 Model cảm biến mới** (M): VL53L0X, QMC5883L, MS5837, INA219, TCS34725, IR vật cản;
-  mỗi model đọc datasheet, có unit test và ví dụ, như các model ở Phase 14.
-- **T15.27 Nhiều robot trong một sa bàn** (L): mỗi robot một CPU, chạy chung `world`; liên lạc qua MQTT.
-- **T15.28 Lidar quét 360°** (M): model UART + raycast, bài dựng lưới chiếm chỗ và A*.
-- **T15.29 Camera ảo** (L): OffscreenCanvas trong worker, đường MQTT; bài bám làn A9.
-- **T15.30 ESP32 lockstep và I2C** (L): QEMU chạy `-icount` để tất định, service dừng QEMU qua QMP mỗi
-  1 ms để trao đổi cảm biến; shim thêm `Wire` để MPU6050, BMP280 đọc được. **Task rủi ro nhất:** làm bản
-  thử 1–2 ngày trước. Bản thử thất bại thì mọi robot cần vòng điều khiển nhanh chỉ hỗ trợ Uno, Nano,
-  Mega, Pico.
+- **T15.26 New sensor models** (M): VL53L0X, QMC5883L, MS5837, INA219, TCS34725, IR obstacle; each
+  model follows its datasheet, has unit tests and an example, like the Phase 14 models.
+- **T15.27 Several robots in one sandbox** (L): one CPU per robot sharing one `world`; communication
+  over MQTT; D13 drone swarm and A13 platooning.
+- **T15.28 360° lidar** (M): UART model + raycasts, occupancy grid and A\* lesson.
+- **T15.29 Virtual camera** (L): OffscreenCanvas in the worker, the MQTT path; A9 lane keeping and A12
+  behaviour cloning.
+- **T15.30 ESP32 lockstep and I2C** (L): QEMU runs with `-icount` for determinism, the service pauses
+  QEMU over QMP every 1 ms to exchange sensor data; the shim adds `Wire` so MPU6050 and BMP280 can be
+  read. **The riskiest task:** do a 1–2 day spike first. If the spike fails, robots that need a fast
+  control loop support only the Uno, Nano, Mega and Pico.
 
-### 8.5 Chất lượng
+### 8.5 Quality
 
-- **T15.31 Hiệu năng, a11y, bảo mật** (M) `[review]`: điều khiển camera bằng bàn phím, telemetry cho
-  screen reader, giới hạn kích thước robot và sa bàn khi lưu (zod + giới hạn số vật thể, số khớp,
-  số tia) để một project không làm treo worker; ngân sách thời gian mỗi bước vật lý.
-- **T15.32 Asset 3D** (L) `[review]`: dựng toàn bộ .glb cho linh kiện ở mục 3 bằng Blender, tối ưu bằng
-  gltf-transform, mỗi file < 200 KB, ghi nguồn trong `docs/LICENSING.md`.
+- **T15.31 Performance, accessibility, security** (M) `[review]`: keyboard camera controls,
+  screen-reader telemetry, size limits on robots and sandboxes when saving (zod + limits on number of
+  bodies, joints and rays) so one project cannot hang the worker; a time budget per physics step.
+- **T15.32 Procedural 3D visuals** (L) `[review]`: a procedural mesh builder for every part in
+  section 3 (motors, wheels, frames, propellers, servos, hulls, sensors), shared materials, level of
+  detail for the light mode; no downloaded models.
 
-### 8.6 Backlog
+### 8.6 Special robots and theory
 
-A12 học theo người lái, D11 VTOL, D13 bầy drone, R13 robot giải Rubik/chơi cờ, các robot ở 3.7,
-upload model riêng (glTF/STL, kiểm tra kích thước, parse trong worker), import URDF.
+- **T15.33 Special robots** (L): X1–X6, `suction`, `anisotropicFriction` and `humanArm` models, EMG
+  and FSR sensor models, climbing wall sandbox; the "Special robots" course.
+- **T15.34 Robotics fundamentals courses** (L): theory courses with interactive checkpoints and small
+  sandboxes: coordinate frames and transforms, forward and inverse kinematics, rigid body dynamics,
+  motors, gearing and power, sensors and noise, filters (complementary, Kalman), control (PID,
+  cascaded loops, tuning), path planning (BFS, A\*, potential fields), localisation and mapping.
 
-## 9. Thứ tự và thời gian ước tính
+### 8.7 Backlog
 
-| Đợt       | Task                                                                                     | Kết quả cho người học                                               | Ước tính (1 người) |
-| --------- | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------- | ------------------ |
-| A         | T15.1–T15.6                                                                              | chưa thấy gì trên giao diện, có test                                | 2–3 tuần           |
-| B         | T15.7, T15.9, T15.12, T15.13, T15.14 (phần W3), R1, R5 trong T15.17                      | xe 2WD, xe Ackermann, máy vẽ, pan-tilt chạy trong 3D, có chấm bài   | 3–4 tuần           |
-| C         | T15.8, T15.10, T15.11, T15.15, T15.18, T15.19 (A4–A6), T15.17 (phần còn lại), L1, D1, D2 | tự thiết kế robot, cánh tay, robot cân bằng, mê cung, bánh đặc biệt | 4–5 tuần           |
-| D         | T15.21, T15.23 (S1–S3), T15.25, T15.26, T15.19 (A10, A11), T15.20, L3                    | drone quad, tàu, thi đấu, ngoài trời                                | 4–5 tuần           |
-| E         | T15.16 (đủ), T15.22, T15.23 (S4, S6), T15.24, T15.27–T15.30                              | robot có chân đủ loại, máy bay, dưới nước, lidar, camera, ESP32     | 6–8 tuần           |
-| Song song | T15.31, T15.32                                                                           | chạy cùng các đợt                                                   | 2–3 tuần           |
+Custom model upload (glTF/STL, size checks, parsed in the worker) and URDF import. Every robot type
+is in scope (sections 3.1–3.7).
 
-Tổng khoảng 21–28 tuần cho một người. Đợt A là nền chung nên phải làm tuần tự. Từ đợt B trở đi, mỗi
-nhóm robot (T15.13–T15.25) gần như độc lập, nên nhiều agent hoặc người có thể làm song song, mỗi
-người một nhóm.
+## 9. Order and time estimate
 
-## 10. Rủi ro
+| Wave     | Tasks                                                                                    | What learners get                                                    | Estimate (1 person) |
+| -------- | ---------------------------------------------------------------------------------------- | -------------------------------------------------------------------- | ------------------- |
+| A        | T15.1–T15.6                                                                              | nothing visible yet, tests only                                      | 2–3 weeks           |
+| B        | T15.7, T15.9, T15.12, T15.13, T15.14 (W3 part), R1 and R5 in T15.17, first T15.34 course | 2WD car, Ackermann car, plotter, pan-tilt in 3D, with grading        | 3–4 weeks           |
+| C        | T15.8, T15.10, T15.11, T15.15, T15.18, T15.19 (A4–A6), T15.17 (rest), L1, D1, D2         | design your own robot, arms, balancing robots, mazes, special wheels | 4–5 weeks           |
+| D        | T15.21, T15.23 (S1–S3), T15.25, T15.26, T15.19 (A10, A11), T15.20, L3                    | quadcopter, boats, competitions, outdoors                            | 4–5 weeks           |
+| E        | T15.16 (all), T15.22 (D8–D10), T15.23 (S4, S6), T15.24, T15.27–T15.30, rest of T15.34    | all legged robots, aircraft, underwater, lidar, camera, ESP32        | 6–8 weeks           |
+| F        | T15.33, A12 (T15.29), D11 (T15.22), D13 (T15.27), R13 (T15.17)                           | special robots, VTOL, swarms, behaviour cloning, puzzle robots       | 3–4 weeks           |
+| Parallel | T15.31, T15.32                                                                           | alongside the waves                                                  | 2–3 weeks           |
 
-- **Bundle và máy yếu ở trường học:** three.js + Rapier WASM khoảng 2 MB, chưa tính asset. Chỉ tải ở
-  trang có robot, có chế độ 2D thay thế, asset tải theo nhu cầu.
-- **Tốc độ mô phỏng:** CPU AVR + vật lý 1 ms phải chạy kịp thời gian thực. Robot nhiều khớp (L4, L5) và
-  nhiều robot (T15.27) dễ chậm. Không kịp thì hạ tốc độ hiển thị (slow-motion), không bỏ bước, để giữ tất định.
-- **Robot có chân trên Rapier:** multibody có thể rung hoặc trượt chân. Có bản thử và phương án MuJoCo (T15.16).
-- **Khí động học và thủy động học:** mô hình ở mức giáo dục, không thay được mô phỏng chuyên dụng.
-  Mỗi mô hình có mục "Known limits" như các model hiện có.
-- **ESP32:** xem T15.30.
-- **Khối lượng asset 3D:** khoảng 150–200 linh kiện cơ khí. Có thể dùng hình khối đơn giản trước rồi thay
-  model đẹp sau, vì vật lý chỉ cần collider.
+About 24–32 weeks in total for one person. Wave A is the shared base and must be done in order. From
+wave B on, each robot group (T15.13–T15.25, T15.33) is nearly independent, so several agents or
+people can work in parallel, one group each.
 
-## 11. Cần chủ dự án quyết định
+## 10. Risks
 
-1. Thứ tự các đợt: giữ như mục 9 (xe trước, drone ở đợt D) hay đưa drone lên sớm hơn?
-2. Board chính cho drone: Nano/Pico (đề xuất) hay bắt buộc ESP32?
-3. Sa bàn 3D là tab riêng cạnh canvas mạch (đề xuất) hay thay hẳn canvas trong bài robot?
-4. Có cho học sinh upload model 3D riêng không (cần kiểm duyệt, giới hạn dung lượng)?
-5. Có cần chế độ thi đấu trực tuyến giữa các học sinh (T15.25 + bảng xếp hạng) không?
+- **Bundle size and slow school machines:** three.js + Rapier WASM is about 2 MB. They load only on
+  robot pages, there is a 2D fallback, and procedural visuals add almost nothing.
+- **Simulation speed:** the AVR CPU plus 1 ms physics must keep up with real time. Robots with many
+  joints (L4, L5, X4) and several robots (T15.27, D13) can be slow. If they cannot keep up, slow the
+  display down (slow motion) instead of skipping steps, to stay deterministic.
+- **Legged robots on Rapier:** multibody joints may jitter or slip. There is a spike and a MuJoCo
+  fallback (T15.16).
+- **Aero- and hydrodynamics:** the models are at an educational level and do not replace specialised
+  simulators. Each model has a "Known limits" note like the existing models.
+- **ESP32:** see T15.30.
+- **Number of parts to draw:** about 150–200 mechanical parts. Start with simple shapes and refine
+  them, since physics only needs colliders.
+
+## 11. Owner decisions
+
+1. Wave order: keep section 9 (vehicles first, drones in wave D) or move drones earlier?
+2. Main board for drones: Nano/Pico (proposed) or ESP32 required?
+3. The 3D sandbox as its own tab next to the circuit canvas (proposed) or replacing the canvas in
+   robot lessons?
+4. May learners upload their own 3D models (needs moderation and size limits)?
+5. Is online competition between learners needed (T15.25 + leaderboard)?
+
+Answered on 2026-12-18: every robot type, basic to advanced, is in scope (section 3.7, wave F), and
+robot visuals are procedural (section 4).

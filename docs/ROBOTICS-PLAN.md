@@ -42,7 +42,7 @@ sandboxes and lessons.
 ## 3. Catalog of robots, drones and self-driving vehicles
 
 The "Wave" column matches section 9. Board column: U = Uno/Nano, M = Mega, P = Pico,
-E = ESP32 (needs T15.30).
+E = ESP32 (needed T15.30, which is a no-go: E rows move to U/M/P, or to MQTT telemetry only).
 
 ### 3.1 Wheeled vehicles and robots
 
@@ -421,9 +421,11 @@ Sizes: S ≤ half a day, M ≈ 1–2 days, L ≈ 3–5 days (one developer). `[r
 - **T15.29 Virtual camera** (L): OffscreenCanvas in the worker, the MQTT path; A9 lane keeping and A12
   behaviour cloning.
 - **T15.30 ESP32 lockstep and I2C** (L): QEMU runs with `-icount` for determinism, the service pauses
-  QEMU over QMP every 1 ms to exchange sensor data; the shim adds `Wire` so MPU6050 and BMP280 can be
-  read. **The riskiest task:** do a 1–2 day spike first. If the spike fails, robots that need a fast
-  control loop support only the Uno, Nano, Mega and Pico.
+  QEMU every 1 ms to exchange sensor data; the shim adds `Wire` so MPU6050 and BMP280 can be read.
+  **Spike result (2026-12-18): no-go.** QMP `stop`/`cont` cannot stop at an exact simulated time; the
+  gdbstub can (exact 1 ms steps) but runs at only 0.42–0.56x real time, and `-icount` runs still split
+  into two boot timings. Robots that need a fast control loop support only the Uno, Nano, Mega and
+  Pico; the playground says so when an ESP32 is selected. Measurements in `docs/TASKS.md` (T15.30).
 
 ### 8.5 Quality
 
@@ -475,14 +477,14 @@ people can work in parallel, one group each.
   fallback (T15.16).
 - **Aero- and hydrodynamics:** the models are at an educational level and do not replace specialised
   simulators. Each model has a "Known limits" note like the existing models.
-- **ESP32:** see T15.30.
+- **ESP32:** T15.30 spike was a no-go (see T15.30): no lockstep, so fast-loop robots use U/M/P.
 - **Number of parts to draw:** about 150–200 mechanical parts. Start with simple shapes and refine
   them, since physics only needs colliders.
 
 ## 11. Owner decisions
 
 1. Wave order: keep section 9 (vehicles first, drones in wave D) or move drones earlier?
-2. Main board for drones: Nano/Pico (proposed) or ESP32 required?
+2. Main board for drones: Nano/Pico (proposed) or ESP32 required? (The T15.30 spike found the ESP32 cannot run in lockstep.)
 3. The 3D sandbox as its own tab next to the circuit canvas (proposed) or replacing the canvas in
    robot lessons?
 4. May learners upload their own 3D models (needs moderation and size limits)?

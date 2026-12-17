@@ -752,10 +752,19 @@ robot visuals are procedural. Pages without robots do not load three.js or Rapie
   - Depends on: T15.7, T15.27
   - Done when: A9 lane keeping and A12 behaviour cloning run; without rendering support camera lessons show a clear error and do not hang. Size: L
 
-- [ ] **T15.30 ESP32 lockstep and I2C** ([#201](https://github.com/tranvix0910/iotsprout/issues/201))
-  - Files: `services/esp32-sim` (QEMU `-icount`, QMP pause every 1 ms), shim `Wire`
+- [x] **T15.30 ESP32 lockstep and I2C** ([#201](https://github.com/tranvix0910/iotsprout/issues/201)): spike done, **no-go**
+  - Files: `services/esp32-sim/spike/` (`lockstep_spike.py`, `lockstep.ino`), `services/esp32-sim/README.md`, `apps/web/src/features/canvas/Playground.tsx` (ESP32 note), `apps/web/e2e/boards.spec.ts`, `docs/ROBOTICS-PLAN.md`
   - Depends on: T15.1
-  - Done when: the riskiest task, starting with a 1–2 day spike: an ESP32 sketch reads MPU6050 and BMP280 over `Wire` in lockstep with physics; if the spike fails, fast-loop robots support only Uno, Nano, Mega and Pico. Size: L
+  - Done when (the no-go branch): the measurements and the decision are written down, and the UI says which boards can run real-time robots. Size: L (spike: M)
+  - Spike setup: Espressif QEMU 9.2.2 (`esp_develop_9.2.2_20261109`, the binary in the esp32-sim image, unmodified), ESP32 machine, arduino-esp32 3.3.13 sketch, Docker on an Apple-silicon Mac, `--cpus 1` and `--cpus 2`. Reproduce with `services/esp32-sim/spike/lockstep_spike.py` (instructions at its top).
+  - What was tried and measured:
+    - Free-running QEMU (today's service): 0.95–1.0x real time, but not deterministic; two runs of the same firmware report different `millis()` values and loop counts at the same point.
+    - `-icount shift=N,sleep=off`: `millis()` follows instruction count, but runs are only deterministic once QEMU starts halted (`-S`). Even then they split into two repeatable outcomes (boot offset 500 vs 540 ms), seemingly because of timing during startup on the host side. `-seed` and `-rtc clock=vm` did not change this. shift=0 is far too slow (0.05–0.08x); shift 2–6 boots at 1–3x.
+    - QMP `stop`/`cont` (the plan's idea): 0.28 ms per pair, but QMP has no "run N instructions" or "run until virtual time T" command, so a pause lands at a wall-clock moment, not at a simulated millisecond. It cannot give a 1 ms lockstep.
+    - QEMU gdbstub (`-gdb`, GDB remote protocol, still an unmodified separate process): the sketch calls a fixed label once per simulated ms; the host breaks there, reads `millis()`, writes a sensor value into RAM and sets PC past the label. This **works exactly** (3000 of 3000 steps on consecutive milliseconds, values reach the sketch) but costs a median 2.1–2.4 ms of wall time per 1 ms step: **0.42–0.56x real time** at shift 3–6, 1 or 2 CPUs. Syncing every 5 ms reaches 1.0x, which breaks the 1 ms physics contract (`packages/world`, fixed 1 ms step) and is still single-session on a 2-CPU box.
+  - Decision: no lockstep, so no shim `Wire`. A Wire shim without lockstep would read sensor values that are stale by a non-deterministic amount, which makes graded robot lessons flaky. Robots, drones and other fast control loops run on the Uno, Nano, Mega and Pico, which run inside the simulation worker in lockstep with physics. The ESP32 stays the board for WiFi/MQTT lessons (Phase 11) and for robots that only exchange slow telemetry over MQTT (T15.27).
+  - UI: when an ESP32 board is selected, the playground toolbar says "ESP32 runs on a server, not in step with the 3D physics. For robots, drones and other fast control loops, use the Uno, Nano, Mega or Pico." Playwright: `e2e/boards.spec.ts` (Uno shows no note; with `ESP32_SIM_URL`, the ESP32 shows it).
+  - Known limits / what could reopen it: a QEMU plugin or a patched QEMU could sync without the gdb round trip, but plugins are built against QEMU's GPL headers and patching breaks the "unmodified separate process" boundary, so neither is acceptable here. A faster host (the numbers are from a 2-CPU Docker VM) or batching 2 ms steps would not reach the 1 ms step at 1x. The `R`/`H` UART1 heartbeat protocol in the shim is unchanged. TODO for the robot sandbox tracks: hide or disable ESP32 boards in the robot board picker, with the same message, when that picker exists.
 
 - [ ] **T15.31 [review] Performance, accessibility, security** ([#202](https://github.com/tranvix0910/iotsprout/issues/202))
   - Files: `packages/robot` and `packages/world` limits, `apps/web/src/features/robot/`

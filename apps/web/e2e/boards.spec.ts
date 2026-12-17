@@ -81,6 +81,18 @@ test("ESP32 DevKit: Blink on GPIO2 runs in QEMU and lights the on-board LED", as
   expect(errors).toEqual([]);
 });
 
+test("ESP32 boards say they cannot run real-time robots; the Uno does not", async ({ page }) => {
+  await openPlayground(page);
+  const note = page.getByTestId("esp32-realtime-note");
+  await expect(note).toHaveCount(0);
+  test.skip(
+    !process.env.ESP32_COMPILER_URL || !process.env.ESP32_SIM_URL,
+    "the ESP32 is only selectable with ESP32_COMPILER_URL and ESP32_SIM_URL",
+  );
+  await page.getByLabel("Board", { exact: true }).selectOption("esp32-devkit-v1");
+  await expect(note).toContainText("Uno, Nano, Mega or Pico");
+});
+
 test("the board list hides ESP32 boards when the service is off", async ({ page }) => {
   test.skip(!!process.env.ESP32_SIM_URL, "ESP32 is configured here");
   await openPlayground(page);

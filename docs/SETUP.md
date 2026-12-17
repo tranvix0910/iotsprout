@@ -3,6 +3,11 @@
 How to run the services that need configuration. Each one reads env vars; `.env.example`
 lists them all.
 
+The quickest way to run everything at once is `docker compose up -d --build` at the repo root
+(README, "Everything with Docker Compose"): web, database, both compilers, the ESP32
+simulator, the MQTT broker and a mail catcher, already wired together. The sections below
+describe each service on its own, for development with `pnpm dev` or for production.
+
 ## Compiler
 
 The playground's Run button sends the sketch to `apps/web`'s `/api/compile` route, which
@@ -107,7 +112,8 @@ Sign-in (Auth.js) and saved projects need PostgreSQL. Without `DATABASE_URL` and
 `AUTH_SECRET` the app still builds and runs: the sign-in page lists what is missing, the
 playground keeps unsaved work in the browser, and Export/Import still work.
 
-1. Start PostgreSQL, for example `docker compose up -d postgres` (port 5432), or:
+1. Start PostgreSQL, for example `docker compose up -d postgres` (port 5432,
+   user/password/database `iotsprout`), or:
 
    ```sh
    docker run -d --name iotsprout-postgres -p 127.0.0.1:5432:5432 \

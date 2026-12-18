@@ -1,4 +1,4 @@
-import type { BatteryParams } from "../robotSpec";
+import type { BatteryParams } from "@iotsprout/robot";
 
 /**
  * A battery pack as an open-circuit voltage that depends on state of charge, in series with

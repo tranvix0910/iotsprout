@@ -1,0 +1,25 @@
+{
+  "name": "@iotsprout/robot",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "build": "tsc --noEmit",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@iotsprout/config": "workspace:*",
+    "@types/node": "^22",
+    "eslint": "^10",
+    "typescript": "^5",
+    "vitest": "^4"
+  }
+}

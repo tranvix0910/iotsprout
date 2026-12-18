@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { beforeAll, describe, expect, it } from "vitest";
 import { AvrRunner, attachModel, loadHex, type ModelRunner } from "@iotsprout/sim-core";
 import { initPhysics } from "../rapier";
-import { twoWheelCar, type RobotSpecInput, type SensorMount } from "../robotSpec";
+import { twoWheelCar, type RobotSpecInput, type SensorMount } from "@iotsprout/robot";
 import { Lockstep } from "../lockstep";
 import { World } from "../world";
 import type { WorldSpecInput } from "../worldSpec";
@@ -307,7 +307,11 @@ describe("T15.3 bridges, device inputs", () => {
         { part: "ina", kind: "power" },
       ],
       world: { version: 1, geoOrigin: { lat: 21.0285, lon: 105.8542, alt: 1000 } },
-      robot: { battery: { chemistry: "liion", cells: 2, capacity: 2000, internalResistance: 0.1 } },
+      robot: {
+        battery: {
+          params: { chemistry: "liion", cells: 2, capacity: 2000, internalResistance: 0.1 },
+        },
+      },
     });
     r.world.setInput("left", 1);
     r.world.setInput("right", 1);
@@ -316,9 +320,10 @@ describe("T15.3 bridges, device inputs", () => {
     const left = r.world.wheels[0]!;
     // Wheel turned: angle = distance / radius roughly; compare to the chassis travel.
     const x = r.world.chassis.translation().x;
-    // The wheel slips a little while the car accelerates from rest at full duty.
+    // The wheel slips a little while the car accelerates from rest at full duty (the kit car
+    // carries 57% of its 353 g on the drive wheels, so about 9% slip on a full 2S pack).
     expect(enc.angle / (x / 0.0325)).toBeGreaterThan(1);
-    expect(enc.angle / (x / 0.0325)).toBeLessThan(1.08);
+    expect(enc.angle / (x / 0.0325)).toBeLessThan(1.12);
     expect(left.current).toBeGreaterThan(0);
     const baro = r.devices.get("baro") as { pressure: number };
     expect(baro.pressure).toBeCloseTo(isaPressure(1000.03), 1);

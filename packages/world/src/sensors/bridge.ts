@@ -3,7 +3,7 @@ import { partDevice, type Engine } from "@iotsprout/sim-core";
 import type { V3, Quat } from "../math";
 import { rotate } from "../math";
 import { RAPIER } from "../rapier";
-import type { SensorMount } from "../robotSpec";
+import type { SensorMount } from "@iotsprout/robot";
 import type { BridgeFactory } from "../physicsFactory";
 import { STEP_S, type World, type WorldPlugin } from "../world";
 import { floorColorAt } from "../worldSpec";
@@ -73,9 +73,7 @@ function mountPose(w: World, m: SensorMount, rot: Quat): { at: V3; q: Quat } {
 
 /** Colliders of the robot itself, which its own sensors must not see. */
 function ownBodies(w: World): Set<number> {
-  const set = new Set<number>([w.chassis.handle]);
-  for (const wheel of w.wheels) set.add(wheel.body.handle);
-  return set;
+  return new Set(w.robotBodies.map((b) => b.handle));
 }
 
 /**

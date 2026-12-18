@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { TT_MOTOR } from "../robotSpec";
+import { TT_MOTOR } from "@iotsprout/robot";
 import { Battery, cellOcv } from "./battery";
 import { dcMotor, dcMotorConstants, dcMotorDrive } from "./dcMotor";
 import { SG90, servoSpeed, servoTarget, slew } from "./servo";

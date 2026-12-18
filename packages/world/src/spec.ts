@@ -1,0 +1,19 @@
+import { storedRobotSpec } from "@iotsprout/robot";
+import { worldSpec } from "./worldSpec";
+
+/*
+ * The schemas a saved project needs for its robot and sandbox, without Rapier: import this
+ * subpath ("@iotsprout/world/spec") from pages and API routes, never the package root.
+ */
+export { worldSpec, type WorldSpec, type WorldSpecInput } from "./worldSpec";
+export { SANDBOXES, lineTrack, maze } from "./sandboxes";
+export { storedRobotSpec };
+
+/**
+ * Fields a project stores next to its circuit: the robot (any saved version, migrated on
+ * read) and its sandbox. Both optional, so circuit-only projects are unchanged.
+ */
+export const robotProjectFields = {
+  robot: storedRobotSpec.optional(),
+  world: worldSpec.optional(),
+};

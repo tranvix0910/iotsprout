@@ -1,11 +1,16 @@
 import { PARTS, Project } from "@iotsprout/circuit";
+import { robotProjectFields } from "@iotsprout/world/spec";
 import { z } from "zod";
 
 /** Largest project body accepted, as JSON text. The sketch alone may be 64 KB. */
 export const MAX_PROJECT_BYTES = 512 * 1024;
 
-/** A project the canvas can open: the circuit schema, plus every part type must exist. */
-export const StoredProject = Project.superRefine((p, ctx) => {
+/**
+ * A project the canvas can open: the circuit schema, plus every part type must exist. Robot
+ * projects also store their robot (any saved RobotSpec version, upgraded on read) and their
+ * sandbox next to the circuit.
+ */
+export const StoredProject = Project.safeExtend(robotProjectFields).superRefine((p, ctx) => {
   for (const [i, part] of p.parts.entries())
     if (!(part.type in PARTS))
       ctx.addIssue({
@@ -14,6 +19,9 @@ export const StoredProject = Project.superRefine((p, ctx) => {
         message: `Unknown part type "${part.type}"`,
       });
 });
+
+/** A stored project: a circuit Project, plus `robot` and `world` on robot projects. */
+export type StoredProject = z.output<typeof StoredProject>;
 
 export const ProjectName = z.string().trim().min(1, "Give the project a name.").max(100);
 
@@ -32,7 +40,7 @@ export function describeIssues(error: z.ZodError): string[] {
 /** Reads a `.sprout.json` file's text into a project, or the list of problems. */
 export function parseProjectFile(
   text: string,
-): { ok: true; project: Project } | { ok: false; errors: string[] } {
+): { ok: true; project: StoredProject } | { ok: false; errors: string[] } {
   if (text.length > MAX_PROJECT_BYTES)
     return { ok: false, errors: ["The file is too large (512 KB at most)."] };
   let json: unknown;

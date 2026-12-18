@@ -1,6 +1,6 @@
 import { STEP_S, World, type InputEvent, type WorldOptions } from "./world";
 import { initPhysics } from "./rapier";
-import type { RobotSpecInput } from "./robotSpec";
+import type { AnyRobotSpecInput } from "@iotsprout/robot";
 import type { WorldSpecInput } from "./worldSpec";
 
 /** A CPU that can run for a number of simulated ms (sim-core's Engine, AvrRunner, PicoRunner). */
@@ -33,7 +33,7 @@ export class Lockstep {
 }
 
 export interface HeadlessRun extends WorldOptions {
-  robot: RobotSpecInput;
+  robot: AnyRobotSpecInput;
   world: WorldSpecInput;
   /** Simulated time to run, ms. */
   ms: number;

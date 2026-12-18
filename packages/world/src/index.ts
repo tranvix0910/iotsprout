@@ -12,17 +12,20 @@ export {
   type WorldPlugin,
 } from "./world";
 export { Lockstep, replay, runHeadless, type Cpu, type HeadlessRun } from "./lockstep";
+// The robot schema lives in @iotsprout/robot; re-exported for callers of the world.
 export {
   TT_MOTOR,
   batteryParams,
   dcMotorParams,
+  parseRobotSpec,
   robotSpec,
   twoWheelCar,
+  type AnyRobotSpecInput,
   type BatteryParams,
   type DcMotorParams,
   type RobotSpec,
   type RobotSpecInput,
-} from "./robotSpec";
+} from "@iotsprout/robot";
 export {
   distanceToLine,
   floorColorAt,
@@ -44,4 +47,4 @@ export { physicsFactory, type BridgeFactory } from "./physicsFactory";
 export { servoPlugin, stepperPlugin, type ShaftMount } from "./forces/joints";
 export { sensorBridge, sensorPlugin } from "./sensors/bridge";
 export * from "./sensors/physics";
-export { sensorMount, type SensorMount } from "./robotSpec";
+export { sensorMount, type SensorMount } from "@iotsprout/robot";

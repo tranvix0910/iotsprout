@@ -12,7 +12,9 @@ COPY packages/config/package.json packages/config/
 COPY packages/content/package.json packages/content/
 COPY packages/grader/package.json packages/grader/
 COPY packages/migrate/package.json packages/migrate/
+COPY packages/robot/package.json packages/robot/
 COPY packages/sim-core/package.json packages/sim-core/
+COPY packages/world/package.json packages/world/
 COPY services/mqtt/package.json services/mqtt/
 RUN pnpm install --frozen-lockfile --filter @iotsprout/web... --filter @iotsprout/migrate \
       --ignore-scripts

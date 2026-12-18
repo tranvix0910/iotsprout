@@ -1,3 +1,5 @@
+import { ROBOT_SPEC_VERSION, robotSpec, twoWheelCar } from "@iotsprout/robot";
+import { lineTrack } from "@iotsprout/world/spec";
 import { describe, expect, it } from "vitest";
 import { EXAMPLES } from "../examples/examples";
 import { emptyProject } from "../canvas/store";
@@ -22,6 +24,31 @@ describe("project files", () => {
     expect(r.ok).toBe(false);
     expect(!r.ok && r.errors).toEqual(['parts.0.type: Unknown part type "warp-core"']);
     expect(parseProjectFile("x".repeat(600 * 1024)).ok).toBe(false);
+  });
+
+  it("stores a robot and its sandbox next to the circuit, and upgrades old robots", () => {
+    const robot = robotSpec.parse(twoWheelCar());
+    const project = { ...emptyProject(), robot, world: lineTrack() };
+    const r = parseProjectFile(JSON.stringify(project));
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.project.robot).toEqual(robot);
+    expect(r.project.world?.floor.lines).toHaveLength(1);
+    // Saved again, it reads back the same.
+    expect(parseProjectFile(JSON.stringify(r.project))).toEqual(r);
+
+    // A robot saved with the provisional v1 spec is migrated on load.
+    const v1 = { version: 1, chassis: { size: [0.2, 0.03, 0.12], mass: 0.4 } };
+    const old = parseProjectFile(JSON.stringify({ ...emptyProject(), robot: v1 }));
+    expect(old.ok && old.project.robot?.version).toBe(ROBOT_SPEC_VERSION);
+
+    const bad = parseProjectFile(
+      JSON.stringify({
+        ...emptyProject(),
+        robot: { ...robot, joints: [{ ...robot.joints[0], child: "ghost" }] },
+      }),
+    );
+    expect(!bad.ok && bad.errors).toContain('robot.joints.0.child: Unknown body "ghost"');
   });
 
   it("names files and imported projects", () => {

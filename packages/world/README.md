@@ -8,7 +8,10 @@ in Node tests and in `grade.worker.ts`.
 ## Pieces
 
 - `world.ts`: `World`. Builds the floor, walls, obstacles, movable and scripted objects, and
-  the robot (box chassis, wheels on motorised revolute joints, ball casters). `step()` advances
+  the robot from a `@iotsprout/robot` `RobotSpec`: one Rapier body per robot body, one
+  collider per geometry primitive with its share of the part's mass, and one impulse joint
+  per joint. DC-driven revolute joints are `world.wheels`; servo and stepper drives add a
+  `servoPlugin` or `stepperPlugin` (servos start centred). `step()` advances
   1 ms: plugins' `beforeStep`, the Rapier step, then plugins' `afterStep`. It also offers
   `setInput(id, value)` for actuator commands (recorded for replay), `poses()` (a `Float32Array`,
   7 floats per body), `trajectoryHash` and `rng`.
@@ -23,7 +26,8 @@ in Node tests and in `grade.worker.ts`.
   `SimulatorClient.create()` stays Rapier-free, so pages without robots never load it.
 - `worldSpec.ts`: the zod `WorldSpec` and floor queries (`floorColorAt`, `distanceToLine`,
   `inGoal`) for sensor bridges and grading.
-- `robotSpec.ts`: a provisional, minimal `RobotSpec` (see below) and `twoWheelCar()`.
+- `spec.ts` (`@iotsprout/world/spec`): the Rapier-free schemas a saved project needs
+  (`robotProjectFields`, `worldSpec`, the sample sandboxes), for pages and API routes.
 - `forces/`: `dcMotor`, `servo`, `stepper`, `battery` and the `servoPlugin` / `stepperPlugin`
   joint drivers.
 - `sandboxes/`: `lineTrack()`, `maze({ cells, cell, seed })`, and `SANDBOXES` by id.
@@ -77,13 +81,12 @@ build. `world.recording` holds every input change. `replay()` re-runs it without
 | `stepper` | step angle, holding torque, ±2-step sync rule | position motor at the field angle, slips 4 steps when overloaded |
 | `battery` | OCV(soc)·cells − I·R, coulomb counting        | supply voltage of every wheel motor                              |
 
-## The provisional RobotSpec
+## The robot
 
-`packages/robot` (T15.4) owns the real schema. Until it lands, `robotSpec.ts` holds the least
-the world needs: `version: 1`, a box `chassis` (size, mass), `wheels` (position, radius, width,
-mass, friction, optional `motor: { actuator, params }`), ball `casters`, and an optional
-`battery`. When the robot schema lands, map it onto this shape or replace the file. Keep the
-frame and unit conventions above.
+`packages/robot` (T15.4) owns `RobotSpec`, the parts catalog and the mass calculations; the
+world re-exports `robotSpec`, `twoWheelCar` and `TT_MOTOR` for its callers. `World` accepts any
+saved version and migrates it (`parseRobotSpec`), so the provisional v1 spec (box chassis,
+wheels, casters) still loads.
 
 ## Tests
 
@@ -101,8 +104,8 @@ frame and unit conventions above.
 ## Known limits
 
 - Wheels are cylinders on revolute joints with Coulomb friction. There is no tyre slip model
-  (T15.14) and no rolling resistance. Casters are frictionless balls fixed to the chassis.
-- The chassis is a single box. Wheel and chassis inertias come from the collider shapes.
+  (T15.14), no roller or track model (T15.15) and no rolling resistance. Casters are
+  frictionless colliders fixed to the chassis.
 - The `dcMotor`, `servo`, `stepper` and `battery` limits are in each file's header.
 - Heightfield floors, water, wind and `geoOrigin` are in the schema but no force model uses them
   yet (T15.20, T15.21, T15.23).

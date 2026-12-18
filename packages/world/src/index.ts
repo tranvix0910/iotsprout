@@ -12,17 +12,20 @@ export {
   type WorldPlugin,
 } from "./world";
 export { Lockstep, replay, runHeadless, type Cpu, type HeadlessRun } from "./lockstep";
+// The robot schema lives in @iotsprout/robot; re-exported for callers of the world.
 export {
   TT_MOTOR,
   batteryParams,
   dcMotorParams,
+  parseRobotSpec,
   robotSpec,
   twoWheelCar,
+  type AnyRobotSpecInput,
   type BatteryParams,
   type DcMotorParams,
   type RobotSpec,
   type RobotSpecInput,
-} from "./robotSpec";
+} from "@iotsprout/robot";
 export {
   distanceToLine,
   floorColorAt,

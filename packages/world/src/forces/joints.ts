@@ -35,13 +35,16 @@ function shaft(world: World, m: ShaftMount, maxTorque: number): RevoluteImpulseJ
 
 /**
  * Drives a joint like a hobby servo (forces/servo.ts). Input `input` is the pulse width in µs;
- * until the first pulse the servo holds `startDeg`. `state.angle` is the set point in degrees.
+ * until the first pulse the servo holds `startDeg`. `zeroDeg` is the servo angle at the joint's
+ * rest pose (angle 0), e.g. range/2 for a robot built with its servos centred. `state.setPoint`
+ * and `state.angle` are servo angles in degrees.
  */
 export function servoPlugin(
   input: string,
   params: ServoParams,
   mount: ShaftMount,
   startDeg = params.range / 2,
+  zeroDeg = 0,
 ) {
   let joint: RevoluteImpulseJoint | undefined;
   const state = { setPoint: startDeg, angle: 0 };
@@ -54,19 +57,18 @@ export function servoPlugin(
       const pulse = w.input(input, NaN);
       const target = Number.isNaN(pulse) ? startDeg : servoTarget(params, pulse);
       state.setPoint = slew(state.setPoint, target, servoSpeed(params), STEP_S);
-      // Joint angle 0 is the servo's 0°.
       // Feed the slew rate forward, so damping does not make the arm lag the set point.
       const rate =
         state.setPoint === target ? 0 : Math.sign(target - state.setPoint) * servoSpeed(params);
       joint!.configureMotor(
-        (state.setPoint * Math.PI) / 180,
+        ((state.setPoint - zeroDeg) * Math.PI) / 180,
         (rate * Math.PI) / 180,
         SERVO_STIFFNESS,
         DAMPING,
       );
     },
     afterStep() {
-      state.angle = (jointAngle(mount.parent, mount.child, mount.axis) * 180) / Math.PI;
+      state.angle = zeroDeg + (jointAngle(mount.parent, mount.child, mount.axis) * 180) / Math.PI;
     },
   };
   return { plugin, state };

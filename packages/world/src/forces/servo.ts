@@ -9,6 +9,10 @@
  * The world drives a revolute joint's position motor at the slewed set point, with the stall
  * torque as the motor's force limit, so a heavy load slows or stops the arm as on a real servo.
  *
+ * The presets use the datasheet ratings at 4.8 V and the Arduino Servo library's 544–2400 µs
+ * range, so `servo.write(90)` gives 90° as on the canvas; real servos differ by a few degrees
+ * and many accept 500–2500 µs.
+ *
  * Known limits: the internal control loop is an ideal spring-damper (no deadband, no overshoot
  * pattern of a real servo's P controller); speed and torque do not change with supply voltage;
  * pulses outside the range are clamped (a real servo may hit its end stop or ignore them); a
@@ -33,6 +37,29 @@ export const SG90: ServoParams = {
   secondsPer60: 0.1,
   stallTorque: 1.8 * 0.0980665,
 };
+
+/**
+ * TowerPro MG90S (metal gears): 0.1 s/60° and 1.8 kgf·cm at 4.8 V (datasheet), Servo.h range.
+ */
+export const MG90S: ServoParams = {
+  minPulseUs: 544,
+  maxPulseUs: 2400,
+  range: 180,
+  secondsPer60: 0.1,
+  stallTorque: 1.8 * 0.0980665,
+};
+
+/** TowerPro MG996R: 0.17 s/60° and 9.4 kgf·cm at 4.8 V (datasheet), Servo.h range. */
+export const MG996R: ServoParams = {
+  minPulseUs: 544,
+  maxPulseUs: 2400,
+  range: 180,
+  secondsPer60: 0.17,
+  stallTorque: 9.4 * 0.0980665,
+};
+
+/** Servo presets by part name, for robot specs. */
+export const SERVOS = { sg90: SG90, mg90s: MG90S, mg996r: MG996R } as const;
 
 /** Target angle in degrees for a pulse width in µs. */
 export function servoTarget(p: ServoParams, pulseUs: number): number {

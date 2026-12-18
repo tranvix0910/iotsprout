@@ -28,8 +28,9 @@ in Node tests and in `grade.worker.ts`.
   `inGoal`) for sensor bridges and grading.
 - `spec.ts` (`@iotsprout/world/spec`): the Rapier-free schemas a saved project needs
   (`robotProjectFields`, `worldSpec`, the sample sandboxes), for pages and API routes.
-- `forces/`: `dcMotor`, `servo`, `stepper`, `battery` and the `servoPlugin` / `stepperPlugin`
-  joint drivers.
+- `forces/`: `dcMotor`, `servo` (SG90, MG90S, MG996R), `stepper`, `battery`, `bldc` and the
+  `servoPlugin` / `stepperPlugin` / `bldcPlugin` drivers.
+- `actuators/bridge.ts`: `actuatorBridge()`, firmware outputs to world inputs (below).
 - `sandboxes/`: `lineTrack()`, `maze({ cells, cell, seed })`, and `SANDBOXES` by id.
 - `rng.ts`: a seeded PRNG (mulberry32).
 - `sensors/`: the sensor bridge (T15.3). `RobotSpec.sensors` mounts circuit parts on the chassis;
@@ -59,7 +60,7 @@ new World(robot, world, { plugins: [plugin] });
 ```
 
 - **Force models** apply forces in `beforeStep` (`body.applyImpulse(f·STEP_S)` or a joint motor).
-- **Actuator bridges** (T15.2) read a driver model's outputs and call `world.setInput(id, v)`.
+- **Actuator bridges** read a driver model's outputs and call `world.setInput(id, v)`.
   Wheel motors read inputs named by `wheel.motor.actuator`: duty −1…1, positive drives forward.
 - **Sensor bridges** (T15.3) raycast with `world.physics` and use `floorColorAt` or the chassis
   pose in `afterStep`, then set a sim-core model's value.
@@ -68,6 +69,25 @@ new World(robot, world, { plugins: [plugin] });
 
 Plugins run in the order they were added. They must take randomness only from `world.rng` and
 never read wall-clock time.
+
+## Actuator bridge
+
+`actuatorBridge()` (in the robot worker by default) reads every sim-core device model that has
+`actuators()` once per 1 ms step, before physics, and sets world inputs named after the part:
+
+| Part                       | Input            | Value                                | Read by                |
+| -------------------------- | ---------------- | ------------------------------------ | ---------------------- |
+| L298N, L293D, TB6612FNG    | `drv:A`, `drv:B` | motor drive −1…1, averaged over 1 ms | `wheel.motor.actuator` |
+| DC motor (any terminals)   | `motor`          | duty −1…1 (average volts / 5 V)      | `wheel.motor.actuator` |
+| servo (board pin, PCA9685) | `servo`          | pulse width, µs                      | `servoPlugin`          |
+| PCA9685 outputs            | `pca:0`…`pca:15` | HIGH time per cycle, µs              | `servoPlugin`          |
+| A4988, 28BYJ-48 + ULN2003  | `drv`, `step`    | rotor position, full steps           | `stepperPlugin`        |
+| ESC                        | `esc`            | throttle 0–1 once armed              | `bldcPlugin`           |
+
+The driver chips only report their electrical drive; the speed, angle or rpm comes from the
+world's force models, so a heavy load slows a motor or a servo as it would on the bench. Pass
+`invert: ["drv:B"]` for a motor mounted mirrored. Until `packages/robot` (T15.4) links wheels to
+parts, a RobotSpec names the input in `wheel.motor.actuator`.
 
 ## Determinism
 
@@ -100,6 +120,10 @@ wheels, casters) still loads.
 - The same inputs and seed give the same trajectory hash, and a replay matches the live run.
 - 1 s of a 2WD car on the line track simulates in under 100 ms on Node.
 - Firmware lockstep on the Uno and the Pico runs through `SimulationHost` with a bridge plugin.
+- Every T15.2 driver goes from a compiled sketch to the world: L298N and L293D (through a DC
+  motor part) wheel speeds with PWM, TB6612FNG on a stand, a Servo.h SG90 at its rated speed, an
+  MG996R on a PCA9685 output, A4988 and 28BYJ-48 joint angles, and an ESC's arming and rotor
+  spin-up with its time constant (`actuators/bridge.test.ts`).
 - Force models are checked against hand calculations. The servo and stepper are checked in
   Rapier, including missed steps at an end stop.
 - WorldSpec validation, heightfield, line and goal queries, every sample sandbox builds, and the

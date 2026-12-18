@@ -1755,3 +1755,114 @@ void loop() {
   delay(300);
 }
 `;
+
+export const TB6612 = `// TB6612FNG: two DC motors, like the drive of a small robot car. PWMA/PWMB set the speeds,
+// AIN1/AIN2 and BIN1/BIN2 the directions, and STBY must be HIGH or the chip sleeps.
+const int PWMA = 5, AIN1 = 7, AIN2 = 8, PWMB = 6, BIN1 = 4, BIN2 = 2, STBY = 9;
+
+// speed -255..255: the sign picks the direction.
+void motor(int in1, int in2, int pwm, int speed) {
+  digitalWrite(in1, speed > 0);
+  digitalWrite(in2, speed < 0);
+  analogWrite(pwm, abs(speed));
+}
+
+void setup() {
+  Serial.begin(9600);
+  const int pins[] = {PWMA, AIN1, AIN2, PWMB, BIN1, BIN2, STBY};
+  for (int p : pins) pinMode(p, OUTPUT);
+  digitalWrite(STBY, HIGH);
+}
+
+void loop() {
+  Serial.println("both forward, B at half speed");
+  motor(AIN1, AIN2, PWMA, 255);
+  motor(BIN1, BIN2, PWMB, 128);
+  delay(1500);
+  Serial.println("spin: A forward, B backward");
+  motor(BIN1, BIN2, PWMB, -255);
+  delay(1500);
+  Serial.println("standby");
+  digitalWrite(STBY, LOW);
+  delay(1000);
+  digitalWrite(STBY, HIGH);
+}
+`;
+
+export const PCA9685_SERVOS = `// PCA9685: drive two servos from I2C, with raw register writes (no extra library).
+// 50 Hz servo frequency; servo 0 sweeps 0-180 degrees, servo 1 does the opposite.
+#include <Wire.h>
+
+const uint8_t PCA = 0x40;
+
+void write8(uint8_t reg, uint8_t value) {
+  Wire.beginTransmission(PCA);
+  Wire.write(reg);
+  Wire.write(value);
+  Wire.endTransmission();
+}
+
+// One channel's ON and OFF counts in one auto-incremented write (registers 0x06 + 4n).
+void setPwm(uint8_t ch, uint16_t on, uint16_t off) {
+  Wire.beginTransmission(PCA);
+  Wire.write(0x06 + 4 * ch);
+  Wire.write(on & 0xff);
+  Wire.write(on >> 8);
+  Wire.write(off & 0xff);
+  Wire.write(off >> 8);
+  Wire.endTransmission();
+}
+
+// Angle to pulse width (Servo library range 544-2400 us), then to counts: 4096 per 20 ms.
+void setAngle(uint8_t ch, int angle) {
+  uint32_t us = 544 + (uint32_t)angle * (2400 - 544) / 180;
+  setPwm(ch, 0, us * 4096 / 20000);
+}
+
+void setup() {
+  Serial.begin(9600);
+  Wire.begin();
+  write8(0x00, 0x10); // sleep: PRE_SCALE can only be written while asleep
+  write8(0xFE, 121);  // 25 MHz / (4096 * 50 Hz) - 1
+  write8(0x00, 0x20); // wake up with register auto-increment
+  delay(1);
+}
+
+void loop() {
+  for (int a = 0; a <= 180; a += 30) {
+    setAngle(0, a);
+    setAngle(1, 180 - a);
+    Serial.print("servo 0 at ");
+    Serial.println(a);
+    delay(400);
+  }
+}
+`;
+
+export const ESC = `// Brushless ESC: it arms only after it has seen minimum throttle for a while, so a motor
+// never starts by surprise. Then the pulse width sets the throttle: 1000 us stop, 2000 us full.
+#include <Servo.h>
+
+Servo esc;
+
+void setup() {
+  Serial.begin(9600);
+  esc.attach(9, 1000, 2000);
+  esc.writeMicroseconds(1000); // minimum throttle
+  Serial.println("arming...");
+  delay(2000);
+  Serial.println("armed");
+}
+
+void loop() {
+  for (int us = 1000; us <= 1600; us += 100) {
+    esc.writeMicroseconds(us);
+    Serial.print("throttle ");
+    Serial.print((us - 1000) / 10);
+    Serial.println("%");
+    delay(700);
+  }
+  esc.writeMicroseconds(1000);
+  delay(1500);
+}
+`;

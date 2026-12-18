@@ -33,6 +33,18 @@ function shaft(world: World, m: ShaftMount, maxTorque: number): RevoluteImpulseJ
   return j;
 }
 
+/** Wraps an angle into (−π, π]. */
+const wrapPi = (a: number) => a - 2 * Math.PI * Math.ceil((a - Math.PI) / (2 * Math.PI));
+
+/**
+ * Rapier compares a position target with the joint's angle wrapped to one turn, so a target
+ * several turns away makes it pull the wrong way. Give it the target as an offset from its own
+ * wrapped angle: `angle` is the continuous joint angle we track, `target` the continuous goal.
+ */
+function nearTarget(m: ShaftMount, angle: number, target: number): number {
+  return wrapPi(jointAngle(m.parent, m.child, m.axis)) + (target - angle);
+}
+
 /**
  * Drives a joint like a hobby servo (forces/servo.ts). Input `input` is the pulse width in µs;
  * until the first pulse the servo holds `startDeg`. `zeroDeg` is the servo angle at the joint's
@@ -47,7 +59,7 @@ export function servoPlugin(
   zeroDeg = 0,
 ) {
   let joint: RevoluteImpulseJoint | undefined;
-  const state = { setPoint: startDeg, angle: 0 };
+  const state = { setPoint: startDeg, angle: zeroDeg };
   const plugin: WorldPlugin = {
     name: `servo:${input}`,
     setup(w) {
@@ -61,14 +73,19 @@ export function servoPlugin(
       const rate =
         state.setPoint === target ? 0 : Math.sign(target - state.setPoint) * servoSpeed(params);
       joint!.configureMotor(
-        ((state.setPoint - zeroDeg) * Math.PI) / 180,
+        nearTarget(
+          mount,
+          ((state.angle - zeroDeg) * Math.PI) / 180,
+          ((state.setPoint - zeroDeg) * Math.PI) / 180,
+        ),
         (rate * Math.PI) / 180,
         SERVO_STIFFNESS,
         DAMPING,
       );
     },
     afterStep() {
-      state.angle = zeroDeg + (jointAngle(mount.parent, mount.child, mount.axis) * 180) / Math.PI;
+      const raw = zeroDeg + (jointAngle(mount.parent, mount.child, mount.axis) * 180) / Math.PI;
+      state.angle += ((((raw - state.angle) % 360) + 540) % 360) - 180;
     },
   };
   return { plugin, state };
@@ -91,10 +108,13 @@ export function stepperPlugin(input: string, params: StepperParams, mount: Shaft
       // Torque rises like T_h·sin(θ_err·π/2 / step): slope k = T_h·π/(2·step) at small errors.
       // Damping k·1 ms: the rotor rings and settles within a few ms, as a light stepper does.
       const k = (params.holdingTorque * Math.PI) / (2 * stepAngle(params));
-      joint!.configureMotorPosition(field, k, k * STEP_S);
+      joint!.configureMotorPosition(nearTarget(mount, state.angle, field), k, k * STEP_S);
     },
     afterStep(w) {
-      state.angle = jointAngle(mount.parent, mount.child, mount.axis);
+      // jointAngle wraps at ±2π; follow it continuously, as the rotor turns many times.
+      const raw = jointAngle(mount.parent, mount.child, mount.axis);
+      const turn = 2 * Math.PI;
+      state.angle += ((((raw - state.angle) % turn) + 1.5 * turn) % turn) - turn / 2;
       state.slip = stepperSync(params, w.input(input), state.slip, state.angle);
     },
   };

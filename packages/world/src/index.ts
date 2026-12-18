@@ -50,3 +50,4 @@ export { servoPlugin, stepperPlugin, type ShaftMount } from "./forces/joints";
 export { sensorBridge, sensorPlugin } from "./sensors/bridge";
 export * from "./sensors/physics";
 export { sensorMount, type SensorMount } from "@iotsprout/robot";
+export { attitude, telemetry } from "./telemetry";

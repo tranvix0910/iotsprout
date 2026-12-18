@@ -6,9 +6,12 @@ import {
   type Esp32Board,
   type ModelInputValue,
   type ModelView,
+  type SimulatorEvents,
 } from "@iotsprout/sim-core";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { browserLink } from "../iot/link";
+import type { RobotRun } from "../robot/run";
+import { robotOf } from "../robot/project";
 import { esp32Sim, fromEsp32Pin } from "./esp32";
 import { inputCommands, liveFrame, PinTracker, type LiveFrame } from "./live";
 import type { CanvasStore } from "./store";
@@ -84,6 +87,8 @@ export function useSimulation(store: CanvasStore, events: { onSerial?(text: stri
   const [error, setError] = useState<string>();
   const [frame, setFrame] = useState<LiveFrame>();
   const [devices, setDevices] = useState<Record<string, ModelView>>({});
+  /** The 3D sandbox of a robot project while it runs. */
+  const [robot, setRobot] = useState<RobotRun>();
   const client = useRef<Sim | undefined>(undefined);
   const network = useRef<{ close(): void } | undefined>(undefined);
   const tracker = useRef(new PinTracker());
@@ -123,6 +128,7 @@ export function useSimulation(store: CanvasStore, events: { onSerial?(text: stri
     tones.current.stop();
     setFrame(undefined);
     setDevices({});
+    setRobot(undefined);
     setState("stopped");
   }, []);
 
@@ -183,7 +189,7 @@ export function useSimulation(store: CanvasStore, events: { onSerial?(text: stri
         if (!firmware.flash) return fail("The compiler returned no ESP32 flash image.");
         return startEsp32(firmware.flash, def.fqbn as Esp32Board);
       }
-      const c = SimulatorClient.create({
+      const events: SimulatorEvents = {
         onModes: (m) => {
           tracker.current.setModes(m);
           update();
@@ -195,7 +201,20 @@ export function useSimulation(store: CanvasStore, events: { onSerial?(text: stri
         onSerial: (text) => onSerial.current?.(text),
         onDevices: (views) => setDevices(views),
         onError: fail,
-      });
+      };
+      // Robot projects run in the robot worker (CPU + Rapier). Its module loads only here,
+      // so pages and projects without a robot never fetch the physics engine.
+      const sandbox = robotOf(store.getState().project);
+      let c: SimulatorClient;
+      if (sandbox) {
+        const marker = { dispose() {} } as Sim;
+        client.current = marker;
+        const { startRobot } = await import("../robot/start");
+        if (client.current !== marker) return; // stopped while loading
+        const started = startRobot(events, sandbox);
+        c = started.client;
+        setRobot(started.run);
+      } else c = SimulatorClient.create(events);
       client.current = c;
       try {
         const project = store.getState().project;
@@ -275,5 +294,6 @@ export function useSimulation(store: CanvasStore, events: { onSerial?(text: stri
     writeSerial,
     input,
     running,
+    robot,
   };
 }

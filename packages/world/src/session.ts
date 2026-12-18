@@ -1,4 +1,7 @@
+import type { PhysicsTelemetry, ReplayResult } from "@iotsprout/sim-core";
+import { replay } from "./lockstep";
 import { initPhysics } from "./rapier";
+import { telemetry } from "./telemetry";
 import type { AnyRobotSpecInput } from "@iotsprout/robot";
 import { World, type BodyInfo, type WorldPlugin } from "./world";
 import type { WorldSpecInput } from "./worldSpec";
@@ -24,6 +27,13 @@ export interface PhysicsSession {
   /** An actuator command from the page or a bridge. */
   setInput(id: string, value: number): void;
   free(): void;
+  /** Chassis state, sensor rays and force vectors for the page (see telemetry.ts). */
+  telemetry(): PhysicsTelemetry;
+  /**
+   * Re-runs the recorded inputs from the start in a fresh world, without the firmware, and
+   * compares trajectory hashes: equal hashes prove the stored run replays exactly.
+   */
+  replay(): Promise<ReplayResult>;
   /** The world itself, for bridges and tests. */
   readonly world: World;
 }
@@ -37,6 +47,23 @@ export function createSession(load: RobotLoad, plugins: WorldPlugin[] = []): Phy
     poses: () => world.poses(),
     setInput: (id, value) => world.setInput(id, value),
     free: () => world.free(),
+    telemetry: () => telemetry(world),
+    async replay() {
+      const steps = world.steps;
+      const recording = [...world.recording];
+      const again = await replay(
+        { robot: load.robot, world: load.world, seed: load.seed, ms: steps },
+        recording,
+      );
+      const result = {
+        steps,
+        inputs: recording.length,
+        liveHash: world.trajectoryHash,
+        replayHash: again.trajectoryHash,
+      };
+      again.free();
+      return result;
+    },
   };
 }
 

@@ -17,6 +17,11 @@ in Node tests and in `grade.worker.ts`.
   7 floats per body), `trajectoryHash` and `rng`.
 - `lockstep.ts`: `Lockstep` (CPU 1 ms, physics 1 ms, repeat; fractions of a ms carry over),
   `runHeadless` (no rendering, for tests and grading) and `replay` (re-run from a recording).
+- `telemetry.ts`: `telemetry(world)`, what the page shows about a run, sent with every pose
+  frame: chassis position, velocity, heading, pitch and roll, the robot's centre of mass, the
+  actuator inputs, the battery, each sensor mount's axis ray cast again (hit and range), and the
+  forces force models put in `world.forces` (thrust and lift overlays). It is read-only and
+  never draws from `world.rng`, so sending it does not change the run.
 - `session.ts`, `physicsFactory.ts`, `robot.worker.ts`, `client.ts`: the worker hook.
   `SimulationHost` in sim-core takes an optional `PhysicsFactory`. With one, a
   `{ type: "robot", robot, world }` message builds a sandbox, CPU and physics step together, and
@@ -90,6 +95,12 @@ world's force models, so a heavy load slows a motor or a servo as it would on th
 parts, a RobotSpec names the input in `wheel.motor.actuator`.
 
 ## Determinism
+
+Inputs a plugin sets during a step (the actuator bridge, in `beforeStep`) are held until the
+step ends and recorded at the next step, the first one that uses them; so the order of plugins
+does not change when an input takes effect, and a replay applies every input exactly when the
+live run did. `session.replay()` (the `replay` worker message) re-runs the recording in a fresh
+world without the firmware and returns both trajectory hashes.
 
 The step is fixed at 1 ms, noise comes from the seeded `world.rng`, plugins run in a fixed order,
 and the CPU and physics advance whole milliseconds together. The same robot, world, seed and

@@ -1,0 +1,127 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { SiteFooter } from "@/components/SiteFooter";
+import { SiteHeader } from "@/components/SiteHeader";
+import {
+  LEVELS,
+  ROBOT_COURSES,
+  ROBOT_TYPES,
+  robotHref,
+  robotLevel,
+  robotsByLevel,
+} from "@/features/robot/site";
+
+export const metadata: Metadata = {
+  title: "Robotics",
+  description:
+    "Design, wire and program robots, self-driving cars, drones, arms, walkers and boats in Arduino, and run them in a 3D physics sandbox.",
+  alternates: { canonical: "/robotics" },
+};
+
+export default function RoboticsPage() {
+  return (
+    <>
+      <SiteHeader title="Robotics" />
+      <main className="mx-auto flex w-full max-w-4xl flex-col gap-10 px-6 py-10">
+        <section className="flex flex-col gap-4">
+          <h1 className="text-3xl font-bold">Robotics</h1>
+          <p className="text-lg text-stone-300">
+            Build a robot, wire it on the circuit canvas, write its Arduino code and watch it run in
+            a 3D physics sandbox. The same firmware that would run on the real board drives the
+            motors, and the sensors read the simulated world.
+          </p>
+          <p className="text-stone-400">
+            {ROBOT_TYPES.length} robot types, from a two-wheel car to drones, walkers, boats and
+            assistive robots. Every one has its parts, its physics in plain words and a starter
+            project.
+          </p>
+          <div className="flex flex-wrap gap-3">
+            <Link
+              href="/robotics/catalog"
+              className="rounded-md bg-sprout px-4 py-2 font-medium text-ink hover:bg-sprout-deep"
+            >
+              Browse all robot types
+            </Link>
+            <Link
+              href="/playground?example=robot-avoider"
+              className="rounded-md border border-stone-600 px-4 py-2 font-medium text-stone-100 hover:border-stone-400"
+            >
+              Try a robot in the playground
+            </Link>
+          </div>
+        </section>
+
+        <section aria-labelledby="path" className="flex flex-col gap-6">
+          <h2 id="path" className="text-2xl font-semibold">
+            Learning path
+          </h2>
+          <ol className="flex flex-col gap-6">
+            {LEVELS.map((l, i) => (
+              <li key={l.level} className="rounded-lg border border-stone-800 p-5">
+                <h3 className="text-xl font-semibold">
+                  {i + 1}. {l.title}
+                </h3>
+                <p className="mt-2 text-stone-300">{l.text}</p>
+                <ul className="mt-3 flex flex-wrap gap-2 text-sm">
+                  {robotsByLevel(l.level).map((r) => (
+                    <li key={r.id}>
+                      <Link
+                        href={robotHref(r)}
+                        className="inline-block rounded-full border border-stone-700 px-2.5 py-0.5 text-stone-300 hover:border-sprout hover:text-stone-100"
+                      >
+                        <span className="font-mono text-stone-500">{r.id}</span> {r.name}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </li>
+            ))}
+          </ol>
+        </section>
+
+        <section aria-labelledby="courses" className="flex flex-col gap-4">
+          <h2 id="courses" className="text-2xl font-semibold">
+            Courses
+          </h2>
+          <p className="text-stone-400">
+            The robotics courses are being written. Each teaches the concept, the math, the wiring
+            and the code, with auto-graded runs in the sandbox.
+          </p>
+          <ul className="grid gap-3 sm:grid-cols-2">
+            {ROBOT_COURSES.map((c) => (
+              <li key={c.slug} className="rounded-lg border border-stone-800 p-4">
+                <h3 className="font-semibold text-stone-100">{c.title}</h3>
+                <p className="mt-1 text-xs text-stone-500">
+                  {c.robots.length
+                    ? `${robotLevelLabel(c.wave)} · coming soon`
+                    : "Theory · coming soon"}
+                </p>
+                {c.robots.length > 0 && (
+                  <p className="mt-2 text-sm text-stone-400">
+                    {c.robots.map((id, i) => {
+                      const r = ROBOT_TYPES.find((t) => t.id === id)!;
+                      return (
+                        <span key={id}>
+                          {i > 0 && ", "}
+                          <Link href={robotHref(r)} className="hover:text-stone-100">
+                            {r.name}
+                          </Link>
+                        </span>
+                      );
+                    })}
+                  </p>
+                )}
+              </li>
+            ))}
+          </ul>
+        </section>
+      </main>
+      <SiteFooter />
+    </>
+  );
+}
+
+function robotLevelLabel(wave: string) {
+  const l = robotLevel(wave);
+  return l[0]!.toUpperCase() + l.slice(1);
+}

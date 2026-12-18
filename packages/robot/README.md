@@ -33,6 +33,13 @@ bodies from this spec, and the 3D renderer will draw the same geometry.
 - `migrate.ts`: `parseRobotSpec` and `storedRobotSpec` upgrade older saved robots (the
   provisional v1 spec of `packages/world`) and validate them.
 - `samples.ts`: `twoWheelCar` (W1), `quadX250` (D3), `twoDofArm` (R2).
+- `robotTypes.ts`: `ROBOT_TYPES`, one entry for each of the 72 robot types of plan section 3
+  (W1–W15, A1–A13, L1–L6, R1–R13, D1–D13, S1–S6, X1–X6): URL slug, name, group, wave, a plain
+  summary, how it moves, how the simulator models it, the algorithm (behaviours), boards, its
+  parts (`MECH_PARTS` ids), its starter project and the courses that teach it. `ROBOT_GROUPS`
+  holds each group's title and its physics in plain words, `ROBOT_COURSES` the plan's section 7
+  courses, and `robotLevel(wave)` maps a wave to beginner, intermediate or advanced. The
+  `/robotics` pages read only this file; a robot track fills in its entries.
 
 ## Frames and units
 

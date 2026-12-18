@@ -48,7 +48,11 @@ export class CircuitGlue {
   /** The project the logic and analog circuits were built from. */
   private built?: Project;
 
-  constructor(private readonly runner: AvrRunner) {
+  constructor(
+    private readonly runner: AvrRunner,
+    /** Pins a device model drives (an HC-SR04's ECHO); the circuit must not override them. */
+    private readonly skip: ReadonlySet<string> = new Set(),
+  ) {
     runner.onPortWrite(() => {
       const board = boardState(runner);
       const outputs = Object.keys(board.outputs) as ArduinoPin[];
@@ -104,6 +108,7 @@ export class CircuitGlue {
     this.last = { project, key, res };
 
     for (const pin of ARDUINO_PINS) {
+      if (this.skip.has(pin)) continue;
       const want = res.inputs[pin];
       if (this.applied.get(pin) === want) continue;
       this.applied.set(pin, want);
@@ -112,7 +117,7 @@ export class CircuitGlue {
       else this.runner.setPin(pin, want);
     }
     for (const [pin, volts] of Object.entries(res.analog) as [ArduinoPin, number][]) {
-      if (this.analogApplied.get(pin) === volts) continue;
+      if (this.skip.has(pin) || this.analogApplied.get(pin) === volts) continue;
       this.analogApplied.set(pin, volts);
       this.runner.setAnalog(pin, volts);
     }

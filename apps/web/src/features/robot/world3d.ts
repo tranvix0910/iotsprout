@@ -1,4 +1,4 @@
-import type { WorldSpec } from "@iotsprout/world/spec";
+import { linePoints, rampCorners, type WorldSpec } from "@iotsprout/world/spec";
 import * as THREE from "three";
 import { material } from "./meshes";
 
@@ -82,8 +82,62 @@ export function staticWorld(spec: WorldSpec, light: boolean): THREE.Group {
   g.add(floorMesh);
   for (const line of floor.lines)
     g.add(
-      new THREE.Mesh(ribbon(line.points, line.width, line.closed), material(line.color, light)),
+      // linePoints already closes and smooths the line.
+      new THREE.Mesh(ribbon(linePoints(line), line.width, false), material(line.color, light)),
     );
+  for (const r of spec.ramps) {
+    const c = rampCorners(r);
+    // Two triangles for the slope, two for the sides, one for the front face.
+    const tri = [0, 2, 4, 1, 5, 3, 0, 4, 5, 0, 5, 1, 2, 3, 5, 2, 5, 4, 0, 1, 3, 0, 3, 2];
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.Float32BufferAttribute(c.flat(), 3));
+    geo.setIndex(tri);
+    geo.computeVertexNormals();
+    const m = new THREE.Mesh(geo, material(r.color, light));
+    (m.material as THREE.Material).side = THREE.DoubleSide;
+    m.castShadow = m.receiveShadow = !light;
+    g.add(m);
+  }
+  for (const gate of spec.gates) {
+    const post = 0.02,
+      top = gate.elevation + gate.height;
+    const group = new THREE.Group();
+    group.position.set(gate.center[0], 0, gate.center[1]);
+    group.rotation.y = (gate.heading * Math.PI) / 180;
+    const mat = material(gate.color, light);
+    for (const k of [-1, 1]) {
+      const p = new THREE.Mesh(new THREE.BoxGeometry(post, top + post, post), mat);
+      p.position.set(0, (top + post) / 2, k * (gate.width / 2 + post / 2));
+      group.add(p);
+    }
+    const bars =
+      gate.elevation > post ? [top + post / 2, gate.elevation - post / 2] : [top + post / 2];
+    for (const y of bars) {
+      const b = new THREE.Mesh(new THREE.BoxGeometry(post, post, gate.width + 2 * post), mat);
+      b.position.y = y;
+      group.add(b);
+    }
+    g.add(group);
+  }
+  for (const s of spec.signals) {
+    const pole = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.008, 0.008, s.height, 8),
+      material("#57534e", light),
+    );
+    pole.position.set(s.position[0], s.height / 2, s.position[1]);
+    g.add(pole);
+    const face = new THREE.Mesh(
+      s.kind === "light"
+        ? new THREE.BoxGeometry(0.04, 0.08, 0.04)
+        : new THREE.BoxGeometry(0.008, 0.07, 0.07),
+      // One material per signal: its colour follows the script every frame (signalFaces).
+      new THREE.MeshBasicMaterial({ color: s.script[0]!.color }),
+    );
+    face.position.set(s.position[0], s.height, s.position[1]);
+    face.rotation.y = (s.heading * Math.PI) / 180;
+    face.name = `signal:${s.id}`;
+    g.add(face);
+  }
   for (const w of spec.walls) {
     const dx = w.to[0] - w.from[0],
       dz = w.to[1] - w.from[1];

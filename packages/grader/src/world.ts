@@ -1,0 +1,619 @@
+import {
+  Checkpoint,
+  describeCheckpoint,
+  isWorldRule,
+  modelBindings,
+  type Checkpoints,
+  type Project,
+} from "@iotsprout/circuit";
+import { MECH_PARTS, parseRobotSpec } from "@iotsprout/robot";
+import {
+  attachModel,
+  partDevice,
+  type AvrRunner,
+  type Engine,
+  type ModelRunner,
+} from "@iotsprout/sim-core";
+import {
+  actuatorBridge,
+  attitude,
+  distanceToLine,
+  distanceToPolyline,
+  inGoal,
+  initPhysics,
+  jointAngle,
+  linePoints,
+  rotate,
+  SANDBOXES,
+  sensorPlugin,
+  World,
+  type InputEvent,
+  type WorldPlugin,
+  type WorldSpecInput,
+} from "@iotsprout/world";
+import type { RuleResult, Sandbox, SandboxFactory, WorldRule } from "./grade";
+
+/*
+ * World rules (T15.12): the robot in its 3D sandbox, graded headless. The sketch, the device
+ * models (L298N, HC-SR04...), the actuator and sensor bridges and the Rapier world run in
+ * lockstep 1 ms at a time, exactly as in the robot worker, so a run graded here is the run
+ * the learner saw. Each rule gets a probe that watches the world after every step and gives
+ * its verdict at the end.
+ *
+ * Known limits: the board is an Uno (the grader's AvrRunner); geometric probes (followLine,
+ * pathError, drawingMatches) sample every 10 ms (5 ms for the pen), so a robot crossing a
+ * line or a gate faster than ~1 m per 10 ms is missed only by followLine; noCollision counts
+ * contacts within 1 mm, so resting against a wall at the start counts unless `fromMs` skips
+ * it; servoAngle reads the joint's geometric angle, not the servo's set point.
+ */
+
+/** Loads the Rapier WASM once; await it before grading world rules. */
+export const prepareWorld = initPhysics;
+
+const SAMPLE_MS = 10;
+const PEN_MS = 5;
+/** A boat tilted past this has capsized. */
+const CAPSIZE_DEG = 75;
+
+type Result = { passed: boolean; reason: string };
+const ok = (reason: string): Result => ({ passed: true, reason });
+const fail = (reason: string): Result => ({ passed: false, reason });
+const s = (ms: number) => `${(ms / 1000).toFixed(2)} s`;
+const cm = (m: number) => `${(m * 100).toFixed(1)} cm`;
+const deg = (d: number) => `${d.toFixed(1)}°`;
+
+interface Probe {
+  step(w: World): void;
+  result(w: World): Result;
+}
+
+/** The robot's chassis on the floor, [x, z], and its height. */
+function chassis(w: World) {
+  const t = w.chassis.translation();
+  return { x: t.x, y: t.y, z: t.z };
+}
+
+/** A point given in the robot frame ([x, z], at the chassis height) in world coordinates. */
+function robotPoint(w: World, [px, pz]: [number, number]): [number, number] {
+  const t = w.chassis.translation();
+  const p = rotate(w.chassis.rotation(), { x: px, y: 0, z: pz });
+  return [t.x + p.x, t.z + p.z];
+}
+
+/** Total floor distance travelled, from samples of the chassis. */
+function odometer() {
+  let last: [number, number] | undefined;
+  let total = 0;
+  return {
+    add(x: number, z: number) {
+      if (last) total += Math.hypot(x - last[0], z - last[1]);
+      last = [x, z];
+    },
+    get total() {
+      return total;
+    },
+  };
+}
+
+function zoneProbe(
+  w: World,
+  zone: string,
+  check: (first: number | undefined, inside: boolean) => Result,
+): Probe {
+  const goal = w.spec.goals.find((g) => g.id === zone);
+  let first: number | undefined;
+  let inside = false;
+  return {
+    step(w) {
+      if (!goal) return;
+      const c = chassis(w);
+      inside = inGoal(goal, c.x, c.z);
+      if (inside && first === undefined) first = w.steps;
+    },
+    result: () => (goal ? check(first, inside) : fail(`The sandbox has no goal zone "${zone}".`)),
+  };
+}
+
+function probeFor(rule: WorldRule, w: World): Probe {
+  switch (rule.type) {
+    case "reachZone":
+      return zoneProbe(w, rule.zone, (first, inside) => {
+        if (first === undefined) return fail(`The robot never reached zone "${rule.zone}".`);
+        if (rule.stay && !inside)
+          return fail(`The robot reached "${rule.zone}" at ${s(first)} but did not stay there.`);
+        return ok(`The robot reached "${rule.zone}" at ${s(first)}.`);
+      });
+
+    case "withinTime":
+      return zoneProbe(w, rule.zone, (first) => {
+        if (first === undefined)
+          return fail(`The robot never reached zone "${rule.zone}" within the run.`);
+        if (first > rule.maxMs)
+          return fail(
+            `The robot reached "${rule.zone}" at ${s(first)}, later than ${s(rule.maxMs)}. Drive faster or take a shorter way.`,
+          );
+        if (first < rule.minMs)
+          return fail(`The robot reached "${rule.zone}" at ${s(first)}, before ${s(rule.minMs)}.`);
+        return ok(`The robot reached "${rule.zone}" at ${s(first)}.`);
+      });
+
+    case "noCollision": {
+      let hit: { t: number; x: number; z: number } | undefined;
+      const own = new Set(w.robotBodies.map((b) => b.handle));
+      return {
+        step(w) {
+          if (hit || w.steps < (rule.fromMs ?? 0)) return;
+          for (const body of w.robotBodies)
+            for (let i = 0; i < body.numColliders() && !hit; i++) {
+              const mine = body.collider(i);
+              if (mine.isSensor()) continue;
+              w.physics.contactPairsWith(mine, (other) => {
+                if (hit || other.isSensor() || w.ground.has(other.handle)) return;
+                const parent = other.parent();
+                if (parent && own.has(parent.handle)) return;
+                if (!rule.movables && parent?.isDynamic()) return;
+                w.physics.contactPair(mine, other, (m) => {
+                  for (let k = 0; k < m.numContacts(); k++)
+                    if (m.contactDist(k) <= 0.001) {
+                      const c = chassis(w);
+                      hit = { t: w.steps, x: c.x, z: c.z };
+                      return;
+                    }
+                });
+              });
+            }
+        },
+        result: () =>
+          hit
+            ? fail(
+                `The robot hit something at ${s(hit.t)} (at x ${hit.x.toFixed(2)} m, z ${hit.z.toFixed(2)} m). Slow down or turn earlier.`,
+              )
+            : ok("The robot never touched a wall or an obstacle."),
+      };
+    }
+
+    case "followLine": {
+      let on = 0,
+        total = 0;
+      const odo = odometer();
+      return {
+        step(w) {
+          if (w.steps % SAMPLE_MS || w.steps < (rule.fromMs ?? 0)) return;
+          const [x, z] = robotPoint(w, rule.point);
+          const c = chassis(w);
+          odo.add(c.x, c.z);
+          total++;
+          if (distanceToLine(w.spec, x, z) <= rule.tolerance) on++;
+        },
+        result(w) {
+          if (!w.spec.floor.lines.length) return fail("The sandbox has no line to follow.");
+          const share = total ? on / total : 0;
+          const pct = `${Math.round(share * 100)}%`;
+          if (odo.total < rule.minDistance)
+            return fail(
+              `The robot moved only ${cm(odo.total)} (needs ${cm(rule.minDistance)}). Is it driving?`,
+            );
+          return share >= rule.minShare
+            ? ok(`The robot was on the line ${pct} of the time over ${odo.total.toFixed(2)} m.`)
+            : fail(
+                `The robot was on the line only ${pct} of the time (needs ${Math.round(rule.minShare * 100)}%). Check which sensor turns which way.`,
+              );
+        },
+      };
+    }
+
+    case "pathError": {
+      const ref = rule.path ?? (w.spec.floor.lines[0] && linePoints(w.spec.floor.lines[0]));
+      let sum = 0,
+        n = 0,
+        worst = 0,
+        worstAt = 0;
+      const odo = odometer();
+      return {
+        step(w) {
+          if (!ref || w.steps % SAMPLE_MS || w.steps < (rule.fromMs ?? 0)) return;
+          const c = chassis(w);
+          odo.add(c.x, c.z);
+          const d = distanceToPolyline(ref, c.x, c.z);
+          sum += d;
+          n++;
+          if (d > worst) [worst, worstAt] = [d, w.steps];
+        },
+        result() {
+          if (!ref) return fail("There is no reference path: give `path` or add a floor line.");
+          if (odo.total < rule.minDistance)
+            return fail(`The robot moved only ${cm(odo.total)} (needs ${cm(rule.minDistance)}).`);
+          const mean = n ? sum / n : Infinity;
+          if (mean > rule.maxMean)
+            return fail(
+              `The robot was ${cm(mean)} from the path on average (at most ${cm(rule.maxMean)}).`,
+            );
+          if (rule.maxError !== undefined && worst > rule.maxError)
+            return fail(
+              `The robot strayed ${cm(worst)} from the path at ${s(worstAt)} (at most ${cm(rule.maxError)}).`,
+            );
+          return ok(`Mean error ${cm(mean)}, worst ${cm(worst)}.`);
+        },
+      };
+    }
+
+    case "holdAltitude":
+    case "depthHold": {
+      const water = w.spec.water;
+      const target = rule.type === "holdAltitude" ? rule.altitude : rule.depth;
+      const what = rule.type === "holdAltitude" ? "altitude" : "depth";
+      let worst = 0,
+        worstAt = -1,
+        n = 0;
+      return {
+        step(w) {
+          if (w.steps < rule.fromMs || (rule.toMs !== undefined && w.steps > rule.toMs)) return;
+          const y = chassis(w).y;
+          const v = rule.type === "holdAltitude" ? y : (water?.level ?? 0) - y;
+          n++;
+          const d = Math.abs(v - target);
+          if (d > worst) [worst, worstAt] = [d, w.steps];
+        },
+        result() {
+          if (rule.type === "depthHold" && !water) return fail("The sandbox has no water.");
+          if (!n) return fail(`The run ended before ${s(rule.fromMs)}.`);
+          return worst <= rule.tolerance
+            ? ok(`The ${what} stayed within ${cm(worst)} of ${target} m.`)
+            : fail(
+                `The ${what} was ${cm(worst)} off ${target} m at ${s(worstAt)} (at most ${cm(rule.tolerance)}). Tune the controller.`,
+              );
+        },
+      };
+    }
+
+    case "maxTilt": {
+      let worst = 0,
+        worstAt = 0;
+      return {
+        step(w) {
+          if (w.steps < (rule.fromMs ?? 0)) return;
+          const a = attitude(w.chassis.rotation());
+          const t = Math.max(Math.abs(a.pitch), Math.abs(a.roll));
+          if (t > worst) [worst, worstAt] = [t, w.steps];
+        },
+        result: () =>
+          worst <= rule.maxDeg
+            ? ok(`The robot tilted at most ${deg(worst)}.`)
+            : fail(
+                `The robot tilted ${deg(worst)} at ${s(worstAt)} (at most ${deg(rule.maxDeg)}).`,
+              ),
+      };
+    }
+
+    case "hover": {
+      const [hx, hz] = rule.position ?? w.spec.spawn.position;
+      let drift = 0,
+        alt = 0,
+        n = 0;
+      return {
+        step(w) {
+          if (w.steps < rule.fromMs) return;
+          const c = chassis(w);
+          n++;
+          drift = Math.max(drift, Math.hypot(c.x - hx, c.z - hz));
+          alt = Math.max(alt, Math.abs(c.y - rule.altitude));
+        },
+        result() {
+          if (!n) return fail(`The run ended before ${s(rule.fromMs)}.`);
+          if (alt > rule.tolerance)
+            return fail(`The height was ${cm(alt)} off ${rule.altitude} m while hovering.`);
+          if (drift > rule.radius)
+            return fail(
+              `The robot drifted ${cm(drift)} from its spot (at most ${cm(rule.radius)}).`,
+            );
+          return ok(`Hovered within ${cm(drift)} and ${cm(alt)} of the target.`);
+        },
+      };
+    }
+
+    case "passGates": {
+      const gates = w.spec.gates.filter((g) => rule.gates.includes(g.id));
+      const passed: string[] = [];
+      let prev: { x: number; y: number; z: number } | undefined;
+      return {
+        step(w) {
+          const c = chassis(w);
+          if (prev)
+            for (const g of gates) {
+              const h = (g.heading * Math.PI) / 180;
+              const along = (p: { x: number; z: number }) =>
+                (p.x - g.center[0]) * Math.cos(h) - (p.z - g.center[1]) * Math.sin(h);
+              const a0 = along(prev),
+                a1 = along(c);
+              if (a0 === a1 || Math.sign(a0) === Math.sign(a1)) continue;
+              const f = a0 / (a0 - a1);
+              const x = prev.x + f * (c.x - prev.x),
+                y = prev.y + f * (c.y - prev.y),
+                z = prev.z + f * (c.z - prev.z);
+              const side = (x - g.center[0]) * Math.sin(h) + (z - g.center[1]) * Math.cos(h);
+              if (Math.abs(side) <= g.width / 2 && y >= g.elevation && y <= g.elevation + g.height)
+                if (passed.at(-1) !== g.id) passed.push(g.id);
+            }
+          prev = c;
+        },
+        result() {
+          const missing = rule.gates.filter((id) => !gates.some((g) => g.id === id));
+          if (missing.length) return fail(`The sandbox has no gate "${missing[0]}".`);
+          if (!rule.ordered) {
+            const not = rule.gates.filter((id) => !passed.includes(id));
+            return not.length
+              ? fail(`The robot did not pass gate${not.length > 1 ? "s" : ""} ${not.join(", ")}.`)
+              : ok(`Passed every gate (${passed.join(", ")}).`);
+          }
+          let k = 0;
+          for (const id of passed) if (id === rule.gates[k]) k++;
+          if (k === rule.gates.length)
+            return ok(`Passed the gates in order: ${rule.gates.join(", ")}.`);
+          return fail(
+            passed.length
+              ? `The robot passed ${passed.join(", ")}, but the next gate in order is "${rule.gates[k]}".`
+              : "The robot passed no gate.",
+          );
+        },
+      };
+    }
+
+    case "servoAngle": {
+      const j = w.robotSpec.joints.find((x) => x.id === rule.joint);
+      const motor = j?.drive?.motor;
+      const instance = motor
+        ? w.robotSpec.bodies.flatMap((b) => b.parts).find((p) => p.id === motor)
+        : undefined;
+      const servo = instance && MECH_PARTS[instance.part]?.servo;
+      const read = (w: World) => {
+        const parent = w.bodies.get(j!.parent)!,
+          child = w.bodies.get(j!.child)!;
+        const n = Math.hypot(...j!.axis) || 1;
+        const axis = { x: j!.axis[0] / n, y: j!.axis[1] / n, z: j!.axis[2] / n };
+        let a = (jointAngle(parent, child, axis) * 180) / Math.PI;
+        a = ((((a + 180) % 360) + 360) % 360) - 180;
+        // A servo reads in its own degrees: the rest pose is its centre (range / 2).
+        return servo ? a + servo.range / 2 : a;
+      };
+      let at: number | undefined;
+      return {
+        step(w) {
+          if (j && rule.afterMs !== undefined && w.steps === Math.max(1, rule.afterMs))
+            at = read(w);
+        },
+        result(w) {
+          if (!j) return fail(`The robot has no joint "${rule.joint}".`);
+          const angle = at ?? read(w);
+          const when = rule.afterMs !== undefined ? `at ${s(rule.afterMs)}` : "at the end";
+          return Math.abs(angle - rule.angle) <= rule.tolerance
+            ? ok(`"${rule.joint}" was at ${deg(angle)} ${when}.`)
+            : fail(
+                `"${rule.joint}" was at ${deg(angle)} ${when}, not ${deg(rule.angle)} ± ${deg(rule.tolerance)}.`,
+              );
+        },
+      };
+    }
+
+    case "objectInZone": {
+      const goal = w.spec.goals.find((g) => g.id === rule.zone);
+      const body = w.bodies.get(rule.object);
+      let ever: number | undefined;
+      const inside = () => {
+        const t = body!.translation();
+        return inGoal(goal!, t.x, t.z);
+      };
+      return {
+        step(w) {
+          if (goal && body && ever === undefined && w.steps % SAMPLE_MS === 0 && inside())
+            ever = w.steps;
+        },
+        result() {
+          if (!goal) return fail(`The sandbox has no goal zone "${rule.zone}".`);
+          if (!body) return fail(`The sandbox has no object "${rule.object}".`);
+          const t = body.translation();
+          const where = `x ${t.x.toFixed(2)} m, z ${t.z.toFixed(2)} m`;
+          if (rule.atEnd)
+            return inside()
+              ? ok(`"${rule.object}" is in "${rule.zone}".`)
+              : fail(`"${rule.object}" ended at ${where}, outside "${rule.zone}".`);
+          return ever !== undefined
+            ? ok(`"${rule.object}" was in "${rule.zone}" at ${s(ever)}.`)
+            : fail(`"${rule.object}" never got into "${rule.zone}" (it ended at ${where}).`);
+        },
+      };
+    }
+
+    case "drawingMatches": {
+      const trace: [number, number][] = [];
+      const target = rule.closed ? [...rule.target, rule.target[0]!] : rule.target;
+      return {
+        step(w) {
+          if (w.steps % PEN_MS) return;
+          const pen = rule.pen;
+          if (pen) {
+            const v = w.input(pen.input, NaN);
+            if (
+              !Number.isFinite(v) ||
+              (pen.down === "below" ? v >= pen.threshold : v <= pen.threshold)
+            )
+              return;
+          }
+          trace.push(robotPoint(w, rule.point));
+        },
+        result() {
+          if (trace.length < 2) return fail("The pen never drew anything.");
+          const near = trace.filter(([x, z]) => distanceToPolyline(target, x, z) <= rule.tolerance);
+          const precision = near.length / trace.length;
+          // Points along the target every half tolerance; each must have ink near it.
+          const samples: [number, number][] = [];
+          for (let i = 1; i < target.length; i++) {
+            const [a, b] = [target[i - 1]!, target[i]!];
+            const n = Math.max(
+              1,
+              Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / (rule.tolerance / 2)),
+            );
+            for (let k = 0; k < n; k++)
+              samples.push([a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n]);
+          }
+          const covered = samples.filter(
+            ([x, z]) => distanceToPolyline(trace, x, z) <= rule.tolerance,
+          );
+          const coverage = covered.length / samples.length;
+          const pct = (v: number) => `${Math.round(v * 100)}%`;
+          if (precision < rule.minPrecision)
+            return fail(
+              `Only ${pct(precision)} of the drawing is on the target shape (needs ${pct(rule.minPrecision)}).`,
+            );
+          if (coverage < rule.minCoverage)
+            return fail(
+              `The drawing covers only ${pct(coverage)} of the target shape (needs ${pct(rule.minCoverage)}).`,
+            );
+          return ok(
+            `${pct(precision)} of the drawing is on the shape and it covers ${pct(coverage)}.`,
+          );
+        },
+      };
+    }
+
+    case "stayAfloat": {
+      const water = w.spec.water;
+      let sank: number | undefined, capsized: number | undefined;
+      return {
+        step(w) {
+          if (!water || w.steps < (rule.fromMs ?? 0)) return;
+          if (sank === undefined && chassis(w).y < water.level - rule.margin) sank = w.steps;
+          const a = attitude(w.chassis.rotation());
+          if (capsized === undefined && Math.max(Math.abs(a.pitch), Math.abs(a.roll)) > CAPSIZE_DEG)
+            capsized = w.steps;
+        },
+        result() {
+          if (!water) return fail("The sandbox has no water.");
+          if (sank !== undefined) return fail(`The robot sank below the surface at ${s(sank)}.`);
+          if (capsized !== undefined) return fail(`The robot capsized at ${s(capsized)}.`);
+          return ok("The robot stayed afloat and upright.");
+        },
+      };
+    }
+
+    case "batteryLeft":
+      return {
+        step() {},
+        result(w) {
+          if (!w.battery) return fail("The robot has no battery.");
+          const pct = w.battery.soc * 100;
+          return pct >= rule.minPercent
+            ? ok(`${pct.toFixed(0)}% of the battery is left.`)
+            : fail(`Only ${pct.toFixed(0)}% of the battery is left (needs ${rule.minPercent}%).`);
+        },
+      };
+  }
+}
+
+/** The sandbox a graded run uses: the checkpoints' world, else the project's own. */
+function sandboxOf(project: Project, cp: Checkpoints): WorldSpecInput {
+  const own = (project as Project & { world?: unknown }).world;
+  const w = cp.world ?? own;
+  if (typeof w === "string") {
+    const make = SANDBOXES[w];
+    if (!make) throw new Error(`Unknown sandbox "${w}"`);
+    return make();
+  }
+  if (!w) throw new Error("This project has no sandbox to grade the robot in");
+  return w as WorldSpecInput;
+}
+
+/**
+ * The grader's physics: the robot in its sandbox with the actuator and sensor bridges, run
+ * in lockstep with the board. Pass it as `GradeOptions.sandbox` after `await prepareWorld()`.
+ */
+export const worldSandbox: SandboxFactory = (runner: AvrRunner, project, cp): Sandbox => {
+  const raw = (project as Project & { robot?: unknown }).robot;
+  if (!raw) throw new Error("This project has no robot to grade");
+  const robot = parseRobotSpec(raw);
+  // Device models the robot worker attaches: drivers the actuator bridge reads, sensors the
+  // sensor bridge feeds.
+  const models = runner as unknown as ModelRunner;
+  const drives = new Set<string>();
+  for (const spec of modelBindings(project)) {
+    const instance = attachModel(models, spec.model, spec);
+    for (const pin of instance?.drives ?? []) drives.add(pin);
+  }
+  // The bridges only read the engine's device models.
+  const engine = { models } as Engine;
+  const world = new World(robot, sandboxOf(project, cp), {
+    seed: cp.seed ?? 1,
+    plugins: [...actuatorBridge()(engine), sensorPlugin((part) => partDevice(models, part))],
+  });
+  const probes = new Map(
+    cp.rules.filter(isWorldRule).map((r) => [r as WorldRule, probeFor(r, world)] as const),
+  );
+  let owed = 0;
+  return {
+    drives,
+    runFor(ms) {
+      owed += ms;
+      while (owed >= 1 - 1e-9) {
+        runner.runFor(1);
+        world.step();
+        for (const p of probes.values()) p.step(world);
+        owed -= 1;
+      }
+    },
+    evaluate(rule) {
+      const p = probes.get(rule);
+      if (!p) throw new Error(`No probe for rule ${rule.type}`);
+      return p.result(world);
+    },
+    free: () => world.free(),
+  };
+};
+
+export interface WorldCheck {
+  robot: unknown;
+  world: WorldSpecInput;
+  /** World rules, as in a checkpoints file. */
+  rules: unknown[];
+  ms: number;
+  /** Actuator inputs to apply at their steps, as a sketch's bridge would set them. */
+  inputs?: InputEvent[];
+  /** Extra world plugins: a controller written in TypeScript, a test force. */
+  plugins?: WorldPlugin[];
+  seed?: number;
+}
+
+/**
+ * World rules on a run without firmware: scripted actuator inputs and plugins drive the robot.
+ * For rule tests and for checking a sandbox; lessons grade through `grade` with `worldSandbox`.
+ */
+export async function checkWorld(
+  c: WorldCheck,
+): Promise<{ passed: boolean; results: RuleResult[] }> {
+  await initPhysics();
+  const rules = c.rules.map((r) => Checkpoint.parse(r));
+  for (const r of rules) if (!isWorldRule(r)) throw new Error(`"${r.type}" is not a world rule`);
+  const world = new World(parseRobotSpec(c.robot), c.world, {
+    seed: c.seed ?? 1,
+    plugins: c.plugins,
+  });
+  try {
+    const probes = rules.map((r) => probeFor(r as WorldRule, world));
+    const events = [...(c.inputs ?? [])].sort((a, b) => a.step - b.step);
+    let next = 0;
+    for (let i = 0; i < c.ms; i++) {
+      while (next < events.length && events[next]!.step <= world.steps) {
+        const e = events[next++]!;
+        world.setInput(e.id, e.value);
+      }
+      world.step();
+      for (const p of probes) p.step(world);
+    }
+    const results = rules.map((rule, i) => ({
+      rule,
+      description: describeCheckpoint(rule),
+      ...probes[i]!.result(world),
+    }));
+    return { passed: results.every((r) => r.passed), results };
+  } finally {
+    world.free();
+  }
+}

@@ -27,7 +27,14 @@ import {
   type RobotSpec,
 } from "@iotsprout/robot";
 import { servoPlugin, stepperPlugin } from "./forces/joints";
-import { worldSpec, type WorldSpec, type WorldSpecInput } from "./worldSpec";
+import {
+  rampCorners,
+  signalAt,
+  worldSpec,
+  type Signal,
+  type WorldSpec,
+  type WorldSpecInput,
+} from "./worldSpec";
 
 /** The fixed physics step, seconds. Firmware and physics advance together in 1 ms steps. */
 export const STEP_S = 0.001;
@@ -129,6 +136,8 @@ export class World {
   private readonly plugins: WorldPlugin[] = [];
   private readonly streamedBodies: RigidBody[] = [];
   private readonly scriptedPaths: { body: RigidBody; path: Path; y: number }[] = [];
+  /** Traffic light and sign faces, recoloured from their scripts every step for sensors. */
+  private readonly signalFaces: { signal: Signal; handle: number }[] = [];
   private hash_ = FNV_OFFSET;
   private readonly hashBuf = new Float32Array(POSE_STRIDE);
 
@@ -205,6 +214,8 @@ export class World {
       }
       this.physics.step();
       this.steps++;
+      for (const f of this.signalFaces)
+        this.colors.set(f.handle, signalAt(f.signal, this.steps).color);
       for (const p of this.plugins) p.afterStep?.(this);
     } finally {
       this.stepping = false;
@@ -256,6 +267,8 @@ export class World {
   floorCollider!: Collider;
   /** Colour of each wall, obstacle, movable and scripted collider by handle, for sensors. */
   readonly colors = new Map<number, string>();
+  /** Colliders the robot drives on rather than bumps into: the floor and ramps. */
+  readonly ground = new Set<number>();
 
   /** Height of the floor under a point (0 on a flat floor). */
   floorHeight(x: number, z: number): number {
@@ -294,6 +307,7 @@ export class World {
         { x: 0, y: 0, z: 0 },
       );
     }
+    this.ground.add(this.floorCollider.handle);
     for (const w of this.spec.walls) {
       const dx = w.to[0] - w.from[0],
         dz = w.to[1] - w.from[1];
@@ -304,6 +318,55 @@ export class World {
         yaw((Math.atan2(-dz, dx) * 180) / Math.PI),
       );
       this.colors.set(c.handle, w.color);
+    }
+    for (const r of this.spec.ramps) {
+      const c = this.fixed(
+        RAPIER.ColliderDesc.convexHull(new Float32Array(rampCorners(r).flat()))!.setFriction(
+          r.friction,
+        ),
+        { x: 0, y: 0, z: 0 },
+        IDENTITY,
+      );
+      this.colors.set(c.handle, r.color);
+      this.ground.add(c.handle);
+    }
+    for (const g of this.spec.gates) {
+      // Two 2 cm posts and a bar over the opening; the opening itself is free space.
+      const post = 0.02;
+      const top = g.elevation + g.height;
+      const rot = yaw(g.heading);
+      const side = rotate(rot, { x: 0, y: 0, z: g.width / 2 + post / 2 });
+      for (const k of [-1, 1]) {
+        const c = this.fixed(
+          RAPIER.ColliderDesc.cuboid(post / 2, (top + post) / 2, post / 2),
+          { x: g.center[0] + k * side.x, y: (top + post) / 2, z: g.center[1] + k * side.z },
+          rot,
+        );
+        this.colors.set(c.handle, g.color);
+      }
+      const bars = g.elevation > post ? [top + post / 2, g.elevation - post / 2] : [top + post / 2];
+      // A gate in the air (a drone gate) also has a bottom bar.
+      for (const y of bars) {
+        const bar = this.fixed(
+          RAPIER.ColliderDesc.cuboid(post / 2, post / 2, g.width / 2 + post),
+          { x: g.center[0], y, z: g.center[1] },
+          rot,
+        );
+        this.colors.set(bar.handle, g.color);
+      }
+    }
+    for (const s of this.spec.signals) {
+      const [x, z] = s.position;
+      const rot = yaw(s.heading);
+      this.fixed(RAPIER.ColliderDesc.cylinder(s.height / 2, 0.008), { x, y: s.height / 2, z });
+      // The face: a lamp box or a sign plate on top of the post.
+      const face =
+        s.kind === "light"
+          ? RAPIER.ColliderDesc.cuboid(0.02, 0.04, 0.02)
+          : RAPIER.ColliderDesc.cuboid(0.004, 0.035, 0.035);
+      const c = this.fixed(face, { x, y: s.height, z }, rot);
+      this.colors.set(c.handle, signalAt(s, 0).color);
+      this.signalFaces.push({ signal: s, handle: c.handle });
     }
     for (const o of this.spec.obstacles) {
       const [x, y, z] = o.position;

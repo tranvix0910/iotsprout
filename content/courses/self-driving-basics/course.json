@@ -1,0 +1,7 @@
+{
+  "title": "Self-driving basics",
+  "slug": "self-driving-basics",
+  "summary": "Make a 2WD car drive itself in the 3D sandbox: follow a line with infrared sensors, steer with two motors, and pass checks that watch the car drive.",
+  "level": "beginner",
+  "lessons": ["01-line-follower"]
+}

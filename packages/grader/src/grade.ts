@@ -2,7 +2,9 @@ import {
   conductiveNetlist,
   describeCheckpoint,
   describeStep,
+  isWorldRule,
   needsRun,
+  needsWorld,
   partDef,
   pinKey,
   SEQUENCE_GAP_MS,
@@ -14,6 +16,7 @@ import {
   type PinActivity,
   type Project,
   type SequenceStep,
+  type WorldRuleType,
 } from "@iotsprout/circuit";
 import {
   ARDUINO_PINS,
@@ -43,9 +46,34 @@ export interface GradeResult {
   results: RuleResult[];
 }
 
+/** A rule about the robot in its sandbox; a Sandbox evaluates it. */
+export type WorldRule = Extract<Checkpoint, { type: WorldRuleType }>;
+type CircuitRule = Exclude<Checkpoint, { type: WorldRuleType }>;
+
+/**
+ * The physics side of a graded robot run, made by a SandboxFactory once the board exists:
+ * it attaches the device models and the actuator and sensor bridges, runs the CPU and the
+ * world in lockstep, records what the world rules need and evaluates them at the end.
+ */
+export interface Sandbox {
+  /** Board pins device models drive; the circuit glue leaves them alone. */
+  readonly drives: ReadonlySet<string>;
+  /** Runs the CPU and the world together for `ms` simulated ms. */
+  runFor(ms: number): void;
+  evaluate(rule: WorldRule): { passed: boolean; reason: string };
+  free(): void;
+}
+export type SandboxFactory = (runner: AvrRunner, project: Project, cp: Checkpoints) => Sandbox;
+
 export interface GradeOptions {
   /** How often the circuit is re-resolved, in simulated ms. Inputs react within one step. */
   stepMs?: number;
+  /**
+   * Physics for world rules (reachZone, followLine...): `worldSandbox` from
+   * "@iotsprout/grader/world", after `await initPhysics()`. Kept out of this module so
+   * circuit-only grading never loads Rapier.
+   */
+  sandbox?: SandboxFactory;
 }
 
 interface Edge {
@@ -79,21 +107,36 @@ export function grade(
   options: GradeOptions = {},
 ): GradeResult {
   let trace: Trace;
+  let sandbox: Sandbox | undefined;
+  if (needsWorld(checkpoints) && !options.sandbox)
+    throw new Error("These checkpoints need the 3D sandbox (see GradeOptions.sandbox)");
   if (needsRun(checkpoints)) {
     if (hex === undefined) throw new Error("These checkpoints need the compiled sketch");
-    trace = run(project, hex, checkpoints, options.stepMs ?? 1);
+    ({ trace, sandbox } = run(project, hex, checkpoints, options.stepMs ?? 1, options.sandbox));
   } else {
     const none = { serial: { text: "", at: [] }, toggles: new Map(), levels: new Map() };
     trace = { ...none, parts: new Map(), runMs: checkpoints.runMs, mqtt: undefined };
   }
-  const results = checkpoints.rules.map((rule) => {
-    const { passed, reason } = evaluate(rule, project, trace);
-    return { rule, description: describeCheckpoint(rule), passed, reason };
-  });
-  return { passed: results.every((r) => r.passed), results };
+  try {
+    const results = checkpoints.rules.map((rule) => {
+      const { passed, reason } = isWorldRule(rule)
+        ? sandbox!.evaluate(rule)
+        : evaluate(rule, project, trace);
+      return { rule, description: describeCheckpoint(rule), passed, reason };
+    });
+    return { passed: results.every((r) => r.passed), results };
+  } finally {
+    sandbox?.free();
+  }
 }
 
-function run(project: Project, hex: string, cp: Checkpoints, stepMs: number): Trace {
+function run(
+  project: Project,
+  hex: string,
+  cp: Checkpoints,
+  stepMs: number,
+  makeSandbox: SandboxFactory | undefined,
+): { trace: Trace; sandbox: Sandbox | undefined } {
   if (!(stepMs > 0)) throw new Error("stepMs must be positive");
   for (const input of cp.inputs)
     if ("part" in input && !project.parts.some((p) => p.id === input.part))
@@ -110,7 +153,8 @@ function run(project: Project, hex: string, cp: Checkpoints, stepMs: number): Tr
     loop.onMessage((m) => messages.push({ ...m, at: runner.millis }));
     runner.addI2CDevice(NETWORK_MODULE_ADDRESS, net);
   }
-  const glue = new CircuitGlue(runner);
+  const sandbox = needsWorld(cp) ? makeSandbox?.(runner, project, cp) : undefined;
+  const glue = new CircuitGlue(runner, sandbox?.drives);
   const trace: Trace = {
     serial: { text: "", at: [] },
     toggles: new Map(),
@@ -147,7 +191,7 @@ function run(project: Project, hex: string, cp: Checkpoints, stepMs: number): Tr
   let current = project;
   let now = 0;
   for (const t of [...times].sort((a, b) => a - b)) {
-    if (t > now) runner.runFor(t - now);
+    if (t > now) (sandbox ?? runner).runFor(t - now);
     now = t;
     while (inputs[0] && inputs[0].atMs <= t) {
       const input = inputs.shift()!;
@@ -170,14 +214,14 @@ function run(project: Project, hex: string, cp: Checkpoints, stepMs: number): Tr
       if (isOutput(runner, pin)) levels[pin] = outputLevel(runner, pin);
     trace.levels.set(t, levels);
   }
-  return trace;
+  return { trace, sandbox };
 }
 
 const ok = (reason: string) => ({ passed: true, reason });
 const fail = (reason: string) => ({ passed: false, reason });
 const ms = (t: number) => `${Math.round(t)} ms`;
 
-function evaluate(rule: Checkpoint, project: Project, trace: Trace) {
+function evaluate(rule: CircuitRule, project: Project, trace: Trace) {
   switch (rule.type) {
     case "serialContains": {
       const { text, at } = trace.serial;

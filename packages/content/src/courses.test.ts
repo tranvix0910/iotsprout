@@ -1,10 +1,16 @@
 import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
-import { checkCircuit, type Checkpoints, type Project } from "@iotsprout/circuit";
-import { boardState, grade, type GradeResult } from "@iotsprout/grader";
+import { checkCircuit, needsWorld, type Checkpoints, type Project } from "@iotsprout/circuit";
+import { boardState, grade as gradeCircuit, type GradeResult } from "@iotsprout/grader";
+import { prepareWorld, worldSandbox } from "@iotsprout/grader/world";
 import { AvrRunner, loadHex } from "@iotsprout/sim-core";
 import { describe, expect, it } from "vitest";
 import { courseSlugs, loadCourse, type Lesson } from "./index";
+
+await prepareWorld();
+/** Grades like grade.worker: robot lessons in their 3D sandbox. */
+const grade = (project: Project, hex: string, cp: Checkpoints) =>
+  gradeCircuit(project, hex, cp, needsWorld(cp) ? { sandbox: worldSandbox } : {});
 
 const failed = (r: GradeResult) => r.results.filter((x) => !x.passed);
 const show = (r: GradeResult) => failed(r).map((x) => `${x.description}: ${x.reason}`);

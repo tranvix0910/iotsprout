@@ -38,9 +38,13 @@ export {
   type CheckpointPin,
   describeCheckpoint,
   describeStep,
+  isWorldRule,
   needsRun,
+  needsWorld,
   parseCheckpoints,
   stepRange,
+  WORLD_RULES,
+  type WorldRuleType,
 } from "./checkpoints";
 export { CIRCUIT_MODELS, modelBindings, resolveWithModels, type ModelBinding } from "./models";
 export * from "./logic";

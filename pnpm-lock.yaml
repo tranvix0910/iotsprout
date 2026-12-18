@@ -198,6 +198,9 @@ importers:
       '@iotsprout/grader':
         specifier: workspace:*
         version: link:../grader
+      '@iotsprout/world':
+        specifier: workspace:*
+        version: link:../world
       yaml:
         specifier: ^2.9.1
         version: 2.9.1
@@ -229,9 +232,15 @@ importers:
       '@iotsprout/circuit':
         specifier: workspace:*
         version: link:../circuit
+      '@iotsprout/robot':
+        specifier: workspace:*
+        version: link:../robot
       '@iotsprout/sim-core':
         specifier: workspace:*
         version: link:../sim-core
+      '@iotsprout/world':
+        specifier: workspace:*
+        version: link:../world
     devDependencies:
       '@iotsprout/config':
         specifier: workspace:*

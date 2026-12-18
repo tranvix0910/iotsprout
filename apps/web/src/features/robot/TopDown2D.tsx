@@ -1,5 +1,5 @@
 "use client";
-import { worldSpec } from "@iotsprout/world/spec";
+import { linePoints, rampCorners, signalAt, worldSpec } from "@iotsprout/world/spec";
 import { useEffect, useMemo, useRef } from "react";
 import { bodyPose } from "./frames";
 import type { RobotRun } from "./run";
@@ -60,13 +60,32 @@ export function TopDown2D({
           ctx.fill();
         }
       }
+      for (const r of spec.ramps) {
+        const c = rampCorners(r);
+        ctx.fillStyle = r.color;
+        ctx.beginPath();
+        [c[0]!, c[2]!, c[3]!, c[1]!].forEach((p, i) =>
+          i ? ctx.lineTo(X(p[0]), Z(p[2])) : ctx.moveTo(X(p[0]), Z(p[2])),
+        );
+        ctx.fill();
+      }
       ctx.lineCap = "round";
       for (const l of spec.floor.lines) {
         ctx.strokeStyle = l.color;
         ctx.lineWidth = Math.max(1, l.width * k);
         ctx.beginPath();
-        l.points.forEach(([x, z], i) => (i ? ctx.lineTo(X(x), Z(z)) : ctx.moveTo(X(x), Z(z))));
-        if (l.closed) ctx.closePath();
+        linePoints(l).forEach(([x, z], i) => (i ? ctx.lineTo(X(x), Z(z)) : ctx.moveTo(X(x), Z(z))));
+        ctx.stroke();
+      }
+      for (const g of spec.gates) {
+        const h = (g.heading * Math.PI) / 180;
+        const dx = Math.sin(h) * (g.width / 2),
+          dz = Math.cos(h) * (g.width / 2);
+        ctx.strokeStyle = g.color;
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(X(g.center[0] - dx), Z(g.center[1] - dz));
+        ctx.lineTo(X(g.center[0] + dx), Z(g.center[1] + dz));
         ctx.stroke();
       }
       for (const wl of spec.walls) {
@@ -84,6 +103,12 @@ export function TopDown2D({
       }
       const frame = at === undefined ? run.log.latest : run.log.at(at);
       if (!frame) return;
+      for (const s of spec.signals) {
+        ctx.fillStyle = signalAt(s, frame.ms).color;
+        ctx.beginPath();
+        ctx.arc(X(s.position[0]), Z(s.position[1]), Math.max(4, 0.03 * k), 0, Math.PI * 2);
+        ctx.fill();
+      }
       const t = frame.telemetry;
       if (overlays.trail) {
         const pts = run.log.trail(at ?? Infinity);

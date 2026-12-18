@@ -23,3 +23,12 @@ export async function loadRobotExample(id: string): Promise<RobotProject | undef
   const { ROBOT_EXAMPLES } = await import("./samples");
   return ROBOT_EXAMPLES.find((e) => e.id === id)?.project;
 }
+
+/**
+ * A new robot project: an Uno and an L298N on the canvas, an empty robot to build in the Robot
+ * tab, and an empty floor. Loaded on demand like the examples.
+ */
+export async function newRobotProject(): Promise<RobotProject> {
+  const { newRobot } = await import("./samples");
+  return newRobot();
+}

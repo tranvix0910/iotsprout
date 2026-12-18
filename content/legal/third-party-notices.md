@@ -39,24 +39,25 @@ Packages with `<platform>` in the name ship a separate build for each operating 
 | @babel/types | 7.29.18 | MIT | Copyright (c) 2014-present Sebastian McKenzie and other contributors | https://github.com/babel/babel | [2](#license-text-2) |
 | @cacheable/memory | 2.2.0 | MIT | MIT License & © Jared Wray | https://github.com/jaredwray/cacheable | [3](#license-text-3) |
 | @cacheable/utils | 2.5.0 | MIT | MIT License & © Jared Wray | https://github.com/jaredwray/cacheable | [3](#license-text-3) |
+| @dimforge/rapier3d-compat | 0.21.0 | Apache-2.0 | Copyright 2020 Dimforge EURL | https://github.com/dimforge/rapier | [4](#license-text-4) |
 | @esbuild/\<platform\> | 0.28.2 | MIT | Not stated in the package | https://github.com/evanw/esbuild | No license file in the package; see source |
 | @eslint-community/eslint-utils | 4.10.1 | MIT | Copyright (c) 2018 Toru Nagashima | https://github.com/eslint-community/eslint-utils | [2](#license-text-2) |
 | @eslint-community/regexpp | 4.12.4 | MIT | Copyright (c) 2018 Toru Nagashima | https://github.com/eslint-community/regexpp | [2](#license-text-2) |
-| @eslint/config-array | 0.23.7 | Apache-2.0 | Nicholas C. Zakas | https://github.com/eslint/rewrite | [4](#license-text-4) |
-| @eslint/config-helpers | 0.7.0 | Apache-2.0 | Not stated in the package | https://github.com/eslint/rewrite | [4](#license-text-4) |
-| @eslint/core | 1.2.1 | Apache-2.0 | Nicholas C. Zakas | https://github.com/eslint/rewrite | [4](#license-text-4) |
+| @eslint/config-array | 0.23.7 | Apache-2.0 | Nicholas C. Zakas | https://github.com/eslint/rewrite | [5](#license-text-5) |
+| @eslint/config-helpers | 0.7.0 | Apache-2.0 | Not stated in the package | https://github.com/eslint/rewrite | [5](#license-text-5) |
+| @eslint/core | 1.2.1 | Apache-2.0 | Nicholas C. Zakas | https://github.com/eslint/rewrite | [5](#license-text-5) |
 | @eslint/js | 10.0.1 | MIT | Copyright OpenJS Foundation and other contributors, \<www.openjsf.org\> | https://github.com/eslint/eslint | [3](#license-text-3) |
-| @eslint/object-schema | 3.0.5 | Apache-2.0 | Nicholas C. Zakas | https://github.com/eslint/rewrite | [4](#license-text-4) |
-| @eslint/plugin-kit | 0.7.3 | Apache-2.0 | Nicholas C. Zakas | https://github.com/eslint/rewrite | [4](#license-text-4) |
-| @humanfs/core | 0.19.2 | Apache-2.0 | Nicholas C. Zakas | https://github.com/humanwhocodes/humanfs | [4](#license-text-4) |
-| @humanfs/node | 0.16.8 | Apache-2.0 | Nicholas C. Zakas | https://github.com/humanwhocodes/humanfs | [4](#license-text-4) |
+| @eslint/object-schema | 3.0.5 | Apache-2.0 | Nicholas C. Zakas | https://github.com/eslint/rewrite | [5](#license-text-5) |
+| @eslint/plugin-kit | 0.7.3 | Apache-2.0 | Nicholas C. Zakas | https://github.com/eslint/rewrite | [5](#license-text-5) |
+| @humanfs/core | 0.19.2 | Apache-2.0 | Nicholas C. Zakas | https://github.com/humanwhocodes/humanfs | [5](#license-text-5) |
+| @humanfs/node | 0.16.8 | Apache-2.0 | Nicholas C. Zakas | https://github.com/humanwhocodes/humanfs | [5](#license-text-5) |
 | @humanfs/types | 0.15.0 | Apache-2.0 | Nicholas C. Zakas | https://github.com/humanwhocodes/humanfs | No license file in the package; see source |
-| @humanwhocodes/module-importer | 1.0.1 | Apache-2.0 | Nicholas C. Zaks | https://github.com/humanwhocodes/module-importer | [4](#license-text-4) |
-| @humanwhocodes/retry | 0.4.3 | Apache-2.0 | Nicholas C. Zaks | https://github.com/humanwhocodes/retry | [4](#license-text-4) |
-| @img/colour | 1.1.0 | MIT | Copyright (c) 2012 Heather Arthur; Copyright (c) 2011-2016 Heather Arthur \<fayearthur@gmail.com\>.; Copyright (c) 2016-2021 Josh Junon \<josh@junon.me\>.; Copyright (c) 2011 Heather Arthur \<fayearthur@gmail.com\>; Copyright (c) 2015 Dmitry Ivanov | https://github.com/lovell/colour | [5](#license-text-5) |
-| @img/sharp-\<platform\> | 0.35.6 | Apache-2.0 | Lovell Fuller | https://github.com/lovell/sharp | [6](#license-text-6) |
+| @humanwhocodes/module-importer | 1.0.1 | Apache-2.0 | Nicholas C. Zaks | https://github.com/humanwhocodes/module-importer | [5](#license-text-5) |
+| @humanwhocodes/retry | 0.4.3 | Apache-2.0 | Nicholas C. Zaks | https://github.com/humanwhocodes/retry | [5](#license-text-5) |
+| @img/colour | 1.1.0 | MIT | Copyright (c) 2012 Heather Arthur; Copyright (c) 2011-2016 Heather Arthur \<fayearthur@gmail.com\>.; Copyright (c) 2016-2021 Josh Junon \<josh@junon.me\>.; Copyright (c) 2011 Heather Arthur \<fayearthur@gmail.com\>; Copyright (c) 2015 Dmitry Ivanov | https://github.com/lovell/colour | [6](#license-text-6) |
+| @img/sharp-\<platform\> | 0.35.6 | Apache-2.0 | Lovell Fuller | https://github.com/lovell/sharp | [7](#license-text-7) |
 | @img/sharp-libvips-\<platform\> | 1.3.5 | LGPL-3.0-or-later | Lovell Fuller | https://github.com/lovell/sharp-libvips | No license file in the package; see source |
-| @isaacs/nonrecursive-glob-match | 1.1.0 | BlueOak-1.0.0 | Not stated in the package | https://www.npmjs.com/package/@isaacs/nonrecursive-glob-match | [7](#license-text-7) |
+| @isaacs/nonrecursive-glob-match | 1.1.0 | BlueOak-1.0.0 | Not stated in the package | https://www.npmjs.com/package/@isaacs/nonrecursive-glob-match | [8](#license-text-8) |
 | @jridgewell/gen-mapping | 0.3.13 | MIT | Copyright 2024 Justin Ridgewell \<justin@ridgewell.name\> | https://github.com/jridgewell/sourcemaps | [3](#license-text-3) |
 | @jridgewell/remapping | 2.3.5 | MIT | Copyright 2024 Justin Ridgewell \<justin@ridgewell.name\> | https://github.com/jridgewell/sourcemaps | [3](#license-text-3) |
 | @jridgewell/resolve-uri | 3.1.3 | MIT | Copyright 2019 Justin Ridgewell \<jridgewell@google.com\> | https://github.com/jridgewell/resolve-uri | [3](#license-text-3) |
@@ -65,42 +66,42 @@ Packages with `<platform>` in the name ship a separate build for each operating 
 | @keyv/bigmap | 1.3.1 | MIT | Copyright (c) Jared Wray | https://github.com/jaredwray/keyv | [2](#license-text-2) |
 | @keyv/serialize | 1.1.1 | MIT | Copyright (c) 2017-2021 Luke Childs; Copyright (c) 2021-2022 Jared Wray | https://github.com/jaredwray/keyv | [2](#license-text-2) |
 | @lit-labs/ssr-dom-shim | 1.6.0 | BSD-3-Clause | Google LLC | https://github.com/lit/lit | No license file in the package; see source |
-| @lit/reactive-element | 2.1.2 | BSD-3-Clause | Copyright (c) 2017 Google LLC. All rights reserved. | https://github.com/lit/lit | [8](#license-text-8) |
+| @lit/reactive-element | 2.1.2 | BSD-3-Clause | Copyright (c) 2017 Google LLC. All rights reserved. | https://github.com/lit/lit | [9](#license-text-9) |
 | @monaco-editor/loader | 1.7.0 | MIT | Copyright (c) 2021 Suren Atoyan | https://github.com/suren-atoyan/monaco-loader | [2](#license-text-2) |
 | @monaco-editor/react | 4.7.0 | MIT | Copyright (c) 2018 Suren Atoyan | https://github.com/suren-atoyan/monaco-react | [2](#license-text-2) |
-| @next/env | 16.5.1 | MIT | Copyright (c) 2025 Vercel, Inc. | https://github.com/vercel/next.js | [9](#license-text-9) |
-| @next/safe-image-optimization | 0.0.5 | MIT | Copyright (c) 2026 Vercel, Inc. | https://github.com/vercel-labs/next-safe-image-optimization | [9](#license-text-9) |
-| @next/safe-image-optimization-\<platform\> | 0.0.5 | MIT | Copyright (c) 2026 Vercel, Inc. | https://github.com/vercel-labs/next-safe-image-optimization | [9](#license-text-9) |
-| @next/swc-\<platform\> | 16.5.1 | MIT | Copyright (c) 2025 Vercel, Inc. | https://github.com/vercel/next.js | [9](#license-text-9) |
-| @opentelemetry/api | 1.10.0 | Apache-2.0 | OpenTelemetry Authors | https://github.com/open-telemetry/opentelemetry-js | [4](#license-text-4) |
+| @next/env | 16.5.1 | MIT | Copyright (c) 2025 Vercel, Inc. | https://github.com/vercel/next.js | [10](#license-text-10) |
+| @next/safe-image-optimization | 0.0.5 | MIT | Copyright (c) 2026 Vercel, Inc. | https://github.com/vercel-labs/next-safe-image-optimization | [10](#license-text-10) |
+| @next/safe-image-optimization-\<platform\> | 0.0.5 | MIT | Copyright (c) 2026 Vercel, Inc. | https://github.com/vercel-labs/next-safe-image-optimization | [10](#license-text-10) |
+| @next/swc-\<platform\> | 16.5.1 | MIT | Copyright (c) 2025 Vercel, Inc. | https://github.com/vercel/next.js | [10](#license-text-10) |
+| @opentelemetry/api | 1.10.0 | Apache-2.0 | OpenTelemetry Authors | https://github.com/open-telemetry/opentelemetry-js | [5](#license-text-5) |
 | @oxc-parser/binding-\<platform\> | 0.152.0 | MIT | Boshen and oxc contributors | https://github.com/oxc-project/oxc | No license file in the package; see source |
 | @oxc-project/types | 0.152.0 | MIT | Copyright (c) 2024-present VoidZero Inc. & Contributors; Copyright (c) 2023 Boshen | https://github.com/oxc-project/oxc | [2](#license-text-2) |
 | @oxc-project/types | 0.161.0 | MIT | Copyright (c) 2024-present VoidZero Inc. & Contributors; Copyright (c) 2023 Boshen | https://github.com/oxc-project/oxc | [2](#license-text-2) |
-| @panva/hkdf | 1.2.1 | MIT | Copyright (c) 2021 Filip Skokan | https://github.com/panva/hkdf | [9](#license-text-9) |
-| @platformatic/dynamic-buffer | 0.6.0 | Apache-2.0 | Platformatic Inc. | https://github.com/platformatic/dynamic-buffer | [4](#license-text-4) |
-| @playwright/test | 1.66.0 | Apache-2.0 | Copyright (c) Microsoft Corporation | https://github.com/microsoft/playwright | [10](#license-text-10), [11](#license-text-11) |
+| @panva/hkdf | 1.2.1 | MIT | Copyright (c) 2021 Filip Skokan | https://github.com/panva/hkdf | [10](#license-text-10) |
+| @platformatic/dynamic-buffer | 0.6.0 | Apache-2.0 | Platformatic Inc. | https://github.com/platformatic/dynamic-buffer | [5](#license-text-5) |
+| @playwright/test | 1.66.0 | Apache-2.0 | Copyright (c) Microsoft Corporation | https://github.com/microsoft/playwright | [11](#license-text-11), [12](#license-text-12) |
 | @rolldown/binding-\<platform\> | 1.4.0 | MIT | Not stated in the package | https://github.com/rolldown/rolldown | No license file in the package; see source |
 | @rolldown/pluginutils | 1.1.2 | MIT | Copyright (c) 2026-present, rolldown/plugins repository contributors | https://github.com/rolldown/plugins | [2](#license-text-2) |
-| @rollup/plugin-commonjs | 28.0.1 | MIT | Copyright (c) 2019 RollupJS Plugin Contributors (https://github.com/rollup/plugins/graphs/contributors) | https://github.com/rollup/plugins | [9](#license-text-9) |
-| @rollup/pluginutils | 5.6.1 | MIT | Copyright (c) 2019 RollupJS Plugin Contributors (https://github.com/rollup/plugins/graphs/contributors) | https://github.com/rollup/plugins | [9](#license-text-9) |
-| @rollup/rollup-\<platform\> | 4.71.0 | MIT | Copyright (c) 2017 [these people](https://github.com/rollup/rollup/graphs/contributors); \> Copyright © 2020-2024 Unicode, Inc.; \> Copyright © 2015, Simonas Kazlauskas; \> Copyright © 2018, Simonas Kazlauskas; \> Copyright © 1991-2023 Unicode, Inc.; \> ICU 1.8.1 to ICU 57.1 © 1995-2016 International Business Machines Corporation and others. | https://github.com/rollup/rollup | [12](#license-text-12) |
+| @rollup/plugin-commonjs | 28.0.1 | MIT | Copyright (c) 2019 RollupJS Plugin Contributors (https://github.com/rollup/plugins/graphs/contributors) | https://github.com/rollup/plugins | [10](#license-text-10) |
+| @rollup/pluginutils | 5.6.1 | MIT | Copyright (c) 2019 RollupJS Plugin Contributors (https://github.com/rollup/plugins/graphs/contributors) | https://github.com/rollup/plugins | [10](#license-text-10) |
+| @rollup/rollup-\<platform\> | 4.71.0 | MIT | Copyright (c) 2017 [these people](https://github.com/rollup/rollup/graphs/contributors); \> Copyright © 2020-2024 Unicode, Inc.; \> Copyright © 2015, Simonas Kazlauskas; \> Copyright © 2018, Simonas Kazlauskas; \> Copyright © 1991-2023 Unicode, Inc.; \> ICU 1.8.1 to ICU 57.1 © 1995-2016 International Business Machines Corporation and others. | https://github.com/rollup/rollup | [13](#license-text-13) |
 | @sentry/browser | 11.27.0 | MIT | Copyright (c) 2019 Functional Software, Inc. dba Sentry | https://github.com/getsentry/sentry-javascript | [2](#license-text-2) |
 | @sentry/browser-utils | 11.27.0 | MIT | Copyright (c) 2020 Functional Software, Inc. dba Sentry | https://github.com/getsentry/sentry-javascript | [2](#license-text-2) |
-| @sentry/bundler-plugins | 11.27.0 | MIT | Copyright (c) 2022 Functional Software, Inc. dba Sentry | https://github.com/getsentry/sentry-javascript | [13](#license-text-13) |
+| @sentry/bundler-plugins | 11.27.0 | MIT | Copyright (c) 2022 Functional Software, Inc. dba Sentry | https://github.com/getsentry/sentry-javascript | [14](#license-text-14) |
 | @sentry/cloudflare | 11.27.0 | MIT | Copyright (c) 2024 Functional Software, Inc. dba Sentry | https://github.com/getsentry/sentry-javascript | [2](#license-text-2) |
 | @sentry/conventions | 0.38.0 | MIT | Copyright (c) 2023-2025 Functional Software, Inc. dba Sentry | https://github.com/getsentry/sentry-conventions | [2](#license-text-2) |
 | @sentry/core | 11.27.0 | MIT | Copyright (c) 2019 Functional Software, Inc. dba Sentry | https://github.com/getsentry/sentry-javascript | [2](#license-text-2) |
 | @sentry/feedback | 11.27.0 | MIT | Copyright (c) 2023 Functional Software, Inc. dba Sentry | https://github.com/getsentry/sentry-javascript | [2](#license-text-2) |
-| @sentry/nextjs | 11.27.0 | MIT | Copyright (c) 2021 Functional Software, Inc. dba Sentry | https://github.com/getsentry/sentry-javascript | [13](#license-text-13) |
-| @sentry/node | 11.27.0 | MIT | Copyright (c) 2023 Functional Software, Inc. dba Sentry | https://github.com/getsentry/sentry-javascript | [13](#license-text-13) |
+| @sentry/nextjs | 11.27.0 | MIT | Copyright (c) 2021 Functional Software, Inc. dba Sentry | https://github.com/getsentry/sentry-javascript | [14](#license-text-14) |
+| @sentry/node | 11.27.0 | MIT | Copyright (c) 2023 Functional Software, Inc. dba Sentry | https://github.com/getsentry/sentry-javascript | [14](#license-text-14) |
 | @sentry/opentelemetry | 11.27.0 | MIT | Copyright (c) 2023 Functional Software, Inc. dba Sentry | https://github.com/getsentry/sentry-javascript | [2](#license-text-2) |
 | @sentry/react | 11.27.0 | MIT | Copyright (c) 2019 Functional Software, Inc. dba Sentry | https://github.com/getsentry/sentry-javascript | [2](#license-text-2) |
 | @sentry/replay | 11.27.0 | MIT | Copyright (c) 2022 Functional Software, Inc. dba Sentry | https://github.com/getsentry/sentry-javascript | [2](#license-text-2) |
 | @sentry/replay-canvas | 11.27.0 | MIT | Copyright (c) 2024 Functional Software, Inc. dba Sentry | https://github.com/getsentry/sentry-javascript | [2](#license-text-2) |
-| @sentry/server-runtime-injection | 11.27.0 | MIT | Copyright (c) 2012 Functional Software, Inc. dba Sentry | https://github.com/getsentry/sentry-javascript | [14](#license-text-14) |
-| @sentry/server-utils | 11.27.0 | MIT | Copyright (c) 2012 Functional Software, Inc. dba Sentry | https://github.com/getsentry/sentry-javascript | [14](#license-text-14) |
+| @sentry/server-runtime-injection | 11.27.0 | MIT | Copyright (c) 2012 Functional Software, Inc. dba Sentry | https://github.com/getsentry/sentry-javascript | [15](#license-text-15) |
+| @sentry/server-utils | 11.27.0 | MIT | Copyright (c) 2012 Functional Software, Inc. dba Sentry | https://github.com/getsentry/sentry-javascript | [15](#license-text-15) |
 | @sentry/vercel-edge | 11.27.0 | MIT | Copyright (c) 2023 Functional Software, Inc. dba Sentry | https://github.com/getsentry/sentry-javascript | [2](#license-text-2) |
-| @swc/helpers | 0.5.24 | Apache-2.0 | Copyright 2024 SWC contributors. | https://github.com/swc-project/swc | [15](#license-text-15) |
+| @swc/helpers | 0.5.24 | Apache-2.0 | Copyright 2024 SWC contributors. | https://github.com/swc-project/swc | [4](#license-text-4) |
 | @types/debug | 4.1.13 | MIT | Copyright (c) Microsoft Corporation. | https://github.com/DefinitelyTyped/DefinitelyTyped | [16](#license-text-16) |
 | @types/estree | 1.0.11 | MIT | Copyright (c) Microsoft Corporation. | https://github.com/DefinitelyTyped/DefinitelyTyped | [16](#license-text-16) |
 | @types/estree-jsx | 1.0.5 | MIT | Copyright (c) Microsoft Corporation. | https://github.com/DefinitelyTyped/DefinitelyTyped | [16](#license-text-16) |
@@ -129,7 +130,7 @@ Packages with `<platform>` in the name ship a separate build for each operating 
 | @typescript-eslint/visitor-keys | 8.75.0 | MIT | Copyright (c) 2019 typescript-eslint and other contributors | https://github.com/typescript-eslint/typescript-eslint | [2](#license-text-2) |
 | @ungap/structured-clone | 1.4.0 | ISC | Copyright (c) 2021, Andrea Giammarchi, @WebReflection | https://github.com/ungap/structured-clone | [1](#license-text-1) |
 | @vscode/diff | 0.0.2-145 | MIT | Copyright (c) Microsoft Corporation. | https://github.com/microsoft/vscode-packages | [16](#license-text-16) |
-| @wokwi/elements | 1.9.2 | MIT | Copyright (c) 2020 Uri Shaked | https://github.com/wokwi/wokwi-elements | [9](#license-text-9) |
+| @wokwi/elements | 1.9.2 | MIT | Copyright (c) 2020 Uri Shaked | https://github.com/wokwi/wokwi-elements | [10](#license-text-10) |
 | abort-controller | 3.0.0 | MIT | Copyright (c) 2017 Toru Nagashima | https://github.com/mysticatea/abort-controller | [2](#license-text-2) |
 | acorn | 8.19.2 | MIT | Copyright (C) 2012-2022 by various contributors (see AUTHORS) | https://github.com/acornjs/acorn | [2](#license-text-2) |
 | acorn-jsx | 5.3.2 | MIT | Copyright (C) 2012-2017 by Ingvar Stepanyan | https://github.com/acornjs/acorn-jsx | [3](#license-text-3) |
@@ -137,17 +138,17 @@ Packages with `<platform>` in the name ship a separate build for each operating 
 | aedes-packet | 4.0.1 | MIT | Copyright (c) Aedes Contributors; Copyright (c) 2015-2020 Matteo Collina, http://matteocollina.com | https://github.com/moscajs/aedes-packet | [2](#license-text-2) |
 | aedes-packet | 5.0.0 | MIT | Copyright (c) Aedes Contributors; Copyright (c) 2015-2020 Matteo Collina, http://matteocollina.com | https://github.com/moscajs/aedes-packet | [2](#license-text-2) |
 | aedes-persistence | 11.0.0 | MIT | Copyright (c) Aedes Contributors; Copyright (c) 2015-2020 Matteo Collina, http://matteocollina.com | https://github.com/moscajs/aedes-persistence | [2](#license-text-2) |
-| ajv | 6.15.0 | MIT | Copyright (c) 2015-2017 Evgeny Poberezkin | https://github.com/ajv-validator/ajv | [9](#license-text-9) |
-| avr8js | 0.21.1 | MIT | Copyright (c) 2019-2025 Uri Shaked | https://github.com/wokwi/avr8js | [9](#license-text-9) |
+| ajv | 6.15.0 | MIT | Copyright (c) 2015-2017 Evgeny Poberezkin | https://github.com/ajv-validator/ajv | [10](#license-text-10) |
+| avr8js | 0.21.1 | MIT | Copyright (c) 2019-2025 Uri Shaked | https://github.com/wokwi/avr8js | [10](#license-text-10) |
 | bail | 2.0.2 | MIT | Copyright (c) 2015 Titus Wormer \<tituswormer@gmail.com\> | https://github.com/wooorm/bail | [17](#license-text-17) |
 | balanced-match | 4.0.4 | MIT | Not stated in the package | https://github.com/juliangruber/balanced-match | [18](#license-text-18) |
-| base64-js | 1.5.1 | MIT | Copyright (c) 2014 Jameson Little | https://github.com/beatgammit/base64-js | [9](#license-text-9) |
-| baseline-browser-mapping | 2.11.44 | Apache-2.0 | Not stated in the package | https://github.com/web-platform-dx/baseline-browser-mapping | [4](#license-text-4) |
+| base64-js | 1.5.1 | MIT | Copyright (c) 2014 Jameson Little | https://github.com/beatgammit/base64-js | [10](#license-text-10) |
+| baseline-browser-mapping | 2.11.44 | Apache-2.0 | Not stated in the package | https://github.com/web-platform-dx/baseline-browser-mapping | [5](#license-text-5) |
 | bl | 6.1.6 | MIT | Copyright (c) 2013-2019 bl contributors | https://github.com/rvagg/bl | [19](#license-text-19) |
 | brace-expansion | 5.1.4 | MIT | Copyright Julian Gruber \<julian@juliangruber.com\> | https://github.com/juliangruber/brace-expansion | [20](#license-text-20) |
 | broker-factory | 3.1.16 | MIT | Copyright (c) 2026 Christoph Guttandin | https://github.com/chrisguttandin/broker-factory | [2](#license-text-2) |
-| browserslist | 4.29.6 | MIT | Copyright 2014 Andrey Sitnik \<andrey@sitnik.es\> and other contributors | https://github.com/browserslist/browserslist | [9](#license-text-9) |
-| buffer | 6.0.3 | MIT | Copyright (c) Feross Aboukhadijeh, and other contributors. | https://github.com/feross/buffer | [9](#license-text-9) |
+| browserslist | 4.29.6 | MIT | Copyright 2014 Andrey Sitnik \<andrey@sitnik.es\> and other contributors | https://github.com/browserslist/browserslist | [10](#license-text-10) |
+| buffer | 6.0.3 | MIT | Copyright (c) Feross Aboukhadijeh, and other contributors. | https://github.com/feross/buffer | [10](#license-text-10) |
 | buffer-from | 1.1.2 | MIT | Copyright (c) 2016, 2018 Linus Unnebäck | https://github.com/LinusU/buffer-from | [2](#license-text-2) |
 | cacheable | 2.5.0 | MIT | MIT License & © Jared Wray | https://github.com/jaredwray/cacheable | [3](#license-text-3) |
 | caniuse-lite | 1.0.30001833 | CC-BY-4.0 | Ben Briggs | https://github.com/browserslist/caniuse-lite | [21](#license-text-21) |
@@ -158,19 +159,19 @@ Packages with `<platform>` in the name ship a separate build for each operating 
 | character-reference-invalid | 2.0.1 | MIT | Copyright (c) 2015 Titus Wormer \<tituswormer@gmail.com\> | https://github.com/wooorm/character-reference-invalid | [17](#license-text-17) |
 | client-only | 0.0.1 | MIT | Not stated in the package | https://reactjs.org/ | No license file in the package; see source |
 | comma-separated-tokens | 2.0.3 | MIT | Copyright (c) 2016 Titus Wormer \<tituswormer@gmail.com\> | https://github.com/wooorm/comma-separated-tokens | [17](#license-text-17) |
-| commist | 3.2.0 | MIT | Copyright (c) 2014-2022 Matteo Collina | https://github.com/mcollina/commist | [9](#license-text-9) |
+| commist | 3.2.0 | MIT | Copyright (c) 2014-2022 Matteo Collina | https://github.com/mcollina/commist | [10](#license-text-10) |
 | commondir | 1.0.1 | MIT | Copyright (c) 2013 James Halliday (mail@substack.net) | http://github.com/substack/node-commondir | [22](#license-text-22) |
 | concat-stream | 2.0.0 | MIT | Copyright (c) 2013 Max Ogden | http://github.com/maxogden/concat-stream | [22](#license-text-22) |
 | convert-source-map | 2.0.0 | MIT | Copyright 2013 Thorsten Lorenz. | https://github.com/thlorenz/convert-source-map | [23](#license-text-23) |
-| cross-spawn | 7.1.2 | MIT | Copyright (c) 2018 Made With MOXY Lda \<hello@moxy.studio\> | https://github.com/moxystudio/node-cross-spawn | [9](#license-text-9) |
+| cross-spawn | 7.1.2 | MIT | Copyright (c) 2018 Made With MOXY Lda \<hello@moxy.studio\> | https://github.com/moxystudio/node-cross-spawn | [10](#license-text-10) |
 | csstype | 3.2.4 | MIT | Copyright (c) 2017-2018 Fredrik Nicol | https://github.com/frenic/csstype | [3](#license-text-3) |
 | debug | 4.4.3 | MIT | Copyright (c) 2014-2017 TJ Holowaychuk \<tj@vision-media.ca\>; Copyright (c) 2018-2021 Josh Junon | https://github.com/debug-js/debug | [17](#license-text-17) |
 | decode-named-character-reference | 1.3.0 | MIT | Copyright (c) Titus Wormer \<tituswormer@gmail.com\> | https://github.com/wooorm/decode-named-character-reference | [17](#license-text-17) |
 | deep-is | 0.1.4 | MIT | Copyright (c) 2012, 2013 Thorsten Lorenz \<thlorenz@gmx.de\>; Copyright (c) 2012 James Halliday \<mail@substack.net\>; Copyright (c) 2009 Thomas Robinson \<280north.com\> | http://github.com/thlorenz/deep-is | [24](#license-text-24) |
-| dequal | 2.0.3 | MIT | Copyright (c) Luke Edwards \<luke.edwards05@gmail.com\> (lukeed.com) | https://github.com/lukeed/dequal | [9](#license-text-9) |
+| dequal | 2.0.3 | MIT | Copyright (c) Luke Edwards \<luke.edwards05@gmail.com\> (lukeed.com) | https://github.com/lukeed/dequal | [10](#license-text-10) |
 | detect-libc | 2.1.2 | Apache-2.0 | Lovell Fuller | https://github.com/lovell/detect-libc | [25](#license-text-25) |
 | devlop | 1.1.0 | MIT | Copyright (c) 2023 Titus Wormer \<tituswormer@gmail.com\> | https://github.com/wooorm/devlop | [17](#license-text-17) |
-| dompurify | 3.5.1 | (MPL-2.0 OR Apache-2.0) | (c) under Patent Claims infringed by Covered Software in the absence of | https://github.com/cure53/DOMPurify | [4](#license-text-4), [26](#license-text-26) |
+| dompurify | 3.5.1 | (MPL-2.0 OR Apache-2.0) | (c) under Patent Claims infringed by Covered Software in the absence of | https://github.com/cure53/DOMPurify | [5](#license-text-5), [26](#license-text-26) |
 | drizzle-orm | 0.45.4 | Apache-2.0 | Drizzle Team | https://github.com/drizzle-team/drizzle-orm | No license file in the package; see source |
 | electron-to-chromium | 1.5.506 | ISC | Copyright 2018 Kilian Valkhof | https://github.com/Kilian/electron-to-chromium | [27](#license-text-27) |
 | esbuild | 0.28.2 | MIT | Copyright (c) 2020 Evan Wallace | https://github.com/evanw/esbuild | [2](#license-text-2) |
@@ -187,9 +188,9 @@ Packages with `<platform>` in the name ship a separate build for each operating 
 | estree-util-is-identifier-name | 3.0.0 | MIT | Copyright (c) 2020 Titus Wormer \<tituswormer@gmail.com\> | https://github.com/syntax-tree/estree-util-is-identifier-name | [17](#license-text-17) |
 | estree-walker | 2.0.2 | MIT | Copyright (c) 2015-20 [these people](https://github.com/Rich-Harris/estree-walker/graphs/contributors) | https://github.com/Rich-Harris/estree-walker | [3](#license-text-3) |
 | esutils | 2.0.3 | BSD-2-Clause | Not stated in the package | http://github.com/estools/esutils | [28](#license-text-28) |
-| event-target-shim | 5.0.1 | MIT | Copyright (c) 2015 Toru Nagashima | https://github.com/mysticatea/event-target-shim | [9](#license-text-9) |
+| event-target-shim | 5.0.1 | MIT | Copyright (c) 2015 Toru Nagashima | https://github.com/mysticatea/event-target-shim | [10](#license-text-10) |
 | events | 3.3.0 | MIT | Copyright Joyent, Inc. and other Node contributors. | https://github.com/Gozala/events | [32](#license-text-32) |
-| extend | 3.0.2 | MIT | Copyright (c) 2014 Stefan Thomas | https://github.com/justmoon/node-extend | [9](#license-text-9) |
+| extend | 3.0.2 | MIT | Copyright (c) 2014 Stefan Thomas | https://github.com/justmoon/node-extend | [10](#license-text-10) |
 | fast-deep-equal | 3.1.3 | MIT | Copyright (c) 2017 Evgeny Poberezkin | https://github.com/epoberezkin/fast-deep-equal | [2](#license-text-2) |
 | fast-json-stable-stringify | 2.1.0 | MIT | Copyright (c) 2017 Evgeny Poberezkin; Copyright (c) 2013 James Halliday | https://github.com/epoberezkin/fast-json-stable-stringify | [24](#license-text-24) |
 | fast-levenshtein | 2.0.6 | MIT | Copyright (c) 2013 [Ramesh Nair](http://www.hiddentao.com/) | https://github.com/hiddentao/fast-levenshtein | [33](#license-text-33) |
@@ -206,7 +207,7 @@ Packages with `<platform>` in the name ship a separate build for each operating 
 | hashery | 1.5.1 | MIT | Copyright (c) 2025 Jared Wray | https://github.com/jaredwray/hashery | [2](#license-text-2) |
 | hast-util-to-jsx-runtime | 2.3.7 | MIT | Copyright (c) Titus Wormer \<tituswormer@gmail.com\> | https://github.com/syntax-tree/hast-util-to-jsx-runtime | [17](#license-text-17) |
 | hast-util-whitespace | 3.0.0 | MIT | Copyright (c) 2016 Titus Wormer \<tituswormer@gmail.com\> | https://github.com/syntax-tree/hast-util-whitespace | [17](#license-text-17) |
-| help-me | 5.0.0 | MIT | Copyright (c) 2014-2022 Matteo Collina | https://github.com/mcollina/help-me | [9](#license-text-9) |
+| help-me | 5.0.0 | MIT | Copyright (c) 2014-2022 Matteo Collina | https://github.com/mcollina/help-me | [10](#license-text-10) |
 | hookified | 1.15.1 | MIT | MIT License & © Jared Wray | https://github.com/jaredwray/hookified | [3](#license-text-3) |
 | hookified | 2.2.0 | MIT | MIT License & © Jared Wray | https://github.com/jaredwray/hookified | [3](#license-text-3) |
 | html-url-attributes | 3.0.1 | MIT | Copyright (c) Titus Wormer | https://github.com/rehypejs/rehype-minify/tree/main/packages/html-url-attributes | [36](#license-text-36) |
@@ -220,15 +221,15 @@ Packages with `<platform>` in the name ship a separate build for each operating 
 | is-alphabetical | 2.0.1 | MIT | Copyright (c) 2016 Titus Wormer \<tituswormer@gmail.com\> | https://github.com/wooorm/is-alphabetical | [17](#license-text-17) |
 | is-alphanumerical | 2.0.1 | MIT | Copyright (c) 2016 Titus Wormer \<tituswormer@gmail.com\> | https://github.com/wooorm/is-alphanumerical | [17](#license-text-17) |
 | is-decimal | 2.0.1 | MIT | Copyright (c) 2016 Titus Wormer \<tituswormer@gmail.com\> | https://github.com/wooorm/is-decimal | [17](#license-text-17) |
-| is-extglob | 2.1.1 | MIT | Copyright (c) 2014-2016, Jon Schlinkert | https://github.com/jonschlinkert/is-extglob | [9](#license-text-9) |
-| is-glob | 4.0.3 | MIT | Copyright (c) 2014-2017, Jon Schlinkert. | https://github.com/micromatch/is-glob | [9](#license-text-9) |
+| is-extglob | 2.1.1 | MIT | Copyright (c) 2014-2016, Jon Schlinkert | https://github.com/jonschlinkert/is-extglob | [10](#license-text-10) |
+| is-glob | 4.0.3 | MIT | Copyright (c) 2014-2017, Jon Schlinkert. | https://github.com/micromatch/is-glob | [10](#license-text-10) |
 | is-hexadecimal | 2.0.1 | MIT | Copyright (c) 2016 Titus Wormer \<tituswormer@gmail.com\> | https://github.com/wooorm/is-hexadecimal | [17](#license-text-17) |
 | is-plain-obj | 4.1.0 | MIT | Copyright (c) Sindre Sorhus \<sindresorhus@gmail.com\> (https://sindresorhus.com) | https://github.com/sindresorhus/is-plain-obj | [2](#license-text-2) |
 | is-reference | 1.2.1 | MIT | Rich Harris | https://github.com/Rich-Harris/is-reference | No license file in the package; see source |
 | isexe | 2.0.0 | ISC | Copyright (c) Isaac Z. Schlueter and Contributors | https://github.com/isaacs/isexe | [35](#license-text-35) |
 | jiti | 2.7.0 | MIT | Copyright (c) Pooya Parsa \<pooya@pi0.io\> | https://github.com/unjs/jiti | [2](#license-text-2) |
-| jose | 6.3.1 | MIT | Copyright (c) 2018 Filip Skokan | https://github.com/panva/jose | [9](#license-text-9) |
-| js-tokens | 4.0.0 | MIT | Copyright (c) 2014, 2015, 2016, 2017, 2018 Simon Lydell | https://github.com/lydell/js-tokens | [9](#license-text-9) |
+| jose | 6.3.1 | MIT | Copyright (c) 2018 Filip Skokan | https://github.com/panva/jose | [10](#license-text-10) |
+| js-tokens | 4.0.0 | MIT | Copyright (c) 2014, 2015, 2016, 2017, 2018 Simon Lydell | https://github.com/lydell/js-tokens | [10](#license-text-10) |
 | jsesc | 3.1.0 | MIT | Copyright Mathias Bynens \<https://mathiasbynens.be/\> | https://github.com/mathiasbynens/jsesc | [3](#license-text-3) |
 | json-schema-traverse | 0.4.1 | MIT | Copyright (c) 2017 Evgeny Poberezkin | https://github.com/epoberezkin/json-schema-traverse | [2](#license-text-2) |
 | json-stable-stringify-without-jsonify | 1.0.1 | MIT | James Halliday | https://github.com/samn/json-stable-stringify | [24](#license-text-24) |
@@ -237,13 +238,13 @@ Packages with `<platform>` in the name ship a separate build for each operating 
 | levn | 0.4.1 | MIT | Copyright (c) George Zahariev | https://github.com/gkz/levn | [3](#license-text-3) |
 | lightningcss | 1.33.0 | MPL-2.0 | (c) under Patent Claims infringed by Covered Software in the absence of | https://github.com/parcel-bundler/lightningcss | [40](#license-text-40) |
 | lightningcss-\<platform\> | 1.33.0 | MPL-2.0 | (c) under Patent Claims infringed by Covered Software in the absence of | https://github.com/parcel-bundler/lightningcss | [40](#license-text-40) |
-| lit | 3.3.3 | BSD-3-Clause | Copyright (c) 2017 Google LLC. All rights reserved. | https://github.com/lit/lit | [8](#license-text-8) |
-| lit-element | 4.2.2 | BSD-3-Clause | Copyright (c) 2017 Google LLC. All rights reserved. | https://github.com/lit/lit | [8](#license-text-8) |
-| lit-html | 3.3.3 | BSD-3-Clause | Copyright (c) 2017 Google LLC. All rights reserved. | https://github.com/lit/lit | [8](#license-text-8) |
+| lit | 3.3.3 | BSD-3-Clause | Copyright (c) 2017 Google LLC. All rights reserved. | https://github.com/lit/lit | [9](#license-text-9) |
+| lit-element | 4.2.2 | BSD-3-Clause | Copyright (c) 2017 Google LLC. All rights reserved. | https://github.com/lit/lit | [9](#license-text-9) |
+| lit-html | 3.3.3 | BSD-3-Clause | Copyright (c) 2017 Google LLC. All rights reserved. | https://github.com/lit/lit | [9](#license-text-9) |
 | locate-path | 6.0.0 | MIT | Copyright (c) Sindre Sorhus \<sindresorhus@gmail.com\> (https://sindresorhus.com) | https://github.com/sindresorhus/locate-path | [2](#license-text-2) |
 | longest-streak | 3.1.0 | MIT | Copyright (c) 2015 Titus Wormer \<mailto:tituswormer@gmail.com\> | https://github.com/wooorm/longest-streak | [17](#license-text-17) |
 | lru-cache | 10.4.3 | ISC | Copyright (c) 2010-2023 Isaac Z. Schlueter and Contributors | https://github.com/isaacs/node-lru-cache | [35](#license-text-35) |
-| lru-cache | 11.6.0 | BlueOak-1.0.0 | Isaac Z. Schlueter | https://www.npmjs.com/package/lru-cache | [7](#license-text-7) |
+| lru-cache | 11.6.0 | BlueOak-1.0.0 | Isaac Z. Schlueter | https://www.npmjs.com/package/lru-cache | [8](#license-text-8) |
 | lru-cache | 5.1.1 | ISC | Copyright (c) Isaac Z. Schlueter and Contributors | https://github.com/isaacs/node-lru-cache | [35](#license-text-35) |
 | magic-string | 0.30.21 | MIT | Copyright 2018 Rich Harris | https://github.com/Rich-Harris/magic-string | [3](#license-text-3) |
 | markdown-table | 3.1.0 | MIT | Copyright (c) Titus Wormer \<tituswormer@gmail.com\> | https://github.com/wooorm/markdown-table | [17](#license-text-17) |
@@ -294,20 +295,20 @@ Packages with `<platform>` in the name ship a separate build for each operating 
 | micromark-util-types | 2.0.3 | MIT | Copyright (c) Titus Wormer \<tituswormer@gmail.com\> | https://github.com/micromark/micromark/tree/main/packages/micromark-util-types | [17](#license-text-17) |
 | minimatch | 11.0.13 | BlueOak-1.0.0 | Isaac Z. Schlueter | https://www.npmjs.com/package/minimatch | [42](#license-text-42) |
 | minimist | 1.2.8 | MIT | James Halliday | https://github.com/minimistjs/minimist | [24](#license-text-24) |
-| minipass | 7.1.3 | BlueOak-1.0.0 | Isaac Z. Schlueter | https://github.com/isaacs/minipass | [7](#license-text-7) |
-| monaco-editor | 0.58.0 | MIT | Copyright (c) 2016 - present Microsoft Corporation | https://github.com/microsoft/monaco-editor | [9](#license-text-9) |
+| minipass | 7.1.3 | BlueOak-1.0.0 | Isaac Z. Schlueter | https://github.com/isaacs/minipass | [8](#license-text-8) |
+| monaco-editor | 0.58.0 | MIT | Copyright (c) 2016 - present Microsoft Corporation | https://github.com/microsoft/monaco-editor | [10](#license-text-10) |
 | mqemitter | 7.1.0 | ISC | Copyright (c) 2014-2025, Matteo Collina \<hello@matteocollina.com\> | https://github.com/mcollina/mqemitter | [1](#license-text-1) |
 | mqtt | 5.16.1 | MIT | Copyright (c) 2015-2016 MQTT.js contributors; Copyright 2011-2014 by Adam Rudd | https://github.com/mqttjs/MQTT.js | [43](#license-text-43) |
 | mqtt-packet | 10.0.0 | MIT | Copyright (c) 2014-2017 mqtt-packet contributors | https://github.com/mqttjs/mqtt-packet | [44](#license-text-44) |
 | mqtt-packet | 9.0.2 | MIT | Copyright (c) 2014-2017 mqtt-packet contributors | https://github.com/mqttjs/mqtt-packet | [44](#license-text-44) |
-| ms | 2.1.3 | MIT | Copyright (c) 2020 Vercel, Inc. | https://github.com/vercel/ms | [9](#license-text-9) |
-| nanoid | 3.3.20 | MIT | Copyright 2017 Andrey Sitnik \<andrey@sitnik.ru\> | https://github.com/ai/nanoid | [9](#license-text-9) |
+| ms | 2.1.3 | MIT | Copyright (c) 2020 Vercel, Inc. | https://github.com/vercel/ms | [10](#license-text-10) |
+| nanoid | 3.3.20 | MIT | Copyright 2017 Andrey Sitnik \<andrey@sitnik.ru\> | https://github.com/ai/nanoid | [10](#license-text-10) |
 | natural-compare | 1.4.0 | MIT | Lauri Rooden | https://github.com/litejs/natural-compare-lite | No license file in the package; see source |
-| next | 16.5.1 | MIT | Copyright (c) 2025 Vercel, Inc. | https://github.com/vercel/next.js | [9](#license-text-9) |
+| next | 16.5.1 | MIT | Copyright (c) 2025 Vercel, Inc. | https://github.com/vercel/next.js | [10](#license-text-10) |
 | next-auth | 5.0.0-beta.32 | ISC | Copyright (c) 2022-2024, Balázs Orbán | https://github.com/nextauthjs/next-auth | [1](#license-text-1) |
 | node-releases | 2.0.69 | MIT | Copyright (c) 2017 Sergey Rubanov (https://github.com/chicoxyzzy) | https://github.com/chicoxyzzy/node-releases | [22](#license-text-22) |
 | nodemailer | 10.6.7 | MIT-0 | Copyright (c) 2011-2023 Andris Reinman | https://github.com/nodemailer/nodemailer | [45](#license-text-45) |
-| oauth4webapi | 3.8.9 | MIT | Copyright (c) 2022 Filip Skokan | https://github.com/panva/oauth4webapi | [9](#license-text-9) |
+| oauth4webapi | 3.8.9 | MIT | Copyright (c) 2022 Filip Skokan | https://github.com/panva/oauth4webapi | [10](#license-text-10) |
 | optionator | 0.9.4 | MIT | Copyright (c) George Zahariev | https://github.com/gkz/optionator | [3](#license-text-3) |
 | oxc-parser | 0.152.0 | MIT | Copyright (c) 2024-present VoidZero Inc. & Contributors; Copyright (c) 2023 Boshen | https://github.com/oxc-project/oxc | [2](#license-text-2) |
 | p-limit | 3.1.0 | MIT | Copyright (c) Sindre Sorhus \<sindresorhus@gmail.com\> (https://sindresorhus.com) | https://github.com/sindresorhus/p-limit | [2](#license-text-2) |
@@ -315,27 +316,27 @@ Packages with `<platform>` in the name ship a separate build for each operating 
 | parse-entities | 4.0.2 | MIT | Copyright (c) Titus Wormer \<mailto:tituswormer@gmail.com\> | https://github.com/wooorm/parse-entities | [17](#license-text-17) |
 | path-exists | 4.0.0 | MIT | Copyright (c) Sindre Sorhus \<sindresorhus@gmail.com\> (sindresorhus.com) | https://github.com/sindresorhus/path-exists | [2](#license-text-2) |
 | path-key | 3.1.1 | MIT | Copyright (c) Sindre Sorhus \<sindresorhus@gmail.com\> (sindresorhus.com) | https://github.com/sindresorhus/path-key | [2](#license-text-2) |
-| path-scurry | 3.0.3 | BlueOak-1.0.0 | Isaac Z. Schlueter | https://github.com/isaacs/path-scurry | [7](#license-text-7) |
+| path-scurry | 3.0.3 | BlueOak-1.0.0 | Isaac Z. Schlueter | https://github.com/isaacs/path-scurry | [8](#license-text-8) |
 | pg | 8.23.1 | MIT | Copyright (c) 2010 - 2021 Brian Carlson | https://github.com/brianc/node-postgres | [2](#license-text-2) |
 | pg-cloudflare | 1.4.1 | MIT | Copyright (c) 2010 - 2021 Brian Carlson | https://github.com/brianc/node-postgres | [2](#license-text-2) |
-| pg-connection-string | 2.14.1 | MIT | Copyright (c) 2014 Iced Development | https://github.com/brianc/node-postgres | [9](#license-text-9) |
+| pg-connection-string | 2.14.1 | MIT | Copyright (c) 2014 Iced Development | https://github.com/brianc/node-postgres | [10](#license-text-10) |
 | pg-int8 | 1.0.1 | ISC | Copyright © 2017, Charmander \<~@charmander.me\> | https://github.com/charmander/pg-int8 | [46](#license-text-46) |
 | pg-pool | 3.14.0 | MIT | Copyright (c) 2017 Brian M. Carlson | https://github.com/brianc/node-postgres | [2](#license-text-2) |
 | pg-protocol | 1.16.1 | MIT | Copyright (c) 2010 - 2021 Brian Carlson | https://github.com/brianc/node-postgres | [2](#license-text-2) |
 | pg-types | 2.2.0 | MIT | Brian M. Carlson | https://github.com/brianc/node-pg-types | No license file in the package; see source |
 | pgpass | 1.0.5 | MIT | Hannes Hörl | https://github.com/hoegaarden/pgpass | No license file in the package; see source |
 | picocolors | 1.1.1 | ISC | Copyright (c) 2021-2024 Oleksii Raspopov, Kostiantyn Denysov, Anton Verinov | https://github.com/alexeyraspopov/picocolors | [1](#license-text-1) |
-| picomatch | 4.0.7 | MIT | Copyright (c) 2017-present, Jon Schlinkert. | https://github.com/micromatch/picomatch | [9](#license-text-9) |
-| playwright | 1.66.0 | Apache-2.0 | Copyright (c) Microsoft Corporation | https://github.com/microsoft/playwright | [10](#license-text-10), [11](#license-text-11) |
-| playwright-core | 1.66.0 | Apache-2.0 | Copyright (c) Microsoft Corporation | https://github.com/microsoft/playwright | [10](#license-text-10), [11](#license-text-11) |
-| postcss | 8.5.23 | MIT | Copyright 2013 Andrey Sitnik \<andrey@sitnik.es\> | https://github.com/postcss/postcss | [9](#license-text-9) |
-| postcss | 8.5.35 | MIT | Copyright 2013 Andrey Sitnik \<andrey@sitnik.es\> | https://github.com/postcss/postcss | [9](#license-text-9) |
-| postgres-array | 2.0.0 | MIT | Copyright (c) Ben Drucker \<bvdrucker@gmail.com\> (bendrucker.me) | https://github.com/bendrucker/postgres-array | [9](#license-text-9) |
-| postgres-bytea | 1.0.1 | MIT | Copyright (c) Ben Drucker \<bvdrucker@gmail.com\> (bendrucker.me) | https://github.com/bendrucker/postgres-bytea | [9](#license-text-9) |
-| postgres-date | 1.0.7 | MIT | Copyright (c) Ben Drucker \<bvdrucker@gmail.com\> (bendrucker.me) | https://github.com/bendrucker/postgres-date | [9](#license-text-9) |
-| postgres-interval | 1.2.0 | MIT | Copyright (c) Ben Drucker \<bvdrucker@gmail.com\> (bendrucker.me) | https://github.com/bendrucker/postgres-interval | [9](#license-text-9) |
-| preact | 10.24.3 | MIT | Copyright (c) 2015-present Jason Miller | https://github.com/preactjs/preact | [9](#license-text-9) |
-| preact-render-to-string | 6.5.11 | MIT | Copyright (c) 2015 Jason Miller | https://github.com/preactjs/preact-render-to-string | [9](#license-text-9) |
+| picomatch | 4.0.7 | MIT | Copyright (c) 2017-present, Jon Schlinkert. | https://github.com/micromatch/picomatch | [10](#license-text-10) |
+| playwright | 1.66.0 | Apache-2.0 | Copyright (c) Microsoft Corporation | https://github.com/microsoft/playwright | [11](#license-text-11), [12](#license-text-12) |
+| playwright-core | 1.66.0 | Apache-2.0 | Copyright (c) Microsoft Corporation | https://github.com/microsoft/playwright | [11](#license-text-11), [12](#license-text-12) |
+| postcss | 8.5.23 | MIT | Copyright 2013 Andrey Sitnik \<andrey@sitnik.es\> | https://github.com/postcss/postcss | [10](#license-text-10) |
+| postcss | 8.5.35 | MIT | Copyright 2013 Andrey Sitnik \<andrey@sitnik.es\> | https://github.com/postcss/postcss | [10](#license-text-10) |
+| postgres-array | 2.0.0 | MIT | Copyright (c) Ben Drucker \<bvdrucker@gmail.com\> (bendrucker.me) | https://github.com/bendrucker/postgres-array | [10](#license-text-10) |
+| postgres-bytea | 1.0.1 | MIT | Copyright (c) Ben Drucker \<bvdrucker@gmail.com\> (bendrucker.me) | https://github.com/bendrucker/postgres-bytea | [10](#license-text-10) |
+| postgres-date | 1.0.7 | MIT | Copyright (c) Ben Drucker \<bvdrucker@gmail.com\> (bendrucker.me) | https://github.com/bendrucker/postgres-date | [10](#license-text-10) |
+| postgres-interval | 1.2.0 | MIT | Copyright (c) Ben Drucker \<bvdrucker@gmail.com\> (bendrucker.me) | https://github.com/bendrucker/postgres-interval | [10](#license-text-10) |
+| preact | 10.24.3 | MIT | Copyright (c) 2015-present Jason Miller | https://github.com/preactjs/preact | [10](#license-text-10) |
+| preact-render-to-string | 6.5.11 | MIT | Copyright (c) 2015 Jason Miller | https://github.com/preactjs/preact-render-to-string | [10](#license-text-10) |
 | prelude-ls | 1.2.1 | MIT | Copyright (c) George Zahariev | https://github.com/gkz/prelude-ls | [3](#license-text-3) |
 | process | 0.11.10 | MIT | Copyright (c) 2013 Roman Shtylman \<shtylman@gmail.com\> | https://github.com/shtylman/node-process | [17](#license-text-17) |
 | process-nextick-args | 2.0.1 | MIT | Copyright (c) 2015 Calvin Metcalf | https://github.com/calvinmetcalf/process-nextick-args | [47](#license-text-47) |
@@ -345,35 +346,35 @@ Packages with `<platform>` in the name ship a separate build for each operating 
 | qlobber | 8.0.1 | MIT | Copyright (c) 2016 David Halls \<https://github.com/davedoesdev/\> | https://github.com/davedoesdev/qlobber | [3](#license-text-3) |
 | react | 19.3.1 | MIT | Copyright (c) Meta Platforms, Inc. and affiliates. | https://github.com/react/react | [2](#license-text-2) |
 | react-dom | 19.3.1 | MIT | Copyright (c) Meta Platforms, Inc. and affiliates. | https://github.com/react/react | [2](#license-text-2) |
-| react-markdown | 10.1.0 | MIT | Copyright (c) Espen Hovlandsdal | https://github.com/remarkjs/react-markdown | [9](#license-text-9) |
+| react-markdown | 10.1.0 | MIT | Copyright (c) Espen Hovlandsdal | https://github.com/remarkjs/react-markdown | [10](#license-text-10) |
 | readable-stream | 3.6.2 | MIT | Copyright Node.js contributors. All rights reserved.; Copyright Joyent, Inc. and other Node contributors. All rights reserved. | https://github.com/nodejs/readable-stream | [48](#license-text-48) |
 | readable-stream | 4.8.0 | MIT | Copyright Node.js contributors. All rights reserved.; Copyright Joyent, Inc. and other Node contributors. All rights reserved. | https://github.com/nodejs/readable-stream | [48](#license-text-48) |
 | remark-gfm | 4.0.1 | MIT | Copyright (c) Titus Wormer \<tituswormer@gmail.com\> | https://github.com/remarkjs/remark-gfm | [17](#license-text-17) |
 | remark-parse | 11.0.0 | MIT | Copyright (c) 2014 Titus Wormer \<tituswormer@gmail.com\> | https://github.com/remarkjs/remark/tree/main/packages/remark-parse | [36](#license-text-36) |
 | remark-rehype | 11.1.2 | MIT | Copyright (c) Titus Wormer \<tituswormer@gmail.com\> | https://github.com/remarkjs/remark-rehype | [17](#license-text-17) |
 | remark-stringify | 11.0.0 | MIT | Copyright (c) 2014 Titus Wormer \<tituswormer@gmail.com\> | https://github.com/remarkjs/remark/tree/main/packages/remark-stringify | [36](#license-text-36) |
-| reusify | 1.1.0 | MIT | Copyright (c) 2015-2024 Matteo Collina | https://github.com/mcollina/reusify | [9](#license-text-9) |
+| reusify | 1.1.0 | MIT | Copyright (c) 2015-2024 Matteo Collina | https://github.com/mcollina/reusify | [10](#license-text-10) |
 | rfdc | 1.4.1 | MIT | Copyright 2019 "David Mark Clements \<david.mark.clements@gmail.com\>" | https://github.com/davidmarkclements/rfdc | [3](#license-text-3) |
 | rolldown | 1.4.0 | MIT | Copyright (c) 2024-present VoidZero Inc. & Contributors | https://github.com/rolldown/rolldown | [49](#license-text-49) |
-| rollup | 4.71.0 | MIT | Copyright (c) 2017 [these people](https://github.com/rollup/rollup/graphs/contributors); \> Copyright © 2020-2024 Unicode, Inc.; \> Copyright © 2015, Simonas Kazlauskas; \> Copyright © 2018, Simonas Kazlauskas; \> Copyright © 1991-2023 Unicode, Inc.; \> ICU 1.8.1 to ICU 57.1 © 1995-2016 International Business Machines Corporation and others. | https://github.com/rollup/rollup | [12](#license-text-12) |
-| rp2040js | 1.4.3 | MIT | Copyright (c) 2021 Uri Shaked | https://github.com/wokwi/rp2040js | [9](#license-text-9) |
-| safe-buffer | 5.2.1 | MIT | Copyright (c) Feross Aboukhadijeh | https://github.com/feross/safe-buffer | [9](#license-text-9) |
+| rollup | 4.71.0 | MIT | Copyright (c) 2017 [these people](https://github.com/rollup/rollup/graphs/contributors); \> Copyright © 2020-2024 Unicode, Inc.; \> Copyright © 2015, Simonas Kazlauskas; \> Copyright © 2018, Simonas Kazlauskas; \> Copyright © 1991-2023 Unicode, Inc.; \> ICU 1.8.1 to ICU 57.1 © 1995-2016 International Business Machines Corporation and others. | https://github.com/rollup/rollup | [13](#license-text-13) |
+| rp2040js | 1.4.3 | MIT | Copyright (c) 2021 Uri Shaked | https://github.com/wokwi/rp2040js | [10](#license-text-10) |
+| safe-buffer | 5.2.1 | MIT | Copyright (c) Feross Aboukhadijeh | https://github.com/feross/safe-buffer | [10](#license-text-10) |
 | scheduler | 0.28.0 | MIT | Copyright (c) Meta Platforms, Inc. and affiliates. | https://github.com/react/react | [2](#license-text-2) |
 | semver | 6.3.2 | ISC | Copyright (c) Isaac Z. Schlueter and Contributors | https://github.com/npm/node-semver | [35](#license-text-35) |
 | semver | 7.8.6 | ISC | Copyright (c) Isaac Z. Schlueter and Contributors | https://github.com/npm/node-semver | [35](#license-text-35) |
 | sentry | 0.50.0 | FSL-1.1-Apache-2.0 | Copyright 2025 Functional Software, Inc. dba Sentry | https://github.com/getsentry/toolkit | [50](#license-text-50) |
-| sharp | 0.35.6 | Apache-2.0 | Lovell Fuller | https://github.com/lovell/sharp | [6](#license-text-6) |
+| sharp | 0.35.6 | Apache-2.0 | Lovell Fuller | https://github.com/lovell/sharp | [7](#license-text-7) |
 | shebang-command | 2.0.0 | MIT | Copyright (c) Kevin Mårtensson \<kevinmartensson@gmail.com\> (github.com/kevva) | https://github.com/kevva/shebang-command | [2](#license-text-2) |
 | shebang-regex | 3.0.0 | MIT | Copyright (c) Sindre Sorhus \<sindresorhus@gmail.com\> (sindresorhus.com) | https://github.com/sindresorhus/shebang-regex | [2](#license-text-2) |
-| smart-buffer | 4.2.0 | MIT | Copyright (c) 2013-2017 Josh Glazebrook | https://github.com/JoshGlazebrook/smart-buffer | [9](#license-text-9) |
-| socks | 2.8.11 | MIT | Copyright (c) 2013 Josh Glazebrook | https://github.com/JoshGlazebrook/socks | [9](#license-text-9) |
+| smart-buffer | 4.2.0 | MIT | Copyright (c) 2013-2017 Josh Glazebrook | https://github.com/JoshGlazebrook/smart-buffer | [10](#license-text-10) |
+| socks | 2.8.11 | MIT | Copyright (c) 2013 Josh Glazebrook | https://github.com/JoshGlazebrook/socks | [10](#license-text-10) |
 | source-map-js | 1.3.0 | BSD-3-Clause | Copyright (c) 2009-2011, Mozilla Foundation and contributors | https://github.com/7rulnik/source-map-js | [51](#license-text-51) |
 | space-separated-tokens | 2.0.2 | MIT | Copyright (c) 2016 Titus Wormer \<tituswormer@gmail.com\> | https://github.com/wooorm/space-separated-tokens | [17](#license-text-17) |
 | split2 | 4.2.0 | ISC | Copyright (c) 2014-2018, Matteo Collina \<hello@matteocollina.com\> | https://github.com/mcollina/split2 | [27](#license-text-27) |
 | state-local | 1.0.7 | MIT | Copyright (c) 2020 Suren Atoyan | https://github.com/suren-atoyan/state-local | [2](#license-text-2) |
 | string_decoder | 1.4.0 | MIT | Copyright Node.js contributors. All rights reserved.; Copyright Joyent, Inc. and other Node contributors. All rights reserved. | https://github.com/nodejs/string_decoder | [48](#license-text-48) |
 | stringify-entities | 4.0.5 | MIT | Copyright (c) Titus Wormer \<mailto:tituswormer@gmail.com\> | https://github.com/wooorm/stringify-entities | [17](#license-text-17) |
-| style-to-object | 2.0.2 | MIT | Copyright (c) 2017 Menglin "Mark" Xu \<mark@remarkablemark.org\> | https://github.com/remarkablemark/style-to-object | [9](#license-text-9) |
+| style-to-object | 2.0.2 | MIT | Copyright (c) 2017 Menglin "Mark" Xu \<mark@remarkablemark.org\> | https://github.com/remarkablemark/style-to-object | [10](#license-text-10) |
 | styled-jsx | 5.1.6 | MIT | Copyright (c) 2016-present Vercel, Inc. | https://github.com/vercel/styled-jsx | [2](#license-text-2) |
 | tinyglobby | 0.2.17 | MIT | Copyright (c) 2024 Madeline Gurriarán | https://github.com/SuperchupuDev/tinyglobby | [2](#license-text-2) |
 | trim-lines | 3.0.1 | MIT | Copyright (c) 2015 Titus Wormer \<mailto:tituswormer@gmail.com\> | https://github.com/wooorm/trim-lines | [17](#license-text-17) |
@@ -392,7 +393,7 @@ Packages with `<platform>` in the name ship a separate build for each operating 
 | unist-util-stringify-position | 4.0.0 | MIT | Copyright (c) 2016 Titus Wormer \<tituswormer@gmail.com\> | https://github.com/syntax-tree/unist-util-stringify-position | [17](#license-text-17) |
 | unist-util-visit | 5.2.0 | MIT | Copyright (c) Titus Wormer \<tituswormer@gmail.com\> | https://github.com/syntax-tree/unist-util-visit | [17](#license-text-17) |
 | unist-util-visit-parents | 6.1.0 | MIT | Copyright (c) Titus Wormer \<tituswormer@gmail.com\> | https://github.com/syntax-tree/unist-util-visit-parents | [17](#license-text-17) |
-| update-browserslist-db | 1.4.0 | MIT | Copyright 2022 Andrey Sitnik \<andrey@sitnik.es\> and other contributors | https://github.com/browserslist/update-db | [9](#license-text-9) |
+| update-browserslist-db | 1.4.0 | MIT | Copyright 2022 Andrey Sitnik \<andrey@sitnik.es\> and other contributors | https://github.com/browserslist/update-db | [10](#license-text-10) |
 | uri-js | 4.4.1 | BSD-2-Clause | Copyright 2011 Gary Court. All rights reserved. | http://github.com/garycourt/uri-js | [56](#license-text-56) |
 | util-deprecate | 1.0.2 | MIT | Copyright (c) 2014 Nathan Rajlich \<nathan@tootallnate.net\> | https://github.com/TooTallNate/util-deprecate | [36](#license-text-36) |
 | vfile | 6.0.3 | MIT | Copyright (c) 2015 Titus Wormer \<tituswormer@gmail.com\> | https://github.com/vfile/vfile | [36](#license-text-36) |
@@ -400,13 +401,13 @@ Packages with `<platform>` in the name ship a separate build for each operating 
 | vite | 8.4.3 | MIT | Copyright (c) 2019-present, VoidZero Inc. and Vite contributors; \> Copyright © 2025-PRESENT Kevin Deng (https://github.com/sxzz) | https://github.com/vitejs/vite | [57](#license-text-57) |
 | web-vitals | 6.2.3 | Apache-2.0 | Copyright 2020 Google LLC | https://github.com/GoogleChrome/web-vitals | [58](#license-text-58) |
 | which | 2.0.2 | ISC | Copyright (c) Isaac Z. Schlueter and Contributors | https://github.com/isaacs/node-which | [35](#license-text-35) |
-| word-wrap | 1.2.5 | MIT | Copyright (c) 2014-2016, Jon Schlinkert | https://github.com/jonschlinkert/word-wrap | [9](#license-text-9) |
+| word-wrap | 1.2.5 | MIT | Copyright (c) 2014-2016, Jon Schlinkert | https://github.com/jonschlinkert/word-wrap | [10](#license-text-10) |
 | worker-factory | 7.0.51 | MIT | Copyright (c) 2026 Christoph Guttandin | https://github.com/chrisguttandin/worker-factory | [2](#license-text-2) |
 | worker-timers | 8.0.36 | MIT | Copyright (c) 2026 Christoph Guttandin | https://github.com/chrisguttandin/worker-timers | [2](#license-text-2) |
 | worker-timers-broker | 8.0.19 | MIT | Copyright (c) 2026 Christoph Guttandin | https://github.com/chrisguttandin/worker-timers-broker | [2](#license-text-2) |
 | worker-timers-worker | 9.0.16 | MIT | Copyright (c) 2026 Christoph Guttandin | https://github.com/chrisguttandin/worker-timers-worker | [2](#license-text-2) |
 | ws | 8.23.2 | MIT | Copyright (c) 2011 Einar Otto Stangvik \<einaros@gmail.com\>; Copyright (c) 2013 Arnout Kazemier and contributors; Copyright (c) 2016 Luigi Pinca and contributors | https://github.com/websockets/ws | [3](#license-text-3) |
-| xtend | 4.0.2 | MIT | Copyright (c) 2012-2014 Raynos. | https://github.com/Raynos/xtend | [9](#license-text-9) |
+| xtend | 4.0.2 | MIT | Copyright (c) 2012-2014 Raynos. | https://github.com/Raynos/xtend | [10](#license-text-10) |
 | yallist | 3.1.1 | ISC | Copyright (c) Isaac Z. Schlueter and Contributors | https://github.com/isaacs/yallist | [35](#license-text-35) |
 | yaml | 2.9.1 | ISC | Copyright Eemeli Aro \<eemeli@gmail.com\> | https://github.com/eemeli/yaml | [27](#license-text-27) |
 | yocto-queue | 0.1.0 | MIT | Copyright (c) Sindre Sorhus \<sindresorhus@gmail.com\> (https://sindresorhus.com) | https://github.com/sindresorhus/yocto-queue | [2](#license-text-2) |
@@ -428,7 +429,7 @@ When you run a sketch, our compiler turns your sketch into **firmware**: the pro
 | Raspberry Pi Pico SDK (linked into firmware) | installed with the core | BSD-3-Clause | Copyright 2020 (c) 2020 Raspberry Pi (Trading) Ltd. | https://github.com/raspberrypi/pico-sdk | [61](#license-text-61) |
 | arm-none-eabi gcc, libgcc and newlib (pico-quick-toolchain) | installed with the core | GPL-3.0-or-later WITH GCC-exception-3.1; newlib: BSD-style | Free Software Foundation, Inc.; Red Hat, Inc. and newlib contributors | https://github.com/earlephilhower/pico-quick-toolchain | None |
 | Arduino core for the ESP32 (arduino-esp32, by Espressif) | 3.3.13 | LGPL-2.1-or-later | Copyright (c) 2015-2025 Espressif Systems (Shanghai) Co., Ltd. and contributors | https://github.com/espressif/arduino-esp32 | [59](#license-text-59) |
-| ESP-IDF libraries (prebuilt, linked into ESP32 firmware) | installed with the core | Apache-2.0 (some components MIT, BSD-3-Clause or ISC) | Copyright 2015-2025 Espressif Systems (Shanghai) Co., Ltd. | https://github.com/espressif/esp-idf | [4](#license-text-4) |
+| ESP-IDF libraries (prebuilt, linked into ESP32 firmware) | installed with the core | Apache-2.0 (some components MIT, BSD-3-Clause or ISC) | Copyright 2015-2025 Espressif Systems (Shanghai) Co., Ltd. | https://github.com/espressif/esp-idf | [5](#license-text-5) |
 | Xtensa and RISC-V gcc, libgcc and newlib (Espressif crosstool-NG) | installed with the core | GPL-3.0-or-later WITH GCC-exception-3.1; newlib: BSD-style | Free Software Foundation, Inc.; Red Hat, Inc. and newlib contributors | https://github.com/espressif/crosstool-NG | None |
 | Servo | 1.3.0 | LGPL-2.1-or-later | Copyright (c) 2009 Michael Margolis | https://github.com/arduino-libraries/Servo | [59](#license-text-59) |
 | LiquidCrystal I2C | 1.1.2 | No license published by the author | Frank de Brabander (author in library.properties); based on work by DFRobot | https://github.com/marcoschwartz/LiquidCrystal_I2C | None |
@@ -447,12 +448,22 @@ When you run a sketch, our compiler turns your sketch into **firmware**: the pro
 | HX711 | 0.7.0 | MIT | Copyright (c) 2019-2026 Rob Tillaart; Copyright (c) 2018 Bogdan Necula | https://github.com/RobTillaart/HX711 | [71](#license-text-71) |
 | PulseSensor Playground | 2.5.0 | MIT | Copyright (c) 2015-2024 World Famous Electroncs LLC, Brooklyn, New York. | https://github.com/WorldFamousElectronics/PulseSensorPlayground | [72](#license-text-72) |
 | Adafruit BMP280 Library | 3.0.0 | MIT | Copyright (c) Adafruit Industries | https://github.com/adafruit/Adafruit_BMP280_Library | [73](#license-text-73) |
-| Adafruit Unified Sensor (needed by DHT sensor library) | latest at image build (not pinned) | Apache-2.0 | Copyright (C) 2008 The Android Open Source Project; Adafruit Industries | https://github.com/adafruit/Adafruit_Sensor | [4](#license-text-4) |
-| Adafruit GFX Library (needed by Adafruit SSD1306) | latest at image build (not pinned) | BSD-2-Clause | Copyright (c) 2012 Adafruit Industries | https://github.com/adafruit/Adafruit-GFX-Library | [74](#license-text-74) |
-| Adafruit BusIO (needed by Adafruit SSD1306) | latest at image build (not pinned) | MIT | Copyright (c) 2017 Adafruit Industries | https://github.com/adafruit/Adafruit_BusIO | [75](#license-text-75) |
-| Adafruit STMPE610 (needed by Adafruit ILI9341) | latest at image build (not pinned) | MIT | Copyright (c) 2018 Adafruit Industries | https://github.com/adafruit/Adafruit_STMPE610 | [76](#license-text-76) |
-| Adafruit TouchScreen (needed by Adafruit ILI9341) | latest at image build (not pinned) | BSD-3-Clause | Copyright (c) 2019 Limor Fried for Adafruit Industries | https://github.com/adafruit/Adafruit_TouchScreen | [77](#license-text-77) |
-| Adafruit TSC2007 (needed by Adafruit ILI9341) | latest at image build (not pinned) | BSD-3-Clause | Copyright (c) 2022 Limor Fried (Adafruit Industries) | https://github.com/adafruit/Adafruit_TSC2007 | [78](#license-text-78) |
+| OneWire | 2.3.8 | MIT | Copyright (c) 2007, Jim Studt; Copyright (C) 2000 Dallas Semiconductor Corporation | https://github.com/PaulStoffregen/OneWire | [74](#license-text-74) |
+| DallasTemperature | 4.1.0 | MIT | Copyright (c) 2024 Miles Burton | https://github.com/milesburton/Arduino-Temperature-Control-Library | [75](#license-text-75) |
+| LedControl | 1.0.6 | MIT | Copyright (c) 2007-2015 Eberhard Fahle | https://github.com/wayoda/LedControl | [76](#license-text-76) |
+| TM1637 | 1.2.0 | LGPL-2.1-or-later | Avishay Orpaz (header of TM1637Display.h) | https://github.com/avishorp/TM1637 | [59](#license-text-59), [63](#license-text-63), [64](#license-text-64) |
+| MFRC522 | 1.4.12 | Unlicense | GithubCommunity (library.properties); public domain dedication | https://github.com/miguelbalboa/rfid | [77](#license-text-77) |
+| VL53L0X | 1.3.1 | MIT AND BSD-3-Clause | Copyright (c) 2017-2022 Pololu Corporation; Copyright (c) 2016 STMicroelectronics | https://github.com/pololu/vl53l0x-arduino | [78](#license-text-78) |
+| VL53L1X | 1.3.1 | BSD-3-Clause | Copyright (c) 2017 STMicroelectronics; Copyright (c) 2018-2022 Pololu Corporation | https://github.com/pololu/vl53l1x-arduino | [79](#license-text-79) |
+| BlueRobotics MS5837 Library | 1.1.1 | MIT | Copyright (c) 2015 BlueRobotics | https://github.com/bluerobotics/BlueRobotics_MS5837_Library | [80](#license-text-80) |
+| Adafruit INA219 | 1.2.3 | BSD-3-Clause | Copyright (c) 2012, Adafruit Industries | https://github.com/adafruit/Adafruit_INA219 | [65](#license-text-65) |
+| Adafruit TCS34725 | 1.4.4 | BSD-3-Clause | Copyright (c) 2012, Adafruit Industries | https://github.com/adafruit/Adafruit_TCS34725 | [65](#license-text-65) |
+| Adafruit Unified Sensor (needed by DHT sensor library) | latest at image build (not pinned) | Apache-2.0 | Copyright (C) 2008 The Android Open Source Project; Adafruit Industries | https://github.com/adafruit/Adafruit_Sensor | [5](#license-text-5) |
+| Adafruit GFX Library (needed by Adafruit SSD1306) | latest at image build (not pinned) | BSD-2-Clause | Copyright (c) 2012 Adafruit Industries | https://github.com/adafruit/Adafruit-GFX-Library | [81](#license-text-81) |
+| Adafruit BusIO (needed by Adafruit SSD1306) | latest at image build (not pinned) | MIT | Copyright (c) 2017 Adafruit Industries | https://github.com/adafruit/Adafruit_BusIO | [82](#license-text-82) |
+| Adafruit STMPE610 (needed by Adafruit ILI9341) | latest at image build (not pinned) | MIT | Copyright (c) 2018 Adafruit Industries | https://github.com/adafruit/Adafruit_STMPE610 | [83](#license-text-83) |
+| Adafruit TouchScreen (needed by Adafruit ILI9341) | latest at image build (not pinned) | BSD-3-Clause | Copyright (c) 2019 Limor Fried for Adafruit Industries | https://github.com/adafruit/Adafruit_TouchScreen | [84](#license-text-84) |
+| Adafruit TSC2007 (needed by Adafruit ILI9341) | latest at image build (not pinned) | BSD-3-Clause | Copyright (c) 2022 Limor Fried (Adafruit Industries) | https://github.com/adafruit/Adafruit_TSC2007 | [85](#license-text-85) |
 
 The compiler itself is arduino-cli 1.6.0 (GPL-3.0, Copyright ARDUINO SA, https://github.com/arduino/arduino-cli). It runs on our server and is not part of your firmware.
 
@@ -724,6 +735,212 @@ First used by a package licensed Apache-2.0.
       same "printed page" as the copyright notice for easier
       identification within third-party archives.
 
+   Licensed under the Apache License, Version 2.0 (the "License");
+   you may not use this file except in compliance with the License.
+   You may obtain a copy of the License at
+
+       http://www.apache.org/licenses/LICENSE-2.0
+
+   Unless required by applicable law or agreed to in writing, software
+   distributed under the License is distributed on an "AS IS" BASIS,
+   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   See the License for the specific language governing permissions and
+   limitations under the License.
+```
+
+### License text 5
+
+First used by a package licensed Apache-2.0.
+
+```text
+                                 Apache License
+                           Version 2.0, January 2004
+                        http://www.apache.org/licenses/
+
+   TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
+
+   1. Definitions.
+
+      "License" shall mean the terms and conditions for use, reproduction,
+      and distribution as defined by Sections 1 through 9 of this document.
+
+      "Licensor" shall mean the copyright owner or entity authorized by
+      the copyright owner that is granting the License.
+
+      "Legal Entity" shall mean the union of the acting entity and all
+      other entities that control, are controlled by, or are under common
+      control with that entity. For the purposes of this definition,
+      "control" means (i) the power, direct or indirect, to cause the
+      direction or management of such entity, whether by contract or
+      otherwise, or (ii) ownership of fifty percent (50%) or more of the
+      outstanding shares, or (iii) beneficial ownership of such entity.
+
+      "You" (or "Your") shall mean an individual or Legal Entity
+      exercising permissions granted by this License.
+
+      "Source" form shall mean the preferred form for making modifications,
+      including but not limited to software source code, documentation
+      source, and configuration files.
+
+      "Object" form shall mean any form resulting from mechanical
+      transformation or translation of a Source form, including but
+      not limited to compiled object code, generated documentation,
+      and conversions to other media types.
+
+      "Work" shall mean the work of authorship, whether in Source or
+      Object form, made available under the License, as indicated by a
+      copyright notice that is included in or attached to the work
+      (an example is provided in the Appendix below).
+
+      "Derivative Works" shall mean any work, whether in Source or Object
+      form, that is based on (or derived from) the Work and for which the
+      editorial revisions, annotations, elaborations, or other modifications
+      represent, as a whole, an original work of authorship. For the purposes
+      of this License, Derivative Works shall not include works that remain
+      separable from, or merely link (or bind by name) to the interfaces of,
+      the Work and Derivative Works thereof.
+
+      "Contribution" shall mean any work of authorship, including
+      the original version of the Work and any modifications or additions
+      to that Work or Derivative Works thereof, that is intentionally
+      submitted to Licensor for inclusion in the Work by the copyright owner
+      or by an individual or Legal Entity authorized to submit on behalf of
+      the copyright owner. For the purposes of this definition, "submitted"
+      means any form of electronic, verbal, or written communication sent
+      to the Licensor or its representatives, including but not limited to
+      communication on electronic mailing lists, source code control systems,
+      and issue tracking systems that are managed by, or on behalf of, the
+      Licensor for the purpose of discussing and improving the Work, but
+      excluding communication that is conspicuously marked or otherwise
+      designated in writing by the copyright owner as "Not a Contribution."
+
+      "Contributor" shall mean Licensor and any individual or Legal Entity
+      on behalf of whom a Contribution has been received by Licensor and
+      subsequently incorporated within the Work.
+
+   2. Grant of Copyright License. Subject to the terms and conditions of
+      this License, each Contributor hereby grants to You a perpetual,
+      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+      copyright license to reproduce, prepare Derivative Works of,
+      publicly display, publicly perform, sublicense, and distribute the
+      Work and such Derivative Works in Source or Object form.
+
+   3. Grant of Patent License. Subject to the terms and conditions of
+      this License, each Contributor hereby grants to You a perpetual,
+      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+      (except as stated in this section) patent license to make, have made,
+      use, offer to sell, sell, import, and otherwise transfer the Work,
+      where such license applies only to those patent claims licensable
+      by such Contributor that are necessarily infringed by their
+      Contribution(s) alone or by combination of their Contribution(s)
+      with the Work to which such Contribution(s) was submitted. If You
+      institute patent litigation against any entity (including a
+      cross-claim or counterclaim in a lawsuit) alleging that the Work
+      or a Contribution incorporated within the Work constitutes direct
+      or contributory patent infringement, then any patent licenses
+      granted to You under this License for that Work shall terminate
+      as of the date such litigation is filed.
+
+   4. Redistribution. You may reproduce and distribute copies of the
+      Work or Derivative Works thereof in any medium, with or without
+      modifications, and in Source or Object form, provided that You
+      meet the following conditions:
+
+      (a) You must give any other recipients of the Work or
+          Derivative Works a copy of this License; and
+
+      (b) You must cause any modified files to carry prominent notices
+          stating that You changed the files; and
+
+      (c) You must retain, in the Source form of any Derivative Works
+          that You distribute, all copyright, patent, trademark, and
+          attribution notices from the Source form of the Work,
+          excluding those notices that do not pertain to any part of
+          the Derivative Works; and
+
+      (d) If the Work includes a "NOTICE" text file as part of its
+          distribution, then any Derivative Works that You distribute must
+          include a readable copy of the attribution notices contained
+          within such NOTICE file, excluding those notices that do not
+          pertain to any part of the Derivative Works, in at least one
+          of the following places: within a NOTICE text file distributed
+          as part of the Derivative Works; within the Source form or
+          documentation, if provided along with the Derivative Works; or,
+          within a display generated by the Derivative Works, if and
+          wherever such third-party notices normally appear. The contents
+          of the NOTICE file are for informational purposes only and
+          do not modify the License. You may add Your own attribution
+          notices within Derivative Works that You distribute, alongside
+          or as an addendum to the NOTICE text from the Work, provided
+          that such additional attribution notices cannot be construed
+          as modifying the License.
+
+      You may add Your own copyright statement to Your modifications and
+      may provide additional or different license terms and conditions
+      for use, reproduction, or distribution of Your modifications, or
+      for any such Derivative Works as a whole, provided Your use,
+      reproduction, and distribution of the Work otherwise complies with
+      the conditions stated in this License.
+
+   5. Submission of Contributions. Unless You explicitly state otherwise,
+      any Contribution intentionally submitted for inclusion in the Work
+      by You to the Licensor shall be under the terms and conditions of
+      this License, without any additional terms or conditions.
+      Notwithstanding the above, nothing herein shall supersede or modify
+      the terms of any separate license agreement you may have executed
+      with Licensor regarding such Contributions.
+
+   6. Trademarks. This License does not grant permission to use the trade
+      names, trademarks, service marks, or product names of the Licensor,
+      except as required for reasonable and customary use in describing the
+      origin of the Work and reproducing the content of the NOTICE file.
+
+   7. Disclaimer of Warranty. Unless required by applicable law or
+      agreed to in writing, Licensor provides the Work (and each
+      Contributor provides its Contributions) on an "AS IS" BASIS,
+      WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or
+      implied, including, without limitation, any warranties or conditions
+      of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A
+      PARTICULAR PURPOSE. You are solely responsible for determining the
+      appropriateness of using or redistributing the Work and assume any
+      risks associated with Your exercise of permissions under this License.
+
+   8. Limitation of Liability. In no event and under no legal theory,
+      whether in tort (including negligence), contract, or otherwise,
+      unless required by applicable law (such as deliberate and grossly
+      negligent acts) or agreed to in writing, shall any Contributor be
+      liable to You for damages, including any direct, indirect, special,
+      incidental, or consequential damages of any character arising as a
+      result of this License or out of the use or inability to use the
+      Work (including but not limited to damages for loss of goodwill,
+      work stoppage, computer failure or malfunction, or any and all
+      other commercial damages or losses), even if such Contributor
+      has been advised of the possibility of such damages.
+
+   9. Accepting Warranty or Additional Liability. While redistributing
+      the Work or Derivative Works thereof, You may choose to offer,
+      and charge a fee for, acceptance of support, warranty, indemnity,
+      or other liability obligations and/or rights consistent with this
+      License. However, in accepting such obligations, You may act only
+      on Your own behalf and on Your sole responsibility, not on behalf
+      of any other Contributor, and only if You agree to indemnify,
+      defend, and hold each Contributor harmless for any liability
+      incurred by, or claims asserted against, such Contributor by reason
+      of your accepting any such warranty or additional liability.
+
+   END OF TERMS AND CONDITIONS
+
+   APPENDIX: How to apply the Apache License to your work.
+
+      To apply the Apache License to your work, attach the following
+      boilerplate notice, with the fields enclosed by brackets "[]"
+      replaced with your own identifying information. (Don't include
+      the brackets!)  The text should be enclosed in the appropriate
+      comment syntax for the file format. We also recommend that a
+      file or class name and description of purpose be included on the
+      same "printed page" as the copyright notice for easier
+      identification within third-party archives.
+
    Copyright [yyyy] [name of copyright owner]
 
    Licensed under the Apache License, Version 2.0 (the "License");
@@ -739,7 +956,7 @@ First used by a package licensed Apache-2.0.
    limitations under the License.
 ```
 
-### License text 5
+### License text 6
 
 First used by a package licensed MIT.
 
@@ -820,7 +1037,7 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-### License text 6
+### License text 7
 
 First used by a package licensed Apache-2.0.
 
@@ -1018,7 +1235,7 @@ third-party archives.
    limitations under the License.
 ```
 
-### License text 7
+### License text 8
 
 First used by a package licensed BlueOak-1.0.0.
 
@@ -1080,7 +1297,7 @@ will be liable to anyone for any damages related to this
 software or this license, under any kind of legal claim.***
 ```
 
-### License text 8
+### License text 9
 
 First used by a package licensed BSD-3-Clause.
 
@@ -1113,7 +1330,7 @@ OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
-### License text 9
+### License text 10
 
 First used by a package licensed MIT.
 
@@ -1139,7 +1356,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### License text 10
+### License text 11
 
 First used by a package licensed Apache-2.0.
 
@@ -1348,7 +1565,7 @@ First used by a package licensed Apache-2.0.
    limitations under the License.
 ```
 
-### License text 11
+### License text 12
 
 First used by a package licensed Apache-2.0.
 
@@ -1360,7 +1577,7 @@ This software contains code derived from the Puppeteer project (https://github.c
 available under the Apache 2.0 license (https://github.com/puppeteer/puppeteer/blob/master/LICENSE).
 ```
 
-### License text 12
+### License text 13
 
 First used by a package licensed MIT.
 
@@ -3826,7 +4043,7 @@ License text: see MIT (1) below
 > 3. This notice may not be removed or altered from any source distribution.
 ```
 
-### License text 13
+### License text 14
 
 First used by a package licensed MIT.
 
@@ -3861,7 +4078,7 @@ Functional Source License, Version 1.1, Apache 2.0 Future License
 (FSL-1.1-Apache-2.0): https://github.com/getsentry/cli/blob/main/LICENSE.md
 ```
 
-### License text 14
+### License text 15
 
 First used by a package licensed MIT.
 
@@ -3895,212 +4112,6 @@ Sentry CLI is not part of this repository and is not covered by the MIT License
 above. It is licensed under the Functional Source License, Version 1.1, Apache
 2.0 Future License (FSL-1.1-Apache-2.0):
 https://github.com/getsentry/cli/blob/main/LICENSE.md
-```
-
-### License text 15
-
-First used by a package licensed Apache-2.0.
-
-```text
-                              Apache License
-                        Version 2.0, January 2004
-                     http://www.apache.org/licenses/
-
-TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
-
-1. Definitions.
-
-   "License" shall mean the terms and conditions for use, reproduction,
-   and distribution as defined by Sections 1 through 9 of this document.
-
-   "Licensor" shall mean the copyright owner or entity authorized by
-   the copyright owner that is granting the License.
-
-   "Legal Entity" shall mean the union of the acting entity and all
-   other entities that control, are controlled by, or are under common
-   control with that entity. For the purposes of this definition,
-   "control" means (i) the power, direct or indirect, to cause the
-   direction or management of such entity, whether by contract or
-   otherwise, or (ii) ownership of fifty percent (50%) or more of the
-   outstanding shares, or (iii) beneficial ownership of such entity.
-
-   "You" (or "Your") shall mean an individual or Legal Entity
-   exercising permissions granted by this License.
-
-   "Source" form shall mean the preferred form for making modifications,
-   including but not limited to software source code, documentation
-   source, and configuration files.
-
-   "Object" form shall mean any form resulting from mechanical
-   transformation or translation of a Source form, including but
-   not limited to compiled object code, generated documentation,
-   and conversions to other media types.
-
-   "Work" shall mean the work of authorship, whether in Source or
-   Object form, made available under the License, as indicated by a
-   copyright notice that is included in or attached to the work
-   (an example is provided in the Appendix below).
-
-   "Derivative Works" shall mean any work, whether in Source or Object
-   form, that is based on (or derived from) the Work and for which the
-   editorial revisions, annotations, elaborations, or other modifications
-   represent, as a whole, an original work of authorship. For the purposes
-   of this License, Derivative Works shall not include works that remain
-   separable from, or merely link (or bind by name) to the interfaces of,
-   the Work and Derivative Works thereof.
-
-   "Contribution" shall mean any work of authorship, including
-   the original version of the Work and any modifications or additions
-   to that Work or Derivative Works thereof, that is intentionally
-   submitted to Licensor for inclusion in the Work by the copyright owner
-   or by an individual or Legal Entity authorized to submit on behalf of
-   the copyright owner. For the purposes of this definition, "submitted"
-   means any form of electronic, verbal, or written communication sent
-   to the Licensor or its representatives, including but not limited to
-   communication on electronic mailing lists, source code control systems,
-   and issue tracking systems that are managed by, or on behalf of, the
-   Licensor for the purpose of discussing and improving the Work, but
-   excluding communication that is conspicuously marked or otherwise
-   designated in writing by the copyright owner as "Not a Contribution."
-
-   "Contributor" shall mean Licensor and any individual or Legal Entity
-   on behalf of whom a Contribution has been received by Licensor and
-   subsequently incorporated within the Work.
-
-2. Grant of Copyright License. Subject to the terms and conditions of
-   this License, each Contributor hereby grants to You a perpetual,
-   worldwide, non-exclusive, no-charge, royalty-free, irrevocable
-   copyright license to reproduce, prepare Derivative Works of,
-   publicly display, publicly perform, sublicense, and distribute the
-   Work and such Derivative Works in Source or Object form.
-
-3. Grant of Patent License. Subject to the terms and conditions of
-   this License, each Contributor hereby grants to You a perpetual,
-   worldwide, non-exclusive, no-charge, royalty-free, irrevocable
-   (except as stated in this section) patent license to make, have made,
-   use, offer to sell, sell, import, and otherwise transfer the Work,
-   where such license applies only to those patent claims licensable
-   by such Contributor that are necessarily infringed by their
-   Contribution(s) alone or by combination of their Contribution(s)
-   with the Work to which such Contribution(s) was submitted. If You
-   institute patent litigation against any entity (including a
-   cross-claim or counterclaim in a lawsuit) alleging that the Work
-   or a Contribution incorporated within the Work constitutes direct
-   or contributory patent infringement, then any patent licenses
-   granted to You under this License for that Work shall terminate
-   as of the date such litigation is filed.
-
-4. Redistribution. You may reproduce and distribute copies of the
-   Work or Derivative Works thereof in any medium, with or without
-   modifications, and in Source or Object form, provided that You
-   meet the following conditions:
-
-   (a) You must give any other recipients of the Work or
-       Derivative Works a copy of this License; and
-
-   (b) You must cause any modified files to carry prominent notices
-       stating that You changed the files; and
-
-   (c) You must retain, in the Source form of any Derivative Works
-       that You distribute, all copyright, patent, trademark, and
-       attribution notices from the Source form of the Work,
-       excluding those notices that do not pertain to any part of
-       the Derivative Works; and
-
-   (d) If the Work includes a "NOTICE" text file as part of its
-       distribution, then any Derivative Works that You distribute must
-       include a readable copy of the attribution notices contained
-       within such NOTICE file, excluding those notices that do not
-       pertain to any part of the Derivative Works, in at least one
-       of the following places: within a NOTICE text file distributed
-       as part of the Derivative Works; within the Source form or
-       documentation, if provided along with the Derivative Works; or,
-       within a display generated by the Derivative Works, if and
-       wherever such third-party notices normally appear. The contents
-       of the NOTICE file are for informational purposes only and
-       do not modify the License. You may add Your own attribution
-       notices within Derivative Works that You distribute, alongside
-       or as an addendum to the NOTICE text from the Work, provided
-       that such additional attribution notices cannot be construed
-       as modifying the License.
-
-   You may add Your own copyright statement to Your modifications and
-   may provide additional or different license terms and conditions
-   for use, reproduction, or distribution of Your modifications, or
-   for any such Derivative Works as a whole, provided Your use,
-   reproduction, and distribution of the Work otherwise complies with
-   the conditions stated in this License.
-
-5. Submission of Contributions. Unless You explicitly state otherwise,
-   any Contribution intentionally submitted for inclusion in the Work
-   by You to the Licensor shall be under the terms and conditions of
-   this License, without any additional terms or conditions.
-   Notwithstanding the above, nothing herein shall supersede or modify
-   the terms of any separate license agreement you may have executed
-   with Licensor regarding such Contributions.
-
-6. Trademarks. This License does not grant permission to use the trade
-   names, trademarks, service marks, or product names of the Licensor,
-   except as required for reasonable and customary use in describing the
-   origin of the Work and reproducing the content of the NOTICE file.
-
-7. Disclaimer of Warranty. Unless required by applicable law or
-   agreed to in writing, Licensor provides the Work (and each
-   Contributor provides its Contributions) on an "AS IS" BASIS,
-   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or
-   implied, including, without limitation, any warranties or conditions
-   of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A
-   PARTICULAR PURPOSE. You are solely responsible for determining the
-   appropriateness of using or redistributing the Work and assume any
-   risks associated with Your exercise of permissions under this License.
-
-8. Limitation of Liability. In no event and under no legal theory,
-   whether in tort (including negligence), contract, or otherwise,
-   unless required by applicable law (such as deliberate and grossly
-   negligent acts) or agreed to in writing, shall any Contributor be
-   liable to You for damages, including any direct, indirect, special,
-   incidental, or consequential damages of any character arising as a
-   result of this License or out of the use or inability to use the
-   Work (including but not limited to damages for loss of goodwill,
-   work stoppage, computer failure or malfunction, or any and all
-   other commercial damages or losses), even if such Contributor
-   has been advised of the possibility of such damages.
-
-9. Accepting Warranty or Additional Liability. While redistributing
-   the Work or Derivative Works thereof, You may choose to offer,
-   and charge a fee for, acceptance of support, warranty, indemnity,
-   or other liability obligations and/or rights consistent with this
-   License. However, in accepting such obligations, You may act only
-   on Your own behalf and on Your sole responsibility, not on behalf
-   of any other Contributor, and only if You agree to indemnify,
-   defend, and hold each Contributor harmless for any liability
-   incurred by, or claims asserted against, such Contributor by reason
-   of your accepting any such warranty or additional liability.
-
-END OF TERMS AND CONDITIONS
-
-APPENDIX: How to apply the Apache License to your work.
-
-   To apply the Apache License to your work, attach the following
-   boilerplate notice, with the fields enclosed by brackets "[]"
-   replaced with your own identifying information. (Don't include
-   the brackets!)  The text should be enclosed in the appropriate
-   comment syntax for the file format. We also recommend that a
-   file or class name and description of purpose be included on the
-   same "printed page" as the copyright notice for easier
-   identification within third-party archives.
-
-Licensed under the Apache License, Version 2.0 (the "License");
-you may not use this file except in compliance with the License.
-You may obtain a copy of the License at
-
-	http://www.apache.org/licenses/LICENSE-2.0
-
-Unless required by applicable law or agreed to in writing, software
-distributed under the License is distributed on an "AS IS" BASIS,
-WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-See the License for the specific language governing permissions and
-limitations under the License.
 ```
 
 ### License text 16
@@ -11079,6 +11090,288 @@ SOFTWARE.
 
 ### License text 74
 
+First used by a package licensed MIT.
+
+```text
+Copyright (c) 2007, Jim Studt  (original old version - many contributors since)
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of this software and associated documentation files (the
+"Software"), to deal in the Software without restriction, including
+without limitation the rights to use, copy, modify, merge, publish,
+distribute, sublicense, and/or sell copies of the Software, and to
+permit persons to whom the Software is furnished to do so, subject to
+the following conditions:
+
+The above copyright notice and this permission notice shall be
+included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE
+LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
+WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+// Copyright (C) 2000 Dallas Semiconductor Corporation, All Rights Reserved.
+//
+// Permission is hereby granted, free of charge, to any person obtaining a
+// copy of this software and associated documentation files (the "Software"),
+// to deal in the Software without restriction, including without limitation
+// the rights to use, copy, modify, merge, publish, distribute, sublicense,
+// and/or sell copies of the Software, and to permit persons to whom the
+// Software is furnished to do so, subject to the following conditions:
+//
+// The above copyright notice and this permission notice shall be included
+// in all copies or substantial portions of the Software.
+//
+// THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS
+// OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+// MERCHANTABILITY,  FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+// IN NO EVENT SHALL DALLAS SEMICONDUCTOR BE LIABLE FOR ANY CLAIM, DAMAGES
+// OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE,
+// ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
+// OTHER DEALINGS IN THE SOFTWARE.
+//
+// Except as contained in this notice, the name of Dallas Semiconductor
+// shall not be used except as stated in the Dallas Semiconductor
+// Branding Policy.
+```
+
+### License text 75
+
+First used by a package licensed MIT.
+
+```text
+MIT License
+
+Copyright (c) 2024 Miles Burton
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+```
+
+### License text 76
+
+First used by a package licensed MIT.
+
+```text
+LedControl.h - A library for controling Leds with a MAX7219/MAX7221
+Copyright (c) 2007-2015 Eberhard Fahle
+
+Permission is hereby granted, free of charge, to any person
+obtaining a copy of this software and associated documentation
+files (the "Software"), to deal in the Software without
+restriction, including without limitation the rights to use,
+copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the
+Software is furnished to do so, subject to the following
+conditions:
+
+This permission notice shall be included in all copies or 
+substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES
+OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT
+HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
+OTHER DEALINGS IN THE SOFTWARE.
+```
+
+### License text 77
+
+First used by a package licensed Unlicense.
+
+```text
+This is free and unencumbered software released into the public domain.
+
+Anyone is free to copy, modify, publish, use, compile, sell, or
+distribute this software, either in source code form or as a compiled
+binary, for any purpose, commercial or non-commercial, and by any
+means.
+
+In jurisdictions that recognize copyright laws, the author or authors
+of this software dedicate any and all copyright interest in the
+software to the public domain. We make this dedication for the benefit
+of the public at large and to the detriment of our heirs and
+successors. We intend this dedication to be an overt act of
+relinquishment in perpetuity of all present and future rights to this
+software under copyright law.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+IN NO EVENT SHALL THE AUTHORS BE LIABLE FOR ANY CLAIM, DAMAGES OR
+OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE,
+ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
+OTHER DEALINGS IN THE SOFTWARE.
+
+For more information, please refer to <https://unlicense.org/>
+```
+
+### License text 78
+
+First used by a package licensed MIT AND BSD-3-Clause.
+
+```text
+Copyright (c) 2017-2022 Pololu Corporation.  For more information, see
+
+https://www.pololu.com/
+https://forum.pololu.com/
+
+Permission is hereby granted, free of charge, to any person
+obtaining a copy of this software and associated documentation
+files (the "Software"), to deal in the Software without
+restriction, including without limitation the rights to use,
+copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the
+Software is furnished to do so, subject to the following
+conditions:
+
+The above copyright notice and this permission notice shall be
+included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES
+OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT
+HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
+OTHER DEALINGS IN THE SOFTWARE.
+
+=================================================================
+
+Most of the functionality of this library is based on the VL53L0X
+API provided by ST (STSW-IMG005), and some of the explanatory
+comments are quoted or paraphrased from the API source code, API
+user manual (UM2039), and the VL53L0X datasheet.
+
+The following applies to source code reproduced or derived from
+the API:
+
+-----------------------------------------------------------------
+
+Copyright © 2016, STMicroelectronics International N.V.  All
+rights reserved.
+
+Redistribution and use in source and binary forms, with or
+without modification, are permitted provided that the following
+conditions are met:
+* Redistributions of source code must retain the above copyright
+notice, this list of conditions and the following disclaimer.
+* Redistributions in binary form must reproduce the above
+copyright notice, this list of conditions and the following
+disclaimer in the documentation and/or other materials provided
+with the distribution.
+* Neither the name of STMicroelectronics nor the
+names of its contributors may be used to endorse or promote
+products derived from this software without specific prior
+written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND
+CONTRIBUTORS "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES,
+INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, AND
+NON-INFRINGEMENT OF INTELLECTUAL PROPERTY RIGHTS ARE DISCLAIMED.
+IN NO EVENT SHALL STMICROELECTRONICS INTERNATIONAL N.V. BE LIABLE
+FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR
+CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT
+OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS;
+OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF
+LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE
+USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH
+DAMAGE.
+
+-----------------------------------------------------------------
+```
+
+### License text 79
+
+First used by a package licensed BSD-3-Clause.
+
+```text
+Most of the functionality of this library is based on the VL53L1X API provided
+provided by ST (STSW-IMG007), and some of the explanatory comments are quoted
+or paraphrased from the API source code, API user manual (UM2356), and VL53L1X
+datasheet. Therefore, the license terms for the API source code (BSD 3-clause
+"New" or "Revised" License) also apply to this derivative work, as specified
+below.
+
+For more information, see
+
+https://www.pololu.com/
+https://forum.pololu.com/
+
+--------------------------------------------------------------------------------
+
+Copyright (c) 2017, STMicroelectronics
+Copyright (c) 2018-2022, Pololu Corporation
+All Rights Reserved
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright notice, this
+list of conditions and the following disclaimer.
+
+2. Redistributions in binary form must reproduce the above copyright notice,
+this list of conditions and the following disclaimer in the documentation
+and/or other materials provided with the distribution.
+
+3. Neither the name of the copyright holder nor the names of its contributors
+may be used to endorse or promote products derived from this software
+without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+```
+
+### License text 80
+
+First used by a package licensed MIT.
+
+```text
+The MIT License (MIT)
+
+Copyright (c) 2015 BlueRobotics
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+### License text 81
+
 First used by a package licensed BSD-2-Clause.
 
 ```text
@@ -11108,7 +11401,7 @@ ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
 POSSIBILITY OF SUCH DAMAGE.
 ```
 
-### License text 75
+### License text 82
 
 First used by a package licensed MIT.
 
@@ -11136,7 +11429,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### License text 76
+### License text 83
 
 First used by a package licensed MIT.
 
@@ -11164,7 +11457,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### License text 77
+### License text 84
 
 First used by a package licensed BSD-3-Clause.
 
@@ -11197,7 +11490,7 @@ ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
-### License text 78
+### License text 85
 
 First used by a package licensed BSD-3-Clause.
 

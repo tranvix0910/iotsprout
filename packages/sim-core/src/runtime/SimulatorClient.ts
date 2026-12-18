@@ -1,7 +1,7 @@
 import type { ModelInputValue, ModelView } from "../devices/models";
 import type { NetworkSink, NetworkTransport } from "../net/NetworkModule";
 import type { Firmware, SimBoard } from "./engines";
-import type { FromWorker, ModelSpec, PinChange, SimPin, ToWorker } from "./protocol";
+import type { FromWorker, ModelSpec, PhysicsBody, PinChange, SimPin, ToWorker } from "./protocol";
 
 export interface SimulatorEvents {
   onPins?(changes: PinChange[], ms: number): void;
@@ -10,6 +10,10 @@ export interface SimulatorEvents {
   onSerial?(text: string): void;
   onStatus?(status: { running: boolean; simulatedMs: number; speed: number }): void;
   onError?(message: string): void;
+  /** A robot sandbox was built; poses follow in this body order. */
+  onWorld?(bodies: PhysicsBody[]): void;
+  /** Body poses, 7 floats per body (see protocol.ts). */
+  onPoses?(poses: Float32Array, ms: number): void;
 }
 
 /** Page-side handle to a simulation running in a Web Worker. */
@@ -77,6 +81,11 @@ export class SimulatorClient {
   input = (part: string, name: string, value: ModelInputValue) =>
     this.send({ type: "input", part, name, value });
   writeSerial = (text: string) => this.send({ type: "serialIn", text });
+  /** Put a robot in a 3D sandbox (needs the robot worker from @iotsprout/world). */
+  robot = (robot: unknown, world: unknown, seed?: number) =>
+    this.send({ type: "robot", robot, world, seed });
+  clearRobot = () => this.send({ type: "robotClear" });
+  actuator = (id: string, value: number) => this.send({ type: "actuator", id, value });
 
   dispose(): void {
     this.worker.terminate();
@@ -109,6 +118,10 @@ export class SimulatorClient {
       }
       case "status":
         return this.events.onStatus?.(msg);
+      case "world":
+        return this.events.onWorld?.(msg.bodies);
+      case "poses":
+        return this.events.onPoses?.(msg.poses, msg.ms);
     }
   }
 }

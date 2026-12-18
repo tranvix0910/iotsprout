@@ -33,7 +33,10 @@ export interface ModelRunner {
   releasePin(pin: ArduinoPin): void;
   /** 0–5 V on an analog pin; a function is sampled at each conversion. */
   setAnalog(pin: ArduinoPin, volts: number | (() => number)): void;
-  writeSerial(text: string, port?: number): void;
+  /** Text (UTF-8) or raw bytes into a UART's receive buffer; `port` is the board's Serial n. */
+  writeSerial(text: string | ArrayLike<number>, port?: number): void;
+  /** What the sketch sends on Serial `port` (0 = Serial), one character per byte. */
+  onSerial(fn: (text: string) => void, port?: number): () => void;
   addI2CDevice(address: number, device: I2CDevice): void;
   setSPIDevice(device: SPIDevice): void;
 }

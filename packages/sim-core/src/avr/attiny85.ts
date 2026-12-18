@@ -218,10 +218,12 @@ export class Attiny85Runner {
   }
 
   /** Bits sent to RX (PB1) for the sketch's Serial.read(), as a terminal at `baud` would. */
-  writeSerial(text: string, baud = this.baud): void {
+  writeSerial(text: string | ArrayLike<number>, baud = this.baud): void {
     const bitCycles = ATTINY85_CLOCK_HZ / baud;
     const bits: boolean[] = [];
-    for (const byte of new TextEncoder().encode(text)) {
+    for (const byte of typeof text === "string"
+      ? new TextEncoder().encode(text)
+      : Array.from(text)) {
       bits.push(false); // start bit
       for (let i = 0; i < 8; i++) bits.push(((byte >> i) & 1) === 1);
       // Stop bit, then a frame of idle line. The core's UART is half duplex: while the sketch

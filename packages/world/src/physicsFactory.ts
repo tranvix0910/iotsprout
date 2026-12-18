@@ -1,0 +1,22 @@
+import type { Engine, PhysicsFactory } from "@iotsprout/sim-core";
+import { initPhysics } from "./rapier";
+import { createSession, type RobotLoad } from "./session";
+import type { WorldPlugin } from "./world";
+
+/**
+ * Plugins that need the running board, e.g. an actuator bridge reading a driver's pins
+ * (T15.2) or a sensor bridge feeding a model (T15.3). Later tracks add theirs here.
+ */
+export type BridgeFactory = (engine: Engine) => WorldPlugin[];
+
+/** What SimulationHost uses to build sandboxes in the robot worker. */
+export function physicsFactory(bridges: BridgeFactory[] = []): PhysicsFactory {
+  return {
+    init: initPhysics,
+    create: (load, engine) =>
+      createSession(
+        load as RobotLoad,
+        bridges.flatMap((b) => b(engine)),
+      ),
+  };
+}

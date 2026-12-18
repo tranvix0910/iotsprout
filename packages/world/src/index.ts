@@ -28,8 +28,15 @@ export {
 } from "@iotsprout/robot";
 export {
   distanceToLine,
+  distanceToPolyline,
   floorColorAt,
   inGoal,
+  linePoints,
+  rampCorners,
+  signalAt,
+  type Gate,
+  type Ramp,
+  type Signal,
   worldSpec,
   type FloorLine,
   type GoalZone,

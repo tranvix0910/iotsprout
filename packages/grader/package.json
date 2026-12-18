@@ -4,7 +4,8 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./world": "./src/world.ts"
   },
   "scripts": {
     "build": "tsc --noEmit",
@@ -14,7 +15,9 @@
   },
   "dependencies": {
     "@iotsprout/circuit": "workspace:*",
-    "@iotsprout/sim-core": "workspace:*"
+    "@iotsprout/robot": "workspace:*",
+    "@iotsprout/sim-core": "workspace:*",
+    "@iotsprout/world": "workspace:*"
   },
   "devDependencies": {
     "@iotsprout/config": "workspace:*",

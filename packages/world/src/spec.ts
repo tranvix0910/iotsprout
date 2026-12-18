@@ -5,7 +5,17 @@ import { worldSpec } from "./worldSpec";
  * The schemas a saved project needs for its robot and sandbox, without Rapier: import this
  * subpath ("@iotsprout/world/spec") from pages and API routes, never the package root.
  */
-export { worldSpec, type WorldSpec, type WorldSpecInput } from "./worldSpec";
+export {
+  linePoints,
+  rampCorners,
+  signalAt,
+  worldSpec,
+  type Gate,
+  type Ramp,
+  type Signal,
+  type WorldSpec,
+  type WorldSpecInput,
+} from "./worldSpec";
 export { SANDBOXES, lineTrack, maze } from "./sandboxes";
 export { storedRobotSpec };
 

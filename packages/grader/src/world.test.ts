@@ -1,0 +1,463 @@
+/**
+ * World rules (T15.12): every rule passes a reference run and fails a wrong one. The runs drive
+ * the robot with scripted actuator inputs or a small controller plugin, so each test checks the
+ * rule itself; lesson tests (packages/content) grade compiled sketches through the same probes.
+ */
+import { robotSpec, twoDofArm, twoWheelCar, type RobotSpecInput } from "@iotsprout/robot";
+import type { InputEvent, WorldPlugin, WorldSpecInput } from "@iotsprout/world";
+import { describe, expect, it } from "vitest";
+import { checkWorld, type WorldCheck } from "./world";
+
+const both = (duty: number, step = 0): InputEvent[] => [
+  { step, id: "left", value: duty },
+  { step, id: "right", value: duty },
+];
+const room = (extra: Partial<WorldSpecInput> = {}): WorldSpecInput => ({
+  version: 1,
+  floor: { kind: "flat", size: [6, 6] },
+  spawn: { position: [0, 0], heading: 0 },
+  ...extra,
+});
+const car = twoWheelCar();
+
+async function one(c: Omit<WorldCheck, "rules"> & { rule: unknown }) {
+  const r = await checkWorld({ ...c, rules: [c.rule] });
+  return r.results[0]!;
+}
+
+/** Steers the 2WD car toward a floor point (x, z) at a fixed duty: a pure-pursuit stand-in. */
+function steerTo(points: [number, number][], duty = 0.6, gain = 1.5): WorldPlugin {
+  let i = 0;
+  return {
+    name: "steer",
+    beforeStep(w) {
+      const t = w.chassis.translation();
+      const q = w.chassis.rotation();
+      let [x, z] = points[i]!;
+      if (Math.hypot(x - t.x, z - t.z) < 0.08 && i < points.length - 1) [x, z] = points[++i]!;
+      // Heading 0 faces +x; positive headings turn left (toward −z).
+      const heading = Math.atan2(2 * (q.w * q.y + q.x * q.z), 1 - 2 * (q.y * q.y + q.z * q.z));
+      const want = Math.atan2(-(z - t.z), x - t.x);
+      let err = want - heading;
+      err = Math.atan2(Math.sin(err), Math.cos(err));
+      const turn = Math.max(-0.5, Math.min(0.5, gain * err));
+      // Turning left (positive error) slows the left wheel.
+      w.setInput("left", duty - turn);
+      w.setInput("right", duty + turn);
+    },
+  };
+}
+
+describe("world rules", { timeout: 30_000 }, () => {
+  it("reachZone: driving into the zone passes, stopping short fails", async () => {
+    const world = room({ goals: [{ id: "goal", center: [0.6, 0], radius: 0.1 }] });
+    const rule = { type: "reachZone", zone: "goal", stay: true };
+    // Full speed is about 0.68 m/s; brake (duty 0) after 1 s.
+    const reached = await one({
+      robot: car,
+      world,
+      rule,
+      ms: 2500,
+      inputs: [...both(1), ...both(0, 900)],
+    });
+    expect(reached.passed, reached.reason).toBe(true);
+    const short = await one({
+      robot: car,
+      world,
+      rule,
+      ms: 2500,
+      inputs: [...both(1), ...both(0, 400)],
+    });
+    expect(short.passed).toBe(false);
+    expect(short.reason).toContain("never reached");
+    const missing = await one({
+      robot: car,
+      world,
+      rule: { type: "reachZone", zone: "nope" },
+      ms: 10,
+    });
+    expect(missing.reason).toContain('no goal zone "nope"');
+  });
+
+  it("withinTime: fast enough passes, too slow fails", async () => {
+    const world = room({ goals: [{ id: "goal", center: [0.6, 0], radius: 0.1 }] });
+    const rule = { type: "withinTime", zone: "goal", maxMs: 1500 };
+    const fast = await one({ robot: car, world, rule, ms: 3000, inputs: both(1) });
+    expect(fast.passed, fast.reason).toBe(true);
+    const slow = await one({ robot: car, world, rule, ms: 3000, inputs: both(0.35) });
+    expect(slow.passed).toBe(false);
+    expect(slow.reason).toMatch(/later than 1\.50 s|never reached/);
+  });
+
+  it("noCollision: stopping before the wall passes, driving into it fails", async () => {
+    const world = room({
+      walls: [{ from: [0.5, -1], to: [0.5, 1], height: 0.1, thickness: 0.02 }],
+    });
+    const rule = { type: "noCollision" };
+    const careful = await one({
+      robot: car,
+      world,
+      rule,
+      ms: 2000,
+      inputs: [...both(1), ...both(0, 300)],
+    });
+    expect(careful.passed, careful.reason).toBe(true);
+    const crash = await one({ robot: car, world, rule, ms: 2000, inputs: both(1) });
+    expect(crash.passed).toBe(false);
+    expect(crash.reason).toContain("hit something");
+  });
+
+  it("noCollision: driving up a ramp is not a collision", async () => {
+    const world = room({ ramps: [{ position: [0.6, 0], length: 0.6, width: 0.5, height: 0.05 }] });
+    const r = await checkWorld({
+      robot: car,
+      world,
+      rules: [{ type: "noCollision" }, { type: "maxTilt", maxDeg: 2 }],
+      ms: 1500,
+      inputs: both(1),
+    });
+    expect(r.results[0]!.passed, r.results[0]!.reason).toBe(true);
+    // It did climb: the 5 cm over 60 cm slope (4.8°) tilts the car.
+    expect(r.results[1]!.passed).toBe(false);
+  });
+
+  it("followLine: steering along the line passes, driving straight off it fails", async () => {
+    const line = {
+      points: [
+        [0, 0],
+        [0.5, 0],
+        [1, 0.3],
+        [1.5, 0.6],
+      ] as [number, number][],
+      width: 0.02,
+    };
+    const world = room({ floor: { kind: "flat", size: [6, 6], lines: [line] } });
+    const rule = { type: "followLine", tolerance: 0.04, minShare: 0.85 };
+    const follow = await one({
+      robot: car,
+      world,
+      rule,
+      ms: 2800,
+      plugins: [steerTo(line.points.slice(1))],
+    });
+    expect(follow.passed, follow.reason).toBe(true);
+    const straight = await one({ robot: car, world, rule, ms: 2800, inputs: both(0.6) });
+    expect(straight.passed).toBe(false);
+    expect(straight.reason).toContain("on the line only");
+    const parked = await one({ robot: car, world, rule, ms: 500 });
+    expect(parked.reason).toContain("moved only");
+  });
+
+  it("pathError: tracking the path passes, cutting the corner fails", async () => {
+    const path: [number, number][] = [
+      [0, 0],
+      [0.6, 0],
+      [0.6, -0.6],
+    ];
+    const rule = { type: "pathError", path, maxMean: 0.05, maxError: 0.15 };
+    const tracked = await one({
+      robot: car,
+      world: room(),
+      rule,
+      ms: 3000,
+      plugins: [steerTo(path.slice(1), 0.4, 3)],
+    });
+    expect(tracked.passed, tracked.reason).toBe(true);
+    const cut = await one({
+      robot: car,
+      world: room(),
+      rule,
+      ms: 3000,
+      plugins: [steerTo([[0.6, -0.6]], 0.4, 3)],
+    });
+    expect(cut.passed).toBe(false);
+  });
+
+  it("maxTilt: driving on the flat passes, tipping over a ramp edge fails", async () => {
+    const rule = { type: "maxTilt", maxDeg: 10 };
+    const flat = await one({ robot: car, world: room(), rule, ms: 1500, inputs: both(1) });
+    expect(flat.passed, flat.reason).toBe(true);
+    // A steep, short wedge: the car climbs on one side and tilts.
+    const world = room({
+      ramps: [{ position: [0.4, -0.06], length: 0.3, width: 0.08, height: 0.06, heading: 0 }],
+    });
+    const tipped = await one({ robot: car, world, rule, ms: 1500, inputs: both(1) });
+    expect(tipped.passed, tipped.reason).toBe(false);
+    expect(tipped.reason).toContain("tilted");
+  });
+
+  it("holdAltitude, hover: a held body passes, a dropped one fails", async () => {
+    // A test force holds the car 0.5 m up with a PD loop (a stand-in for a flight controller).
+    const lift = (on: boolean): WorldPlugin => ({
+      name: "lift",
+      beforeStep(w) {
+        const b = w.chassis;
+        const y = b.translation().y,
+          v = b.linvel().y;
+        let mass = 0;
+        for (const r of w.robotBodies) mass += r.mass();
+        const f = on ? mass * (9.81 + 40 * (0.5 - y) - 12 * v) : 0;
+        b.resetForces(true);
+        b.addForce({ x: 0, y: f, z: 0 }, true);
+      },
+    });
+    const rules = [
+      { type: "holdAltitude", altitude: 0.5, tolerance: 0.05, fromMs: 2000 },
+      { type: "hover", altitude: 0.5, tolerance: 0.05, radius: 0.1, fromMs: 2000 },
+    ];
+    const held = await checkWorld({
+      robot: car,
+      world: room(),
+      rules,
+      ms: 3500,
+      plugins: [lift(true)],
+    });
+    expect(held.results.map((r) => r.reason)).toHaveLength(2);
+    expect(held.passed, held.results.map((r) => r.reason).join("; ")).toBe(true);
+    const dropped = await checkWorld({
+      robot: car,
+      world: room(),
+      rules,
+      ms: 3500,
+      plugins: [lift(false)],
+    });
+    expect(dropped.results.every((r) => !r.passed)).toBe(true);
+  });
+
+  it("hover: drifting away fails even at the right height", async () => {
+    const world = room();
+    const drift: WorldPlugin = {
+      name: "drift",
+      beforeStep(w) {
+        const b = w.chassis;
+        let mass = 0;
+        for (const r of w.robotBodies) mass += r.mass();
+        const y = b.translation().y,
+          v = b.linvel().y;
+        b.resetForces(true);
+        b.addForce({ x: mass * 0.5, y: mass * (9.81 + 40 * (0.5 - y) - 12 * v), z: 0 }, true);
+      },
+    };
+    const r = await one({
+      robot: car,
+      world,
+      rule: { type: "hover", altitude: 0.5, tolerance: 0.1, radius: 0.1, fromMs: 1500 },
+      ms: 3000,
+      plugins: [drift],
+    });
+    expect(r.passed).toBe(false);
+    expect(r.reason).toContain("drifted");
+  });
+
+  it("passGates: gates in order pass, a missed or out-of-order gate fails", async () => {
+    const world = room({
+      gates: [
+        { id: "g1", center: [0.4, 0], heading: 0, width: 0.3, height: 0.2 },
+        { id: "g2", center: [0.9, 0], heading: 0, width: 0.3, height: 0.2 },
+        { id: "far", center: [0.9, 1], heading: 0, width: 0.3, height: 0.2 },
+      ],
+    });
+    const ms = 2200;
+    const inOrder = await one({
+      robot: car,
+      world,
+      rule: { type: "passGates", gates: ["g1", "g2"] },
+      ms,
+      inputs: both(0.8),
+    });
+    expect(inOrder.passed, inOrder.reason).toBe(true);
+    const reversed = await one({
+      robot: car,
+      world,
+      rule: { type: "passGates", gates: ["g2", "g1"] },
+      ms,
+      inputs: both(0.8),
+    });
+    expect(reversed.passed).toBe(false);
+    expect(reversed.reason).toContain("next gate in order");
+    const missed = await one({
+      robot: car,
+      world,
+      rule: { type: "passGates", gates: ["far"], ordered: false },
+      ms,
+      inputs: both(0.8),
+    });
+    expect(missed.passed).toBe(false);
+  });
+
+  it("servoAngle: a servo commanded to 45° passes, one left at 90° fails", async () => {
+    const arm = twoDofArm();
+    const world: WorldSpecInput = { version: 1 };
+    const rule = { type: "servoAngle", joint: "shoulder", angle: 45, tolerance: 4 };
+    // MG996R: 500–2500 µs over 180°, so 45° is 1000 µs. Inputs are by joint id (no input set).
+    const moved = await one({
+      robot: arm,
+      world,
+      rule,
+      ms: 1500,
+      inputs: [{ step: 0, id: "shoulder", value: 1000 }],
+    });
+    expect(moved.passed, moved.reason).toBe(true);
+    const still = await one({
+      robot: arm,
+      world,
+      rule,
+      ms: 1500,
+      inputs: [{ step: 0, id: "shoulder", value: 1500 }],
+    });
+    expect(still.passed).toBe(false);
+    expect(still.reason).toMatch(/at 9\d\.\d°|at 8\d\.\d°/);
+  });
+
+  it("objectInZone: pushing the box into the zone passes, missing it fails", async () => {
+    const world = room({
+      movables: [
+        { id: "box", shape: "box", size: [0.06, 0.06, 0.06], position: [0.3, 0.03, 0], mass: 0.05 },
+      ],
+      goals: [{ id: "bay", center: [0.8, 0], halfSize: [0.12, 0.2] }],
+    });
+    const rule = { type: "objectInZone", object: "box", zone: "bay" };
+    const pushed = await one({
+      robot: car,
+      world,
+      rule,
+      ms: 2500,
+      inputs: [...both(0.5), ...both(0, 2000)],
+    });
+    expect(pushed.passed, pushed.reason).toBe(true);
+    const missed = await one({
+      robot: car,
+      world,
+      rule,
+      ms: 2500,
+      inputs: [...both(0.5), ...both(0, 500)],
+    });
+    expect(missed.passed).toBe(false);
+    expect(missed.reason).toContain("outside");
+  });
+
+  it("drawingMatches: drawing the target line passes, drawing elsewhere fails", async () => {
+    const target: [number, number][] = [
+      [0, 0],
+      [0.5, 0],
+    ];
+    const pen = { input: "pen", threshold: 1500, down: "below" };
+    const rule = {
+      type: "drawingMatches",
+      target,
+      tolerance: 0.03,
+      minPrecision: 0.9,
+      minCoverage: 0.9,
+      pen,
+    };
+    // Pen down (1000 µs) while driving 0.5 m, then up and on.
+    const good = await one({
+      robot: car,
+      world: room(),
+      rule,
+      ms: 1500,
+      inputs: [
+        { step: 0, id: "pen", value: 1000 },
+        ...both(0.6),
+        { step: 1150, id: "pen", value: 2000 },
+      ],
+    });
+    expect(good.passed, good.reason).toBe(true);
+    // Spinning on the spot draws a dot, not the line.
+    const bad = await one({
+      robot: car,
+      world: room(),
+      rule,
+      ms: 1500,
+      inputs: [
+        { step: 0, id: "pen", value: 1000 },
+        { step: 0, id: "left", value: -0.6 },
+        { step: 0, id: "right", value: 0.6 },
+      ],
+    });
+    expect(bad.passed).toBe(false);
+    expect(bad.reason).toMatch(/is on the target shape|covers only/);
+    const up = await one({ robot: car, world: room(), rule, ms: 500, inputs: both(0.6) });
+    expect(up.reason).toContain("never drew");
+  });
+
+  it("stayAfloat, depthHold: a buoyed body passes, a sinking one fails", async () => {
+    const world = room({ water: { level: 0.3 } });
+    // Buoyancy as a spring around the target depth: a stand-in for T15.23's hull model.
+    const buoy = (depth: number): WorldPlugin => ({
+      name: "buoy",
+      beforeStep(w) {
+        const b = w.chassis;
+        let mass = 0;
+        for (const r of w.robotBodies) mass += r.mass();
+        const y = b.translation().y,
+          v = b.linvel().y;
+        b.resetForces(true);
+        b.addForce({ x: 0, y: mass * (9.81 + 40 * (0.3 - depth - y) - 12 * v), z: 0 }, true);
+        // A wide hull keeps the boat level; hold the chassis upright as one would.
+        b.setRotation({ x: 0, y: 0, z: 0, w: 1 }, true);
+        b.setAngvel({ x: 0, y: 0, z: 0 }, true);
+      },
+    });
+    const afloat = await checkWorld({
+      robot: car,
+      world,
+      rules: [
+        { type: "stayAfloat", margin: 0.05, fromMs: 1500 },
+        { type: "depthHold", depth: 0, tolerance: 0.04, fromMs: 1500 },
+      ],
+      ms: 3000,
+      plugins: [buoy(0)],
+    });
+    expect(afloat.passed, afloat.results.map((r) => r.reason).join("; ")).toBe(true);
+    const deep = await checkWorld({
+      robot: car,
+      world,
+      rules: [
+        { type: "stayAfloat", margin: 0.05, fromMs: 1500 },
+        { type: "depthHold", depth: 0.1, tolerance: 0.03, fromMs: 1500 },
+      ],
+      ms: 3000,
+      plugins: [buoy(0.25)],
+    });
+    expect(deep.results[0]!.passed).toBe(false);
+    expect(deep.results[0]!.reason).toContain("sank");
+    expect(deep.results[1]!.passed).toBe(false);
+    const dry = await one({ robot: car, world: room(), rule: { type: "stayAfloat" }, ms: 10 });
+    expect(dry.reason).toContain("no water");
+  });
+
+  it("batteryLeft: a short drive passes, a long stall fails", async () => {
+    // Two TT motors pushing against a wall draw about 1.2 A together: 1 mAh per 3 s. A 2 mAh
+    // pack loses half its charge in that time, a 2000 mAh pack almost nothing.
+    const small = (capacity: number): RobotSpecInput =>
+      twoWheelCar({ chemistry: "nimh", cells: 4, capacity, internalResistance: 0.1 });
+    const rule = { type: "batteryLeft", minPercent: 80 };
+    const walls = room({
+      walls: [{ from: [0.12, -1], to: [0.12, 1], height: 0.1, thickness: 0.02 }],
+    });
+    const fine = await one({ robot: small(2000), world: walls, rule, ms: 3000, inputs: both(1) });
+    expect(fine.passed, fine.reason).toBe(true);
+    const flat = await one({ robot: small(2), world: walls, rule, ms: 3000, inputs: both(1) });
+    expect(flat.passed).toBe(false);
+    expect(flat.reason).toContain("battery is left");
+    const none = await one({
+      robot: robotSpec.parse({ ...car, battery: undefined }),
+      world: room(),
+      rule,
+      ms: 10,
+    });
+    expect(none.reason).toContain("no battery");
+  });
+
+  it("refuses rules that are not about the world", async () => {
+    await expect(
+      checkWorld({
+        robot: car,
+        world: room(),
+        rules: [{ type: "serialContains", text: "x" }],
+        ms: 1,
+      }),
+    ).rejects.toThrow("not a world rule");
+  });
+});

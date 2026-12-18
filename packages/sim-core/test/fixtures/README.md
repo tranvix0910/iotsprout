@@ -52,6 +52,10 @@ and Adafruit GFX bands to a 2.9" e-paper (`epaper.test.ts`). `bmp280` and `bmp28
 (RTClib) drive `bmp280.test.ts` and `sensors2.test.ts`. `a4988` (STEP/DIR/ENABLE pulses) and `l293d`
 (PWM on EN1) drive `drivers.test.ts`.
 
+Sensors 2: `dht11` (DHT sensor library), `ds18b20` (OneWire and DallasTemperature, two sensors
+on D2), `ttp223` and `line_sensor` drive the models in `src/devices/sensors3.test.ts`; the soil
+moisture sensor uses `analog_read`.
+
 Display and RFID sketches (`max7219`, `tm1637`, `mfrc522`) use LedControl, TM1637Display and
 MFRC522 and drive the models in `src/devices/displays.test.ts`.
 
@@ -65,3 +69,11 @@ standby), `pca9685` (raw register writes over Wire: 50 Hz, two servo pulses, ful
 `servo_steps` (Servo.h 0°, 90°, 180°) and `esc` (Servo.h `writeMicroseconds`: arm at 1000 µs,
 half, full) drive `src/devices/actuators.test.ts` and, with `l298n`, `l293d`, `a4988` and
 `uln2003`, the sketch-to-3D-world tests in `packages/world/src/actuators/bridge.test.ts`.
+
+Robot sensor sketches (Phase 15, T15.26) drive the models in `src/devices/robotSensors.test.ts`:
+`vl53l0x` and `vl53l1x` (Pololu libraries), `qmc5883l` and `hmc5883l` (raw Wire registers),
+`ms5837` (Blue Robotics MS5837), `ina219` and `tcs34725` (Adafruit), `robot_inputs` (IR obstacle,
+limit switch, encoder, QTR-8RC timing), `rc_ppm` (interrupt-timed PPM), `wind` (vane and
+anemometer), and on the Mega `mega/rc_sbus` (SBUS on Serial1 at 100000 8E2) and `mega/lidar`
+(RPLIDAR A1 on Serial1). `sonar_cm` and `mpu_tilt` drive the sandbox bridge tests in
+`packages/world/src/sensors/bridge.test.ts` (T15.3).

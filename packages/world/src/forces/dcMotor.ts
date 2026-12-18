@@ -1,4 +1,4 @@
-import type { DcMotorParams } from "../robotSpec";
+import type { DcMotorParams } from "@iotsprout/robot";
 
 /**
  * A permanent-magnet DC motor (with its gearbox lumped in) from the four datasheet numbers.

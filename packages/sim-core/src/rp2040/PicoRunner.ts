@@ -173,8 +173,8 @@ export class PicoRunner {
   }
 
   /** Queue text for the sketch to read with Serial.read() (or Serial1/Serial2). */
-  writeSerial(text: string, port: PicoSerialPort = "usb"): void {
-    const bytes = new TextEncoder().encode(text);
+  writeSerial(text: string | ArrayLike<number>, port: PicoSerialPort = "usb"): void {
+    const bytes = typeof text === "string" ? new TextEncoder().encode(text) : Array.from(text);
     if (port === "usb") for (const b of bytes) this.cdc.sendSerialByte(b);
     else for (const b of bytes) this.chip.uart[port === "uart0" ? 0 : 1]!.feedByte(b);
   }

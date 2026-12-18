@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { SimulationHost, type FromWorker, type ToWorker } from "@iotsprout/sim-core";
 import { physicsFactory, type BridgeFactory } from "./physicsFactory";
 import { POSE_STRIDE } from "./world";
-import { twoWheelCar } from "./robotSpec";
+import { twoWheelCar } from "@iotsprout/robot";
 
 const fixture = (path: string) => new URL(`../../sim-core/test/fixtures/${path}`, import.meta.url);
 

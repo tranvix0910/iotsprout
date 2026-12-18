@@ -170,6 +170,48 @@ export const ARDUINO_LIBRARIES = {
     source: "https://github.com/adafruit/Adafruit_BMP280_Library",
     texts: ["Adafruit-BMP280.txt"],
   },
+  VL53L0X: {
+    license: "MIT AND BSD-3-Clause",
+    copyright: "Copyright (c) 2017-2022 Pololu Corporation; Copyright (c) 2016 STMicroelectronics",
+    source: "https://github.com/pololu/vl53l0x-arduino",
+    texts: ["VL53L0X.txt"],
+  },
+  VL53L1X: {
+    license: "BSD-3-Clause",
+    copyright: "Copyright (c) 2017 STMicroelectronics; Copyright (c) 2018-2022 Pololu Corporation",
+    source: "https://github.com/pololu/vl53l1x-arduino",
+    texts: ["VL53L1X.txt"],
+  },
+  "BlueRobotics MS5837 Library": {
+    license: "MIT",
+    copyright: "Copyright (c) 2015 BlueRobotics",
+    source: "https://github.com/bluerobotics/BlueRobotics_MS5837_Library",
+    texts: ["MS5837.txt"],
+  },
+  "Adafruit INA219": {
+    license: "BSD-3-Clause",
+    copyright: "Copyright (c) 2012, Adafruit Industries",
+    source: "https://github.com/adafruit/Adafruit_INA219",
+    texts: ["Adafruit-INA219.txt"],
+  },
+  "Adafruit TCS34725": {
+    license: "BSD-3-Clause",
+    copyright: "Copyright (c) 2012, Adafruit Industries",
+    source: "https://github.com/adafruit/Adafruit_TCS34725",
+    texts: ["Adafruit-TCS34725.txt"],
+  },
+  OneWire: {
+    license: "MIT",
+    copyright: "Copyright (c) 2007, Jim Studt; Copyright (C) 2000 Dallas Semiconductor Corporation",
+    source: "https://github.com/PaulStoffregen/OneWire",
+    texts: ["OneWire.txt"],
+  },
+  DallasTemperature: {
+    license: "MIT",
+    copyright: "Copyright (c) 2024 Miles Burton",
+    source: "https://github.com/milesburton/Arduino-Temperature-Control-Library",
+    texts: ["DallasTemperature.txt"],
+  },
   "PulseSensor Playground": {
     license: "MIT",
     copyright: "Copyright (c) 2015-2024 World Famous Electroncs LLC, Brooklyn, New York.",

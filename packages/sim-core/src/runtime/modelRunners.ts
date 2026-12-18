@@ -115,7 +115,9 @@ export function rp2040ModelRunner(
       if (channel === undefined) throw new Error(`${pin} is not an analog pin`);
       analog.set(channel, volts);
     },
-    writeSerial: (text) => runner.writeSerial(text, "uart0"),
+    // Serial1 (UART0) and Serial2 (UART1); models talk to the hardware UARTs, not USB.
+    writeSerial: (text, port = 0) => runner.writeSerial(text, port ? "uart1" : "uart0"),
+    onSerial: (fn, port = 0) => runner.onSerial(fn, port ? "uart1" : "uart0"),
     addI2CDevice: (address, device) => {
       if (!i2c.size) attachI2c(chip, i2c, gpio(buses.sda), gpio(buses.scl), models);
       i2c.set(address, device);
@@ -237,6 +239,7 @@ export function attinyModelRunner(runner: Attiny85Runner): ModelRunner {
     releasePin: (pin) => runner.releasePin(pb(pin)),
     setAnalog: (pin, volts) => runner.setAnalog(pb(pin), volts),
     writeSerial: (text) => runner.writeSerial(text),
+    onSerial: (fn) => runner.onSerial(fn),
     addI2CDevice: () => {},
     setSPIDevice: () => {},
   };

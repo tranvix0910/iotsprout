@@ -12,7 +12,7 @@ import { MG996R, SG90 } from "../forces/servo";
 import { BYJ48, NEMA17, type StepperParams } from "../forces/stepper";
 import { physicsFactory, type BridgeFactory } from "../physicsFactory";
 import { RAPIER } from "../rapier";
-import { TT_MOTOR, type RobotSpecInput } from "../robotSpec";
+import { TT_MOTOR, type AnyRobotSpecInput as RobotSpecInput } from "@iotsprout/robot";
 import type { PhysicsSession } from "../session";
 import type { World, WorldPlugin } from "../world";
 import { actuatorBridge, actuatorInput } from "./bridge";

@@ -269,12 +269,15 @@ export class AvrRunner<Pin extends string = ArduinoPin> {
     };
   }
 
-  /** Queue text for the sketch to read with Serial.read() (or Serial1–Serial3). */
-  writeSerial(text: string, port = 0): void {
-    if (this.usb && port === 0) return this.usb.write([...new TextEncoder().encode(text)]);
+  /**
+   * Queue text (UTF-8) or raw bytes for the sketch to read with Serial.read() (or
+   * Serial1–Serial3).
+   */
+  writeSerial(text: string | ArrayLike<number>, port = 0): void {
+    const bytes = typeof text === "string" ? [...new TextEncoder().encode(text)] : Array.from(text);
+    if (this.usb && port === 0) return this.usb.write(bytes);
     const usart = this.usarts[port - (this.usb ? 1 : 0)];
     if (!usart) throw new Error(`The ${this.board.id} has no Serial${port || ""}`);
-    const bytes = [...new TextEncoder().encode(text)];
     // One byte per character time at the configured baud rate, like a real UART.
     const cyclesPerByte = Math.ceil((CLOCK_HZ / usart.baudRate) * 10);
     const next = () => {

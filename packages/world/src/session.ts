@@ -1,11 +1,11 @@
 import { initPhysics } from "./rapier";
-import type { RobotSpecInput } from "./robotSpec";
+import type { AnyRobotSpecInput } from "@iotsprout/robot";
 import { World, type BodyInfo, type WorldPlugin } from "./world";
 import type { WorldSpecInput } from "./worldSpec";
 
 /** What the page sends to put a robot in the simulation worker. Untrusted: validated by World. */
 export interface RobotLoad {
-  robot: RobotSpecInput;
+  robot: AnyRobotSpecInput;
   world: WorldSpecInput;
   seed?: number;
 }

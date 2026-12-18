@@ -11,7 +11,22 @@ import { FNV_OFFSET, fnv1a } from "./hash";
 import { dot, relative, rotate, yaw, type Quat, type V3 } from "./math";
 import { RAPIER } from "./rapier";
 import { Rng } from "./rng";
-import { robotSpec, type RobotSpec, type RobotSpecInput } from "./robotSpec";
+import {
+  bodyPrimitives,
+  massShares,
+  parseRobotSpec,
+  partFriction,
+  placeParts,
+  primitiveBounds,
+  principal,
+  robotBattery,
+  type AnyRobotSpecInput,
+  type PlacedPart,
+  type PlacedPrimitive,
+  type Primitive,
+  type RobotSpec,
+} from "@iotsprout/robot";
+import { servoPlugin, stepperPlugin } from "./forces/joints";
 import { worldSpec, type WorldSpec, type WorldSpecInput } from "./worldSpec";
 
 /** The fixed physics step, seconds. Firmware and physics advance together in 1 ms steps. */
@@ -22,7 +37,8 @@ export const POSE_STRIDE = 7;
 /** A body whose pose is streamed to the page, in pose-buffer order. */
 export interface BodyInfo {
   id: string;
-  kind: "chassis" | "wheel" | "caster" | "movable" | "scripted";
+  /** chassis: the robot's root body; wheel: a body carrying a wheel; link: any other robot body. */
+  kind: "chassis" | "wheel" | "link" | "movable" | "scripted";
 }
 
 /**
@@ -49,11 +65,17 @@ export interface InputEvent {
   value: number;
 }
 
+/** A revolute joint driven by a DC motor: a wheel, or any other motorised shaft. */
 export interface Wheel {
+  /** The joint id. */
   id: string;
+  /** The child body (the wheel). */
   body: RigidBody;
   joint: RevoluteImpulseJoint;
-  /** Joint axis in the chassis frame; positive speed about it drives the robot forward. */
+  /**
+   * Joint axis in the parent frame (the robot's rest frame). For wheels, positive speed about
+   * it drives the robot forward.
+   */
   axis: V3;
   motor?: { actuator: string; constants: DcMotorConstants };
   /** Last motor current, A. */
@@ -66,12 +88,16 @@ export interface WorldOptions {
   plugins?: WorldPlugin[];
 }
 
-const WHEEL_AXIS: V3 = { x: 0, y: 0, z: -1 };
-/** Quarter turn about x: Rapier cylinders run along y; wheels run along z. */
-const CYLINDER_TO_Z: Quat = { x: Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 };
+const IDENTITY: Quat = { x: 0, y: 0, z: 0, w: 1 };
+const v3 = (v: readonly number[]): V3 => ({ x: v[0]!, y: v[1]!, z: v[2]! });
+const q4 = (q: readonly number[]): Quat => ({ x: q[0]!, y: q[1]!, z: q[2]!, w: q[3]! });
 
 /**
- * A physics sandbox with one robot in it, built from a RobotSpec and a WorldSpec. Call
+ * A physics sandbox with one robot in it, built from a RobotSpec (packages/robot; older
+ * versions are migrated) and a WorldSpec. Each robot body is a rigid body whose colliders are
+ * the parts' geometry primitives, each with its share of the part's mass; joints become
+ * Rapier impulse joints. DC-driven revolute joints are in `wheels`; servo and stepper drives
+ * add a servoPlugin or stepperPlugin (servos start centred, the rest pose). Call
  * initPhysics() once before creating one. Not thread-safe; one World per worker or test.
  */
 export class World {
@@ -86,6 +112,8 @@ export class World {
   readonly bodies = new Map<string, RigidBody>();
   /** Bodies in pose-buffer order. */
   readonly streamed: BodyInfo[] = [];
+  /** The robot's own bodies (root first), which its sensors must not see. */
+  readonly robotBodies: RigidBody[] = [];
   /** Steps taken so far; time is steps × STEP_S. */
   steps = 0;
   /** Every input change so far, for replay. */
@@ -97,17 +125,20 @@ export class World {
   private hash_ = FNV_OFFSET;
   private readonly hashBuf = new Float32Array(POSE_STRIDE);
 
-  constructor(robot: RobotSpecInput, world: WorldSpecInput, options: WorldOptions = {}) {
-    this.robotSpec = robotSpec.parse(robot);
+  constructor(robot: AnyRobotSpecInput, world: WorldSpecInput, options: WorldOptions = {}) {
+    this.robotSpec = parseRobotSpec(robot);
     this.spec = worldSpec.parse(world);
     this.rng = new Rng(options.seed ?? 1);
     const g = this.spec.gravity;
     this.physics = new RAPIER.World({ x: 0, y: -g, z: 0 });
     this.physics.timestep = STEP_S;
     this.buildWorld();
-    this.chassis = this.buildRobot();
-    if (this.robotSpec.battery) this.battery = new Battery(this.robotSpec.battery);
+    const built = this.buildRobot();
+    this.chassis = built.chassis;
+    const battery = robotBattery(this.robotSpec);
+    if (battery) this.battery = new Battery(battery);
     this.addPlugin(motorPlugin);
+    for (const p of built.plugins) this.addPlugin(p);
     for (const p of options.plugins ?? []) this.addPlugin(p);
   }
 
@@ -168,11 +199,12 @@ export class World {
     return out;
   }
 
-  /** Shaft speed of a wheel relative to the chassis, rad/s, positive forward. */
+  /** Shaft speed of a driven joint relative to its parent, rad/s, positive about its axis. */
   wheelSpeed(w: Wheel): number {
+    const parent = w.joint.body1();
     const a = w.body.angvel(),
-      c = this.chassis.angvel();
-    const axis = rotate(this.chassis.rotation(), w.axis);
+      c = parent.angvel();
+    const axis = rotate(parent.rotation(), w.axis);
     return dot({ x: a.x - c.x, y: a.y - c.y, z: a.z - c.z }, axis);
   }
 
@@ -189,8 +221,10 @@ export class World {
     return this.collider(desc.setTranslation(at.x, at.y, at.z).setRotation(rot));
   }
 
-  /** The floor collider, for spawn height. */
-  private floorCollider!: Collider;
+  /** The floor collider (spawn height; sensors that ignore the floor). */
+  floorCollider!: Collider;
+  /** Colour of each wall, obstacle, movable and scripted collider by handle, for sensors. */
+  readonly colors = new Map<number, string>();
 
   /** Height of the floor under a point (0 on a flat floor). */
   floorHeight(x: number, z: number): number {
@@ -233,22 +267,25 @@ export class World {
       const dx = w.to[0] - w.from[0],
         dz = w.to[1] - w.from[1];
       const len = Math.hypot(dx, dz);
-      this.fixed(
+      const c = this.fixed(
         RAPIER.ColliderDesc.cuboid(len / 2 + w.thickness / 2, w.height / 2, w.thickness / 2),
         { x: (w.from[0] + w.to[0]) / 2, y: w.height / 2, z: (w.from[1] + w.to[1]) / 2 },
         yaw((Math.atan2(-dz, dx) * 180) / Math.PI),
       );
+      this.colors.set(c.handle, w.color);
     }
     for (const o of this.spec.obstacles) {
       const [x, y, z] = o.position;
-      this.fixed(shapeDesc(o).setFriction(o.friction), { x, y, z }, yaw(o.heading));
+      const c = this.fixed(shapeDesc(o).setFriction(o.friction), { x, y, z }, yaw(o.heading));
+      this.colors.set(c.handle, o.color);
     }
     this.spec.movables.forEach((m, i) => {
       const [x, y, z] = m.position;
       const body = this.physics.createRigidBody(
         RAPIER.RigidBodyDesc.dynamic().setTranslation(x, y, z).setRotation(yaw(m.heading)),
       );
-      this.collider(shapeDesc(m).setFriction(m.friction).setMass(m.mass), body);
+      const c = this.collider(shapeDesc(m).setFriction(m.friction).setMass(m.mass), body);
+      this.colors.set(c.handle, m.color);
       this.stream(m.id ?? `movable${i}`, "movable", body);
     });
     for (const s of this.spec.scripted) {
@@ -257,83 +294,137 @@ export class World {
       const body = this.physics.createRigidBody(
         RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(x, s.y, z),
       );
-      this.collider(shapeDesc(s), body);
+      this.colors.set(this.collider(shapeDesc(s), body).handle, s.color);
       this.scriptedPaths.push({ body, path, y: s.y });
       this.stream(s.id, "scripted", body);
     }
   }
 
-  private buildRobot(): RigidBody {
+  private buildRobot(): { chassis: RigidBody; plugins: WorldPlugin[] } {
     const r = this.robotSpec;
-    const [sx, sy, sz] = r.chassis.size;
-    // Lift the chassis so the lowest wheel or caster touches the floor.
-    const lowest = Math.min(
-      -sy / 2,
-      ...r.wheels.map((w) => w.position[1] - w.radius),
-      ...r.casters.map((c) => c.position[1] - c.radius),
-    );
+    const placed = placeParts(r);
+    const prims = new Map(r.bodies.map((b) => [b.id, bodyPrimitives(r, b.id, placed)]));
+    // Lift the robot so its lowest collider touches the floor.
+    let lowest = Infinity;
+    for (const b of r.bodies)
+      for (const p of prims.get(b.id)!)
+        if (p.prim.collide)
+          lowest = Math.min(lowest, b.at[1] + primitiveBounds(p.prim, p.at, p.rot).min[1]);
+    if (!Number.isFinite(lowest)) lowest = 0;
     const rot = yaw(this.spec.spawn.heading);
     const [px, pz] = this.spec.spawn.position;
     const origin = { x: px, y: this.floorHeight(px, pz) - lowest, z: pz };
-    const at = (v: readonly [number, number, number]) => {
-      const p = rotate(rot, { x: v[0], y: v[1], z: v[2] });
-      return { x: origin.x + p.x, y: origin.y + p.y, z: origin.z + p.z };
-    };
-    const dyn = (p: V3) =>
-      this.physics.createRigidBody(
+
+    const wheelBodies = new Set(
+      placed.filter((p) => p.def.wheel && p.def.wheel.kind !== "caster").map((p) => p.body),
+    );
+    const root = r.bodies[0]!.id;
+    const bodies = new Map<string, RigidBody>();
+    for (const b of r.bodies) {
+      const p = rotate(rot, v3(b.at));
+      const body = this.physics.createRigidBody(
         RAPIER.RigidBodyDesc.dynamic()
-          .setTranslation(p.x, p.y, p.z)
+          .setTranslation(origin.x + p.x, origin.y + p.y, origin.z + p.z)
           .setRotation(rot)
           .setCanSleep(false),
       );
+      bodies.set(b.id, body);
+      this.robotBodies.push(body);
+      this.buildColliders(r, b.id, body, placed, prims.get(b.id)!);
+      this.stream(b.id, b.id === root ? "chassis" : wheelBodies.has(b.id) ? "wheel" : "link", body);
+    }
 
-    const chassis = dyn(origin);
-    this.collider(
-      RAPIER.ColliderDesc.cuboid(sx / 2, sy / 2, sz / 2).setMass(r.chassis.mass),
-      chassis,
-    );
-    this.stream("chassis", "chassis", chassis);
-
-    for (const w of r.wheels) {
-      const body = dyn(at(w.position));
-      this.collider(
-        RAPIER.ColliderDesc.cylinder(w.width / 2, w.radius)
-          .setRotation(CYLINDER_TO_Z)
-          .setMass(w.mass)
-          .setFriction(w.friction),
-        body,
-      );
-      const [x, y, z] = w.position;
-      const joint = this.physics.createImpulseJoint(
-        RAPIER.JointData.revolute({ x, y, z }, { x: 0, y: 0, z: 0 }, WHEEL_AXIS),
-        chassis,
-        body,
-        true,
-      ) as RevoluteImpulseJoint;
+    const plugins: WorldPlugin[] = [];
+    const parts = new Map(placed.map((p) => [p.instance.id, p.def]));
+    for (const j of r.joints) {
+      const parent = bodies.get(j.parent)!,
+        child = bodies.get(j.child)!;
+      const pAt = r.bodies.find((b) => b.id === j.parent)!.at;
+      const cAt = r.bodies.find((b) => b.id === j.child)!.at;
+      const a1 = v3([j.anchor[0] - pAt[0], j.anchor[1] - pAt[1], j.anchor[2] - pAt[2]]);
+      const a2 = v3([j.anchor[0] - cAt[0], j.anchor[1] - cAt[1], j.anchor[2] - cAt[2]]);
+      const n = Math.hypot(...j.axis) || 1;
+      const axis = v3([j.axis[0] / n, j.axis[1] / n, j.axis[2] / n]);
+      const drive = j.drive;
+      const def = drive?.motor ? parts.get(drive.motor) : undefined;
+      const input = drive?.input ?? j.id;
+      const mount = { parent, child, anchorParent: a1, anchorChild: a2, axis };
+      // Servo and stepper plugins make their own joint.
+      if (def?.servo) {
+        const zero = def.servo.range / 2;
+        plugins.push(servoPlugin(input, def.servo, mount, zero, zero).plugin);
+        continue;
+      }
+      if (def?.stepper) {
+        plugins.push(stepperPlugin(input, def.stepper, mount).plugin);
+        continue;
+      }
+      const data =
+        j.type === "revolute"
+          ? RAPIER.JointData.revolute(a1, a2, axis)
+          : j.type === "prismatic"
+            ? RAPIER.JointData.prismatic(a1, a2, axis)
+            : j.type === "ball"
+              ? RAPIER.JointData.spherical(a1, a2)
+              : RAPIER.JointData.fixed(a1, IDENTITY, a2, IDENTITY);
+      if (j.limits && (j.type === "revolute" || j.type === "prismatic")) {
+        const k = j.type === "revolute" ? Math.PI / 180 : 1;
+        data.limitsEnabled = true;
+        data.limits = [j.limits[0] * k, j.limits[1] * k];
+      }
+      const joint = this.physics.createImpulseJoint(data, parent, child, true);
       joint.setContactsEnabled(false);
-      joint.configureMotorModel(RAPIER.MotorModel.ForceBased);
-      const motor = w.motor && {
-        actuator: w.motor.actuator,
-        constants: dcMotorConstants(w.motor.params),
-      };
-      // An unpowered wheel spins freely; a motor wheel starts braked (duty 0).
-      this.wheels.push({ id: w.id, body, joint, axis: WHEEL_AXIS, motor, current: 0 });
-      this.stream(w.id, "wheel", body);
+      const params = drive?.params ?? def?.motor;
+      if (params && j.type === "revolute") {
+        const rj = joint as RevoluteImpulseJoint;
+        rj.configureMotorModel(RAPIER.MotorModel.ForceBased);
+        // An unpowered joint turns freely; a motor joint starts braked (duty 0).
+        this.wheels.push({
+          id: j.id,
+          body: child,
+          joint: rj,
+          axis,
+          motor: { actuator: input, constants: dcMotorConstants(params) },
+          current: 0,
+        });
+      }
     }
+    return { chassis: bodies.get(root)!, plugins };
+  }
 
-    for (const c of r.casters) {
-      // A ball caster rolls freely in any direction: a frictionless ball fixed to the chassis.
-      const [x, y, z] = c.position;
-      this.collider(
-        RAPIER.ColliderDesc.ball(c.radius)
-          .setTranslation(x, y, z)
-          .setFriction(0)
-          .setFrictionCombineRule(RAPIER.CoefficientCombineRule.Min)
-          .setMass(0.005),
-        chassis,
-      );
-    }
-    return chassis;
+  /** Colliders of one body, each with its share of the part's mass (geometry.ts). */
+  private buildColliders(
+    r: RobotSpec,
+    bodyId: string,
+    body: RigidBody,
+    placed: PlacedPart[],
+    prims: PlacedPrimitive[],
+  ): void {
+    // bodyPrimitives lists the parts' primitives first, in part order, then the custom shapes.
+    const masses: { mass: number; friction: number }[] = [];
+    for (const p of placed)
+      if (p.body === bodyId) {
+        const shares = massShares(p.def.geometry, p.def.mass);
+        const friction = partFriction(p.def);
+        for (const m of shares) masses.push({ mass: m, friction });
+      }
+    for (const c of r.bodies.find((b) => b.id === bodyId)!.custom)
+      masses.push({ mass: c.mass, friction: c.friction ?? 0.8 });
+    prims.forEach(({ prim, at, rot }, i) => {
+      const { mass, friction } = masses[i]!;
+      const desc = shapeOf(prim);
+      if (!desc || (!prim.collide && mass === 0)) return;
+      const mp = principal(prim, mass);
+      desc
+        .setTranslation(at[0], at[1], at[2])
+        .setRotation(q4(rot))
+        .setFriction(friction)
+        .setSensor(!prim.collide)
+        .setMassProperties(mass, v3(mp.com), v3(mp.principal), q4(mp.frame));
+      // A frictionless part (a ball caster) must stay frictionless against any floor.
+      if (friction === 0) desc.setFrictionCombineRule(RAPIER.CoefficientCombineRule.Min);
+      this.collider(desc, body);
+    });
   }
 
   private stream(id: string, kind: BodyInfo["kind"], body: RigidBody): void {
@@ -363,6 +454,31 @@ const motorPlugin: WorldPlugin = {
     w.battery?.drain(total, STEP_S);
   },
 };
+
+/** Rapier shape of a geometry primitive in its own frame; undefined for a torus (visual only). */
+function shapeOf(p: Primitive): ColliderDesc | undefined {
+  switch (p.shape) {
+    case "box":
+      return RAPIER.ColliderDesc.cuboid(p.size[0] / 2, p.size[1] / 2, p.size[2] / 2);
+    case "cylinder":
+      return RAPIER.ColliderDesc.cylinder(p.height / 2, p.radius);
+    case "cone":
+      return RAPIER.ColliderDesc.cone(p.height / 2, p.radius);
+    case "sphere":
+      return RAPIER.ColliderDesc.ball(p.radius);
+    case "capsule":
+      return RAPIER.ColliderDesc.capsule(p.height / 2, p.radius);
+    case "torus":
+      return undefined;
+    case "extrude": {
+      const pts = new Float32Array(p.points.length * 6);
+      p.points.forEach(([x, z], i) => {
+        pts.set([x, -p.height / 2, z, x, p.height / 2, z], i * 6);
+      });
+      return RAPIER.ColliderDesc.convexHull(pts) ?? undefined;
+    }
+  }
+}
 
 function shapeDesc(
   s:

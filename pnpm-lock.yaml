@@ -37,9 +37,15 @@ importers:
       '@iotsprout/mqtt':
         specifier: workspace:*
         version: link:../../services/mqtt
+      '@iotsprout/robot':
+        specifier: workspace:*
+        version: link:../../packages/robot
       '@iotsprout/sim-core':
         specifier: workspace:*
         version: link:../../packages/sim-core
+      '@iotsprout/world':
+        specifier: workspace:*
+        version: link:../../packages/world
       '@monaco-editor/react':
         specifier: 4.7.0
         version: 4.7.0(monaco-editor@0.58.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -240,6 +246,28 @@ importers:
         specifier: 8.23.1
         version: 8.23.1
 
+  packages/robot:
+    dependencies:
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
+    devDependencies:
+      '@iotsprout/config':
+        specifier: workspace:*
+        version: link:../config
+      '@types/node':
+        specifier: ^22
+        version: 22.20.8
+      eslint:
+        specifier: ^10
+        version: 10.17.0(jiti@2.7.0)
+      typescript:
+        specifier: ^5
+        version: 5.9.3
+      vitest:
+        specifier: ^4
+        version: 4.1.12(@opentelemetry/api@1.10.0)(@types/node@22.20.8)(vite@8.4.3(@types/node@22.20.8)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1))
+
   packages/sim-core:
     dependencies:
       avr8js:
@@ -270,6 +298,9 @@ importers:
       '@dimforge/rapier3d-compat':
         specifier: 0.21.0
         version: 0.21.0
+      '@iotsprout/robot':
+        specifier: workspace:*
+        version: link:../robot
       '@iotsprout/sim-core':
         specifier: workspace:*
         version: link:../sim-core

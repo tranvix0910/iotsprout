@@ -1,0 +1,74 @@
+{
+  "runMs": 12000,
+  "world": {
+    "version": 1,
+    "name": "S-loop",
+    "floor": {
+      "kind": "flat",
+      "size": [3, 2],
+      "lines": [
+        {
+          "points": [
+            [-0.9, 0.6],
+            [0, 0.6],
+            [0.9, 0.6],
+            [1.2, 0.1],
+            [0.9, -0.5],
+            [0.25, -0.2],
+            [-0.4, -0.55],
+            [-1.1, -0.3],
+            [-1.2, 0.25]
+          ],
+          "closed": true,
+          "smooth": true,
+          "width": 0.019
+        }
+      ]
+    },
+    "spawn": {
+      "position": [0, 0.6],
+      "heading": 0
+    },
+    "goals": [
+      {
+        "id": "finish",
+        "center": [0.25, -0.2],
+        "radius": 0.12
+      }
+    ]
+  },
+  "rules": [
+    {
+      "type": "partConnected",
+      "part": "line1",
+      "pin": "OUT1",
+      "toNet": "uno:A0",
+      "label": "The left sensor OUT1 goes to A0"
+    },
+    {
+      "type": "partConnected",
+      "part": "line1",
+      "pin": "OUT3",
+      "toNet": "uno:A2",
+      "label": "The right sensor OUT3 goes to A2"
+    },
+    {
+      "type": "followLine",
+      "point": [0.1, 0],
+      "tolerance": 0.025,
+      "minShare": 0.85,
+      "minDistance": 1,
+      "label": "The car stays on the line most of the way"
+    },
+    {
+      "type": "withinTime",
+      "zone": "finish",
+      "maxMs": 12000,
+      "label": "The car reaches the finish within 12 s"
+    },
+    {
+      "type": "noCollision",
+      "label": "The car hits nothing"
+    }
+  ]
+}

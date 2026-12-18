@@ -6,7 +6,8 @@ import { createHash } from "node:crypto";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { Checkpoints, PARTS, Project } from "@iotsprout/circuit";
+import { Checkpoints, PARTS, Project as CircuitProject } from "@iotsprout/circuit";
+import { robotProjectFields } from "@iotsprout/world/spec";
 import { parse as parseYaml } from "yaml";
 import { z } from "zod";
 
@@ -15,6 +16,10 @@ export const COURSES_DIR = join(
   dirname(fileURLToPath(import.meta.url)),
   "../../../content/courses",
 );
+
+/** A lesson project: a circuit, plus a robot and its sandbox on robot lessons (T15.12). */
+export const Project = CircuitProject.safeExtend(robotProjectFields);
+export type Project = z.output<typeof Project>;
 
 const Slug = z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "use lowercase words joined by -");
 const Level = z.enum(["beginner", "intermediate", "advanced"]);

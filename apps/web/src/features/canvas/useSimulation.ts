@@ -152,7 +152,7 @@ export function useSimulation(store: CanvasStore, events: { onSerial?(text: stri
           if (client.current === c) fail(reason);
         },
       });
-      const c = esp32Sim(esp);
+      const c = esp32Sim(esp, fqbn);
       client.current = c;
       try {
         await esp.load(flash, fqbn);

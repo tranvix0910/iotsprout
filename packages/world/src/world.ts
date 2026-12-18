@@ -112,6 +112,8 @@ export class World {
   readonly bodies = new Map<string, RigidBody>();
   /** Bodies in pose-buffer order. */
   readonly streamed: BodyInfo[] = [];
+  /** The robot's own bodies (root first), which its sensors must not see. */
+  readonly robotBodies: RigidBody[] = [];
   /** Steps taken so far; time is steps × STEP_S. */
   steps = 0;
   /** Every input change so far, for replay. */
@@ -219,8 +221,10 @@ export class World {
     return this.collider(desc.setTranslation(at.x, at.y, at.z).setRotation(rot));
   }
 
-  /** The floor collider, for spawn height. */
-  private floorCollider!: Collider;
+  /** The floor collider (spawn height; sensors that ignore the floor). */
+  floorCollider!: Collider;
+  /** Colour of each wall, obstacle, movable and scripted collider by handle, for sensors. */
+  readonly colors = new Map<number, string>();
 
   /** Height of the floor under a point (0 on a flat floor). */
   floorHeight(x: number, z: number): number {
@@ -263,22 +267,25 @@ export class World {
       const dx = w.to[0] - w.from[0],
         dz = w.to[1] - w.from[1];
       const len = Math.hypot(dx, dz);
-      this.fixed(
+      const c = this.fixed(
         RAPIER.ColliderDesc.cuboid(len / 2 + w.thickness / 2, w.height / 2, w.thickness / 2),
         { x: (w.from[0] + w.to[0]) / 2, y: w.height / 2, z: (w.from[1] + w.to[1]) / 2 },
         yaw((Math.atan2(-dz, dx) * 180) / Math.PI),
       );
+      this.colors.set(c.handle, w.color);
     }
     for (const o of this.spec.obstacles) {
       const [x, y, z] = o.position;
-      this.fixed(shapeDesc(o).setFriction(o.friction), { x, y, z }, yaw(o.heading));
+      const c = this.fixed(shapeDesc(o).setFriction(o.friction), { x, y, z }, yaw(o.heading));
+      this.colors.set(c.handle, o.color);
     }
     this.spec.movables.forEach((m, i) => {
       const [x, y, z] = m.position;
       const body = this.physics.createRigidBody(
         RAPIER.RigidBodyDesc.dynamic().setTranslation(x, y, z).setRotation(yaw(m.heading)),
       );
-      this.collider(shapeDesc(m).setFriction(m.friction).setMass(m.mass), body);
+      const c = this.collider(shapeDesc(m).setFriction(m.friction).setMass(m.mass), body);
+      this.colors.set(c.handle, m.color);
       this.stream(m.id ?? `movable${i}`, "movable", body);
     });
     for (const s of this.spec.scripted) {
@@ -287,7 +294,7 @@ export class World {
       const body = this.physics.createRigidBody(
         RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(x, s.y, z),
       );
-      this.collider(shapeDesc(s), body);
+      this.colors.set(this.collider(shapeDesc(s), body).handle, s.color);
       this.scriptedPaths.push({ body, path, y: s.y });
       this.stream(s.id, "scripted", body);
     }
@@ -322,6 +329,7 @@ export class World {
           .setCanSleep(false),
       );
       bodies.set(b.id, body);
+      this.robotBodies.push(body);
       this.buildColliders(r, b.id, body, placed, prims.get(b.id)!);
       this.stream(b.id, b.id === root ? "chassis" : wheelBodies.has(b.id) ? "wheel" : "link", body);
     }

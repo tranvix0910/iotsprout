@@ -113,6 +113,70 @@ test.describe("modules in the run loop", () => {
     expect(errors).toEqual([]);
   });
 
+  test("the DHT11 reports whole numbers set in the panel", async ({ page }) => {
+    const { errors, serial } = await run(page, "dht11");
+    await expect(serial).toContainText("Temperature: 24 C  Humidity: 40 %", { timeout: 10_000 });
+    await page.locator('[data-part="dht1"]').focus();
+    await page.getByLabel(/^Temperature/).fill("37");
+    await page.getByLabel(/^Humidity/).fill("75");
+    await expect(serial).toContainText("Temperature: 37 C  Humidity: 75 %", { timeout: 10_000 });
+    expect(errors).toEqual([]);
+  });
+
+  test("the DS18B20 answers on the 1-Wire bus with the panel's temperature", async ({ page }) => {
+    const { errors, serial } = await run(page, "ds18b20");
+    await expect(serial).toContainText("Sensors found: 1", { timeout: 10_000 });
+    await expect(serial).toContainText("Temperature: 22.00 C", { timeout: 10_000 });
+    await page.locator('[data-part="ds1"]').focus();
+    await page.getByLabel(/^Temperature/).fill("-12.5");
+    await expect(serial).toContainText("Temperature: -12.50 C", { timeout: 10_000 });
+    expect(errors).toEqual([]);
+  });
+
+  test("the soil moisture slider changes the reading", async ({ page }) => {
+    const { errors, serial } = await run(page, "soil-moisture");
+    await expect(serial).toContainText(/Moisture: (29|30|31) %/, { timeout: 8000 });
+    await page.locator('[data-part="soil1"]').focus();
+    await page.getByLabel(/^Moisture/).fill("80");
+    await expect(serial).toContainText(/Moisture: (79|80|81) %/, { timeout: 8000 });
+    await page.getByLabel(/^Moisture/).fill("5");
+    await expect(serial).toContainText("water me!", { timeout: 8000 });
+    expect(errors).toEqual([]);
+  });
+
+  test("tapping the TTP223's pad on the canvas toggles the LED", async ({ page }) => {
+    const { errors, serial } = await run(page, "ttp223");
+    const pad = page.locator('[data-part="touch1"] [data-press]');
+    const touch = page.locator('[data-part="touch1"] iotsprout-ttp223');
+    await pad.hover();
+    await page.mouse.down();
+    await expect(touch).toHaveJSProperty("ledSignal", true, { timeout: 5000 });
+    await page.mouse.up();
+    await expect(serial).toContainText("Touched: LED on", { timeout: 5000 });
+    await expect(touch).toHaveJSProperty("ledSignal", false, { timeout: 5000 });
+    await pad.click();
+    await expect(serial).toContainText("Touched: LED off", { timeout: 5000 });
+    // The pad is a named button for assistive tech and works from the keyboard.
+    await page.getByRole("button", { name: "Touch pad" }).focus();
+    await page.keyboard.press("Space");
+    await expect(serial).toContainText(/LED off[\s\S]*Touched: LED on/, { timeout: 5000 });
+    expect(errors).toEqual([]);
+  });
+
+  test("moving the line under another sensor changes the outputs and LEDs", async ({ page }) => {
+    const { errors, serial } = await run(page, "line-sensor");
+    await expect(serial).toContainText("010 straight", { timeout: 8000 });
+    const tracker = page.locator('[data-part="line1"] iotsprout-line-sensor');
+    await expect(tracker).toHaveJSProperty("ledSignal2", false, { timeout: 5000 });
+    await page.locator('[data-part="line1"]').focus();
+    await page.getByLabel("Line under sensor 2").uncheck();
+    await page.getByLabel("Line under sensor 1").check();
+    await expect(serial).toContainText("100 turn left", { timeout: 8000 });
+    await expect(tracker).toHaveJSProperty("ledSignal1", false, { timeout: 5000 });
+    await expect(tracker).toHaveJSProperty("ledSignal2", true, { timeout: 5000 });
+    expect(errors).toEqual([]);
+  });
+
   test("a GPS position set in the panel arrives as NMEA and is printed", async ({ page }) => {
     const { errors, serial } = await run(page, "gps");
     await expect(serial).toContainText(/Lat: 48\.858\d\d Lon: 2\.294\d\d Alt: 35\.0 m Sats: 8/, {
@@ -306,6 +370,71 @@ test.describe("more e-paper panels in the run loop", () => {
     await expect.poll(() => screenRgb(epd, 32, 32), { timeout: 5000 }).toEqual([0, 0, 0]);
     expect(await screenRgb(epd, 70, 70)).toEqual([255, 255, 255]);
     expect(await screenRgb(epd, 400, 240)).toEqual([0, 0, 0]);
+    expect(errors).toEqual([]);
+  });
+});
+
+test.describe("displays and RFID in the run loop", () => {
+  test.skip(!process.env.COMPILER_URL, "needs COMPILER_URL (the compiler service)");
+  test.setTimeout(120_000);
+
+  test("the MAX7219 matrix lights the smiley's LEDs", async ({ page }) => {
+    const { errors, serial } = await run(page, "max7219-matrix");
+    await expect(serial).toContainText("smiley", { timeout: 15_000 });
+    const mx = page.locator('[data-part="mx1"] iotsprout-max7219-matrix');
+    // Row 0 is ..####..: LED (2, 0) lit bright red, (0, 0) an unlit LED.
+    await expect.poll(() => screenRgb(mx, 2, 0), { timeout: 5000 }).not.toEqual([58, 16, 16]);
+    expect((await screenRgb(mx, 2, 0))[0]).toBeGreaterThan(150);
+    expect(await screenRgb(mx, 0, 0)).toEqual([58, 16, 16]);
+    expect(errors).toEqual([]);
+  });
+
+  test("the 4-in-1 matrix scrolls text across its modules", async ({ page }) => {
+    const { errors } = await run(page, "max7219-matrix-4");
+    const mx = page.locator('[data-part="mx1"] iotsprout-max7219-matrix-4');
+    const litColumns = () =>
+      mx.evaluate((node) => {
+        const c = node.querySelector("canvas")!;
+        const d = c.getContext("2d")!.getImageData(0, 0, 32, 8).data;
+        const cols = new Set<number>();
+        for (let i = 0; i < 32 * 8; i++) if (d[i * 4]! > 100) cols.add(i % 32);
+        return [...cols];
+      });
+    // The text enters on the right and later reaches the leftmost module.
+    await expect
+      .poll(async () => (await litColumns()).some((c) => c >= 24), { timeout: 10_000 })
+      .toBe(true);
+    await expect
+      .poll(async () => (await litColumns()).some((c) => c < 8), { timeout: 10_000 })
+      .toBe(true);
+    expect(errors).toEqual([]);
+  });
+
+  test("the TM1637 shows the seconds and blinks its colon", async ({ page }) => {
+    const { errors, serial } = await run(page, "tm1637");
+    await expect(serial).toContainText("time 2", { timeout: 15_000 });
+    const disp = page.locator('[data-part="disp1"] iotsprout-tm1637');
+    // The first digit is 0: segments a–f lit, g dark.
+    await expect(disp).toHaveJSProperty("s00", true);
+    await expect(disp).toHaveJSProperty("s06", false);
+    await expect(disp).toHaveJSProperty("colon", true, { timeout: 3000 });
+    await expect(disp).toHaveJSProperty("colon", false, { timeout: 3000 });
+    expect(errors).toEqual([]);
+  });
+
+  test("the RC522 reads the card once it is presented, with the UID set in the panel", async ({
+    page,
+  }) => {
+    const { errors, serial } = await run(page, "mfrc522");
+    await expect(serial).toContainText("Present a card", { timeout: 15_000 });
+    await page.locator('[data-part="rfid1"]').click();
+    await page.getByLabel("Card UID (4 hex bytes)").fill("12 34 56 78");
+    await page.getByLabel("Card on the reader").check();
+    await expect(serial).toContainText("Card UID: 12 34 56 78", { timeout: 10_000 });
+    await expect(serial).toContainText("Block 4: Hello, IoT!");
+    const reader = page.locator('[data-part="rfid1"] iotsprout-mfrc522');
+    await expect(reader).toHaveJSProperty("card", true);
+    await expect(reader).toHaveJSProperty("uid", "12 34 56 78");
     expect(errors).toEqual([]);
   });
 });

@@ -35,6 +35,14 @@ and `noTone`, and reports them on UART1 (see `app/harness.py`). What it cannot s
 register writes, ESP-IDF GPIO and LEDC driver calls, and other peripherals (I2C, SPI, RMT).
 WiFi and Bluetooth are not emulated.
 
+## Lockstep with physics (T15.30): not supported
+
+Sessions run free, not in step with a physics world, so there is no `Wire`/I2C in the shim.
+The spike in `spike/` measured why: QMP pauses cannot stop at an exact simulated time, and the
+GDB stub can but runs at about 0.5x real time for 1 ms steps. Numbers and the decision are in
+`docs/TASKS.md` (T15.30). The spike only speaks QMP and the GDB remote protocol to the unmodified
+QEMU binary, so the license boundary above still holds.
+
 ## Tests
 
 `uv run pytest` runs the unit tests. With both images running (see `docs/SETUP.md`),

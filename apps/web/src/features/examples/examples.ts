@@ -882,6 +882,66 @@ EXAMPLES.push(
     ),
   },
   {
+    id: "dht11",
+    title: "Temperature and humidity (DHT11)",
+    summary:
+      "The DHT sensor library reads whole degrees and percent every 2 s. Select it to change them.",
+    project: project(
+      MODULE.DHT11,
+      [part("dht1", "dht11", 300, 60, { temperature: 24, humidity: 40 })],
+      wires("dht1:VCC uno:5V red", "dht1:GND uno:GND.2 black", "dht1:DATA uno:2"),
+    ),
+  },
+  {
+    id: "ds18b20",
+    title: "1-Wire thermometer (DS18B20)",
+    summary:
+      "OneWire and DallasTemperature read the sensor on pin 2 once a second. Select it to change it.",
+    project: project(
+      MODULE.DS18B20,
+      [part("ds1", "ds18b20", 300, 60, { temperature: 22 })],
+      wires("ds1:VDD uno:5V red", "ds1:GND uno:GND.2 black", "ds1:DQ uno:2"),
+    ),
+  },
+  {
+    id: "soil-moisture",
+    title: "Soil moisture sensor",
+    summary:
+      "analogRead turns AOUT into a moisture percentage; the LED asks for water when it is dry.",
+    project: project(
+      MODULE.SOIL_MOISTURE,
+      [part("soil1", "soil-moisture", 320, 60, { moisture: 30 })],
+      wires("soil1:VCC uno:5V red", "soil1:GND uno:GND.2 black", "soil1:AOUT uno:A0 orange"),
+    ),
+  },
+  {
+    id: "ttp223",
+    title: "Touch sensor (TTP223)",
+    summary: "Each tap on the touch pad toggles the built-in LED. Tap the pad while running.",
+    project: project(
+      MODULE.TTP223,
+      [part("touch1", "ttp223", 320, 60)],
+      wires("touch1:VCC uno:5V red", "touch1:GND uno:GND.2 black", "touch1:SIG uno:2"),
+    ),
+  },
+  {
+    id: "line-sensor",
+    title: "Line tracking sensor",
+    summary:
+      "Three TCRT5000 channels tell a line follower which way to steer. Select it to move the line.",
+    project: project(
+      MODULE.LINE_SENSOR,
+      [part("line1", "line-sensor", 300, 40, { line2: true })],
+      wires(
+        "line1:VCC uno:5V red",
+        "line1:GND uno:GND.2 black",
+        "line1:OUT1 uno:2",
+        "line1:OUT2 uno:3 blue",
+        "line1:OUT3 uno:4 yellow",
+      ),
+    ),
+  },
+  {
     id: "gps",
     title: "GPS (NEO-6M)",
     summary:
@@ -951,6 +1011,69 @@ EXAMPLES.push(
     ),
   },
   {
+    id: "dc-motor",
+    title: "DC motor",
+    summary: "An L293D spins a DC motor at full and half speed (PWM), then backward, then brakes.",
+    project: project(
+      MODULE.DC_MOTOR,
+      [part("hb1", "l293d", 330, 60, { rpm: 120 }), part("motor1", "dc-motor", 440, -30)],
+      wires(
+        "hb1:EN1 uno:9",
+        "hb1:IN1 uno:8 blue",
+        "hb1:IN2 uno:7 orange",
+        "hb1:VCC1 uno:5V red",
+        "hb1:VCC2 uno:VIN red",
+        "hb1:GND.1 uno:GND.2 black",
+        "motor1:+ hb1:OUT1 red",
+        "motor1:- hb1:OUT2 black",
+      ),
+    ),
+  },
+  {
+    id: "l298n",
+    title: "Dual motor driver (L298N)",
+    summary: "PWM on ENA sets motor A's speed; motor B runs at full speed through its ENB jumper.",
+    project: project(
+      MODULE.L298N,
+      [
+        part("drv1", "l298n", 200, 30, { enaJumper: false, enbJumper: true }),
+        part("motorA", "dc-motor", 90, -40),
+        part("motorB", "dc-motor", 350, -40),
+      ],
+      wires(
+        "drv1:ENA uno:9",
+        "drv1:IN1 uno:8 blue",
+        "drv1:IN2 uno:7 orange",
+        "drv1:IN3 uno:5 yellow",
+        "drv1:IN4 uno:4 white",
+        "drv1:12V uno:VIN red",
+        "drv1:GND uno:GND.2 black",
+        "motorA:+ drv1:OUT1 red",
+        "motorA:- drv1:OUT2 black",
+        "motorB:+ drv1:OUT3 red",
+        "motorB:- drv1:OUT4 black",
+      ),
+    ),
+  },
+  {
+    id: "uln2003",
+    title: "28BYJ-48 geared motor (ULN2003)",
+    summary:
+      "One output turn with 2048 full steps (Stepper library), one back with 4096 half steps.",
+    project: project(
+      MODULE.ULN2003,
+      [part("step1", "uln2003-stepper", 330, 40)],
+      wires(
+        "step1:IN1 uno:8",
+        "step1:IN2 uno:9 blue",
+        "step1:IN3 uno:10 orange",
+        "step1:IN4 uno:11 yellow",
+        "step1:VCC uno:5V red",
+        "step1:GND uno:GND.2 black",
+      ),
+    ),
+  },
+  {
     id: "relay-module",
     title: "Relay module",
     summary: "Two active-low relays switch two LEDs on and off in turn through their NO contacts.",
@@ -977,6 +1100,248 @@ EXAMPLES.push(
         "r2:2 led2:A orange",
         "led2:C uno:GND.3 black",
       ),
+    ),
+  },
+);
+
+// Displays and RFID: MAX7219 matrices, the TM1637 clock display, the RC522 reader.
+EXAMPLES.push(
+  {
+    id: "max7219-matrix",
+    title: "LED matrix (MAX7219)",
+    summary: "LedControl draws a smiley on the 8x8 matrix, then runs a dot across every LED.",
+    project: project(
+      MODULE.MAX7219_MATRIX,
+      [part("mx1", "max7219-matrix", 360, 40)],
+      wires(
+        "mx1:VCC uno:5V red",
+        "mx1:GND uno:GND.2 black",
+        "mx1:DIN uno:11",
+        "mx1:CS uno:10 orange",
+        "mx1:CLK uno:13 blue",
+      ),
+    ),
+  },
+  {
+    id: "max7219-matrix-4",
+    title: "LED matrix 4-in-1 (MAX7219)",
+    summary: "Four chained MAX7219 matrices scroll a message from right to left.",
+    project: project(
+      MODULE.MAX7219_MATRIX_4,
+      [part("mx1", "max7219-matrix-4", 0, 40)],
+      wires(
+        "mx1:VCC uno:5V red",
+        "mx1:GND uno:GND.2 black",
+        "mx1:DIN uno:11",
+        "mx1:CS uno:10 orange",
+        "mx1:CLK uno:13 blue",
+      ),
+    ),
+  },
+  {
+    id: "tm1637",
+    title: "4-digit display (TM1637)",
+    summary:
+      "TM1637Display counts minutes and seconds with a blinking colon and rising brightness.",
+    project: project(
+      MODULE.TM1637,
+      [part("disp1", "tm1637", 330, 60)],
+      wires(
+        "disp1:CLK uno:2",
+        "disp1:DIO uno:3 blue",
+        "disp1:VCC uno:5V red",
+        "disp1:GND uno:GND.2 black",
+      ),
+    ),
+  },
+  {
+    id: "mfrc522",
+    title: "RFID reader (RC522)",
+    summary:
+      "The MFRC522 library prints the UID and block 4 of the card. Select the reader to present or remove the card.",
+    project: project(
+      MODULE.MFRC522_READER,
+      [part("rfid1", "mfrc522", 330, -60, { card: false, uid: "DE AD BE EF" })],
+      wires(
+        "rfid1:SDA uno:10 orange",
+        "rfid1:SCK uno:13 blue",
+        "rfid1:MOSI uno:11",
+        "rfid1:MISO uno:12 yellow",
+        "rfid1:RST uno:9 white",
+        "rfid1:GND uno:GND.2 black",
+        "rfid1:3.3V uno:3.3V red",
+      ),
+    ),
+  },
+);
+
+// Robot sensors (Phase 15): distance, compass, depth, power, colour, line, encoders, RC, wind, lidar.
+const i2c = (id: string) =>
+  wires(
+    `${id}:VCC uno:5V red`,
+    `${id}:GND uno:GND.2 black`,
+    `${id}:SCL uno:A5 blue`,
+    `${id}:SDA uno:A4`,
+  );
+EXAMPLES.push(
+  {
+    id: "vl53l0x",
+    title: "Laser distance (VL53L0X)",
+    summary:
+      "The Pololu VL53L0X library prints the distance in mm. Select the sensor to move the target.",
+    project: project(
+      MODULE.VL53L0X,
+      [part("tof1", "vl53l0x", 330, 60, { distance: 500 })],
+      i2c("tof1"),
+    ),
+  },
+  {
+    id: "vl53l1x",
+    title: "Long-range laser distance (VL53L1X)",
+    summary:
+      "Continuous ranging up to 4 m with the range status. Select the sensor to move the target.",
+    project: project(
+      MODULE.VL53L1X,
+      [part("tof1", "vl53l1x", 330, 60, { distance: 1500 })],
+      i2c("tof1"),
+    ),
+  },
+  {
+    id: "qmc5883l",
+    title: "Compass (QMC5883L)",
+    summary:
+      "Raw field registers and the heading from magnetic north. Select the module to turn it.",
+    project: project(
+      MODULE.QMC5883L,
+      [part("mag1", "qmc5883l", 330, 60, { heading: 30 })],
+      i2c("mag1"),
+    ),
+  },
+  {
+    id: "hmc5883l",
+    title: "Compass (HMC5883L)",
+    summary:
+      "The Honeywell compass in continuous mode, axes X, Z, Y. Select the module to turn it.",
+    project: project(
+      MODULE.HMC5883L,
+      [part("mag1", "hmc5883l", 330, 60, { heading: 30 })],
+      i2c("mag1"),
+    ),
+  },
+  {
+    id: "ms5837",
+    title: "Depth sensor (MS5837)",
+    summary:
+      "Pressure, water temperature and depth from the Blue Robotics library. Select it to dive.",
+    project: project(
+      MODULE.MS5837,
+      [part("depth1", "ms5837", 330, 60, { depth: 1.5 })],
+      i2c("depth1"),
+    ),
+  },
+  {
+    id: "ina219",
+    title: "Battery monitor (INA219)",
+    summary:
+      "Bus voltage, current and power of a 2S battery. Select the module to change the load.",
+    project: project(
+      MODULE.INA219,
+      [part("ina1", "ina219", 330, 60, { busVoltage: 7.4, current: 0.35 })],
+      i2c("ina1"),
+    ),
+  },
+  {
+    id: "tcs34725",
+    title: "Colour sensor (TCS34725)",
+    summary:
+      "Raw RGB and clear counts and the colour's name. Select the sensor to change the surface.",
+    project: project(MODULE.TCS34725, [part("rgb1", "tcs34725", 330, 60)], i2c("rgb1")),
+  },
+  {
+    id: "robot-inputs",
+    title: "Robot inputs: obstacle, bumper, encoder, line array",
+    summary:
+      "An IR obstacle sensor, a bumper, a wheel encoder and a QTR-8RC array in one sketch. Select each part to change what it senses.",
+    project: project(
+      MODULE.ROBOT_INPUTS,
+      [
+        part("ir1", "ir-obstacle", 400, -40, { distance: 40 }),
+        part("bump1", "limit-switch", 400, 20),
+        part("enc1", "wheel-encoder", 400, 80),
+        part("qtr1", "qtr-8", 90, 40, { line: "00011000" }),
+      ],
+      wires(
+        "ir1:VCC uno:5V red",
+        "ir1:GND uno:GND.2 black",
+        "ir1:OUT uno:2 yellow",
+        "bump1:VCC uno:5V red",
+        "bump1:GND uno:GND.2 black",
+        "bump1:SIG uno:3 orange",
+        "enc1:VCC uno:5V red",
+        "enc1:GND uno:GND.2 black",
+        "enc1:A uno:4",
+        "enc1:B uno:5 blue",
+        "qtr1:VCC uno:5V red",
+        "qtr1:GND uno:GND.3 black",
+        "qtr1:1 uno:6",
+        "qtr1:2 uno:7",
+        "qtr1:3 uno:8",
+        "qtr1:4 uno:9",
+        "qtr1:5 uno:10",
+        "qtr1:6 uno:11",
+        "qtr1:7 uno:12",
+        "qtr1:8 uno:13",
+      ),
+    ),
+  },
+  {
+    id: "rc-ppm",
+    title: "RC receiver (PPM)",
+    summary: "Decodes the PPM pulse train with an interrupt and prints channels 1–4 in µs.",
+    project: project(
+      MODULE.RC_PPM,
+      [part("rx1", "rc-receiver", 330, 40, { ch1: 1200, ch2: 1800 })],
+      wires("rx1:VCC uno:5V red", "rx1:GND uno:GND.2 black", "rx1:PPM uno:2 yellow"),
+    ),
+  },
+  {
+    id: "rc-sbus",
+    title: "RC receiver (SBUS, Mega)",
+    summary:
+      "Reads SBUS frames on the Mega's Serial1 and prints channels 1–4 and the failsafe flag.",
+    project: project(
+      MODULE.RC_SBUS,
+      [part("rx1", "rc-receiver", 420, -60, { inverted: false })],
+      wires("rx1:VCC uno:5V red", "rx1:GND uno:GND.2 black", "rx1:SBUS uno:19 yellow"),
+      "arduino-mega",
+    ),
+  },
+  {
+    id: "wind-sensor",
+    title: "Wind vane and anemometer",
+    summary:
+      "Wind direction from the vane's resistor ladder and speed from the cup switch closures.",
+    project: project(
+      MODULE.WIND,
+      [part("wind1", "wind-sensor", 330, 30, { speed: 24, direction: 225 })],
+      wires("wind1:GND uno:GND.2 black", "wind1:VANE uno:A0 yellow", "wind1:SPEED uno:2 blue"),
+    ),
+  },
+  {
+    id: "rplidar",
+    title: "360° lidar (RPLIDAR A1, Mega)",
+    summary:
+      "Starts a scan and prints the nearest distance ahead, right, behind and left on each turn.",
+    project: project(
+      MODULE.LIDAR,
+      [part("lidar1", "rplidar-a1", 420, -100)],
+      wires(
+        "lidar1:VCC uno:5V red",
+        "lidar1:GND uno:GND.2 black",
+        "lidar1:TX uno:19 yellow",
+        "lidar1:RX uno:18 blue",
+      ),
+      "arduino-mega",
     ),
   },
 );

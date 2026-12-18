@@ -251,6 +251,7 @@ describe("migration from the provisional v1 spec", () => {
     ],
     casters: [{ id: "caster", position: [-0.07, -0.0325, 0], radius: 0.01 }],
     battery: { chemistry: "nimh", cells: 4, capacity: 2000, internalResistance: 1 },
+    sensors: [{ part: "sonar1", kind: "sonar", position: [0.1, 0.02, 0] }],
   };
 
   it("upgrades to the current version with the same mass and drive", () => {
@@ -266,6 +267,9 @@ describe("migration from the provisional v1 spec", () => {
     expect(r.joints[0]!.drive).toMatchObject({ input: "left" });
     expect(robotMass(r).mass).toBeCloseTo(0.4 + 0.005 + 0.03, 12);
     expect(r.battery?.params?.cells).toBe(4);
+    expect(r.sensors).toEqual([
+      { part: "sonar1", kind: "sonar", position: [0.1, 0.02, 0], yaw: 0, pitch: 0, noise: 1 },
+    ]);
     // A current spec passes through untouched; unknown input is left for the schema to reject.
     const car = robotSpec.parse(SAMPLE_ROBOTS.twoWheelCar());
     expect(migrateRobotSpec(car)).toBe(car);

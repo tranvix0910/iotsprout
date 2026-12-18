@@ -237,6 +237,59 @@ describe.skipIf(!URL_)("starter examples compile and run", { timeout: 60_000 }, 
     expect(s.serial).toContain("Temperature: -5.5 C  Humidity: 87.0 %");
   });
 
+  it("DHT11 reads whole degrees and percent", () => {
+    const s = sim("dht11");
+    s.run(2600);
+    expect(s.serial).toContain("Temperature: 24 C  Humidity: 40 %");
+    s.input("dht1", "temperature", 31.4);
+    s.input("dht1", "humidity", 66.6);
+    s.run(2200);
+    expect(s.serial).toContain("Temperature: 31 C  Humidity: 67 %");
+  });
+
+  it("DS18B20 is found on the 1-Wire bus and reads the temperature set on it", () => {
+    const s = sim("ds18b20");
+    s.run(2000);
+    expect(s.serial).toContain("Sensors found: 1");
+    expect(s.serial).toContain("Temperature: 22.00 C");
+    s.input("ds1", "temperature", -10.125);
+    s.run(2000);
+    expect(s.serial).toContain("Temperature: -10.13 C");
+  });
+
+  it("Soil moisture prints the percentage and asks for water when dry", () => {
+    const s = sim("soil-moisture");
+    s.run(600);
+    expect(s.serial).toMatch(/Moisture: (29|30|31) % \(raw \d+\)\r\n/);
+    s.input("soil1", "moisture", 10);
+    s.run(600);
+    expect(s.serial).toMatch(/Moisture: (9|10|11) % \(raw \d+\) water me!/);
+    expect(s.tracker.board().outputs.D13).toBe(true);
+  });
+
+  it("Touch toggles the LED on each tap", () => {
+    const s = sim("ttp223");
+    s.run(100);
+    s.input("touch1", "touched", true);
+    s.run(100);
+    s.input("touch1", "touched", false);
+    s.run(100);
+    expect(s.serial).toBe("Touched: LED on\r\n");
+    s.input("touch1", "touched", true);
+    s.run(100);
+    expect(s.serial).toContain("Touched: LED off");
+  });
+
+  it("Line tracker steers toward the line", () => {
+    const s = sim("line-sensor");
+    s.run(400);
+    expect(s.serial).toContain("010 straight");
+    s.input("line1", "line2", false);
+    s.input("line1", "line3", true);
+    s.run(400);
+    expect(s.serial.trim().split(/\r?\n/).at(-1)).toBe("001 turn right");
+  });
+
   it("Ultrasonic prints the distance set on the sensor", () => {
     const s = sim("ultrasonic");
     s.run(600);
@@ -278,6 +331,44 @@ describe.skipIf(!URL_)("starter examples compile and run", { timeout: 60_000 }, 
     expect(moves.some((d) => d > 30 && d < 42)).toBe(true);
     expect(moves.some((d) => d < -30 && d > -42)).toBe(true);
     expect(s.serial).toMatch(/clockwise\r\ncounter-clockwise\r\n/);
+  });
+
+  it("DC motor follows the L293D: full and half speed, backward, braked", () => {
+    const s = sim("dc-motor");
+    const speeds: string[] = [];
+    for (let i = 0; i < 70; i++) {
+      s.run(100);
+      const v = String(s.devices.motor1?.speed ?? "");
+      if (speeds.at(-1) !== v) speeds.push(v);
+    }
+    expect(speeds).toContain("+200 rpm");
+    expect(speeds).toContain("-200 rpm");
+    expect(speeds.some((v) => /^\+(9\d|10\d) rpm$/.test(v))).toBe(true); // PWM 128 ≈ half
+    expect(speeds).toContain("0 rpm");
+    expect(s.serial).toMatch(/forward 255\r\nforward 128\r\nbackward 255\r\nbrake/);
+  });
+
+  it("L298N runs motor A at the ENA duty and motor B full speed through its jumper", () => {
+    const s = sim("l298n");
+    s.run(800);
+    expect(Number(String(s.devices.motorA!.speed).replace(" rpm", ""))).toBeCloseTo(50, -1);
+    expect(s.devices.motorB!.speed).toBe("+200 rpm");
+    s.run(1500);
+    expect(s.devices.motorA!.speed).toBe("+200 rpm");
+    s.run(1500);
+    expect(s.devices.motorA!.speed).toBe("-200 rpm");
+    expect(s.devices.motorB!.speed).toBe("-200 rpm");
+    expect(s.devices.drv1).toEqual({ power: true });
+  });
+
+  it("28BYJ-48 turns a quarter turn in 1.5 s at 10 rpm, with two coil LEDs lit", () => {
+    const s = sim("uln2003");
+    s.run(1500);
+    const v = s.devices.step1!;
+    expect(Number(v.angle)).toBeGreaterThan(80);
+    expect(Number(v.angle)).toBeLessThan(100);
+    expect([v.ledA, v.ledB, v.ledC, v.ledD].filter(Boolean)).toHaveLength(2);
+    expect(s.serial).toContain("full steps: one turn forward");
   });
 
   // Pixel codes: 0 black, 1 white, 2 red, 3 green, 4 blue, 5 yellow, 6 orange.
@@ -348,6 +439,146 @@ describe.skipIf(!URL_)("starter examples compile and run", { timeout: 60_000 }, 
     }
     expect(seen).toEqual(new Set(["true/true", "false/false"]));
     expect(s.serial).toMatch(/on\r\noff\r\n/);
+  });
+
+  it("LED matrix draws the smiley with LedControl", () => {
+    const s = sim("max7219-matrix");
+    for (let i = 0; i < 20 && !s.serial.includes("smiley"); i++) s.run(100);
+    s.run(100);
+    const px = (s.devices.mx1 as { pixels: Uint8Array }).pixels;
+    const rows = Array.from({ length: 8 }, (_, r) =>
+      Array.from(px.subarray(r * 8, r * 8 + 8), (v) => (v ? "#" : ".")).join(""),
+    );
+    expect(rows[0]).toBe("..####..");
+    expect(rows[2]).toBe("#.#..#.#");
+    expect(px[2]).toBe(9); // intensity 8
+  });
+
+  it("LED matrix 4-in-1 scrolls the text across all four modules", () => {
+    const s = sim("max7219-matrix-4");
+    const lit = () => {
+      const px = (s.devices.mx1 as { pixels: Uint8Array }).pixels;
+      const cols = new Set<number>();
+      px.forEach((v, i) => v && cols.add(i % 32));
+      return [...cols];
+    };
+    const seen = new Set<number>();
+    for (let i = 0; i < 40; i++) {
+      s.run(100);
+      for (const c of lit()) seen.add(Math.floor(c / 8));
+    }
+    expect(seen).toEqual(new Set([0, 1, 2, 3]));
+  });
+
+  it("TM1637 shows mm:ss with the colon blinking", () => {
+    const s = sim("tm1637");
+    const colons = new Set<boolean>();
+    for (let i = 0; i < 25; i++)
+      colons.add(s.run(100) && (s.devices.disp1 as { colon: boolean }).colon);
+    expect(colons).toEqual(new Set([true, false]));
+    expect(s.serial).toContain("time 2\r\n");
+    // 00:0x: the first digit is a zero, all of a–f lit and g dark.
+    const v = s.devices.disp1 as Record<string, boolean>;
+    expect([0, 1, 2, 3, 4, 5, 6].map((k) => v[`s0${k}`])).toEqual([
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+    ]);
+  });
+
+  it("RFID reader prints the card's UID and block 4 once the card is presented", () => {
+    const p = project("mfrc522");
+    const s = sim("mfrc522", p);
+    s.run(800);
+    expect(s.serial).toContain("Present a card");
+    expect(s.serial).not.toContain("Card UID");
+    s.input("rfid1", "card", true);
+    s.run(800);
+    expect(s.serial).toContain("Card UID: DE AD BE EF\r\nBlock 4: Hello, IoT!\r\n");
+  });
+
+  const lastLine = (s: { serial: string }) => s.serial.trim().split(/\r?\n/).at(-1)!;
+
+  it("VL53L0X and VL53L1X print the distance the canvas sets", () => {
+    const a = sim("vl53l0x");
+    a.run(500);
+    expect(lastLine(a)).toBe("500");
+    a.input("tof1", "distance", 812);
+    a.run(300);
+    expect(lastLine(a)).toBe("812");
+    const b = sim("vl53l1x");
+    b.run(600);
+    expect(lastLine(b)).toBe("1500 range valid");
+  });
+
+  it.each(["qmc5883l", "hmc5883l"])("%s prints the heading set on the canvas", (id) => {
+    const s = sim(id);
+    s.run(500);
+    expect(Number(lastLine(s).split(" ")[3])).toBeCloseTo(30, 0);
+    s.input("mag1", "heading", 200);
+    s.run(400);
+    expect(Number(lastLine(s).split(" ")[3])).toBeCloseTo(200, 0);
+  });
+
+  it("MS5837 prints the depth, INA219 the battery, TCS34725 the colour", () => {
+    const d = sim("ms5837");
+    d.run(800);
+    expect(Number(lastLine(d).split(" ")[2])).toBeCloseTo(1.5, 1);
+    const p = sim("ina219");
+    p.run(400);
+    const [v, , ma] = lastLine(p).split(" ").map(Number);
+    expect(v).toBeCloseTo(7.4, 1);
+    expect(ma).toBeCloseTo(350, -1);
+    const c = sim("tcs34725");
+    c.run(600);
+    expect(lastLine(c).split(" ").at(-1)).toBe("red");
+    expect(c.devices.rgb1).toEqual({ swatch: "rgb(220, 30, 30)" });
+  });
+
+  it("robot inputs: obstacle, bumper, encoder turns and the QTR line", () => {
+    const s = sim("robot-inputs");
+    s.run(400);
+    let f = lastLine(s).split(" ");
+    expect(f.slice(0, 3)).toEqual(["clear", "open", "0"]);
+    expect(Number(f[6])).toBeGreaterThan(2000); // sensor 4 over the line
+    expect(Number(f[3])).toBeLessThan(400);
+    s.input("ir1", "distance", 5);
+    s.input("bump1", "pressed", true);
+    s.input("enc1", "turn", 1);
+    s.run(400);
+    f = lastLine(s).split(" ");
+    expect(f.slice(0, 3)).toEqual(["obstacle", "pressed", "40"]);
+  });
+
+  it("RC receiver: PPM on the Uno, SBUS with failsafe on the Mega", () => {
+    const a = sim("rc-ppm");
+    a.run(400);
+    const c = lastLine(a).split(" ").map(Number);
+    expect(Math.abs(c[0]! - 1200)).toBeLessThanOrEqual(8);
+    expect(Math.abs(c[1]! - 1800)).toBeLessThanOrEqual(8);
+    const b = sim("rc-sbus");
+    b.run(400);
+    expect(lastLine(b)).toBe("1500 1500 1000 1500 ok");
+    b.input("rx1", "connected", false);
+    b.run(300);
+    expect(lastLine(b)).toMatch(/failsafe$/);
+  });
+
+  it("wind sensor and lidar", () => {
+    const w = sim("wind-sensor");
+    w.run(2200);
+    // 24 km/h is 10 closures a second; speeds between steps of 2.4 km/h alias (whole counts).
+    expect(lastLine(w)).toBe("24.0 km/h from 225.0");
+    const l = sim("rplidar");
+    l.run(800);
+    expect(l.serial).toContain("health 0");
+    const r = lastLine(l).split(" ").map(Number);
+    expect(r[0]).toBeCloseTo(2000, -1);
+    expect(r[1]).toBeCloseTo(1500, -1);
   });
 
   it.each(["arduino-nano", "arduino-mega"] as const)(

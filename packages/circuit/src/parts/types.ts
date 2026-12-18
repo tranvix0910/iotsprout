@@ -57,6 +57,10 @@ export const BOARD_IDS = [
   "pi-pico",
   "pi-pico-w",
   "esp32-devkit-v1",
+  "arduino-micro",
+  "arduino-pro-mini",
+  "esp32-s3-devkitc-1",
+  "esp32-c3-devkitm-1",
 ] as const;
 export type BoardId = (typeof BOARD_IDS)[number];
 
@@ -74,6 +78,8 @@ export interface BoardDef {
     | "nano"
     | "mega"
     | "leonardo"
+    | "micro"
+    | "promini"
     | "rp2040"
     | "picow"
     | "nanoconnect"
@@ -108,6 +114,11 @@ export interface PartDef {
    * resolver cannot express (buses, timed protocols, motors). Absent when behaviors suffice.
    */
   model?: string;
+  /**
+   * Pins the device model drives itself (a motor driver's OUT1–OUT4). A model part wired to one
+   * is bound to "partId:pin" instead of a board pin, so a DC motor can follow an H-bridge.
+   */
+  outputs?: string[];
   /** Logic parts (gates, flip-flops, 74HC chips): the component the logic engine runs. */
   logic?: () => Component;
   /** Breadboards: holes joined by one metal clip inside the board. */

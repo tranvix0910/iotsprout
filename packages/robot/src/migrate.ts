@@ -1,7 +1,13 @@
 import { z } from "zod";
 import { vec3 } from "./geometry";
 import { batteryParams, dcMotorParams } from "./params";
-import { ROBOT_SPEC_VERSION, robotSpec, type RobotSpec, type RobotSpecInput } from "./spec";
+import {
+  ROBOT_SPEC_VERSION,
+  robotSpec,
+  sensorMount,
+  type RobotSpec,
+  type RobotSpecInput,
+} from "./spec";
 
 /*
  * Upgrades saved robots to the current RobotSpec version. Each step takes the previous
@@ -39,6 +45,7 @@ export const robotSpecV1 = z.object({
     .max(8)
     .default([]),
   battery: batteryParams.optional(),
+  sensors: z.array(sensorMount).max(32).default([]),
 });
 export type RobotSpecV1 = z.input<typeof robotSpecV1>;
 
@@ -90,6 +97,7 @@ function v1ToV2(raw: unknown): RobotSpecInput {
       drive: w.motor && { params: w.motor.params, input: w.motor.actuator },
     })),
     battery: v1.battery && { params: v1.battery },
+    sensors: v1.sensors,
   };
 }
 

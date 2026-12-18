@@ -62,6 +62,50 @@ export const customShape = primitive.and(
   }),
 );
 
+/**
+ * Where a sensor sits on the robot and which circuit part (sim-core device model) it feeds.
+ * The sensor bridge (packages/world/src/sensors/bridge.ts) reads the world for each mount and
+ * sets the device's inputs. `position` is in the robot frame on the root body; `yaw` turns the
+ * sensor about +y (0 faces forward, positive to the left) and `pitch` tilts it (positive up,
+ * −90 looks straight down).
+ */
+export const sensorMount = z.object({
+  part: id,
+  kind: z.enum([
+    "sonar",
+    "ir-obstacle",
+    "tof",
+    "line",
+    "imu",
+    "compass",
+    "barometer",
+    "depth",
+    "gps",
+    "encoder",
+    "bumper",
+    "load-cell",
+    "color",
+    "power",
+    "lidar",
+    "wind",
+  ]),
+  position: vec3.default([0, 0, 0]),
+  yaw: finite.min(-360).max(360).default(0),
+  pitch: finite.min(-90).max(90).default(0),
+  /** Encoder: the driven joint (wheel) it counts. */
+  wheel: id.optional(),
+  /** Line sensors: eyes across the robot, sensor 1 on the left, and their spacing in m. */
+  eyes: z.number().int().min(1).max(16).optional(),
+  spacing: finite.positive().max(0.2).optional(),
+  /** Bumper: full size of the contact box, m. */
+  size: z
+    .tuple([finite.positive().max(2), finite.positive().max(2), finite.positive().max(2)])
+    .optional(),
+  /** Noise scale: 0 for exact readings, 1 for the bridge's defaults. */
+  noise: finite.min(0).max(10).default(1),
+});
+export type SensorMount = z.output<typeof sensorMount>;
+
 export const bodySpec = z.object({
   id,
   /** Origin of the body in the robot frame at rest. */
@@ -109,6 +153,8 @@ export const robotSpec = z
     /** The first body is the root (the chassis or frame). */
     bodies: z.array(bodySpec).min(1).max(64),
     joints: z.array(jointSpec).max(64).default([]),
+    /** Sensors fed from the world (T15.3). */
+    sensors: z.array(sensorMount).max(32).default([]),
     /**
      * The pack that feeds every motor: a part instance with battery data, or params directly.
      * Without one, motors see their rated voltage (a bench supply).

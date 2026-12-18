@@ -13,7 +13,9 @@ describe("modules drawn by IoTSprout", () => {
     for (const p of def.pins) expect(markup).toContain(`>${p.name}<`);
     expect(markup).not.toMatch(/<script|on[a-z]+=/i);
     // Live values the drawing reacts to are all declared, with their idle values.
-    const keys = [...markup.matchAll(/data-(?:show|hide|rotate|text)="([^"]+)"/g)].map((m) => m[1]);
+    const keys = [...markup.matchAll(/data-(?:show|hide|rotate|text|opacity|fill)="([^"]+)"/g)].map(
+      (m) => m[1],
+    );
     for (const key of keys) expect(Object.keys(def.live ?? {})).toContain(key);
     // A part with a model or behaviors does something when run.
     expect(def.model !== undefined || def.behaviors.length > 0).toBe(true);
@@ -38,6 +40,8 @@ describe("modules drawn by IoTSprout", () => {
       "epaper-565": [600, 448],
       "epaper-750": [800, 480],
       "ssd1306-i2c": [128, 64],
+      "max7219-matrix": [8, 8],
+      "max7219-matrix-4": [32, 8],
     };
     for (const [type, [w, h]] of Object.entries(sizes)) {
       const def = MODULES.find((d) => d.type === type)!;
@@ -157,5 +161,30 @@ describe("module bindings", () => {
     expect(b.drv!.pins).toMatchObject({ STEP: "D3", DIR: "D4", VMOT: "high", VDD: "high" });
     expect(b.hb!.pins).toMatchObject({ EN1: "D9", VCC1: "high", VCC2: "high", "GND.1": "low" });
     expect(b.drv!.props).toEqual({ stepsPerRev: 200 });
+  });
+});
+
+describe("motor bindings", () => {
+  it("binds a DC motor's terminals to the driver outputs it is wired to", () => {
+    const p = circuit(
+      [
+        { id: "drv", type: "l298n" },
+        { id: "m", type: "dc-motor" },
+        { id: "m2", type: "dc-motor" },
+      ],
+      [
+        "drv:ENA uno:9",
+        "drv:12V uno:VIN",
+        "m:+ drv:OUT1",
+        "m:- drv:OUT2",
+        "m2:+ uno:7",
+        "m2:- uno:GND.1",
+      ],
+    );
+    const b = Object.fromEntries(modelBindings(p).map((x) => [x.part, x]));
+    expect(b.m!.pins).toEqual({ "+": "drv:OUT1", "-": "drv:OUT2" });
+    expect(b.m2!.pins).toEqual({ "+": "D7", "-": "low" });
+    expect(b.drv!.pins).toMatchObject({ ENA: "D9", "12V": "high", OUT1: undefined });
+    expect(b.drv!.props).toEqual({ enaJumper: true, enbJumper: true });
   });
 });

@@ -45,3 +45,6 @@ export { headingOf, rotate, yaw, type Quat, type V3 } from "./math";
 export { createSession, type PhysicsSession, type RobotLoad } from "./session";
 export { physicsFactory, type BridgeFactory } from "./physicsFactory";
 export { servoPlugin, stepperPlugin, type ShaftMount } from "./forces/joints";
+export { sensorBridge, sensorPlugin } from "./sensors/bridge";
+export * from "./sensors/physics";
+export { sensorMount, type SensorMount } from "@iotsprout/robot";

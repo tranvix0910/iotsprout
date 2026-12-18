@@ -389,6 +389,12 @@ export function Workbench({
                       : "Stopped"}
           </span>
           {info}
+          {partDef(project.board).board!.engine === "esp32" && (
+            <span className="text-amber-300" data-testid="esp32-realtime-note">
+              ESP32 runs on a server, not in step with the 3D physics. For robots, drones and other
+              fast control loops, use the Uno, Nano, Mega or Pico.
+            </span>
+          )}
         </div>
 
         <div className="flex min-h-0 flex-1 flex-col xl:flex-row">

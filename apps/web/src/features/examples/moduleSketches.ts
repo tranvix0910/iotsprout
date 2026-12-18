@@ -902,3 +902,856 @@ void setup() {
 
 void loop() {}
 `;
+
+export const MAX7219_MATRIX = `// MAX7219 8x8 LED matrix: a smiley, then a dot that runs across the rows. LedControl talks
+// to the chip on DIN (pin 11), CLK (pin 13) and CS (pin 10).
+#include <LedControl.h>
+
+LedControl matrix(11, 13, 10, 1); // DIN, CLK, CS, one module
+
+const byte SMILEY[8] = {
+  0b00111100,
+  0b01000010,
+  0b10100101,
+  0b10000001,
+  0b10100101,
+  0b10011001,
+  0b01000010,
+  0b00111100,
+};
+
+void setup() {
+  Serial.begin(9600);
+  matrix.shutdown(0, false); // the chip starts in shutdown mode
+  matrix.setIntensity(0, 8); // brightness 0-15
+  matrix.clearDisplay(0);
+}
+
+void loop() {
+  for (int row = 0; row < 8; row++) matrix.setRow(0, row, SMILEY[row]);
+  Serial.println("smiley");
+  delay(1500);
+  matrix.clearDisplay(0);
+  for (int i = 0; i < 64; i++) {
+    matrix.setLed(0, i / 8, i % 8, true);
+    delay(20);
+    matrix.setLed(0, i / 8, i % 8, false);
+  }
+}
+`;
+
+export const MAX7219_MATRIX_4 = `// Four chained MAX7219 matrices (the 4-in-1 module) scroll "HI!" from right to left.
+// Device 0 is the matrix nearest the input header, on the right.
+#include <LedControl.h>
+
+const int MODULES = 4;
+const int WIDTH = MODULES * 8;
+LedControl matrix(11, 13, 10, MODULES); // DIN, CLK, CS
+
+// Columns of each letter, left to right; bit 0 is the top row.
+const byte TEXT[] = {
+  0x7F, 0x08, 0x08, 0x7F, 0x00, // H
+  0x41, 0x7F, 0x41, 0x00,       // I
+  0x5F, 0x00, 0x00, 0x00,       // !
+};
+const int TEXT_LEN = sizeof(TEXT);
+
+void setup() {
+  Serial.begin(9600);
+  for (int m = 0; m < MODULES; m++) {
+    matrix.shutdown(m, false);
+    matrix.setIntensity(m, 4);
+    matrix.clearDisplay(m);
+  }
+}
+
+// Draw the text with its first column at x (0 = leftmost LED), one setRow per row and module.
+void draw(int x) {
+  for (int row = 0; row < 8; row++) {
+    for (int m = 0; m < MODULES; m++) {
+      byte bits = 0;
+      for (int c = 0; c < 8; c++) {
+        int i = (MODULES - 1 - m) * 8 + c - x; // module 0 is on the right
+        if (i >= 0 && i < TEXT_LEN && (TEXT[i] >> row) & 1) bits |= 0x80 >> c;
+      }
+      matrix.setRow(m, row, bits);
+    }
+  }
+}
+
+void loop() {
+  for (int x = WIDTH; x > -TEXT_LEN; x--) {
+    draw(x);
+    delay(40);
+  }
+  Serial.println("scrolled");
+}
+`;
+
+export const TM1637 = `// TM1637 4-digit display: a clock-style mm:ss counter with a blinking colon, brightness
+// stepping up every 10 seconds. CLK on pin 2, DIO on pin 3.
+#include <TM1637Display.h>
+
+TM1637Display display(2, 3);
+
+void setup() {
+  Serial.begin(9600);
+  display.setBrightness(0);
+  display.clear();
+}
+
+void loop() {
+  unsigned long s = millis() / 1000;
+  int shown = (s / 60) * 100 + s % 60;
+  bool colon = (millis() / 500) % 2 == 0;
+  display.setBrightness((s / 10) % 8);
+  display.showNumberDecEx(shown, colon ? 0b01000000 : 0, true);
+  static unsigned long printed = 99999;
+  if (s != printed) {
+    printed = s;
+    Serial.print("time ");
+    Serial.println(shown);
+  }
+  delay(100);
+}
+`;
+
+export const MFRC522_READER = `// RC522 RFID reader: prints each card's UID and the text in block 4. Tick "Card on the
+// reader" in the properties panel to present the card; change its UID there.
+// SDA (chip select) on pin 10, RST on pin 9, SCK 13, MOSI 11, MISO 12.
+#include <SPI.h>
+#include <MFRC522.h>
+
+MFRC522 rfid(10, 9);
+MFRC522::MIFARE_Key key;
+
+void setup() {
+  Serial.begin(9600);
+  SPI.begin();
+  rfid.PCD_Init();
+  for (byte i = 0; i < 6; i++) key.keyByte[i] = 0xFF; // factory key A
+  Serial.println("Present a card");
+}
+
+void loop() {
+  if (!rfid.PICC_IsNewCardPresent() || !rfid.PICC_ReadCardSerial()) return;
+  Serial.print("Card UID:");
+  for (byte i = 0; i < rfid.uid.size; i++) {
+    Serial.print(rfid.uid.uidByte[i] < 0x10 ? " 0" : " ");
+    Serial.print(rfid.uid.uidByte[i], HEX);
+  }
+  Serial.println();
+
+  byte block = 4;
+  if (rfid.PCD_Authenticate(MFRC522::PICC_CMD_MF_AUTH_KEY_A, block, &key, &rfid.uid) ==
+      MFRC522::STATUS_OK) {
+    byte text[16] = "Hello, IoT!";
+    rfid.MIFARE_Write(block, text, 16);
+    byte buffer[18];
+    byte size = sizeof(buffer);
+    if (rfid.MIFARE_Read(block, buffer, &size) == MFRC522::STATUS_OK) {
+      Serial.print("Block 4: ");
+      Serial.println((char *)buffer);
+    }
+  }
+  rfid.PICC_HaltA();
+  rfid.PCD_StopCrypto1();
+}
+`;
+
+export const DC_MOTOR = `// DC motor: an L293D drives the motor between OUT1 and OUT2. EN1 (pin 9) sets the speed with
+// PWM; IN1 (pin 8) and IN2 (pin 7) set the direction. Both inputs the same brakes it.
+const int EN1 = 9, IN1 = 8, IN2 = 7;
+
+void spin(bool forward, int speed) {
+  digitalWrite(IN1, forward ? HIGH : LOW);
+  digitalWrite(IN2, forward ? LOW : HIGH);
+  analogWrite(EN1, speed);
+  Serial.print(forward ? "forward " : "backward ");
+  Serial.println(speed);
+  delay(1500);
+}
+
+void setup() {
+  Serial.begin(9600);
+  pinMode(EN1, OUTPUT);
+  pinMode(IN1, OUTPUT);
+  pinMode(IN2, OUTPUT);
+}
+
+void loop() {
+  spin(true, 255);
+  spin(true, 128); // half the voltage on average: half the speed
+  spin(false, 255);
+  digitalWrite(IN1, LOW);
+  digitalWrite(IN2, LOW);
+  Serial.println("brake");
+  delay(1000);
+}
+`;
+
+export const L298N = `// L298N: two DC motors. Motor A's ENA jumper is off, so pin 9's PWM sets its speed; motor B's
+// ENB jumper is on, so it always runs at full speed. IN1/IN2 and IN3/IN4 set the directions.
+const int ENA = 9, IN1 = 8, IN2 = 7, IN3 = 5, IN4 = 4;
+
+void setup() {
+  Serial.begin(9600);
+  pinMode(ENA, OUTPUT);
+  pinMode(IN1, OUTPUT);
+  pinMode(IN2, OUTPUT);
+  pinMode(IN3, OUTPUT);
+  pinMode(IN4, OUTPUT);
+}
+
+void loop() {
+  // A and B forward; A speeds up.
+  digitalWrite(IN1, HIGH);
+  digitalWrite(IN2, LOW);
+  digitalWrite(IN3, HIGH);
+  digitalWrite(IN4, LOW);
+  for (int speed = 64; speed <= 255; speed += 191) {
+    analogWrite(ENA, speed);
+    Serial.print("A forward ");
+    Serial.println(speed);
+    delay(1500);
+  }
+  // Both backward at full speed.
+  digitalWrite(IN1, LOW);
+  digitalWrite(IN2, HIGH);
+  digitalWrite(IN3, LOW);
+  digitalWrite(IN4, HIGH);
+  Serial.println("both backward");
+  delay(1500);
+  // Brake both.
+  digitalWrite(IN2, LOW);
+  digitalWrite(IN4, LOW);
+  Serial.println("brake");
+  delay(1000);
+}
+`;
+
+export const ULN2003 = `// 28BYJ-48 stepper on a ULN2003 board: one output turn with full steps (2048 per turn, the
+// Stepper library), then one turn back with half steps (4096 per turn, written by hand).
+// The board's LEDs A-D show which coils are on.
+#include <Stepper.h>
+
+const int IN1 = 8, IN2 = 9, IN3 = 10, IN4 = 11;
+const int FULL_STEPS = 2048;
+// The library energizes its pins 1+3, 2+3, 2+4, 1+4, so give it IN1, IN3, IN2, IN4.
+Stepper motor(FULL_STEPS, IN1, IN3, IN2, IN4);
+
+// Half steps: one coil, then two neighbours, then the next one alone.
+const byte HALF[8] = {0b0001, 0b0011, 0b0010, 0b0110, 0b0100, 0b1100, 0b1000, 0b1001};
+
+void coils(byte bits) {
+  digitalWrite(IN1, bits & 1);
+  digitalWrite(IN2, bits & 2);
+  digitalWrite(IN3, bits & 4);
+  digitalWrite(IN4, bits & 8);
+}
+
+void setup() {
+  Serial.begin(9600);
+  motor.setSpeed(10); // rpm; the 28BYJ-48 manages about 15 at 5 V
+}
+
+void loop() {
+  Serial.println("full steps: one turn forward");
+  motor.step(FULL_STEPS);
+  delay(500);
+  Serial.println("half steps: one turn back");
+  for (int i = 4096; i > 0; i--) {
+    coils(HALF[i & 7]);
+    delay(2);
+  }
+  coils(0); // coils off: it holds by its gearbox and does not heat up
+  delay(500);
+}
+`;
+
+// Robot sensors (Phase 15). Each runs unchanged in the 3D sandbox, where the world feeds it.
+
+export const VL53L0X = `// VL53L0X laser distance sensor: prints the distance in millimetres. The Pololu VL53L0X
+// library talks to the sensor over I2C (SDA A4, SCL A5). Select the sensor to move the target.
+#include <Wire.h>
+#include <VL53L0X.h>
+
+VL53L0X tof;
+
+void setup() {
+  Serial.begin(115200);
+  Wire.begin();
+  tof.setTimeout(500);
+  if (!tof.init()) {
+    Serial.println("no sensor");
+    for (;;) {}
+  }
+  Serial.println("ok");
+}
+
+void loop() {
+  uint16_t mm = tof.readRangeSingleMillimeters();
+  if (tof.timeoutOccurred()) Serial.println("timeout");
+  else Serial.println(mm);
+}
+`;
+
+export const VL53L1X = `// VL53L1X long-range laser distance sensor (up to 4 m in long mode): prints the distance in
+// mm and the range status. Select the sensor to move the target past its range.
+#include <Wire.h>
+#include <VL53L1X.h>
+
+VL53L1X tof;
+
+void setup() {
+  Serial.begin(115200);
+  Wire.begin();
+  tof.setTimeout(500);
+  if (!tof.init()) {
+    Serial.println("no sensor");
+    for (;;) {}
+  }
+  tof.setDistanceMode(VL53L1X::Long);
+  tof.setMeasurementTimingBudget(50000);
+  tof.startContinuous(50);
+  Serial.println("ok");
+}
+
+void loop() {
+  uint16_t mm = tof.read();
+  Serial.print(mm);
+  Serial.print(' ');
+  Serial.println(VL53L1X::rangeStatusToString(tof.ranging_data.range_status));
+}
+`;
+
+export const QMC5883L = `// QMC5883L compass (GY-271): reads the X, Y and Z field registers and prints the heading,
+// atan2(Y, X), in degrees from magnetic north. Select the module to turn it.
+#include <Wire.h>
+
+const byte QMC = 0x0D;
+
+void writeReg(byte reg, byte value) {
+  Wire.beginTransmission(QMC);
+  Wire.write(reg);
+  Wire.write(value);
+  Wire.endTransmission();
+}
+
+void setup() {
+  Serial.begin(115200);
+  Wire.begin();
+  writeReg(0x0B, 0x01); // SET/RESET period, as the datasheet recommends
+  writeReg(0x09, 0x1D); // continuous, 200 Hz, 8 G, OSR 512
+  Wire.beginTransmission(QMC);
+  Wire.write(0x0D);
+  Wire.endTransmission();
+  Wire.requestFrom(QMC, (byte)1);
+  Serial.print("id ");
+  Serial.println(Wire.read(), HEX);
+}
+
+void loop() {
+  Wire.beginTransmission(QMC);
+  Wire.write(0x00);
+  Wire.endTransmission();
+  Wire.requestFrom(QMC, (byte)6);
+  int x = Wire.read() | (Wire.read() << 8);
+  int y = Wire.read() | (Wire.read() << 8);
+  int z = Wire.read() | (Wire.read() << 8);
+  float heading = atan2(y, x) * 180.0 / PI;
+  if (heading < 0) heading += 360;
+  Serial.print(x);
+  Serial.print(' ');
+  Serial.print(y);
+  Serial.print(' ');
+  Serial.print(z);
+  Serial.print(' ');
+  Serial.println(heading, 1);
+  delay(50);
+}
+`;
+
+export const HMC5883L = `// HMC5883L compass (GY-273): continuous mode at 15 Hz, data in the order X, Z, Y. Prints the
+// raw axes and the heading in degrees from magnetic north.
+#include <Wire.h>
+
+const byte HMC = 0x1E;
+
+void setup() {
+  Serial.begin(115200);
+  Wire.begin();
+  Wire.beginTransmission(HMC);
+  Wire.write(0x00);
+  Wire.write(0x70); // 8 samples averaged, 15 Hz
+  Wire.write(0x20); // gain 1090 LSB/G
+  Wire.write(0x00); // continuous measurement
+  Wire.endTransmission();
+  Wire.beginTransmission(HMC);
+  Wire.write(10);
+  Wire.endTransmission();
+  Wire.requestFrom(HMC, (byte)3);
+  Serial.print("id ");
+  while (Wire.available()) Serial.write(Wire.read());
+  Serial.println();
+  delay(70);
+}
+
+void loop() {
+  Wire.beginTransmission(HMC);
+  Wire.write(0x03);
+  Wire.endTransmission();
+  Wire.requestFrom(HMC, (byte)6);
+  int x = (Wire.read() << 8) | Wire.read();
+  int z = (Wire.read() << 8) | Wire.read();
+  int y = (Wire.read() << 8) | Wire.read();
+  float heading = atan2(y, x) * 180.0 / PI;
+  if (heading < 0) heading += 360;
+  Serial.print(x);
+  Serial.print(' ');
+  Serial.print(y);
+  Serial.print(' ');
+  Serial.print(z);
+  Serial.print(' ');
+  Serial.println(heading, 1);
+  delay(70);
+}
+`;
+
+export const MS5837 = `// MS5837-30BA depth sensor (Blue Robotics Bar30): pressure in mbar, water temperature and the
+// depth in metres of sea water. Select the sensor to dive.
+#include <Wire.h>
+#include "MS5837.h"
+
+MS5837 sensor;
+
+void setup() {
+  Serial.begin(115200);
+  Wire.begin();
+  if (!sensor.init()) {
+    Serial.println("no sensor");
+    for (;;) {}
+  }
+  sensor.setModel(MS5837::MS5837_30BA);
+  sensor.setFluidDensity(1029); // sea water
+  Serial.println("ok");
+}
+
+void loop() {
+  sensor.read();
+  Serial.print(sensor.pressure(), 1);
+  Serial.print(' ');
+  Serial.print(sensor.temperature(), 2);
+  Serial.print(' ');
+  Serial.println(sensor.depth(), 2);
+  delay(100);
+}
+`;
+
+export const INA219 = `// INA219 current sensor: battery voltage, shunt voltage, current and power, as a robot
+// monitors its battery. Select the module to change the load.
+#include <Wire.h>
+#include <Adafruit_INA219.h>
+
+Adafruit_INA219 ina;
+
+void setup() {
+  Serial.begin(115200);
+  if (!ina.begin()) {
+    Serial.println("no sensor");
+    for (;;) {}
+  }
+  Serial.println("ok");
+}
+
+void loop() {
+  Serial.print(ina.getBusVoltage_V(), 3);
+  Serial.print(' ');
+  Serial.print(ina.getShuntVoltage_mV(), 2);
+  Serial.print(' ');
+  Serial.print(ina.getCurrent_mA(), 1);
+  Serial.print(' ');
+  Serial.println(ina.getPower_mW(), 0);
+  delay(100);
+}
+`;
+
+export const TCS34725 = `// TCS34725 colour sensor: raw red, green, blue and clear counts, and a name for the colour.
+// Select the sensor to change the surface it sees.
+#include <Wire.h>
+#include <Adafruit_TCS34725.h>
+
+Adafruit_TCS34725 tcs(TCS34725_INTEGRATIONTIME_50MS, TCS34725_GAIN_4X);
+
+void setup() {
+  Serial.begin(115200);
+  if (!tcs.begin()) {
+    Serial.println("no sensor");
+    for (;;) {}
+  }
+  Serial.println("ok");
+}
+
+void loop() {
+  uint16_t r, g, b, c;
+  tcs.getRawData(&r, &g, &b, &c);
+  const char *name = "white";
+  if (c < 300) name = "black";
+  else if (r > g * 2 && r > b * 2) name = "red";
+  else if (g > r * 2 && g > b * 2) name = "green";
+  else if (b > r * 2 && b > g * 2) name = "blue";
+  Serial.print(r);
+  Serial.print(' ');
+  Serial.print(g);
+  Serial.print(' ');
+  Serial.print(b);
+  Serial.print(' ');
+  Serial.print(c);
+  Serial.print(' ');
+  Serial.println(name);
+}
+`;
+
+export const ROBOT_INPUTS = `// Robot inputs in one sketch: an IR obstacle sensor (D2), a bumper limit switch (D3), a wheel
+// encoder (A on D4, B on D5) and a QTR-8RC line sensor array (sensors 1-8 on D6-D13). Each
+// QTR channel is read by timing: high times are long over black and short over white.
+const int OBSTACLE = 2;
+const int LIMIT = 3;
+const int ENC_A = 4;
+const int ENC_B = 5;
+const int QTR[8] = {6, 7, 8, 9, 10, 11, 12, 13};
+long ticks = 0;
+int lastA = 0;
+
+void readQtr(unsigned int *t) {
+  for (int i = 0; i < 8; i++) {
+    pinMode(QTR[i], OUTPUT);
+    digitalWrite(QTR[i], HIGH);
+  }
+  delayMicroseconds(10);
+  for (int i = 0; i < 8; i++) {
+    pinMode(QTR[i], INPUT);
+    t[i] = 3000;
+  }
+  unsigned long start = micros();
+  unsigned long now;
+  while ((now = micros() - start) < 3000) {
+    for (int i = 0; i < 8; i++)
+      if (t[i] == 3000 && digitalRead(QTR[i]) == LOW) t[i] = now;
+  }
+}
+
+void setup() {
+  Serial.begin(115200);
+  pinMode(OBSTACLE, INPUT);
+  pinMode(LIMIT, INPUT_PULLUP);
+  pinMode(ENC_A, INPUT);
+  pinMode(ENC_B, INPUT);
+  lastA = digitalRead(ENC_A);
+}
+
+void loop() {
+  unsigned long until = millis() + 50;
+  while (millis() < until) {
+    int a = digitalRead(ENC_A);
+    if (a != lastA) {
+      ticks += (a == digitalRead(ENC_B)) ? -1 : 1;
+      lastA = a;
+    }
+  }
+  unsigned int t[8];
+  readQtr(t);
+  Serial.print(digitalRead(OBSTACLE) == LOW ? "obstacle" : "clear");
+  Serial.print(' ');
+  Serial.print(digitalRead(LIMIT) == LOW ? "pressed" : "open");
+  Serial.print(' ');
+  Serial.print(ticks);
+  for (int i = 0; i < 8; i++) {
+    Serial.print(' ');
+    Serial.print(t[i]);
+  }
+  Serial.println();
+}
+`;
+
+export const RC_PPM = `// RC receiver PPM on D2: the time between falling edges is each channel's pulse width in
+// microseconds (1000-2000); a gap over 3 ms starts a new frame. Move the sliders (sticks).
+volatile unsigned int ch[8];
+volatile byte idx = 0;
+volatile unsigned long last = 0;
+
+void edge() {
+  unsigned long now = micros();
+  unsigned long w = now - last;
+  last = now;
+  if (w > 3000) idx = 0;
+  else if (idx < 8) ch[idx++] = w;
+}
+
+void setup() {
+  Serial.begin(115200);
+  pinMode(2, INPUT);
+  attachInterrupt(digitalPinToInterrupt(2), edge, FALLING);
+}
+
+void loop() {
+  delay(100);
+  noInterrupts();
+  unsigned int c[4] = {ch[0], ch[1], ch[2], ch[3]};
+  interrupts();
+  for (int i = 0; i < 4; i++) {
+    Serial.print(c[i]);
+    Serial.print(i < 3 ? ' ' : '\\n');
+  }
+}
+`;
+
+export const RC_SBUS = `// RC receiver SBUS on the Mega's Serial1 (RX1, pin 19), uninverted pad: 100000 baud 8E2,
+// 25-byte frames starting with 0x0F, 16 channels of 11 bits. Turn the transmitter off to see
+// the failsafe flag.
+byte frame[25];
+byte n = 0;
+
+void setup() {
+  Serial.begin(115200);
+  Serial1.begin(100000, SERIAL_8E2);
+}
+
+void loop() {
+  while (Serial1.available()) {
+    byte b = Serial1.read();
+    if (n == 0 && b != 0x0F) continue;
+    frame[n++] = b;
+    if (n < 25) continue;
+    n = 0;
+    if (frame[24] != 0x00) continue;
+    unsigned int c[4];
+    c[0] = (frame[1] | frame[2] << 8) & 0x7FF;
+    c[1] = (frame[2] >> 3 | frame[3] << 5) & 0x7FF;
+    c[2] = (frame[3] >> 6 | frame[4] << 2 | frame[5] << 10) & 0x7FF;
+    c[3] = (frame[5] >> 1 | frame[6] << 7) & 0x7FF;
+    static unsigned long printed = 0;
+    if (millis() - printed < 100) continue;
+    printed = millis();
+    for (int i = 0; i < 4; i++) {
+      Serial.print(((long)c[i] - 992) * 5 / 8 + 1500);
+      Serial.print(' ');
+    }
+    Serial.println(frame[23] & 0x08 ? "failsafe" : "ok");
+  }
+}
+`;
+
+export const WIND = `// Wind vane and anemometer: the vane's resistor ladder on A0 gives the direction, the cups
+// close a reed switch on D2 once per turn (2.4 km/h per closure per second).
+const float VANE_V[16] = {3.84, 1.98, 2.25, 0.41, 0.45, 0.32, 0.90, 0.62,
+                          1.40, 1.19, 3.08, 2.93, 4.62, 4.04, 4.33, 3.43};
+volatile unsigned int closures = 0;
+
+void count() { closures++; }
+
+void setup() {
+  Serial.begin(115200);
+  pinMode(2, INPUT_PULLUP);
+  attachInterrupt(digitalPinToInterrupt(2), count, FALLING);
+}
+
+void loop() {
+  closures = 0;
+  delay(1000);
+  float kmh = closures * 2.4;
+  float v = analogRead(A0) * 5.0 / 1023;
+  int best = 0;
+  for (int i = 1; i < 16; i++)
+    if (fabs(VANE_V[i] - v) < fabs(VANE_V[best] - v)) best = i;
+  Serial.print(kmh, 1);
+  Serial.print(" km/h from ");
+  Serial.println(best * 22.5, 1);
+}
+`;
+
+export const LIDAR = `// RPLIDAR A1 360-degree laser scanner on the Mega's Serial1, 115200 baud: asks for its health,
+// starts a scan and prints the nearest distance ahead, right, behind and left after each turn.
+// Off the 3D sandbox it sits in the middle of a 4 m x 3 m room.
+float nearest[4];
+float best[4];
+
+void request(byte cmd) {
+  Serial1.write(0xA5);
+  Serial1.write(cmd);
+}
+
+bool readBytes(byte *buf, int n) {
+  unsigned long t = millis();
+  for (int i = 0; i < n;) {
+    if (Serial1.available()) buf[i++] = Serial1.read();
+    else if (millis() - t > 500) return false;
+  }
+  return true;
+}
+
+void setup() {
+  Serial.begin(115200);
+  Serial1.begin(115200);
+  delay(10);
+  request(0x52); // GET_HEALTH
+  byte d[10];
+  if (!readBytes(d, 10) || d[0] != 0xA5 || d[1] != 0x5A) {
+    Serial.println("no lidar");
+    for (;;) {}
+  }
+  Serial.print("health ");
+  Serial.println(d[7]);
+  request(0x20); // SCAN
+  readBytes(d, 7);
+  for (int i = 0; i < 4; i++) best[i] = 99;
+}
+
+void loop() {
+  byte s[5];
+  if (!readBytes(s, 5)) return;
+  bool start = s[0] & 1;
+  if (start == ((s[0] >> 1) & 1) || !(s[1] & 1)) return; // out of sync
+  float angle = ((s[1] >> 1) | (s[2] << 7)) / 64.0;
+  float mm = (s[3] | (s[4] << 8)) / 4.0;
+  if (start) {
+    for (int i = 0; i < 4; i++) {
+      Serial.print(best[i] * 1000, 0);
+      Serial.print(i < 3 ? ' ' : '\\n');
+      best[i] = 99;
+    }
+  }
+  for (int i = 0; i < 4; i++) {
+    float diff = fabs(angle - i * 90.0);
+    if (diff > 180) diff = 360 - diff;
+    if (diff < 2 && mm > 0) best[i] = min(best[i], mm / 1000);
+  }
+}
+`;
+
+export const DHT11 = `// DHT11: read temperature and humidity every 2 seconds. The DHT11 reports whole degrees and
+// whole percent, 0-50 C and 20-90 %. Select the sensor to change its readings.
+#include <DHT.h>
+
+DHT dht(2, DHT11);
+
+void setup() {
+  Serial.begin(9600);
+  dht.begin();
+}
+
+void loop() {
+  delay(2000);
+  float t = dht.readTemperature();
+  float h = dht.readHumidity();
+  if (isnan(t) || isnan(h)) {
+    Serial.println("No reading from the DHT11");
+    return;
+  }
+  Serial.print("Temperature: ");
+  Serial.print(t, 0);
+  Serial.print(" C  Humidity: ");
+  Serial.print(h, 0);
+  Serial.println(" %");
+}
+`;
+
+export const DS18B20 = `// DS18B20: a 1-Wire thermometer on pin 2. OneWire talks to the bus and DallasTemperature
+// asks the sensor to convert (750 ms at 12 bits), then reads its scratchpad.
+// Select the sensor to change the temperature.
+#include <OneWire.h>
+#include <DallasTemperature.h>
+
+OneWire oneWire(2);
+DallasTemperature sensors(&oneWire);
+
+void setup() {
+  Serial.begin(9600);
+  sensors.begin();
+  Serial.print("Sensors found: ");
+  Serial.println(sensors.getDeviceCount());
+}
+
+void loop() {
+  sensors.requestTemperatures();
+  float t = sensors.getTempCByIndex(0);
+  if (t == DEVICE_DISCONNECTED_C) {
+    Serial.println("No DS18B20 on pin 2");
+  } else {
+    Serial.print("Temperature: ");
+    Serial.print(t, 2);
+    Serial.println(" C");
+  }
+  delay(1000);
+}
+`;
+
+export const SOIL_MOISTURE = `// Soil moisture: the capacitive sensor's AOUT on A0 falls as the soil gets wetter
+// (about 3.0 V dry, 1.2 V in water). The built-in LED asks for water when it is dry.
+// Select the sensor to change the moisture.
+const int DRY = 614; // analogRead in dry air
+const int WET = 245; // analogRead in water
+
+void setup() {
+  Serial.begin(9600);
+  pinMode(LED_BUILTIN, OUTPUT);
+}
+
+void loop() {
+  int raw = analogRead(A0);
+  int percent = constrain(map(raw, DRY, WET, 0, 100), 0, 100);
+  digitalWrite(LED_BUILTIN, percent < 30 ? HIGH : LOW);
+  Serial.print("Moisture: ");
+  Serial.print(percent);
+  Serial.print(" % (raw ");
+  Serial.print(raw);
+  Serial.println(percent < 30 ? ") water me!" : ")");
+  delay(500);
+}
+`;
+
+export const TTP223 = `// Touch: the TTP223 module's SIG on pin 2 is HIGH while its pad is touched.
+// Each new touch toggles the built-in LED. Tap the pad on the canvas while running.
+bool ledOn = false;
+int last = LOW;
+
+void setup() {
+  Serial.begin(9600);
+  pinMode(2, INPUT);
+  pinMode(LED_BUILTIN, OUTPUT);
+}
+
+void loop() {
+  int now = digitalRead(2);
+  if (now == HIGH && last == LOW) {
+    ledOn = !ledOn;
+    digitalWrite(LED_BUILTIN, ledOn);
+    Serial.println(ledOn ? "Touched: LED on" : "Touched: LED off");
+  }
+  last = now;
+  delay(10);
+}
+`;
+
+export const LINE_SENSOR = `// Line tracker: three TCRT5000 channels on pins 2, 3 and 4 read HIGH over a black line and
+// LOW over white ground. A line follower steers toward the sensor that sees the line.
+// Select the module to put the line under a sensor.
+void setup() {
+  Serial.begin(9600);
+  pinMode(2, INPUT);
+  pinMode(3, INPUT);
+  pinMode(4, INPUT);
+}
+
+void loop() {
+  bool left = digitalRead(2), middle = digitalRead(3), right = digitalRead(4);
+  Serial.print(left);
+  Serial.print(middle);
+  Serial.print(right);
+  if (middle && !left && !right) Serial.println(" straight");
+  else if (left) Serial.println(" turn left");
+  else if (right) Serial.println(" turn right");
+  else Serial.println(" line lost");
+  delay(300);
+}
+`;

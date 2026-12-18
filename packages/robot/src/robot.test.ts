@@ -216,19 +216,19 @@ describe("snap mounts", () => {
   });
 
   it("reports a mount cycle", () => {
-    const spec = robotSpec.parse({
-      version: ROBOT_SPEC_VERSION,
-      bodies: [
-        {
-          id: "b",
-          parts: [
-            { id: "a", part: "horn-disc", mount: { to: "c", onto: "face", snap: "hub" } },
-            { id: "c", part: "horn-disc", mount: { to: "a", onto: "face", snap: "hub" } },
-          ],
-        },
-      ],
-    });
-    expect(() => placeParts(spec)).toThrow(/cycle/);
+    const bodies = [
+      {
+        id: "b",
+        parts: [
+          { id: "a", part: "horn-disc", mount: { to: "c", onto: "face", snap: "hub" } },
+          { id: "c", part: "horn-disc", mount: { to: "a", onto: "face", snap: "hub" } },
+        ],
+      },
+    ];
+    // Refused by the schema, so a saved project cannot hold one.
+    const r = robotSpec.safeParse({ version: ROBOT_SPEC_VERSION, bodies });
+    expect(r.success).toBe(false);
+    expect(r.error?.issues.map((i) => i.message)).toContain('Mount cycle through part "a"');
   });
 });
 

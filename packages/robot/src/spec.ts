@@ -219,6 +219,24 @@ export const robotSpec = z
           });
       }),
     );
+    // A mount chain that loops back cannot be placed; refuse it here, not when the world builds.
+    const mountTo = new Map<string, string>();
+    for (const b of r.bodies) for (const p of b.parts) if (p.mount) mountTo.set(p.id, p.mount.to);
+    for (const start of mountTo.keys()) {
+      const seen = new Set<string>();
+      for (let cur: string | undefined = start; cur !== undefined; cur = mountTo.get(cur)) {
+        if (seen.has(cur)) {
+          if (cur === start)
+            ctx.addIssue({
+              code: "custom",
+              path: ["bodies"],
+              message: `Mount cycle through part "${start}"`,
+            });
+          break;
+        }
+        seen.add(cur);
+      }
+    }
     const joined = new Set<string>();
     r.joints.forEach((j, i) => {
       const path = ["joints", i];

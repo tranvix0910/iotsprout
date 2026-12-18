@@ -626,11 +626,15 @@ describe.skipIf(!URL_)("starter examples compile and run", { timeout: 60_000 }, 
         const p = project(id);
         p.board = board;
         p.parts = p.parts.map((x) => (x.id === "uno" ? { ...x, type: board } : x));
-        const res = await fetch(new URL("/compile", URL_), {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ code: p.code, board: partDef(board).board!.fqbn }),
-        });
+        const req = () =>
+          fetch(new URL("/compile", URL_), {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ code: p.code, board: partDef(board).board!.fqbn }),
+          });
+        // The tests before this one block the event loop for minutes, so the pooled keep-alive
+        // socket can be one the compiler already closed ("other side closed"): retry once.
+        const res = await req().catch(req);
         const body = (await res.json()) as { ok: boolean; hex?: string; log: string };
         expect(body.ok, body.log).toBe(true);
         const s = simulate({ hex: body.hex }, () => p);

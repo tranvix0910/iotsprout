@@ -44,6 +44,11 @@ export interface CanvasState {
   setWirePoints(id: string, points: Point[], gesture?: string): void;
   deleteWire(id: string): void;
   deleteSelection(): void;
+  /**
+   * Replace the robot or the sandbox a robot project stores next to its circuit (the Robot
+   * Builder and World Editor). Pass the same `gesture` for every step of one drag.
+   */
+  setSandbox(key: "robot" | "world", value: unknown, gesture?: string): void;
   undo(): void;
   redo(): void;
 }
@@ -225,6 +230,9 @@ export function createCanvasStore(initial: Project = emptyProject()) {
         if (s?.kind === "part") get().deletePart(s.id);
         else if (s?.kind === "wire") get().deleteWire(s.id);
       },
+
+      setSandbox: (key, value, gesture) =>
+        edit((p) => ({ ...p, [key]: value }), gesture && `${key}:${gesture}`),
 
       undo() {
         const { past, project, future } = get();

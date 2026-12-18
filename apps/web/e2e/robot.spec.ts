@@ -109,6 +109,29 @@ test.describe("robot sandbox", () => {
     await expect.poll(() => telemetry(page, "x"), { timeout: 10_000 }).not.toBe(x0);
     expect(errors).toEqual([]);
   });
+
+  test("transmitter keys reach a compiled PPM sketch and drive the RC car", async ({ page }) => {
+    const slow = { timeout: 45_000 };
+    const errors: string[] = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    await page.goto("/playground?example=robot-rc-car");
+    await expect(page.locator('[data-part="rx1"]')).toBeVisible();
+    await page.getByRole("tab", { name: "Sandbox" }).click();
+    await run(page);
+    const serial = page.getByTestId("serial");
+    // Sticks centred: the sketch decodes 1500 µs on channels 1 and 2.
+    await page.getByTestId("transmitter-on").check();
+    await expect(serial).toContainText(/ch1 1[45]\d\d ch2 1[45]\d\d/, slow);
+    const x0 = parseFloat(await telemetry(page, "x"));
+    await page.getByLabel(/^Sandbox view/).focus();
+    await page.keyboard.down("KeyW");
+    await expect(serial).toContainText(/ch2 (199\d|200\d)/, slow);
+    await expect
+      .poll(async () => parseFloat(await telemetry(page, "x")) - x0, slow)
+      .toBeGreaterThan(0.1);
+    await page.keyboard.up("KeyW");
+    expect(errors).toEqual([]);
+  });
 });
 
 test("the transmitter turns keys into RC channel pulses", async ({ page }) => {

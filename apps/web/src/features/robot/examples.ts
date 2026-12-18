@@ -11,6 +11,12 @@ export const ROBOT_EXAMPLE_LIST = [
     summary:
       "A 2WD car in a walled room drives forward and turns away from walls (open the Sandbox tab).",
   },
+  {
+    id: "robot-rc-car",
+    title: "Robot: 2WD RC car",
+    summary:
+      "Drive a 2WD car with the virtual transmitter (W/S, A/D) through an RC receiver's PPM on D2.",
+  },
 ];
 
 export async function loadRobotExample(id: string): Promise<RobotProject | undefined> {

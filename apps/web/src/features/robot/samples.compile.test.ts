@@ -11,16 +11,21 @@ import { ROBOT_EXAMPLES } from "./samples";
 
 const URL_ = process.env.COMPILER_URL;
 
+async function compile(code: string) {
+  const res = await fetch(new URL("/compile", URL_), {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ code, board: "arduino:avr:uno" }),
+  });
+  const body = (await res.json()) as { ok: boolean; hex?: string; log: string };
+  expect(body.ok, body.log).toBe(true);
+  return body;
+}
+
 describe.skipIf(!URL_)("sample robot projects", { timeout: 120_000 }, () => {
   it("the obstacle avoider drives, sees the wall and turns before touching it", async () => {
     const { project } = ROBOT_EXAMPLES[0]!;
-    const res = await fetch(new URL("/compile", URL_), {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ code: project.code, board: "arduino:avr:uno" }),
-    });
-    const body = (await res.json()) as { ok: boolean; hex?: string; log: string };
-    expect(body.ok, body.log).toBe(true);
+    const body = await compile(project.code);
 
     let t = 0;
     const queue: (() => void)[] = [];
@@ -57,5 +62,55 @@ describe.skipIf(!URL_)("sample robot projects", { timeout: 120_000 }, () => {
     const cm = serial.trim().split(/\r?\n/).map(Number);
     expect(Math.min(...cm)).toBeLessThan(25);
     expect(last.inputs["l298n1:A"]).toBeDefined();
+  });
+
+  it("the RC car follows the transmitter's channels through the receiver's PPM", async () => {
+    const { project } = ROBOT_EXAMPLES.find((e) => e.id === "robot-rc-car")!;
+    const body = await compile(project.code);
+    let t = 0;
+    const queue: (() => void)[] = [];
+    let last: PhysicsTelemetry | undefined;
+    let serial = "";
+    const host = new SimulationHost(
+      (m: FromWorker) => {
+        if (m.type === "error") throw new Error(m.message);
+        if (m.type === "serial") serial += m.text;
+        if (m.type === "poses" && m.telemetry) last = m.telemetry;
+      },
+      { now: () => t, schedule: (fn) => queue.push(fn), budgetMs: 1e9 },
+      physicsFactory([actuatorBridge(), sensorBridge]),
+    );
+    host.handle({ type: "load", hex: body.hex, board: "uno", models: modelBindings(project) });
+    host.handle({ type: "robot", robot: project.robot, world: project.world, seed: 1 });
+    await host.robotReady;
+    const runMs = (ms: number) => {
+      for (let i = 0; i < ms / 16; i++) {
+        t += 16;
+        queue.shift()?.();
+      }
+      return last!;
+    };
+    // The same messages the Transmitter sends (channelMicros: sticks centred).
+    const sticks = (roll: number, pitch: number) => {
+      host.handle({ type: "input", part: "rx1", name: "ch1", value: roll });
+      host.handle({ type: "input", part: "rx1", name: "ch2", value: pitch });
+    };
+    sticks(1500, 1500);
+    const rest = runMs(1000);
+    expect(serial).toMatch(/ch1 1[45]\d\d ch2 1[45]\d\d/);
+    // Pitch forward: both wheels forward, the car leaves its spawn at x = -0.5 heading +x.
+    sticks(1500, 2000);
+    const fwd = runMs(500); // short: the room is 2 m wide
+    expect(serial).toMatch(/ch2 (199\d|200\d)/);
+    expect(fwd.position[0] - rest.position[0]).toBeGreaterThan(0.1);
+    // Roll right with no pitch: the wheels turn opposite ways, the car spins in place.
+    sticks(2000, 1500);
+    const coasted = runMs(300); // it first coasts out of the forward run
+    const spun = runMs(1000);
+    const turned = Math.abs(spun.heading - coasted.heading) % 360; // degrees
+    expect(Math.min(turned, 360 - turned)).toBeGreaterThan(15);
+    expect(
+      Math.hypot(spun.position[0] - coasted.position[0], spun.position[2] - coasted.position[2]),
+    ).toBeLessThan(0.15);
   });
 });

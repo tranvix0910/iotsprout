@@ -57,13 +57,22 @@ describe("leg kinematics", () => {
     expect(knee).toBeCloseTo(0, 1);
   });
 
-  it("3-joint inverse kinematics turns the coxa toward the foot", () => {
-    const [coxa, hip, knee] = leg3Ik(0.03, 0.06, 0.068, 0, -0.1, 0.09);
-    expect(coxa).toBeCloseTo(0, 9);
-    const [r, y] = legFk(0.06, 0.068, hip, knee);
-    expect(r + 0.03).toBeCloseTo(0.09, 9);
-    expect(y).toBeCloseTo(-0.1, 9);
-    expect(leg3Ik(0.03, 0.06, 0.068, 0.05, -0.1, 0.05)[0]).toBeCloseTo(45, 9);
+  it("3-joint inverse kinematics tilts the leg's plane toward the foot", () => {
+    // Foot straight below: no abduction, the same angles as the 2-joint leg.
+    expect(leg3Ik(0.06, 0.068, 0.02, -0.1, 0)).toEqual([0, ...legIk(0.06, 0.068, 0.02, -0.1)]);
+    // Foot 100 mm down and 100 mm out: abduction 45°, and in the tilted plane the foot is
+    // √2 · 100 = 141 mm away... out of reach (128 mm), so the leg points straight at it.
+    const [abd, hip, knee] = leg3Ik(0.06, 0.068, 0, -0.1, 0.1);
+    expect(abd).toBeCloseTo(45, 9);
+    expect(hip).toBeCloseTo(0, 1);
+    expect(knee).toBeCloseTo(0, 1);
+    // Back to the foot point by hand: rotate the planar foot (x, −d) about x by the abduction.
+    const [a2, h2, k2] = leg3Ik(0.06, 0.068, 0.01, -0.09, 0.03);
+    const [px, py] = legFk(0.06, 0.068, h2, k2);
+    const r = (a2 * Math.PI) / 180;
+    expect(px).toBeCloseTo(0.01, 9);
+    expect(-py * Math.cos(r)).toBeCloseTo(0.09, 9);
+    expect(-py * Math.sin(r)).toBeCloseTo(0.03, 9);
   });
 
   it("servo pulses follow Servo.h's 544–2400 µs range", () => {

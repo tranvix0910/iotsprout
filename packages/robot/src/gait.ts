@@ -36,24 +36,21 @@ export function legIk(l1: number, l2: number, x: number, y: number): [number, nu
 }
 
 /**
- * A 3-joint leg (coxa l0 turning about the vertical, then femur l1 and tibia l2 in the leg's
- * plane): foot at (x forward, y up, z outward) from the coxa joint. Returns [coxa, hip, knee]:
- * coxa positive turns the leg toward +x; hip and knee are planar angles measured from
- * straight out-and-down as in legIk (hip positive lifts the femur, knee bends down).
+ * A 3-joint leg as on the robot dog (L4): an abduction joint turning the whole leg about the
+ * forward axis at the hip, then hip and knee as in legIk. Foot at (x forward, y up, z outward)
+ * from the hip. Returns [abduction, hip, knee]: abduction positive swings the foot outward;
+ * the leg's plane is then tilted, and in it the foot is `hypot(y, z)` below the hip.
  */
 export function leg3Ik(
-  l0: number,
   l1: number,
   l2: number,
   x: number,
   y: number,
   z: number,
 ): [number, number, number] {
-  const coxa = Math.atan2(x, z) / RAD;
-  const r = Math.hypot(x, z) - l0;
-  // In the leg plane: r outward, y up. Treat "outward" as legIk's "forward".
-  const [hip, knee] = legIk(l1, l2, r, y);
-  return [coxa, hip, knee];
+  const abduction = Math.atan2(z, -y) / RAD;
+  const [hip, knee] = legIk(l1, l2, x, -Math.hypot(y, z));
+  return [abduction, hip, knee];
 }
 
 export interface GaitFoot {

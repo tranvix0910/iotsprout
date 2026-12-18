@@ -273,6 +273,12 @@ export const SLIDERS: Record<string, Slider[]> = {
     ["pressure", "Pressure", 300, 1100, 0.25, "hPa"],
   ],
   "photodiode-module": [["lux", "Light", 0, 2000, 10, "lux"]],
+  dht11: [
+    ["temperature", "Temperature", 0, 50, 1, "°C"],
+    ["humidity", "Humidity", 20, 90, 1, "%"],
+  ],
+  ds18b20: [["temperature", "Temperature", -55, 125, 0.5, "°C"]],
+  "soil-moisture": [["moisture", "Moisture", 0, 100, 1, "%"]],
   "gps-neo6m": [
     ["latitude", "Latitude", -90, 90, 0.00001, "°"],
     ["longitude", "Longitude", -180, 180, 0.00001, "°"],
@@ -388,6 +394,41 @@ function ModelInputs({
           />
           Tilted
         </label>
+      )}
+      {part.type === "line-sensor" &&
+        [1, 2, 3].map((n) => (
+          <label key={n} className="flex items-center gap-2 text-stone-300">
+            <input
+              type="checkbox"
+              checked={part.props[`line${n}`] === true}
+              onChange={(e) => set(`line${n}`, e.target.checked)}
+              className="accent-sprout"
+            />
+            Line under sensor {n}
+          </label>
+        ))}
+      {part.type === "ttp223" && (
+        <>
+          <label className="flex items-center gap-2 text-stone-300">
+            <input
+              type="checkbox"
+              checked={part.props.activeLow === true}
+              onChange={(e) => set("activeLow", e.target.checked)}
+              className="accent-sprout"
+            />
+            Jumper A closed (active low)
+          </label>
+          <label className="flex items-center gap-2 text-stone-300">
+            <input
+              type="checkbox"
+              checked={part.props.toggle === true}
+              onChange={(e) => set("toggle", e.target.checked)}
+              className="accent-sprout"
+            />
+            Jumper B closed (toggle)
+          </label>
+          <p className="text-xs text-stone-400">Tap the touch pad while running.</p>
+        </>
       )}
       {part.type === "l298n" &&
         (["enaJumper", "enbJumper"] as const).map((key) => (

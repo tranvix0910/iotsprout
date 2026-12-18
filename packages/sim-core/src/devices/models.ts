@@ -13,7 +13,9 @@ import { VL53L0X_I2C_ADDRESS, Vl53l0x } from "./vl53l0x";
 import { VL53L1X_I2C_ADDRESS, Vl53l1x } from "./vl53l1x";
 import { AnalogSensorModule, GasSensor } from "./analogSensor";
 import { BMP280_I2C_ADDRESS, Bmp280 } from "./bmp280";
-import { Dht22 } from "./dht22";
+import { Dht11, Dht22 } from "./dht22";
+import { Ds18b20 } from "./ds18b20";
+import { LineSensor, SoilMoistureSensor, Ttp223 } from "./simpleSensors";
 import { HcSr04 } from "./hcsr04";
 import { MembraneKeypad } from "./keypad";
 import { Lcd1602 } from "./lcd1602";
@@ -360,6 +362,66 @@ export const DEVICE_MODELS: Record<string, Factory> = {
       device: dht,
       drives: defined(pin),
       input: numbers(dht, { temperature: [-40, 80], humidity: [0, 100] }),
+    };
+  },
+  dht11: (runner, b) => {
+    const pin = boardPin(b, "DATA");
+    const dht = pin ? new Dht11(runner, pin) : { temperature: 24, humidity: 40 };
+    dht.temperature = clamp(num(b.props.temperature, 24), 0, 50);
+    dht.humidity = clamp(num(b.props.humidity, 40), 20, 90);
+    return {
+      device: dht,
+      drives: defined(pin),
+      input: numbers(dht, { temperature: [0, 50], humidity: [20, 90] }),
+    };
+  },
+  // DS18B20 module with its pull-up: sensors on one pin share the 1-Wire line.
+  ds18b20: (runner, b) => {
+    const pin = boardPin(b, "DQ");
+    const sensor = pin ? new Ds18b20(runner, pin) : { temperature: 22 };
+    sensor.temperature = clamp(num(b.props.temperature, 22), -55, 125);
+    return {
+      device: sensor,
+      drives: defined(pin),
+      input: numbers(sensor, { temperature: [-55, 125] }),
+    };
+  },
+  "soil-moisture": (runner, b) => {
+    const aout = analogPin(b, "AOUT");
+    const soil = new SoilMoistureSensor(runner, aout);
+    soil.moisture = num(b.props.moisture, 30);
+    return { device: soil, drives: defined(aout), input: numbers(soil, { moisture: [0, 100] }) };
+  },
+  ttp223: (runner, b) => {
+    const sig = boardPin(b, "SIG");
+    const touch = new Ttp223(runner, sig, b.props.activeLow === true, b.props.toggle === true);
+    return {
+      device: touch,
+      drives: defined(sig),
+      input: (name, value) => {
+        if (name === "touched" && typeof value === "boolean") touch.touched = value;
+      },
+      view: () => ({ ledSignal: touch.active }),
+    };
+  },
+  // 3-channel TCRT5000 line tracker: props line1..line3 for outputs OUT1..OUT3.
+  "line-sensor": (runner, b) => {
+    const names = ["OUT1", "OUT2", "OUT3"];
+    const outs = names.map((n) => boardPin(b, n));
+    const sensor = new LineSensor(runner, outs);
+    names.forEach((_, i) => sensor.setLine(i, b.props[`line${i + 1}`] === true));
+    return {
+      device: sensor,
+      drives: defined(...outs),
+      input: (name, value) => {
+        const m = /^line([1-3])$/.exec(name);
+        if (m && typeof value === "boolean") sensor.setLine(Number(m[1]) - 1, value);
+      },
+      // Each channel's LED lights while its sensor sees white ground (output LOW).
+      view: () => ({
+        ledPower: true,
+        ...Object.fromEntries(names.map((_, i) => [`ledSignal${i + 1}`, !sensor.onLine(i)])),
+      }),
     };
   },
   "hc-sr04": (runner, b) => {

@@ -48,6 +48,7 @@ def compiled_first():
         flash(sketch)
     for board in ("esp32:esp32:esp32s3", "esp32:esp32:esp32c3"):
         flash("serial_echo", board)
+        flash("blink_builtin", board)
 
 
 def ws_url() -> str:
@@ -127,6 +128,21 @@ def test_other_boards_run_serial(board):
         await sim.load("serial_echo", board)
         await sim.pump(lambda s: "ready" in s.serial)
         await sim.ws.close()
+
+    run(go())
+
+
+@pytest.mark.parametrize(
+    ("board", "gpio"), [("esp32:esp32:esp32s3", 48), ("esp32:esp32:esp32c3", 8)]
+)
+def test_led_builtin_is_the_rgb_led_gpio(board, gpio):
+    async def go():
+        sim = await session()
+        await sim.load("blink_builtin", board)
+        await sim.pump(lambda s: len(s.pins) >= 4)
+        await sim.ws.close()
+        assert {p["pin"] for p in sim.pins} == {f"GPIO{gpio}"}
+        assert [p["high"] for p in sim.pins[:4]] == [False, True, False, True]
 
     run(go())
 

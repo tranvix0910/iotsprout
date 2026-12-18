@@ -35,6 +35,7 @@ const INTERACTIVE = new Set([
   "ir-remote",
   "rotary-encoder",
   "rotary-dialer",
+  "ttp223",
 ]);
 export const PART_MIME = "application/x-iotsprout-part";
 

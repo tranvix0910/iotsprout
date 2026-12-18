@@ -1628,3 +1628,130 @@ void loop() {
   }
 }
 `;
+
+export const DHT11 = `// DHT11: read temperature and humidity every 2 seconds. The DHT11 reports whole degrees and
+// whole percent, 0-50 C and 20-90 %. Select the sensor to change its readings.
+#include <DHT.h>
+
+DHT dht(2, DHT11);
+
+void setup() {
+  Serial.begin(9600);
+  dht.begin();
+}
+
+void loop() {
+  delay(2000);
+  float t = dht.readTemperature();
+  float h = dht.readHumidity();
+  if (isnan(t) || isnan(h)) {
+    Serial.println("No reading from the DHT11");
+    return;
+  }
+  Serial.print("Temperature: ");
+  Serial.print(t, 0);
+  Serial.print(" C  Humidity: ");
+  Serial.print(h, 0);
+  Serial.println(" %");
+}
+`;
+
+export const DS18B20 = `// DS18B20: a 1-Wire thermometer on pin 2. OneWire talks to the bus and DallasTemperature
+// asks the sensor to convert (750 ms at 12 bits), then reads its scratchpad.
+// Select the sensor to change the temperature.
+#include <OneWire.h>
+#include <DallasTemperature.h>
+
+OneWire oneWire(2);
+DallasTemperature sensors(&oneWire);
+
+void setup() {
+  Serial.begin(9600);
+  sensors.begin();
+  Serial.print("Sensors found: ");
+  Serial.println(sensors.getDeviceCount());
+}
+
+void loop() {
+  sensors.requestTemperatures();
+  float t = sensors.getTempCByIndex(0);
+  if (t == DEVICE_DISCONNECTED_C) {
+    Serial.println("No DS18B20 on pin 2");
+  } else {
+    Serial.print("Temperature: ");
+    Serial.print(t, 2);
+    Serial.println(" C");
+  }
+  delay(1000);
+}
+`;
+
+export const SOIL_MOISTURE = `// Soil moisture: the capacitive sensor's AOUT on A0 falls as the soil gets wetter
+// (about 3.0 V dry, 1.2 V in water). The built-in LED asks for water when it is dry.
+// Select the sensor to change the moisture.
+const int DRY = 614; // analogRead in dry air
+const int WET = 245; // analogRead in water
+
+void setup() {
+  Serial.begin(9600);
+  pinMode(LED_BUILTIN, OUTPUT);
+}
+
+void loop() {
+  int raw = analogRead(A0);
+  int percent = constrain(map(raw, DRY, WET, 0, 100), 0, 100);
+  digitalWrite(LED_BUILTIN, percent < 30 ? HIGH : LOW);
+  Serial.print("Moisture: ");
+  Serial.print(percent);
+  Serial.print(" % (raw ");
+  Serial.print(raw);
+  Serial.println(percent < 30 ? ") water me!" : ")");
+  delay(500);
+}
+`;
+
+export const TTP223 = `// Touch: the TTP223 module's SIG on pin 2 is HIGH while its pad is touched.
+// Each new touch toggles the built-in LED. Tap the pad on the canvas while running.
+bool ledOn = false;
+int last = LOW;
+
+void setup() {
+  Serial.begin(9600);
+  pinMode(2, INPUT);
+  pinMode(LED_BUILTIN, OUTPUT);
+}
+
+void loop() {
+  int now = digitalRead(2);
+  if (now == HIGH && last == LOW) {
+    ledOn = !ledOn;
+    digitalWrite(LED_BUILTIN, ledOn);
+    Serial.println(ledOn ? "Touched: LED on" : "Touched: LED off");
+  }
+  last = now;
+  delay(10);
+}
+`;
+
+export const LINE_SENSOR = `// Line tracker: three TCRT5000 channels on pins 2, 3 and 4 read HIGH over a black line and
+// LOW over white ground. A line follower steers toward the sensor that sees the line.
+// Select the module to put the line under a sensor.
+void setup() {
+  Serial.begin(9600);
+  pinMode(2, INPUT);
+  pinMode(3, INPUT);
+  pinMode(4, INPUT);
+}
+
+void loop() {
+  bool left = digitalRead(2), middle = digitalRead(3), right = digitalRead(4);
+  Serial.print(left);
+  Serial.print(middle);
+  Serial.print(right);
+  if (middle && !left && !right) Serial.println(" straight");
+  else if (left) Serial.println(" turn left");
+  else if (right) Serial.println(" turn right");
+  else Serial.println(" line lost");
+  delay(300);
+}
+`;

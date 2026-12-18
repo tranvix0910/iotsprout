@@ -48,7 +48,9 @@ export {
   type SimBoard,
 } from "./runtime/engines";
 export { KEYPAD_4X3, KEYPAD_4X4, MembraneKeypad } from "./devices/keypad";
-export { Dht22, dht22Frame } from "./devices/dht22";
+export { Dht11, Dht22, dht11Frame, dht22Frame } from "./devices/dht22";
+export { DS18B20_CONVERSION_MS, Ds18b20, crc8, ds18b20Raw } from "./devices/ds18b20";
+export { LineSensor, SoilMoistureSensor, Ttp223, soilVolts } from "./devices/simpleSensors";
 export { HcSr04, echoMicros } from "./devices/hcsr04";
 export { LCD_I2C_ADDRESS, Lcd1602 } from "./devices/lcd1602";
 export { SSD1306_I2C_ADDRESS, Ssd1306 } from "./devices/ssd1306";

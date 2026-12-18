@@ -131,6 +131,8 @@ describe("live part state", () => {
   it.each([
     ["arduino-leonardo", "leonardo", "leonardo/blink", "13", "GND.1", "led13"],
     ["franzininho", "attiny85", "attiny85/blink", "PB1", "GND.1", "led1"],
+    ["arduino-micro", "micro", "micro/blink", "13", "GND.2", "led"],
+    ["arduino-pro-mini", "promini", "promini/blink", "13", "GND.1", "led"],
   ] as const)("%s Blink lights an LED and the on-board LED", (board, sim, file, pin, gnd, prop) => {
     const p = project(
       [

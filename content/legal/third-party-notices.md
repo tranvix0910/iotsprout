@@ -448,20 +448,22 @@ When you run a sketch, our compiler turns your sketch into **firmware**: the pro
 | HX711 | 0.7.0 | MIT | Copyright (c) 2019-2026 Rob Tillaart; Copyright (c) 2018 Bogdan Necula | https://github.com/RobTillaart/HX711 | [71](#license-text-71) |
 | PulseSensor Playground | 2.5.0 | MIT | Copyright (c) 2015-2024 World Famous Electroncs LLC, Brooklyn, New York. | https://github.com/WorldFamousElectronics/PulseSensorPlayground | [72](#license-text-72) |
 | Adafruit BMP280 Library | 3.0.0 | MIT | Copyright (c) Adafruit Industries | https://github.com/adafruit/Adafruit_BMP280_Library | [73](#license-text-73) |
-| LedControl | 1.0.6 | MIT | Copyright (c) 2007-2015 Eberhard Fahle | https://github.com/wayoda/LedControl | [74](#license-text-74) |
+| OneWire | 2.3.8 | MIT | Copyright (c) 2007, Jim Studt; Copyright (C) 2000 Dallas Semiconductor Corporation | https://github.com/PaulStoffregen/OneWire | [74](#license-text-74) |
+| DallasTemperature | 4.1.0 | MIT | Copyright (c) 2024 Miles Burton | https://github.com/milesburton/Arduino-Temperature-Control-Library | [75](#license-text-75) |
+| LedControl | 1.0.6 | MIT | Copyright (c) 2007-2015 Eberhard Fahle | https://github.com/wayoda/LedControl | [76](#license-text-76) |
 | TM1637 | 1.2.0 | LGPL-2.1-or-later | Avishay Orpaz (header of TM1637Display.h) | https://github.com/avishorp/TM1637 | [59](#license-text-59), [63](#license-text-63), [64](#license-text-64) |
-| MFRC522 | 1.4.12 | Unlicense | GithubCommunity (library.properties); public domain dedication | https://github.com/miguelbalboa/rfid | [75](#license-text-75) |
-| VL53L0X | 1.3.1 | MIT AND BSD-3-Clause | Copyright (c) 2017-2022 Pololu Corporation; Copyright (c) 2016 STMicroelectronics | https://github.com/pololu/vl53l0x-arduino | [76](#license-text-76) |
-| VL53L1X | 1.3.1 | BSD-3-Clause | Copyright (c) 2017 STMicroelectronics; Copyright (c) 2018-2022 Pololu Corporation | https://github.com/pololu/vl53l1x-arduino | [77](#license-text-77) |
-| BlueRobotics MS5837 Library | 1.1.1 | MIT | Copyright (c) 2015 BlueRobotics | https://github.com/bluerobotics/BlueRobotics_MS5837_Library | [78](#license-text-78) |
+| MFRC522 | 1.4.12 | Unlicense | GithubCommunity (library.properties); public domain dedication | https://github.com/miguelbalboa/rfid | [77](#license-text-77) |
+| VL53L0X | 1.3.1 | MIT AND BSD-3-Clause | Copyright (c) 2017-2022 Pololu Corporation; Copyright (c) 2016 STMicroelectronics | https://github.com/pololu/vl53l0x-arduino | [78](#license-text-78) |
+| VL53L1X | 1.3.1 | BSD-3-Clause | Copyright (c) 2017 STMicroelectronics; Copyright (c) 2018-2022 Pololu Corporation | https://github.com/pololu/vl53l1x-arduino | [79](#license-text-79) |
+| BlueRobotics MS5837 Library | 1.1.1 | MIT | Copyright (c) 2015 BlueRobotics | https://github.com/bluerobotics/BlueRobotics_MS5837_Library | [80](#license-text-80) |
 | Adafruit INA219 | 1.2.3 | BSD-3-Clause | Copyright (c) 2012, Adafruit Industries | https://github.com/adafruit/Adafruit_INA219 | [65](#license-text-65) |
 | Adafruit TCS34725 | 1.4.4 | BSD-3-Clause | Copyright (c) 2012, Adafruit Industries | https://github.com/adafruit/Adafruit_TCS34725 | [65](#license-text-65) |
 | Adafruit Unified Sensor (needed by DHT sensor library) | latest at image build (not pinned) | Apache-2.0 | Copyright (C) 2008 The Android Open Source Project; Adafruit Industries | https://github.com/adafruit/Adafruit_Sensor | [5](#license-text-5) |
-| Adafruit GFX Library (needed by Adafruit SSD1306) | latest at image build (not pinned) | BSD-2-Clause | Copyright (c) 2012 Adafruit Industries | https://github.com/adafruit/Adafruit-GFX-Library | [79](#license-text-79) |
-| Adafruit BusIO (needed by Adafruit SSD1306) | latest at image build (not pinned) | MIT | Copyright (c) 2017 Adafruit Industries | https://github.com/adafruit/Adafruit_BusIO | [80](#license-text-80) |
-| Adafruit STMPE610 (needed by Adafruit ILI9341) | latest at image build (not pinned) | MIT | Copyright (c) 2018 Adafruit Industries | https://github.com/adafruit/Adafruit_STMPE610 | [81](#license-text-81) |
-| Adafruit TouchScreen (needed by Adafruit ILI9341) | latest at image build (not pinned) | BSD-3-Clause | Copyright (c) 2019 Limor Fried for Adafruit Industries | https://github.com/adafruit/Adafruit_TouchScreen | [82](#license-text-82) |
-| Adafruit TSC2007 (needed by Adafruit ILI9341) | latest at image build (not pinned) | BSD-3-Clause | Copyright (c) 2022 Limor Fried (Adafruit Industries) | https://github.com/adafruit/Adafruit_TSC2007 | [83](#license-text-83) |
+| Adafruit GFX Library (needed by Adafruit SSD1306) | latest at image build (not pinned) | BSD-2-Clause | Copyright (c) 2012 Adafruit Industries | https://github.com/adafruit/Adafruit-GFX-Library | [81](#license-text-81) |
+| Adafruit BusIO (needed by Adafruit SSD1306) | latest at image build (not pinned) | MIT | Copyright (c) 2017 Adafruit Industries | https://github.com/adafruit/Adafruit_BusIO | [82](#license-text-82) |
+| Adafruit STMPE610 (needed by Adafruit ILI9341) | latest at image build (not pinned) | MIT | Copyright (c) 2018 Adafruit Industries | https://github.com/adafruit/Adafruit_STMPE610 | [83](#license-text-83) |
+| Adafruit TouchScreen (needed by Adafruit ILI9341) | latest at image build (not pinned) | BSD-3-Clause | Copyright (c) 2019 Limor Fried for Adafruit Industries | https://github.com/adafruit/Adafruit_TouchScreen | [84](#license-text-84) |
+| Adafruit TSC2007 (needed by Adafruit ILI9341) | latest at image build (not pinned) | BSD-3-Clause | Copyright (c) 2022 Limor Fried (Adafruit Industries) | https://github.com/adafruit/Adafruit_TSC2007 | [85](#license-text-85) |
 
 The compiler itself is arduino-cli 1.6.0 (GPL-3.0, Copyright ARDUINO SA, https://github.com/arduino/arduino-cli). It runs on our server and is not part of your firmware.
 
@@ -11091,6 +11093,72 @@ SOFTWARE.
 First used by a package licensed MIT.
 
 ```text
+Copyright (c) 2007, Jim Studt  (original old version - many contributors since)
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of this software and associated documentation files (the
+"Software"), to deal in the Software without restriction, including
+without limitation the rights to use, copy, modify, merge, publish,
+distribute, sublicense, and/or sell copies of the Software, and to
+permit persons to whom the Software is furnished to do so, subject to
+the following conditions:
+
+The above copyright notice and this permission notice shall be
+included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE
+LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
+WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+// Copyright (C) 2000 Dallas Semiconductor Corporation, All Rights Reserved.
+//
+// Permission is hereby granted, free of charge, to any person obtaining a
+// copy of this software and associated documentation files (the "Software"),
+// to deal in the Software without restriction, including without limitation
+// the rights to use, copy, modify, merge, publish, distribute, sublicense,
+// and/or sell copies of the Software, and to permit persons to whom the
+// Software is furnished to do so, subject to the following conditions:
+//
+// The above copyright notice and this permission notice shall be included
+// in all copies or substantial portions of the Software.
+//
+// THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS
+// OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+// MERCHANTABILITY,  FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+// IN NO EVENT SHALL DALLAS SEMICONDUCTOR BE LIABLE FOR ANY CLAIM, DAMAGES
+// OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE,
+// ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
+// OTHER DEALINGS IN THE SOFTWARE.
+//
+// Except as contained in this notice, the name of Dallas Semiconductor
+// shall not be used except as stated in the Dallas Semiconductor
+// Branding Policy.
+```
+
+### License text 75
+
+First used by a package licensed MIT.
+
+```text
+MIT License
+
+Copyright (c) 2024 Miles Burton
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+```
+
+### License text 76
+
+First used by a package licensed MIT.
+
+```text
 LedControl.h - A library for controling Leds with a MAX7219/MAX7221
 Copyright (c) 2007-2015 Eberhard Fahle
 
@@ -11116,7 +11184,7 @@ FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
 OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-### License text 75
+### License text 77
 
 First used by a package licensed Unlicense.
 
@@ -11147,7 +11215,7 @@ OTHER DEALINGS IN THE SOFTWARE.
 For more information, please refer to <https://unlicense.org/>
 ```
 
-### License text 76
+### License text 78
 
 First used by a package licensed MIT AND BSD-3-Clause.
 
@@ -11225,7 +11293,7 @@ DAMAGE.
 -----------------------------------------------------------------
 ```
 
-### License text 77
+### License text 79
 
 First used by a package licensed BSD-3-Clause.
 
@@ -11274,7 +11342,7 @@ OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
-### License text 78
+### License text 80
 
 First used by a package licensed MIT.
 
@@ -11302,7 +11370,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### License text 79
+### License text 81
 
 First used by a package licensed BSD-2-Clause.
 
@@ -11333,7 +11401,7 @@ ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
 POSSIBILITY OF SUCH DAMAGE.
 ```
 
-### License text 80
+### License text 82
 
 First used by a package licensed MIT.
 
@@ -11361,7 +11429,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### License text 81
+### License text 83
 
 First used by a package licensed MIT.
 
@@ -11389,7 +11457,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### License text 82
+### License text 84
 
 First used by a package licensed BSD-3-Clause.
 
@@ -11422,7 +11490,7 @@ ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
-### License text 83
+### License text 85
 
 First used by a package licensed BSD-3-Clause.
 

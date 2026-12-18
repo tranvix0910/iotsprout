@@ -237,6 +237,33 @@ describe("T15.3 bridges, device inputs", () => {
     expect(dark).toEqual([false, false, true, true, false, false, false, false]);
   });
 
+  it("the 3-channel TCRT5000 tracker reports the line under its middle eye", () => {
+    const r = rig({
+      models: [{ part: "trk", model: "line-sensor", pins: { OUT1: "D2", OUT2: "D3", OUT3: "D4" } }],
+      sensors: [{ part: "trk", kind: "line", position: [0.09, -0.01, 0] }],
+      world: {
+        version: 1,
+        floor: {
+          kind: "flat",
+          size: [4, 4],
+          lines: [
+            {
+              points: [
+                [-1, 0],
+                [2, 0],
+              ],
+              width: 0.019,
+              color: "#111111",
+            },
+          ],
+        },
+      },
+    });
+    r.run(2);
+    const trk = r.devices.get("trk") as { onLine(i: number): boolean };
+    expect([0, 1, 2].map((i) => trk.onLine(i))).toEqual([false, true, false]);
+  });
+
   it("IR obstacle and ToF see the wall, bumper and limit switch feel contact", () => {
     const r = rig({
       models: [

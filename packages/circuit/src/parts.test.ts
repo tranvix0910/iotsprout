@@ -89,10 +89,10 @@ describe("part definitions", () => {
     ])
       expect(PARTS).toHaveProperty(type);
     // 57 parts drawn by @wokwi/elements (the Leonardo reuses the Uno drawing), the Pico and
-    // Pico W (own drawing), plus the logic parts and breadboards (T14.1), the analog parts
+    // Pico W, Micro, Pro Mini, ESP32-S3 and C3 DevKits (own drawings), plus the logic parts and breadboards (T14.1), the analog parts
     // (T14.2) and the modules IoTSprout draws itself.
     expect(Object.keys(PARTS)).toHaveLength(
-      59 + LOGIC_PARTS.length + ANALOG_PART_DEFS.length + MODULES.length,
+      63 + LOGIC_PARTS.length + ANALOG_PART_DEFS.length + MODULES.length,
     );
     for (const def of MODULES) expect(PARTS[def.type]).toBe(def);
     for (const def of LOGIC_PARTS) expect(PARTS[def.type]).toBe(def);
@@ -156,7 +156,9 @@ describe("part definitions", () => {
   it.each(BOARD_IDS)("board %s has a board part whose id and engine match", (id) => {
     const bd = partDef(id).board!;
     expect(bd.id).toBe(id);
-    expect(bd.engine).toMatch(/^(uno|nano|mega|leonardo|rp2040|picow|nanoconnect|attiny85|esp32)$/);
+    expect(bd.engine).toMatch(
+      /^(uno|nano|mega|leonardo|micro|promini|rp2040|picow|nanoconnect|attiny85|esp32)$/,
+    );
     expect(bd.fqbn).toMatch(/^[\w]+:[\w]+:[\w]+/);
     // Every header pin the board maps reaches a real pin of the part.
     const names = partDef(id).pins.map((p) => p.name);

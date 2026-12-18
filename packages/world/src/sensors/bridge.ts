@@ -163,10 +163,12 @@ function mount(w: World, spec: SensorMount, device: Fields, own: Set<number>): M
       };
     }
     case "line": {
-      // A QTR array (reflectance per eye) or a single TCRT5000-style digital sensor (`line`).
+      // A QTR array (reflectance per eye, 9.525 mm apart) or the 3-channel TCRT5000 tracker
+      // (`setLine`, channels about 15 mm apart).
       const qtr = device.reflectance instanceof Float64Array ? device.reflectance : undefined;
-      const eyes = spec.eyes ?? (qtr ? 8 : 1);
-      const spacing = spec.spacing ?? 0.009525;
+      if (!qtr && typeof device.setLine !== "function") return;
+      const eyes = spec.eyes ?? (qtr ? 8 : 3);
+      const spacing = spec.spacing ?? (qtr ? 0.009525 : 0.015);
       return {
         ...base,
         update(w) {

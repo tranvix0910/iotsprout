@@ -10,6 +10,7 @@ import {
   type PartInstance,
   type Performance,
   type RobotSpec,
+  type SensorMount,
   type SnapPoint,
 } from "@iotsprout/robot";
 
@@ -262,6 +263,54 @@ export function removePart(r: RobotSpec, id: string): RobotSpec {
   const sensors = r.sensors.filter((s) => !links.has(s.part));
   const battery = r.battery?.part && gone.has(r.battery.part) ? undefined : r.battery;
   return parse({ ...r, bodies, joints, sensors, battery });
+}
+
+/** The sensor kind the world feeds a circuit part type with (sensor bridge, T15.3). */
+export const SENSOR_KINDS: Record<string, SensorMount["kind"]> = {
+  "hc-sr04": "sonar",
+  "line-sensor": "line",
+  "qtr-8": "line",
+  "ir-obstacle": "ir-obstacle",
+  vl53l0x: "tof",
+  vl53l1x: "tof",
+  tcs34725: "color",
+  mpu6050: "imu",
+  qmc5883l: "compass",
+  hmc5883l: "compass",
+  ms5837: "depth",
+  "limit-switch": "bumper",
+  "wheel-encoder": "encoder",
+  "rplidar-a1": "lidar",
+};
+
+/**
+ * Links a sensor part on the robot to a circuit part and mounts it for the sensor bridge: at
+ * its lens snap point (or its origin), facing forward; line and colour sensors look down.
+ */
+export function linkSensor(
+  r: RobotSpec,
+  partId: string,
+  circuit: { id: string; type: string } | undefined,
+): RobotSpec {
+  const hit = findPart(r, partId);
+  if (!hit) throw new Error(`There is no part "${partId}"`);
+  const old = hit.part.link?.sensor;
+  let next = linkPart(r, partId, circuit ? { sensor: circuit.id } : undefined);
+  const sensors = next.sensors.filter((s) => s.part !== old && s.part !== circuit?.id);
+  if (!circuit) return parse({ ...next, sensors });
+  const kind = SENSOR_KINDS[circuit.type];
+  if (!kind) throw new Error(`A ${circuit.type} is not a sensor the sandbox can feed`);
+  const def = MECH_PARTS[hit.part.part]!;
+  const lens = def.snaps.find((x) => x.kind === "sensor");
+  const at =
+    (lens && snapPosition(next, partId, lens.id)) ??
+    placeParts(next).find((p) => p.instance.id === partId)!.at;
+  const down = kind === "line" || kind === "color";
+  next = parse({
+    ...next,
+    sensors: [...sensors, { part: circuit.id, kind, position: at, pitch: down ? -90 : 0 }],
+  });
+  return next;
 }
 
 /** Changes a joint: its type, axis and limits. */

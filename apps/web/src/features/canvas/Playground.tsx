@@ -16,7 +16,7 @@ import { CodeEditor, type CodeEditorHandle } from "../editor/CodeEditor";
 import { compileSketch } from "../editor/compile";
 import type { CompileProblem } from "../editor/problems";
 import { EXAMPLES, exampleById as circuitExample } from "../examples/examples";
-import { loadRobotExample, ROBOT_EXAMPLE_LIST } from "../robot/examples";
+import { loadRobotExample, newRobotProject, ROBOT_EXAMPLE_LIST } from "../robot/examples";
 import { NetworkPanel } from "../iot/NetworkPanel";
 import { ProjectBar } from "../projects/ProjectBar";
 import { useProjectSession } from "../projects/useProjectSession";
@@ -37,6 +37,16 @@ import { robotOf } from "../robot/project";
 const SandboxView = dynamic(() => import("../robot/SandboxView"), {
   ssr: false,
   loading: () => <p className="p-4 text-stone-400">Loading the sandbox…</p>,
+});
+
+// The Robot Builder and World Editor load only when their tab is opened (T15.8, T15.9).
+const RobotBuilder = dynamic(() => import("../robot/builder/RobotBuilder"), {
+  ssr: false,
+  loading: () => <p className="p-4 text-stone-400">Loading the robot builder…</p>,
+});
+const WorldEditor = dynamic(() => import("../robot/world-editor/WorldEditor"), {
+  ssr: false,
+  loading: () => <p className="p-4 text-stone-400">Loading the world editor…</p>,
 });
 
 // Robot examples carry a RobotSpec and a sandbox, loaded when picked (see robot/examples.ts).
@@ -86,7 +96,9 @@ export default function Playground() {
     const next =
       id === "new"
         ? { ...emptyProject(), code: NEW_SKETCH }
-        : (circuitExample(id)?.project ?? (await loadRobotExample(id)));
+        : id === "new-robot"
+          ? await newRobotProject()
+          : (circuitExample(id)?.project ?? (await loadRobotExample(id)));
     if (!next) return;
     if (
       confirm &&
@@ -94,7 +106,10 @@ export default function Playground() {
       !window.confirm("Replace your unsaved changes with this example?")
     )
       return;
-    session.detach(next, id === "new" ? "Untitled project" : exampleById(id)!.title);
+    session.detach(
+      next,
+      id === "new" ? "Untitled project" : id === "new-robot" ? "My robot" : exampleById(id)!.title,
+    );
     setExampleId(id);
   };
   // A robot example in the URL loads after the first render.
@@ -139,6 +154,7 @@ export default function Playground() {
               ))}
             </optgroup>
             <option value="new">New sketch (empty board)</option>
+            <option value="new-robot">New robot (build it in 3D)</option>
           </select>
         </>
       }
@@ -187,7 +203,7 @@ export function Workbench({
   const [compileLog, setCompileLog] = useState("");
   const [tab, setTab] = useState<Tab>("serial");
   const sandbox = robotOf(project);
-  const [view, setView] = useState<"circuit" | "sandbox">("circuit");
+  const [view, setView] = useState<"circuit" | "robot" | "world" | "sandbox">("circuit");
   const shown = sandbox ? view : "circuit";
   const editor = useRef<CodeEditorHandle>(null);
   const partsPanel = useRef<HTMLElement>(null);
@@ -444,6 +460,8 @@ export function Workbench({
                 {(
                   [
                     ["circuit", "Circuit"],
+                    ["robot", "Robot"],
+                    ["world", "World"],
                     ["sandbox", "Sandbox"],
                   ] as const
                 ).map(([id, label]) => (
@@ -479,6 +497,31 @@ export function Workbench({
                 <p className="p-4 text-stone-400">Loading parts…</p>
               )}
             </section>
+            {sandbox && shown === "robot" && (
+              <section
+                aria-label="Robot"
+                id="view-panel-robot"
+                className="flex min-h-0 min-w-0 flex-1 flex-col"
+              >
+                <RobotBuilder
+                  robot={sandbox.robot}
+                  circuit={project.parts}
+                  onChange={(r) => store.getState().setSandbox("robot", r)}
+                />
+              </section>
+            )}
+            {sandbox && shown === "world" && (
+              <section
+                aria-label="World"
+                id="view-panel-world"
+                className="flex min-h-0 min-w-0 flex-1 flex-col"
+              >
+                <WorldEditor
+                  world={sandbox.world}
+                  onChange={(w) => store.getState().setSandbox("world", w)}
+                />
+              </section>
+            )}
             {sandbox && shown === "sandbox" && (
               <section
                 aria-label="Sandbox"

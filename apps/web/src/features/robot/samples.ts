@@ -206,6 +206,49 @@ const wires = (...specs: string[]) =>
     return { id: `w${i + 1}`, from: ref(from), to: ref(to), color, points: [] };
   });
 
+export const NEW_ROBOT_SKETCH = `// Drive both wheels forward through the L298N.
+const int ENA = 9, IN1 = 8, IN2 = 7, IN3 = 5, IN4 = 4, ENB = 3;
+
+void setup() {
+  int outs[] = {ENA, IN1, IN2, IN3, IN4, ENB};
+  for (int p : outs) pinMode(p, OUTPUT);
+  digitalWrite(IN1, HIGH);
+  digitalWrite(IN2, LOW);
+  digitalWrite(IN3, HIGH);
+  digitalWrite(IN4, LOW);
+}
+
+void loop() {
+  analogWrite(ENA, 180);
+  analogWrite(ENB, 180);
+}
+`;
+
+/** The project "New robot" opens: a board and a motor driver wired, an empty robot and floor. */
+export function newRobot(): RobotProject {
+  return {
+    version: 1,
+    board: "arduino-uno",
+    parts: [
+      part("uno", "arduino-uno", 0, 200),
+      part("l298n1", "l298n", 230, 0, { enaJumper: false, enbJumper: false }),
+    ],
+    wires: wires(
+      "l298n1:ENA uno:9",
+      "l298n1:IN1 uno:8 blue",
+      "l298n1:IN2 uno:7 orange",
+      "l298n1:IN3 uno:5 yellow",
+      "l298n1:IN4 uno:4 white",
+      "l298n1:ENB uno:3 purple",
+      "l298n1:12V uno:VIN red",
+      "l298n1:GND uno:GND.2 black",
+    ),
+    code: NEW_ROBOT_SKETCH,
+    robot: robotSpec.parse({ version: 2, name: "My robot", bodies: [{ id: "chassis" }] }),
+    world: { version: 1, name: "Empty floor", floor: { kind: "flat", size: [4, 4] } },
+  };
+}
+
 export const ROBOT_EXAMPLES: RobotExample[] = [
   {
     id: "robot-avoider",

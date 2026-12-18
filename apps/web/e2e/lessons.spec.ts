@@ -380,6 +380,8 @@ test.describe("a robot lesson", () => {
     const errors = watchErrors(page);
     await page.goto("/courses/self-driving-basics/01-line-follower");
     await expect(page.getByRole("heading", { name: "Step 1: Wire the line sensor" })).toBeVisible();
+    // The workbench loads after the text; checking before it exists does nothing.
+    await expect(page.locator('[data-part="line1"]')).toBeVisible({ timeout: 60_000 });
     // The start project has no sensor wires: the wiring checks of step 1 fail.
     await page.getByRole("button", { name: "Check my work" }).click();
     const result = page.getByTestId("check-result");

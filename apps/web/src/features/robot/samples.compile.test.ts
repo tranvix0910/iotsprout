@@ -103,12 +103,26 @@ describe.skipIf(!URL_)("sample robot projects", { timeout: 120_000 }, () => {
     const fwd = runMs(500); // short: the room is 2 m wide
     expect(serial).toMatch(/ch2 (199\d|200\d)/);
     expect(fwd.position[0] - rest.position[0]).toBeGreaterThan(0.1);
+    // Hand check: a TT motor's 200 rpm at 6 V on a 65 mm wheel is 0.68 m/s (0.70 at 6.2 V).
+    expect(fwd.velocity[0]).toBeGreaterThan(0.55);
+    expect(fwd.velocity[0]).toBeLessThan(0.8);
     // Roll right with no pitch: the wheels turn opposite ways, the car spins in place.
     sticks(2000, 1500);
     const coasted = runMs(300); // it first coasts out of the forward run
-    const spun = runMs(1000);
-    const turned = Math.abs(spun.heading - coasted.heading) % 360; // degrees
-    expect(Math.min(turned, 360 - turned)).toBeGreaterThan(15);
+    // Sum the heading change in 48 ms steps (well under half a turn each) so a wrap past
+    // ±180° cannot hide or fake the spin.
+    let turned = 0;
+    let prev = coasted.heading;
+    for (let k = 0; k < 20; k++) {
+      const h = runMs(48).heading;
+      turned += ((h - prev + 540) % 360) - 180;
+      prev = h;
+    }
+    const spun = last!;
+    // Hand check: ±0.7 m/s on a 0.15 m track is 9.3 rad/s (535°/s) without slip; roll right
+    // turns clockwise seen from above, which lowers the heading.
+    expect(turned).toBeLessThan(-250);
+    expect(turned).toBeGreaterThan(-600);
     expect(
       Math.hypot(spun.position[0] - coasted.position[0], spun.position[2] - coasted.position[2]),
     ).toBeLessThan(0.15);

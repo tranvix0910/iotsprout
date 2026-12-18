@@ -289,6 +289,10 @@ export const SLIDERS: Record<string, Slider[]> = {
   ],
   ds3231: [["temperature", "Temperature", -40, 85, 0.25, "°C"]],
   "dc-motor": [["rpm", "Speed at 5 V", 10, 1000, 10, "rpm"]],
+  esc: [
+    ["kv", "Motor Kv", 100, 5000, 50, "rpm/V"],
+    ["volts", "Battery", 3.7, 25.2, 0.1, "V"],
+  ],
   vl53l0x: [["distance", "Distance", 0, 2500, 1, "mm"]],
   vl53l1x: [["distance", "Distance", 0, 4500, 1, "mm"]],
   qmc5883l: [["heading", "Heading", 0, 359, 1, "°"]],

@@ -119,10 +119,13 @@ export default function RobotBuilder({
   const lowerFilter = filter.trim().toLowerCase();
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col xl:flex-row" data-testid="robot-builder">
+    <div
+      className="flex min-h-0 flex-1 flex-col overflow-y-auto @5xl:flex-row @5xl:overflow-visible"
+      data-testid="robot-builder"
+    >
       <aside
         aria-label="Mechanical parts"
-        className="flex max-h-64 shrink-0 flex-col gap-2 overflow-y-auto border-b border-stone-800 p-3 text-sm xl:max-h-none xl:w-60 xl:border-r xl:border-b-0"
+        className="flex max-h-64 shrink-0 flex-col gap-2 overflow-y-auto border-b border-stone-800 p-3 text-sm @5xl:max-h-none @5xl:w-60 @5xl:border-r @5xl:border-b-0"
       >
         <label className="flex flex-col gap-1 text-xs text-stone-400">
           Find a part
@@ -164,7 +167,7 @@ export default function RobotBuilder({
       </aside>
 
       <div
-        className="relative min-h-[50vh] min-w-0 flex-1 xl:min-h-0"
+        className="relative min-h-[50vh] min-w-0 flex-1 @5xl:min-h-0"
         onDragOver={(e) => e.preventDefault()}
       >
         <BuilderScene
@@ -206,7 +209,7 @@ export default function RobotBuilder({
 
       <aside
         aria-label="Robot details"
-        className="flex shrink-0 flex-col gap-4 overflow-y-auto border-t border-stone-800 p-3 text-sm xl:w-80 xl:border-t-0 xl:border-l"
+        className="flex shrink-0 flex-col gap-4 overflow-y-auto border-t border-stone-800 p-3 text-sm @5xl:w-80 @5xl:border-t-0 @5xl:border-l"
       >
         <section aria-label="Robot specs" data-testid="robot-stats" className="flex flex-col gap-1">
           <h3 className="font-semibold text-stone-200">{robot.name ?? "Robot"}</h3>

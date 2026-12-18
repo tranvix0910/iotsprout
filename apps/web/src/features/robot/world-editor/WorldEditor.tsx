@@ -289,8 +289,11 @@ export default function WorldEditor({
 
   const help = TOOLS.find(([id]) => id === tool)?.[2];
   return (
-    <div className="flex min-h-0 flex-1 flex-col xl:flex-row" data-testid="world-editor">
-      <div className="relative min-h-[50vh] min-w-0 flex-1 xl:min-h-0">
+    <div
+      className="flex min-h-0 flex-1 flex-col overflow-y-auto @5xl:flex-row @5xl:overflow-visible"
+      data-testid="world-editor"
+    >
+      <div className="relative min-h-[50vh] min-w-0 flex-1 @5xl:min-h-0">
         <canvas
           ref={canvas}
           data-testid="world-canvas"
@@ -311,7 +314,7 @@ export default function WorldEditor({
       </div>
       <aside
         aria-label="World tools"
-        className="flex shrink-0 flex-col gap-4 overflow-y-auto border-t border-stone-800 p-3 text-sm xl:w-80 xl:border-t-0 xl:border-l"
+        className="flex shrink-0 flex-col gap-4 overflow-y-auto border-t border-stone-800 p-3 text-sm @5xl:w-80 @5xl:border-t-0 @5xl:border-l"
       >
         <label className="flex flex-col gap-1 text-xs text-stone-400">
           Start from a sample world

@@ -70,6 +70,18 @@ describe("world rules", { timeout: 30_000 }, () => {
     });
     expect(short.passed).toBe(false);
     expect(short.reason).toContain("never reached");
+    // Driving straight through the zone reaches it but does not stay.
+    const through = await one({ robot: car, world, rule, ms: 2500, inputs: both(1) });
+    expect(through.passed).toBe(false);
+    expect(through.reason).toContain("did not stay");
+    const passBy = await one({
+      robot: car,
+      world,
+      rule: { ...rule, stay: false },
+      ms: 2500,
+      inputs: both(1),
+    });
+    expect(passBy.passed, passBy.reason).toBe(true);
     const missing = await one({
       robot: car,
       world,
@@ -87,6 +99,15 @@ describe("world rules", { timeout: 30_000 }, () => {
     const slow = await one({ robot: car, world, rule, ms: 3000, inputs: both(0.35) });
     expect(slow.passed).toBe(false);
     expect(slow.reason).toMatch(/later than 1\.50 s|never reached/);
+    const early = await one({
+      robot: car,
+      world,
+      rule: { ...rule, minMs: 1400 },
+      ms: 3000,
+      inputs: both(1),
+    });
+    expect(early.passed).toBe(false);
+    expect(early.reason).toContain("before 1.40 s");
   });
 
   it("noCollision: stopping before the wall passes, driving into it fails", async () => {
@@ -377,6 +398,30 @@ describe("world rules", { timeout: 30_000 }, () => {
     });
     expect(bad.passed).toBe(false);
     expect(bad.reason).toMatch(/is on the target shape|covers only/);
+    // Drawing past the end of the target: all of the target is covered, half the ink is off it.
+    const tooLong = await one({
+      robot: car,
+      world: room(),
+      rule,
+      ms: 2600,
+      inputs: [{ step: 0, id: "pen", value: 1000 }, ...both(0.6)],
+    });
+    expect(tooLong.passed).toBe(false);
+    expect(tooLong.reason).toContain("is on the target shape");
+    // Lifting the pen halfway: every mark is on the target, but it covers only part of it.
+    const half = await one({
+      robot: car,
+      world: room(),
+      rule,
+      ms: 1500,
+      inputs: [
+        { step: 0, id: "pen", value: 1000 },
+        ...both(0.6),
+        { step: 650, id: "pen", value: 2000 },
+      ],
+    });
+    expect(half.passed).toBe(false);
+    expect(half.reason).toContain("covers only");
     const up = await one({ robot: car, world: room(), rule, ms: 500, inputs: both(0.6) });
     expect(up.reason).toContain("never drew");
   });
@@ -423,6 +468,15 @@ describe("world rules", { timeout: 30_000 }, () => {
     expect(deep.results[0]!.passed).toBe(false);
     expect(deep.results[0]!.reason).toContain("sank");
     expect(deep.results[1]!.passed).toBe(false);
+    // Depth is measured down from the surface: 25 cm under it is a depth of +0.25 m.
+    const held = await one({
+      robot: car,
+      world,
+      rule: { type: "depthHold", depth: 0.25, tolerance: 0.04, fromMs: 1500 },
+      ms: 3000,
+      plugins: [buoy(0.25)],
+    });
+    expect(held.passed, held.reason).toBe(true);
     const dry = await one({ robot: car, world: room(), rule: { type: "stayAfloat" }, ms: 10 });
     expect(dry.reason).toContain("no water");
   });

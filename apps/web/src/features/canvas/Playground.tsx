@@ -501,7 +501,7 @@ export function Workbench({
               <section
                 aria-label="Robot"
                 id="view-panel-robot"
-                className="flex min-h-0 min-w-0 flex-1 flex-col"
+                className="@container flex min-h-0 min-w-0 flex-1 flex-col"
               >
                 <RobotBuilder
                   robot={sandbox.robot}
@@ -514,7 +514,7 @@ export function Workbench({
               <section
                 aria-label="World"
                 id="view-panel-world"
-                className="flex min-h-0 min-w-0 flex-1 flex-col"
+                className="@container flex min-h-0 min-w-0 flex-1 flex-col"
               >
                 <WorldEditor
                   world={sandbox.world}

@@ -52,6 +52,13 @@ test.describe("robot sandbox", () => {
     // The ≥ 50 fps target holds for a production build; `next dev` and several parallel
     // workers sharing the CPU run far slower, so the check is opt-in there.
     if (process.env.FPS_CHECK) expect(fps).toBeGreaterThanOrEqual(50);
+    // Leaving 3D for the top-down view disposes the renderer; that is not a lost context.
+    await page.getByText("Top-down 2D", { exact: true }).click();
+    await expect(page.getByTestId("scene2d")).toBeVisible();
+    await page.waitForTimeout(1000);
+    await expect(page.getByTestId("no-webgl")).toHaveCount(0);
+    await page.getByText("Orbit", { exact: true }).click();
+    await expect(page.locator('[data-view="3d"] canvas')).toBeVisible();
     expect(errors).toEqual([]);
   });
 

@@ -29,6 +29,15 @@ export default function Scene3D(props: {
   onContextLost(): void;
 }) {
   const { light } = props;
+  // R3F disposes the renderer with forceContextLoss() when this view unmounts (e.g. switching
+  // to the top-down view); that is not a real context loss, so ignore events after unmount.
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
   return (
     <Canvas
       data-testid="scene3d"
@@ -37,7 +46,13 @@ export default function Scene3D(props: {
       gl={{ antialias: !light, powerPreference: light ? "low-power" : "high-performance" }}
       camera={{ position: [0.9, 0.7, 0.9], fov: 50, near: 0.01, far: 500 }}
       onCreated={({ gl }) =>
-        gl.domElement.addEventListener("webglcontextlost", props.onContextLost, { once: true })
+        gl.domElement.addEventListener(
+          "webglcontextlost",
+          () => mounted.current && props.onContextLost(),
+          {
+            once: true,
+          },
+        )
       }
     >
       <color attach="background" args={["#1c1917"]} />

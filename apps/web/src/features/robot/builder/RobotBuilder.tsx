@@ -250,6 +250,73 @@ export default function RobotBuilder({
           </details>
         </section>
 
+        {pending && (
+          <section
+            aria-label="Attach the new part"
+            className="flex flex-col gap-2"
+            data-testid="attach"
+          >
+            <h3 className="font-semibold text-stone-200">Attach {MECH_PARTS[pending]?.name}</h3>
+            <ul className="flex flex-col gap-0.5">
+              {robot.bodies
+                .flatMap((b) => b.parts)
+                .flatMap((p) =>
+                  snapsOf(robot, p.id)
+                    .filter((x) => !x.used)
+                    .map((x) => (
+                      <li key={`${p.id}:${x.id}`}>
+                        <button
+                          type="button"
+                          data-snap={`${p.id}:${x.id}`}
+                          onClick={() => {
+                            place(pending, { part: p.id, snap: x.id });
+                            setArmed(undefined);
+                          }}
+                          className="w-full rounded px-1.5 py-0.5 text-left text-stone-300 hover:bg-stone-800"
+                        >
+                          {p.id} · {x.id} <span className="text-xs text-stone-500">({x.kind})</span>
+                        </button>
+                      </li>
+                    )),
+                )}
+            </ul>
+            <button
+              type="button"
+              data-snap="free"
+              onClick={() => {
+                place(pending, undefined, [0, 0, 0]);
+                setArmed(undefined);
+              }}
+              className="self-start rounded-md border border-stone-600 px-2 py-0.5"
+            >
+              Place it free at the centre
+            </button>
+          </section>
+        )}
+
+        {robot.bodies.some((b) => b.parts.length > 0) && (
+          <section aria-label="Parts on the robot" className="flex flex-col gap-1">
+            <h3 className="font-semibold text-stone-200">On the robot</h3>
+            <ul className="flex flex-wrap gap-1">
+              {robot.bodies
+                .flatMap((b) => b.parts)
+                .map((p) => (
+                  <li key={p.id}>
+                    <button
+                      type="button"
+                      data-robot-part={p.id}
+                      aria-pressed={selected === p.id}
+                      onClick={() => setSelected(selected === p.id ? undefined : p.id)}
+                      className={`rounded border px-1.5 py-0.5 font-mono text-xs ${selected === p.id ? "border-sprout text-stone-100" : "border-stone-700 text-stone-400"}`}
+                    >
+                      {p.id}
+                    </button>
+                  </li>
+                ))}
+            </ul>
+          </section>
+        )}
+
         {sel && def ? (
           <PartInspector
             key={sel.part.id}

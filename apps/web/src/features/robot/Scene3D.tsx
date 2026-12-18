@@ -1,5 +1,5 @@
 "use client";
-import { worldSpec, type WorldSpec } from "@iotsprout/world/spec";
+import { signalAt, worldSpec, type WorldSpec } from "@iotsprout/world/spec";
 import { OrbitControls } from "@react-three/drei";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
@@ -129,6 +129,14 @@ function SceneContent({
     const chassis = bodies.findIndex((b) => b.kind === "chassis");
     if (chassis >= 0) followCamera(camera, cam, controls.current, frame, chassis, tmp);
     if (overlay.current) drawOverlays(overlay.current, overlays, frame, run, at);
+    // Traffic lights and signs show their script's phase at the frame's simulated time.
+    if (ground && spec)
+      for (const s of spec.signals) {
+        const face = ground.getObjectByName(`signal:${s.id}`) as THREE.Mesh | undefined;
+        (face?.material as THREE.MeshBasicMaterial | undefined)?.color.set(
+          signalAt(s, frame.ms).color,
+        );
+      }
   });
 
   return (

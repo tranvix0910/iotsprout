@@ -371,3 +371,30 @@ test.describe("certificate", () => {
     await Promise.all([ctx.close(), stranger.close()]);
   });
 });
+
+test.describe("a robot lesson", () => {
+  test.skip(!process.env.COMPILER_URL, "needs COMPILER_URL (the compiler service)");
+  test.setTimeout(150_000);
+
+  test("Check my work grades the robot in its 3D sandbox", async ({ page }) => {
+    const errors = watchErrors(page);
+    await page.goto("/courses/self-driving-basics/01-line-follower");
+    await expect(page.getByRole("heading", { name: "Step 1: Wire the line sensor" })).toBeVisible();
+    // The start project has no sensor wires: the wiring checks of step 1 fail.
+    await page.getByRole("button", { name: "Check my work" }).click();
+    const result = page.getByTestId("check-result");
+    await expect(result).toContainText("is not connected to uno:A0", { timeout: 60_000 });
+    await page.getByRole("button", { name: "Show a hint" }).click();
+    page.once("dialog", (d) => void d.accept());
+    await page.getByRole("button", { name: "Load the solution" }).click();
+    await page.getByRole("button", { name: "Check my work" }).click();
+    await expect(result).toContainText("All checks passed", { timeout: 60_000 });
+    for (let i = 0; i < 3; i++)
+      await page.getByRole("button", { name: "Next", exact: true }).click();
+    // The last step runs the lesson's checkpoints: the car drives 12 s in the sandbox.
+    await page.getByRole("button", { name: "Check my work" }).click();
+    await expect(result).toContainText("All checks passed. Lesson complete!", { timeout: 120_000 });
+    await expect(page.getByTestId("check-list")).toContainText("The car stays on the line");
+    expect(errors).toEqual([]);
+  });
+});

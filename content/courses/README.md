@@ -133,6 +133,37 @@ lets the learner pick timings, use the timing-tolerant rules instead:
 Add a `variants/*.json` with `expect: "pass"` for each valid alternative you know of (other
 delays, the Arduino IDE's own example), so tests prove it passes.
 
+### Robot lessons
+
+A robot lesson's projects carry a `robot` (RobotSpec, `packages/robot`) and a `world`
+(WorldSpec, `packages/world`) next to the circuit, as saved robot projects do. Its checkpoints
+may use the world rules, which run the sketch, the device models and the 3D physics together
+headless (`@iotsprout/grader/world`, the same lockstep as the Sandbox tab):
+
+| Rule             | Passes when                                                               |
+| ---------------- | ------------------------------------------------------------------------- |
+| `reachZone`      | the robot gets into goal zone `zone` (and is still there with `stay`)     |
+| `withinTime`     | it first reaches `zone` between `minMs` and `maxMs`                       |
+| `noCollision`    | it never touches a wall, obstacle, gate or sign after `fromMs`            |
+| `followLine`     | `point` stays within `tolerance` of a floor line `minShare` of the time   |
+| `pathError`      | its path stays within `maxMean` (and `maxError`) of `path` or the line    |
+| `holdAltitude`   | its height stays within `tolerance` of `altitude` from `fromMs` to `toMs` |
+| `maxTilt`        | pitch and roll stay within `maxDeg`                                       |
+| `hover`          | it stays within `radius` of a spot and `tolerance` of `altitude`          |
+| `passGates`      | it passes through `gates` (in order unless `ordered: false`)              |
+| `servoAngle`     | joint `joint` is at `angle` ± `tolerance` at `afterMs` or the end         |
+| `objectInZone`   | movable `object` is in `zone` at the end (or ever, with `atEnd: false`)   |
+| `drawingMatches` | the pen's trace matches `target` (precision and coverage)                 |
+| `stayAfloat`     | it never sinks below the water level by more than `margin` or capsizes    |
+| `depthHold`      | its depth below the water stays within `tolerance` of `depth`             |
+| `batteryLeft`    | at least `minPercent` of the battery is left at the end                   |
+
+Give the checkpoints a `world` (a sample id like `"line-track"`, or a whole WorldSpec) so the
+lesson grades in its own sandbox whatever the learner changes in theirs, and a `seed` if the
+sensor noise should differ from the playground's default of 1. Every rule's options are in
+`packages/circuit/src/checkpoints.ts`. See `self-driving-basics/01-line-follower` for an
+example: wiring checks per step, and `followLine`, `withinTime` and `noCollision` at the end.
+
 ## variants/
 
 Each variant is `{ about, expect, failing, reasonIncludes, warnings, project }` (schema

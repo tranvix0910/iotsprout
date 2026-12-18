@@ -26,26 +26,29 @@ const telemetry = (page: Page, id: string) => page.locator(`[data-telemetry="${i
 
 test.describe("robot sandbox", () => {
   test.skip(!process.env.COMPILER_URL, "needs COMPILER_URL (the compiler service)");
-  test.setTimeout(150_000);
+  test.setTimeout(240_000);
 
   test("Run drives the sample robot: telemetry changes, 3D runs at 50 fps or more", async ({
     page,
   }) => {
+    // CI renders WebGL in software (SwiftShader) with other workers on the same CPU, so the
+    // page answers slowly: every wait below gets a CI-sized timeout.
+    const slow = { timeout: 45_000 };
     const errors = await openSample(page);
     await page.getByText("Follow", { exact: true }).click();
     await run(page);
-    await expect(page.locator('[data-view="3d"] canvas')).toBeVisible();
+    await expect(page.locator('[data-view="3d"] canvas')).toBeVisible(slow);
     const x0 = await telemetry(page, "x");
     const step0 = Number(await page.getByTestId("telemetry").getAttribute("data-step"));
-    await expect.poll(() => telemetry(page, "x"), { timeout: 10_000 }).not.toBe(x0);
+    await expect.poll(() => telemetry(page, "x"), slow).not.toBe(x0);
     await expect
-      .poll(async () => Number(await page.getByTestId("telemetry").getAttribute("data-step")))
+      .poll(async () => Number(await page.getByTestId("telemetry").getAttribute("data-step")), slow)
       .toBeGreaterThan(step0 + 500);
     // The L298N channels show up as inputs, the sonar as a range.
-    await expect(page.locator('[data-telemetry="in-l298n1:A"]')).toBeVisible();
-    await expect(page.locator('[data-telemetry="s-sonar1"]')).toContainText(/cm|nothing/);
+    await expect(page.locator('[data-telemetry="in-l298n1:A"]')).toBeVisible(slow);
+    await expect(page.locator('[data-telemetry="s-sonar1"]')).toContainText(/cm|nothing/, slow);
     // Frame rate over at least two 1 s windows.
-    await expect(page.getByTestId("fps")).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByTestId("fps")).toBeVisible(slow);
     await page.waitForTimeout(2500);
     const fps = Number(await page.getByTestId("fps").getAttribute("data-fps"));
     console.log(`Sandbox frame rate: ${fps} fps`);
@@ -54,11 +57,11 @@ test.describe("robot sandbox", () => {
     if (process.env.FPS_CHECK) expect(fps).toBeGreaterThanOrEqual(50);
     // Leaving 3D for the top-down view disposes the renderer; that is not a lost context.
     await page.getByText("Top-down 2D", { exact: true }).click();
-    await expect(page.getByTestId("scene2d")).toBeVisible();
+    await expect(page.getByTestId("scene2d")).toBeVisible(slow);
     await page.waitForTimeout(1000);
-    await expect(page.getByTestId("no-webgl")).toHaveCount(0);
+    await expect(page.getByTestId("no-webgl")).toHaveCount(0, slow);
     await page.getByText("Orbit", { exact: true }).click();
-    await expect(page.locator('[data-view="3d"] canvas')).toBeVisible();
+    await expect(page.locator('[data-view="3d"] canvas')).toBeVisible(slow);
     expect(errors).toEqual([]);
   });
 

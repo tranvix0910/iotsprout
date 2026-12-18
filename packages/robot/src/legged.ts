@@ -1,3 +1,4 @@
+import { jansenLeg, type P2 } from "./gait";
 import { cross, normalize, type Vec3 } from "./math";
 import { ROBOT_SPEC_VERSION, type RobotSpecInput } from "./spec";
 
@@ -366,6 +367,173 @@ export function ottoBiped(): RobotSpecInput {
     name: "Otto biped",
     bodies: [{ id: "head", parts: bodyParts }, ...bodies],
     joints,
+    battery: { part: "pack" },
+  };
+}
+
+/** Crank phases of the Jansen walker's four crank pins (degrees) and their z planes, m. */
+export const JANSEN_CRANKS: [number, number][] = [
+  [0, -0.03],
+  [180, -0.05],
+  [90, 0.03],
+  [270, 0.05],
+];
+
+/** Crank axle height above the floor at rest: the lowest foot (Jansen's y −91.8) plus its tip. */
+const JANSEN_SCALE = 0.001;
+
+/**
+ * L6, a Theo Jansen walker with eight legs on one crank: a JGA25 gear motor (on an L298N's
+ * channel A, input "l298n1:A") turns a crank with four pins, 0° and 180° on the left, 90° and
+ * 270° on the right; each pin drives a leg pair, one facing forward and one mirrored behind.
+ * Every leg is Jansen's linkage at 1 unit = 1 mm (crank 15 mm, foot stroke about 37 mm): six
+ * laser-cut acrylic links joined by nine pins, three of which close kinematic loops. With
+ * those phases the feet on the ground always surround the crank axle (static stability over
+ * the whole cycle). Positive motor duty turns the crank so the walker goes forward (+x).
+ */
+export function jansenWalker(): RobotSpecInput {
+  const s = JANSEN_SCALE;
+  const at = (p: P2, mirror: boolean, z: number): V => [(mirror ? -p[0] : p[0]) * s, p[1] * s, z];
+  /** A 6 × 3 mm acrylic bar from p to q (body frame), as a custom shape. */
+  const bar = (p: V, q: V, color = "#f39c12") => {
+    const len = Math.hypot(q[0] - p[0], q[1] - p[1]);
+    return {
+      shape: "box" as const,
+      size: [len + 0.006, 0.006, 0.003] as V,
+      at: [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2, (p[2] + q[2]) / 2] as V,
+      rot: [0, 0, (Math.atan2(q[1] - p[1], q[0] - p[0]) * 180) / Math.PI] as V,
+      color,
+      // Acrylic 1190 kg/m³.
+      mass: 1190 * (len + 0.006) * 0.006 * 0.003,
+    };
+  };
+  const rel = (p: V, o: V): V => [p[0] - o[0], p[1] - o[1], p[2] - o[2]];
+  const bodies: { id: string; at: V; parts?: Part[]; custom?: ReturnType<typeof bar>[] }[] = [];
+  const joints: RobotSpecInput["joints"] = [];
+  const crankArms: ReturnType<typeof bar>[] = [];
+  const zAxis: V = [0, 0, 1];
+  for (const [phase, z] of JANSEN_CRANKS) {
+    const pin = jansenLeg(phase).A;
+    crankArms.push(bar([0, 0, z], at(pin, false, z), "#7f8c8d"));
+    for (const mirror of [false, true]) {
+      const id = `${phase}${mirror ? "b" : "f"}`;
+      // A mirrored leg at crank angle φ is the forward linkage at 180° − φ, flipped in x.
+      const P = jansenLeg(mirror ? 180 - phase : phase);
+      const pt = (k: keyof typeof P) => at(P[k], mirror, z);
+      const [A, B, C, D, E, F, G] = (["A", "B", "C", "D", "E", "F", "G"] as const).map(pt) as V[];
+      const link = (name: string, origin: V, edges: [V, V][], parts: Part[] = []) =>
+        bodies.push({
+          id: `${id}-${name}`,
+          at: origin,
+          custom: edges.map(([p, q]) => bar(rel(p, origin), rel(q, origin))),
+          parts,
+        });
+      link("j", A!, [[A!, C!]]);
+      link("bce", B!, [
+        [B!, C!],
+        [C!, E!],
+        [E!, B!],
+      ]);
+      link("k", A!, [[A!, D!]]);
+      link("c", B!, [[B!, D!]]);
+      link("f", E!, [[E!, F!]]);
+      link(
+        "dfg",
+        D!,
+        [
+          [D!, F!],
+          [F!, G!],
+          [G!, D!],
+        ],
+        [{ id: `${id}-tip`, part: "leg-tip", at: rel(G!, D!) }],
+      );
+      const pinJoint = (name: string, parent: string, child: string, anchor: V, loop = false) =>
+        joints.push({
+          id: `${id}-${name}`,
+          type: "revolute",
+          parent,
+          child: `${id}-${child}`,
+          anchor,
+          axis: zAxis,
+          loop,
+        });
+      pinJoint("a1", "crank", "j", A!);
+      pinJoint("a2", "crank", "k", A!);
+      pinJoint("b1", "frame", "bce", B!);
+      pinJoint("b2", "frame", "c", B!);
+      pinJoint("e", `${id}-bce`, "f", E!);
+      pinJoint("d1", `${id}-c`, "dfg", D!);
+      pinJoint("c", `${id}-j`, "bce", C!, true);
+      pinJoint("d2", `${id}-k`, "c", D!, true);
+      pinJoint("ff", `${id}-f`, "dfg", F!, true);
+    }
+  }
+  return {
+    version: ROBOT_SPEC_VERSION,
+    name: "Jansen walker",
+    bodies: [
+      {
+        id: "frame",
+        parts: [
+          { id: "motor", part: "motor-jga25", at: [0, 0.03, 0], rot: [0, 90, 0] },
+          { id: "uno", part: "board-uno", at: [0, 0.05, 0] },
+          { id: "driver", part: "driver-l298n", at: [-0.06, 0.045, 0] },
+          { id: "pack", part: "battery-18650-2s", at: [0.06, 0.045, 0] },
+        ],
+        custom: [
+          // The deck and the two side plates that hold the crank axle and the fixed pivots.
+          {
+            shape: "box",
+            size: [0.16, 0.004, 0.12],
+            at: [0, 0.035, 0],
+            color: "#d35400",
+            mass: 0.06,
+          },
+          {
+            shape: "box",
+            size: [0.1, 0.05, 0.003],
+            at: [0, 0.01, -0.065],
+            color: "#d35400",
+            mass: 0.015,
+          },
+          {
+            shape: "box",
+            size: [0.1, 0.05, 0.003],
+            at: [0, 0.01, 0.065],
+            color: "#d35400",
+            mass: 0.015,
+          },
+        ],
+      },
+      {
+        id: "crank",
+        custom: [
+          {
+            shape: "cylinder",
+            radius: 0.003,
+            height: 0.13,
+            rot: [90, 0, 0],
+            color: "#7f8c8d",
+            mass: 0.007,
+          },
+          ...crankArms,
+        ],
+      },
+      ...bodies,
+    ],
+    joints: [
+      {
+        id: "crank",
+        type: "revolute",
+        parent: "frame",
+        child: "crank",
+        anchor: [0, 0, 0],
+        // Positive duty turns the crank clockwise seen from +z: the feet push back.
+        axis: [0, 0, -1],
+        drive: { motor: "motor", input: "l298n1:A" },
+      },
+      ...joints,
+    ],
     battery: { part: "pack" },
   };
 }

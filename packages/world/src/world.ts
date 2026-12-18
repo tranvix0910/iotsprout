@@ -38,8 +38,8 @@ import {
 
 /** The fixed physics step, seconds. Firmware and physics advance together in 1 ms steps. */
 export const STEP_S = 0.001;
-/** Solver iterations for robots with servo joints (legs, arms); others keep Rapier's 4. */
-export const SERVO_SOLVER_ITERATIONS = 16;
+/** Solver iterations for robots with servo joints or closed linkages; others keep Rapier's 4. */
+export const LEG_SOLVER_ITERATIONS = 16;
 /** Floats per body in a pose buffer: position x, y, z then quaternion x, y, z, w. */
 export const POSE_STRIDE = 7;
 
@@ -450,11 +450,12 @@ export class World {
       const def = drive?.motor ? parts.get(drive.motor) : undefined;
       const input = drive?.input ?? j.id;
       const mount = { parent, child, anchorParent: a1, anchorChild: a2, axis };
+      // Rapier's default 4 solver iterations let a chain of servo joints under load sag by up
+      // to 25° (measured on the hexapod) and closed linkages slip (the Jansen walker made 40%
+      // of its stride); 16 hold every leg within 2° of its set point.
+      if (def?.servo || j.loop) this.physics.numSolverIterations = LEG_SOLVER_ITERATIONS;
       // Servo and stepper plugins make their own joint.
       if (def?.servo) {
-        // Rapier's default 4 solver iterations let a chain of servo joints under load sag by up
-        // to 25° (measured on the hexapod); 16 hold every leg within 2° of its set point.
-        this.physics.numSolverIterations = SERVO_SOLVER_ITERATIONS;
         const zero = def.servo.range / 2;
         plugins.push(servoPlugin(input, def.servo, mount, zero, zero).plugin);
         continue;

@@ -27,6 +27,9 @@ export function SiteHeader({ title }: { title?: string }) {
         <Link href="/playground" className="text-stone-300 hover:text-stone-100">
           Playground
         </Link>
+        <Link href="/robotics" className="text-stone-300 hover:text-stone-100">
+          Robotics
+        </Link>
         <Link href="/dashboard" className="text-stone-300 hover:text-stone-100">
           Dashboard
         </Link>

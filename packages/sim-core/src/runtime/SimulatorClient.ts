@@ -135,10 +135,13 @@ export class SimulatorClient {
         return this.events.onWorld?.(msg.bodies);
       case "poses":
         return this.events.onPoses?.(msg.poses, msg.ms, msg.telemetry);
-      case "replay": {
-        const { type: _, ...result } = msg;
-        return this.events.onReplay?.(result);
-      }
+      case "replay":
+        return this.events.onReplay?.({
+          steps: msg.steps,
+          inputs: msg.inputs,
+          liveHash: msg.liveHash,
+          replayHash: msg.replayHash,
+        });
     }
   }
 }

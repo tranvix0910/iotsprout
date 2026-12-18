@@ -223,11 +223,13 @@ function drawOverlays(
 
 /** Measures frames per second over 1 s windows. */
 function FpsProbe({ onFps }: { onFps(fps: number): void }) {
-  const acc = useRef({ frames: 0, since: performance.now() });
+  // since: 0 until the first frame, which starts the first window.
+  const acc = useRef({ frames: 0, since: 0 });
   useFrame(() => {
     const a = acc.current;
-    a.frames++;
     const now = performance.now();
+    if (!a.since) a.since = now;
+    a.frames++;
     if (now - a.since >= 1000) {
       onFps(Math.round((a.frames * 1000) / (now - a.since)));
       a.frames = 0;

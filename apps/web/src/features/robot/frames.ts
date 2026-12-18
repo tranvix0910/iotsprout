@@ -101,7 +101,9 @@ export function seriesValue(t: PhysicsTelemetry, s: PlotSeries): number {
 }
 
 /** Every series a run offers: the fixed ones, each actuator input and each ranging sensor. */
-export function availableSeries(t: PhysicsTelemetry | undefined): { id: PlotSeries; label: string }[] {
+export function availableSeries(
+  t: PhysicsTelemetry | undefined,
+): { id: PlotSeries; label: string }[] {
   const out: { id: PlotSeries; label: string }[] = Object.entries(PLOT_SERIES).map(([id, s]) => ({
     id: id as PlotSeries,
     label: s.label,

@@ -1,12 +1,5 @@
-import type { Project } from "@iotsprout/circuit";
 import type { PhysicsBody, PhysicsTelemetry, ReplayResult } from "@iotsprout/sim-core";
 import { FrameLog } from "./frames";
-
-/** A robot project's robot and sandbox, stored next to its circuit (untrusted until parsed). */
-export function robotOf(project: Project): { robot: unknown; world: unknown } | undefined {
-  const p = project as Project & { robot?: unknown; world?: unknown };
-  return p.robot && p.world ? { robot: p.robot, world: p.world } : undefined;
-}
 
 /**
  * The page side of one sandbox run: the frames the worker sent (for drawing, telemetry, plots

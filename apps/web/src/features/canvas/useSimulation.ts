@@ -10,7 +10,8 @@ import {
 } from "@iotsprout/sim-core";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { browserLink } from "../iot/link";
-import { RobotRun, robotOf } from "../robot/run";
+import type { RobotRun } from "../robot/run";
+import { robotOf } from "../robot/project";
 import { esp32Sim, fromEsp32Pin } from "./esp32";
 import { inputCommands, liveFrame, PinTracker, type LiveFrame } from "./live";
 import type { CanvasStore } from "./store";
@@ -208,19 +209,11 @@ export function useSimulation(store: CanvasStore, events: { onSerial?(text: stri
       if (sandbox) {
         const marker = { dispose() {} } as Sim;
         client.current = marker;
-        const { createRobotSimulator } = await import("@iotsprout/world/client");
+        const { startRobot } = await import("../robot/start");
         if (client.current !== marker) return; // stopped while loading
-        let run: RobotRun | undefined;
-        c = createRobotSimulator({
-          ...events,
-          onWorld: (bodies) => run?.onWorld(bodies),
-          onPoses: (poses, ms, telemetry) => run?.onPoses(poses, ms, telemetry),
-          onReplay: (r) => run?.onReplay(r),
-        });
-        run = new RobotRun(c);
-        setRobot(run);
-        // Seed 1: the same code and sandbox always give the same run.
-        c.robot(sandbox.robot, sandbox.world, 1);
+        const started = startRobot(events, sandbox);
+        c = started.client;
+        setRobot(started.run);
       } else c = SimulatorClient.create(events);
       client.current = c;
       try {

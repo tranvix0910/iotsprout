@@ -1,7 +1,7 @@
 "use client";
 import type { ReplayResult } from "@iotsprout/sim-core";
 import dynamic from "next/dynamic";
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useRef, useState, useSyncExternalStore } from "react";
 import { LivePlot } from "./LivePlot";
 import type { RobotRun } from "./run";
 import { Telemetry } from "./Telemetry";
@@ -114,10 +114,13 @@ export default function SandboxView({
     () => 0,
   );
   const first = run?.log.frames[0]?.ms ?? 0;
-  useEffect(() => {
+  // A new run starts live, with no replay result (React's adjust-state-on-prop-change pattern).
+  const [seenRun, setSeenRun] = useState(run);
+  if (seenRun !== run) {
+    setSeenRun(run);
     setScrub(undefined);
     setReplay(undefined);
-  }, [run]);
+  }
 
   const twoD = !webgl || lost || camera === "top-down";
   return (
@@ -169,7 +172,7 @@ export default function SandboxView({
       </div>
       <aside
         aria-label="Sandbox controls"
-        className="flex shrink-0 flex-col gap-4 overflow-y-auto border-t border-stone-800 p-3 xl:w-80 xl:border-t-0 xl:border-l"
+        className="flex shrink-0 flex-col gap-4 overflow-y-auto border-t border-stone-800 p-3 xl:w-80 xl:border-t-0 xl:border-l [&>*]:shrink-0"
       >
         <fieldset className="flex flex-col gap-1 text-sm">
           <legend className="mb-1 font-semibold text-stone-200">Camera</legend>

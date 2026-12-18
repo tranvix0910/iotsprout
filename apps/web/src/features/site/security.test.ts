@@ -13,6 +13,8 @@ describe("content security policy", () => {
     const csp = contentSecurityPolicy({ NODE_ENV: "production" });
     expect(directive(csp, "default-src")).toEqual(["'self'"]);
     expect(directive(csp, "script-src")).not.toContain("'unsafe-eval'");
+    // Rapier's WASM in the robot worker; WebAssembly only, not JavaScript eval.
+    expect(directive(csp, "script-src")).toContain("'wasm-unsafe-eval'");
     expect(directive(csp, "connect-src")).toEqual(["'self'"]);
     expect(directive(csp, "object-src")).toEqual(["'none'"]);
     expect(directive(csp, "frame-ancestors")).toEqual(["'none'"]);

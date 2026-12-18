@@ -67,7 +67,7 @@ export function LivePlot({ run, at }: { run: RobotRun; at: number | undefined })
     setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id].slice(-3)));
 
   return (
-    <section aria-label="Live plots" className="flex min-h-0 flex-col gap-2 text-xs">
+    <section aria-label="Live plots" className="flex flex-col gap-2 text-xs">
       <fieldset className="flex flex-wrap gap-x-3 gap-y-1">
         <legend className="sr-only">Series to plot (up to three)</legend>
         {options.map((o) => (

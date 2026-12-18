@@ -58,7 +58,7 @@ export function Telemetry({ run, at }: { run: RobotRun; at: number | undefined }
     ]);
 
   return (
-    <section aria-label="Telemetry" className="flex min-h-0 flex-col gap-2 text-sm">
+    <section aria-label="Telemetry" className="flex flex-col gap-2 text-sm">
       <div className="flex items-center justify-between">
         <h3 className="font-semibold text-stone-200">Telemetry</h3>
         <label className="flex items-center gap-1 text-xs text-stone-400">
@@ -75,7 +75,7 @@ export function Telemetry({ run, at }: { run: RobotRun; at: number | undefined }
         data-step={tel.step}
         aria-live={announce ? "polite" : "off"}
         aria-atomic="false"
-        className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 overflow-y-auto font-mono text-xs"
+        className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 font-mono text-xs"
       >
         {rows.map(([id, label, value]) => (
           <div key={id} className="contents">

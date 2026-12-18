@@ -24,7 +24,8 @@ const tel = (x: number, extra: Partial<PhysicsTelemetry> = {}): PhysicsTelemetry
 describe("FrameLog", () => {
   it("finds the frame at a time, keeps a capped history and builds the trail", () => {
     const log = new FrameLog(5);
-    for (let i = 0; i < 8; i++) log.push({ ms: i * 16, poses: new Float32Array(7), telemetry: tel(i) });
+    for (let i = 0; i < 8; i++)
+      log.push({ ms: i * 16, poses: new Float32Array(7), telemetry: tel(i) });
     expect(log.frames).toHaveLength(5);
     expect(log.frames[0]!.ms).toBe(48);
     expect(log.at(70)!.ms).toBe(64);

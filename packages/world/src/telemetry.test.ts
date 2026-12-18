@@ -5,18 +5,26 @@ import { createSession } from "./session";
 import { attitude, telemetry } from "./telemetry";
 import { World, type WorldPlugin } from "./world";
 import { yaw } from "./math";
+import type { WorldSpecInput } from "./worldSpec";
 
 beforeAll(() => initPhysics());
 
 const car = () => ({
   ...twoWheelCar(),
   sensors: [
-    { part: "sonar1", kind: "sonar" as const, position: [0.11, 0.02, 0] as [number, number, number] },
+    {
+      part: "sonar1",
+      kind: "sonar" as const,
+      position: [0.11, 0.02, 0] as [number, number, number],
+    },
     { part: "line1", kind: "line" as const, position: [0.1, -0.02, 0] as [number, number, number] },
   ],
 });
 // A wall 0.5 m in front of the sonar (the car spawns at the origin facing +x).
-const walled = { version: 1 as const, walls: [{ from: [0.61, -1], to: [0.61, 1], height: 0.2, thickness: 0.02 }] };
+const walled: WorldSpecInput = {
+  version: 1 as const,
+  walls: [{ from: [0.61, -1], to: [0.61, 1], height: 0.2, thickness: 0.02 }],
+};
 
 describe("telemetry", () => {
   it("reports the chassis state, centre of mass, inputs and the sonar ray to the wall", () => {
@@ -31,7 +39,9 @@ describe("telemetry", () => {
     // The robot's centre of mass sits where packages/robot computes it, moved with the chassis.
     const com = robotMass(twoWheelCar()).com;
     const p = w.chassis.translation();
-    expect(Math.hypot(t.com[0] - p.x, t.com[2] - p.z)).toBeLessThan(Math.hypot(com[0], com[2]) + 0.01);
+    expect(Math.hypot(t.com[0] - p.x, t.com[2] - p.z)).toBeLessThan(
+      Math.hypot(com[0], com[2]) + 0.01,
+    );
     const sonar = t.sensors.find((s) => s.kind === "sonar")!;
     expect(sonar.hit).toBe(true);
     // From the sensor's x to the wall's near face (0.61 − 0.01 m).

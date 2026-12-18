@@ -15,7 +15,8 @@ import { useStore } from "zustand";
 import { CodeEditor, type CodeEditorHandle } from "../editor/CodeEditor";
 import { compileSketch } from "../editor/compile";
 import type { CompileProblem } from "../editor/problems";
-import { EXAMPLES, exampleById } from "../examples/examples";
+import { EXAMPLES, exampleById as circuitExample } from "../examples/examples";
+import { loadRobotExample, ROBOT_EXAMPLE_LIST } from "../robot/examples";
 import { NetworkPanel } from "../iot/NetworkPanel";
 import { ProjectBar } from "../projects/ProjectBar";
 import { useProjectSession } from "../projects/useProjectSession";
@@ -30,13 +31,17 @@ import { partInputs } from "./PartView";
 import { PropertiesPanel } from "./PropertiesPanel";
 import { createCanvasStore, emptyProject, type CanvasStore } from "./store";
 import { useSimulation } from "./useSimulation";
-import { robotOf } from "../robot/run";
+import { robotOf } from "../robot/project";
 
 // The Sandbox tab and everything 3D load only for robot projects (T15.7).
 const SandboxView = dynamic(() => import("../robot/SandboxView"), {
   ssr: false,
   loading: () => <p className="p-4 text-stone-400">Loading the sandbox…</p>,
 });
+
+// Robot examples carry a RobotSpec and a sandbox, loaded when picked (see robot/examples.ts).
+const exampleById = (id: string) =>
+  circuitExample(id) ?? ROBOT_EXAMPLE_LIST.find((e) => e.id === id);
 
 const NEW_SKETCH = `void setup() {
   // runs once
@@ -52,10 +57,8 @@ type Tab = "serial" | "plotter" | "problems" | "network";
 /** The playground: a saved or example project in the workbench. */
 export default function Playground() {
   // ?example=<id> (search results link to examples) picks the first example shown.
-  const [first] = useState(
-    () =>
-      exampleById(new URLSearchParams(window.location.search).get("example") ?? "") ?? EXAMPLES[0]!,
-  );
+  const [wanted] = useState(() => new URLSearchParams(window.location.search).get("example") ?? "");
+  const [first] = useState(() => circuitExample(wanted) ?? EXAMPLES[0]!);
   const [exampleId, setExampleId] = useState(first.id);
   const example = exampleById(exampleId);
   const [store] = useState(() => createCanvasStore(structuredClone(first.project)));
@@ -79,13 +82,28 @@ export default function Playground() {
     },
   });
 
-  const pick = (id: string) => {
-    const next = id === "new" ? { ...emptyProject(), code: NEW_SKETCH } : exampleById(id)?.project;
+  const pick = async (id: string, confirm = true) => {
+    const next =
+      id === "new"
+        ? { ...emptyProject(), code: NEW_SKETCH }
+        : (circuitExample(id)?.project ?? (await loadRobotExample(id)));
     if (!next) return;
-    if (session.dirty && !window.confirm("Replace your unsaved changes with this example?")) return;
+    if (
+      confirm &&
+      session.dirty &&
+      !window.confirm("Replace your unsaved changes with this example?")
+    )
+      return;
     session.detach(next, id === "new" ? "Untitled project" : exampleById(id)!.title);
     setExampleId(id);
   };
+  // A robot example in the URL loads after the first render.
+  const robotFirst = useRef(!circuitExample(wanted) && exampleById(wanted) ? wanted : "");
+  useEffect(() => {
+    const id = robotFirst.current;
+    robotFirst.current = "";
+    if (id) void pick(id, false);
+  });
 
   return (
     <Workbench
@@ -104,7 +122,7 @@ export default function Playground() {
           <select
             id="example"
             value={exampleId}
-            onChange={(e) => pick(e.target.value)}
+            onChange={(e) => void pick(e.target.value)}
             className="rounded-md border border-stone-600 bg-stone-900 px-2 py-1 text-stone-100"
           >
             {exampleId === "" && <option value="">Choose an example…</option>}
@@ -113,6 +131,13 @@ export default function Playground() {
                 {e.title}
               </option>
             ))}
+            <optgroup label="Robots (3D sandbox)">
+              {ROBOT_EXAMPLE_LIST.map((e) => (
+                <option key={e.id} value={e.id}>
+                  {e.title}
+                </option>
+              ))}
+            </optgroup>
             <option value="new">New sketch (empty board)</option>
           </select>
         </>

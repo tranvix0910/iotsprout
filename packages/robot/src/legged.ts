@@ -1,0 +1,371 @@
+import { cross, normalize, type Vec3 } from "./math";
+import { ROBOT_SPEC_VERSION, type RobotSpecInput } from "./spec";
+
+/*
+ * Legged sample robots (plan 3.3, T15.16), built from catalog parts:
+ *
+ * - L1 Otto biped: 4 SG90 on board pins (hips about y, ankles about x).
+ * - L3 8-servo quadruped and L4 12-servo robot dog on a PCA9685.
+ * - L5 12-servo hexapod on a PCA9685.
+ * - L6 Theo Jansen walker: one gear motor on an L298N turning a crank, six closed linkages.
+ *
+ * Servo joints: a pulse of 1472 µs (Servo.h's write(90)) holds the rest pose drawn here, and
+ * servo angle a turns the joint by (a − 90)° about its axis (right-hand rule, robot frame).
+ * Axes are chosen so that, on every leg, a positive angle moves the foot forward (hips, coxas)
+ * or up (hexapod femurs), whatever side the leg is on; see each builder. Joint ids name the
+ * leg and the joint ("lf-hip", "rm-coxa"); a PCA9685 leg's drive input is its channel
+ * ("pca1:0"), the biped's the servo part on the canvas ("servo1").
+ */
+
+type V = Vec3;
+const add = (a: V, b: V): V => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+const mul = (a: V, s: number): V => [a[0] * s, a[1] * s, a[2] * s];
+
+/** leg-segment: 60 mm between its hip and knee holes; leg-tip: an 8 mm rubber ball. */
+export const LEG_SEGMENT = 0.06;
+export const LEG_TIP = 0.008;
+
+/** Hip height below a body plate's origin for the quadruped and hexapod plates, m. */
+const HIP_Y = -0.012;
+
+const pca = (channel: number) => `pca1:${channel}`;
+
+interface Part {
+  id: string;
+  part: string;
+  at?: V;
+  rot?: V;
+  link?: { motor?: string; driver?: string; channel?: string | number };
+}
+
+/** Euler angles (XYZ, degrees) turning a part's −y onto horizontal direction `o`. */
+function downTo(o: V): V {
+  return [0, (Math.atan2(-o[2], o[0]) * 180) / Math.PI, 90];
+}
+
+/** Leg order of the quadrupeds: left front, right front, left hind, right hind. */
+export const QUAD_LEGS = ["lf", "rf", "lh", "rh"] as const;
+
+/**
+ * L3, the 8-servo quadruped: a 160 × 100 mm printed body, four legs of two 60 mm segments on
+ * SG90 servos, an Uno and a PCA9685 on top, a 2S LiPo below. Hip servos turn the femur about z
+ * (positive swings the foot forward) on PCA9685 channels 0, 2, 4, 6; knee servos turn the tibia
+ * about z on channels 1, 3, 5, 7 (QUAD_LEGS order). At rest the legs hang straight down: 128 mm
+ * from the hip axis to the bottom of the foot.
+ */
+export function quadruped8(): RobotSpecInput {
+  return quadruped("8-servo quadruped", "servo-sg90", false);
+}
+
+/**
+ * L4, the 12-servo robot dog: like L3 on MG996R servos, with a third joint per leg, an
+ * abduction servo turning the whole leg about x (positive swings the foot outward). Channels
+ * per leg i (QUAD_LEGS order): abduction 3i, hip 3i + 1, knee 3i + 2. Carries an MPU6050 at
+ * the body's centre, linked to the canvas part "imu1".
+ */
+export function robotDog(): RobotSpecInput {
+  return quadruped("12-servo robot dog", "servo-mg996r", true);
+}
+
+function quadruped(name: string, servo: string, abduction: boolean): RobotSpecInput {
+  const legs = [
+    { id: "lf", x: 0.065, z: -0.065 },
+    { id: "rf", x: 0.065, z: 0.065 },
+    { id: "lh", x: -0.065, z: -0.065 },
+    { id: "rh", x: -0.065, z: 0.065 },
+  ];
+  const big = servo === "servo-mg996r";
+  // Servo cases sit beside each joint, shaft along ±z, case toward the body's centre line.
+  const caseOff = big ? 0.022 : 0.014;
+  const bodyParts: Part[] = [
+    { id: "body", part: "body-quadruped" },
+    { id: "uno", part: "board-uno", at: [0.02, 0.002, 0] },
+    { id: "pca", part: "driver-pca9685", at: [-0.05, 0.002, 0], rot: [0, 90, 0] },
+    { id: "pack", part: "battery-lipo-2s-1000", at: [0, -0.02, 0] },
+  ];
+  const bodies: { id: string; at: V; parts: Part[] }[] = [];
+  const joints: RobotSpecInput["joints"] = [];
+  legs.forEach((l, i) => {
+    const side = Math.sign(l.z);
+    const rot: V = [side > 0 ? 90 : -90, 0, 0];
+    const hip: V = [l.x, HIP_Y, l.z];
+    const knee: V = [l.x, HIP_Y - LEG_SEGMENT, l.z];
+    const ch = abduction ? [3 * i, 3 * i + 1, 3 * i + 2] : [-1, 2 * i, 2 * i + 1];
+    let hipParent = "body";
+    if (abduction) {
+      // The abduction servo sits on the body behind the hip; the shoulder carries the hip servo.
+      bodyParts.push({
+        id: `${l.id}-abd-servo`,
+        part: servo,
+        at: [l.x - Math.sign(l.x) * 0.03, HIP_Y + 0.004, l.z - side * caseOff],
+        rot: [0, 0, 90],
+      });
+      bodies.push({
+        id: `${l.id}-shoulder`,
+        at: hip,
+        parts: [{ id: `${l.id}-hip-servo`, part: servo, at: [0, 0, -side * caseOff], rot }],
+      });
+      joints.push({
+        id: `${l.id}-abd`,
+        type: "revolute",
+        parent: "body",
+        child: `${l.id}-shoulder`,
+        anchor: hip,
+        // Positive turns the foot (below the hip) toward the leg's own side.
+        axis: [-side, 0, 0],
+        limits: [-45, 45],
+        drive: { motor: `${l.id}-abd-servo`, input: pca(ch[0]!) },
+      });
+      hipParent = `${l.id}-shoulder`;
+    } else {
+      bodyParts.push({
+        id: `${l.id}-hip-servo`,
+        part: servo,
+        at: [l.x, HIP_Y, l.z - side * caseOff],
+        rot,
+      });
+    }
+    bodies.push(
+      {
+        id: `${l.id}-femur`,
+        at: hip,
+        parts: [
+          { id: `${l.id}-femur`, part: "leg-segment" },
+          {
+            id: `${l.id}-knee-servo`,
+            part: servo,
+            at: [0, -LEG_SEGMENT, -side * caseOff],
+            rot,
+          },
+        ],
+      },
+      {
+        id: `${l.id}-tibia`,
+        at: knee,
+        parts: [
+          { id: `${l.id}-tibia`, part: "leg-segment" },
+          { id: `${l.id}-tip`, part: "leg-tip", at: [0, -LEG_SEGMENT, 0] },
+        ],
+      },
+    );
+    joints.push(
+      {
+        id: `${l.id}-hip`,
+        type: "revolute",
+        parent: hipParent,
+        child: `${l.id}-femur`,
+        anchor: hip,
+        axis: [0, 0, 1],
+        limits: [-90, 90],
+        drive: { motor: `${l.id}-hip-servo`, input: pca(ch[1]!) },
+      },
+      {
+        id: `${l.id}-knee`,
+        type: "revolute",
+        parent: `${l.id}-femur`,
+        child: `${l.id}-tibia`,
+        anchor: knee,
+        axis: [0, 0, 1],
+        limits: [-120, 120],
+        drive: { motor: `${l.id}-knee-servo`, input: pca(ch[2]!) },
+      },
+    );
+  });
+  return {
+    version: ROBOT_SPEC_VERSION,
+    name,
+    bodies: [{ id: "body", parts: bodyParts }, ...bodies],
+    joints,
+    sensors: abduction ? [{ part: "imu1", kind: "imu", position: [0, 0.01, 0] }] : [],
+    battery: { part: "pack" },
+  };
+}
+
+/** Leg order of the hexapod: front, middle, hind on the left, then on the right. */
+export const HEX_LEGS = ["lf", "lm", "lh", "rf", "rm", "rh"] as const;
+/** The hexapod's two tripods (indexes into HEX_LEGS): LF, RM, LH and RF, LM, RH. */
+export const HEX_TRIPODS = [
+  [0, 4, 2],
+  [3, 1, 5],
+] as const;
+
+/** Hexapod leg geometry: coxa link 50 mm, femur 60 mm outward, tibia 60 mm down. */
+export const HEX_COXA = 0.05;
+
+/**
+ * L5, the 12-servo hexapod: a 200 × 140 mm printed body and six legs, each a coxa servo on the
+ * body turning the leg about the vertical (positive swings the foot forward) and a femur servo
+ * lifting it (positive raises the foot). The femur reaches 60 mm out from the coxa link and the
+ * tibia, fixed to it, 60 mm down. Channels per leg i (HEX_LEGS order): coxa 2i, femur 2i + 1.
+ */
+export function hexapod(): RobotSpecInput {
+  const hips: [string, number, number][] = [
+    ["lf", 0.09, -0.045],
+    ["lm", 0, -0.065],
+    ["lh", -0.09, -0.045],
+    ["rf", 0.09, 0.045],
+    ["rm", 0, 0.065],
+    ["rh", -0.09, 0.045],
+  ];
+  const bodyParts: Part[] = [
+    { id: "body", part: "body-hexapod" },
+    { id: "uno", part: "board-uno", at: [0.03, 0.002, 0] },
+    { id: "pca", part: "driver-pca9685", at: [-0.04, 0.002, 0], rot: [0, 90, 0] },
+    { id: "pack", part: "battery-lipo-2s-1000", at: [0, -0.02, 0] },
+  ];
+  const bodies: { id: string; at: V; parts: Part[] }[] = [];
+  const joints: RobotSpecInput["joints"] = [];
+  hips.forEach(([id, x, z], i) => {
+    // Corner legs point out diagonally, middle legs straight out.
+    const o = normalize(x === 0 ? [0, 0, Math.sign(z)] : [Math.sign(x), 0, 2 * Math.sign(z)]);
+    const hip: V = [x, HIP_Y, z];
+    const femurAt = add(hip, mul(o, HEX_COXA));
+    const knee = add(femurAt, mul(o, LEG_SEGMENT));
+    bodyParts.push({ id: `${id}-coxa-servo`, part: "servo-sg90", at: [x, HIP_Y + 0.001, z] });
+    bodies.push(
+      {
+        id: `${id}-coxa`,
+        at: hip,
+        parts: [
+          { id: `${id}-coxa-link`, part: "link-50", rot: [0, downTo(o)[1], 0] },
+          {
+            id: `${id}-femur-servo`,
+            part: "servo-sg90",
+            at: add(mul(o, HEX_COXA - 0.012), [0, 0.008, 0]),
+            rot: [90, 0, 0],
+          },
+        ],
+      },
+      {
+        id: `${id}-femur`,
+        at: femurAt,
+        parts: [
+          { id: `${id}-femur`, part: "leg-segment", rot: downTo(o) },
+          { id: `${id}-tibia`, part: "leg-segment", at: sub(knee, femurAt) },
+          { id: `${id}-tip`, part: "leg-tip", at: add(sub(knee, femurAt), [0, -LEG_SEGMENT, 0]) },
+        ],
+      },
+    );
+    joints.push(
+      {
+        id: `${id}-coxa`,
+        type: "revolute",
+        parent: "body",
+        child: `${id}-coxa`,
+        anchor: hip,
+        axis: [0, Math.sign(z), 0],
+        limits: [-60, 60],
+        drive: { motor: `${id}-coxa-servo`, input: pca(2 * i) },
+      },
+      {
+        id: `${id}-femur`,
+        type: "revolute",
+        parent: `${id}-coxa`,
+        child: `${id}-femur`,
+        anchor: femurAt,
+        axis: normalize(cross(o, [0, 1, 0])),
+        limits: [-60, 60],
+        drive: { motor: `${id}-femur-servo`, input: pca(2 * i + 1) },
+      },
+    );
+  });
+  return {
+    version: ROBOT_SPEC_VERSION,
+    name: "12-servo hexapod",
+    bodies: [{ id: "body", parts: bodyParts }, ...bodies],
+    joints,
+    battery: { part: "pack" },
+  };
+}
+
+function sub(a: V, b: V): V {
+  return [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+}
+
+/**
+ * L1, the Otto-style biped: a printed head box holding a Nano, two hip SG90s in it turning each
+ * leg about the vertical, and an SG90 in each leg rolling its foot about x. Servos are on board pins through Servo.h: hips on
+ * "servo1" (left) and "servo2" (right), ankles on "servo3" (left) and "servo4" (right).
+ *
+ * Signs: hip axis +y on both sides, so a positive angle turns either leg's toe to the left
+ * (yaw left); ankle axis +x on both sides, so a positive angle rolls the foot's right edge
+ * down (tilting the robot to its left when that foot is on the ground). Gait tables give
+ * servo angles; 90 everywhere is standing straight.
+ */
+export function ottoBiped(): RobotSpecInput {
+  const legs: [string, number, string, string][] = [
+    ["l", -0.02, "servo1", "servo3"],
+    ["r", 0.02, "servo2", "servo4"],
+  ];
+  // Head box centre at y 0; the hip shafts are 22.5 mm down at its bottom face.
+  const hipY = -0.0225;
+  const legLen = 0.04;
+  const ankleY = hipY - legLen;
+  const bodyParts: Part[] = [
+    { id: "head", part: "body-biped-otto" },
+    { id: "nano", part: "board-nano", at: [0, 0.01, 0] },
+    { id: "pack", part: "battery-aa-4", at: [-0.005, -0.004, 0], rot: [0, 90, 0] },
+  ];
+  const bodies: { id: string; at: V; parts: Part[] }[] = [];
+  const joints: RobotSpecInput["joints"] = [];
+  for (const [s, z, hipServo, ankleServo] of legs) {
+    // Hip servos hang inside the head, shaft down.
+    bodyParts.push({
+      id: `${s}-hip-servo`,
+      part: "servo-sg90",
+      at: [0, hipY + 0.014, z],
+      rot: [180, 0, 0],
+      link: { motor: hipServo },
+    });
+    bodies.push(
+      {
+        id: `${s}-leg`,
+        at: [0, hipY, z],
+        parts: [
+          { id: `${s}-leg`, part: "leg-biped-otto" },
+          {
+            id: `${s}-ankle-servo`,
+            part: "servo-sg90",
+            at: [0, -legLen + 0.016, 0],
+            rot: [0, 0, -90],
+            link: { motor: ankleServo },
+          },
+        ],
+      },
+      {
+        id: `${s}-foot`,
+        at: [0, ankleY, z],
+        parts: [{ id: `${s}-foot`, part: "foot-biped", at: [0.005, -0.006, Math.sign(z) * 0.006] }],
+      },
+    );
+    joints.push(
+      {
+        id: `${s}-hip`,
+        type: "revolute",
+        parent: "head",
+        child: `${s}-leg`,
+        anchor: [0, hipY, z],
+        axis: [0, 1, 0],
+        limits: [-60, 60],
+        drive: { motor: `${s}-hip-servo`, input: hipServo },
+      },
+      {
+        id: `${s}-ankle`,
+        type: "revolute",
+        parent: `${s}-leg`,
+        child: `${s}-foot`,
+        anchor: [0, ankleY, z],
+        axis: [1, 0, 0],
+        limits: [-60, 60],
+        drive: { motor: `${s}-ankle-servo`, input: ankleServo },
+      },
+    );
+  }
+  return {
+    version: ROBOT_SPEC_VERSION,
+    name: "Otto biped",
+    bodies: [{ id: "head", parts: bodyParts }, ...bodies],
+    joints,
+    battery: { part: "pack" },
+  };
+}

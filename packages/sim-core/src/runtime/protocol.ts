@@ -50,6 +50,8 @@ export type ToWorker =
   | { type: "robotClear" }
   /** An actuator command for the sandbox, e.g. { id: "left", value: 0.5 } (motor duty). */
   | { type: "actuator"; id: string; value: number }
+  /** Re-run the sandbox's recorded inputs from the start and report both trajectory hashes. */
+  | { type: "replay" }
   /** The page's broker connection went up or down. */
   | { type: "netConnected"; connected: boolean }
   /** A message for the sketch, topic relative to the user's space. */
@@ -80,7 +82,53 @@ export type FromWorker =
    * Body poses at simulated time `ms`: 7 floats per body (position x, y, z, quaternion x, y, z,
    * w), in the order of the last "world" message. Sent as a transferable.
    */
-  | { type: "poses"; poses: Float32Array; ms: number };
+  | { type: "poses"; poses: Float32Array; ms: number; telemetry?: PhysicsTelemetry }
+  /** The answer to "replay": equal hashes mean the stored inputs reproduce the live run. */
+  | ({ type: "replay" } & ReplayResult);
+
+type Vec3 = [number, number, number];
+
+/** What the sandbox reports with each pose frame, for the telemetry panel and the overlays. */
+export interface PhysicsTelemetry {
+  /** Physics steps so far (1 ms each). */
+  step: number;
+  /** Trajectory hash so far (see @iotsprout/world). */
+  hash: number;
+  /** Chassis position (m), velocity (m/s) and angular velocity (rad/s), world frame. */
+  position: Vec3;
+  velocity: Vec3;
+  angularVelocity: Vec3;
+  /** Degrees: heading about +y (0 faces +x), pitch nose-up positive, roll right-side-down positive. */
+  heading: number;
+  pitch: number;
+  roll: number;
+  /** Centre of mass of the whole robot, world frame. */
+  com: Vec3;
+  /** Actuator inputs by id (motor duty, servo µs, stepper steps, ESC throttle). */
+  inputs: Record<string, number>;
+  battery?: { volts: number; soc: number };
+  /** One entry per sensor mount: the axis ray it looks along, or the floor point it reads. */
+  sensors: {
+    part: string;
+    kind: string;
+    from: Vec3;
+    to: Vec3;
+    /** The ray hit something (or a line eye is over a line). */
+    hit: boolean;
+    /** Ray length to the hit, m. */
+    range?: number;
+  }[];
+  /** Forces force models applied this step (thrust, lift), N, world frame. */
+  vectors: { id: string; at: Vec3; force: Vec3 }[];
+}
+
+export interface ReplayResult {
+  steps: number;
+  /** Input changes the run recorded. */
+  inputs: number;
+  liveHash: number;
+  replayHash: number;
+}
 
 /** A body in the sandbox the page draws. */
 export interface PhysicsBody {
@@ -97,6 +145,10 @@ export interface PhysicsSession {
   poses(): Float32Array;
   setInput(id: string, value: number): void;
   free(): void;
+  /** State for the page's telemetry panel and overlays, sent with each pose frame. */
+  telemetry?(): PhysicsTelemetry;
+  /** Re-runs the recorded inputs in a fresh world (see "replay"). */
+  replay?(): Promise<ReplayResult>;
 }
 
 /** Builds physics sessions; given to SimulationHost by the robot worker only. */

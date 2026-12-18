@@ -1,4 +1,5 @@
 "use client";
+import dynamic from "next/dynamic";
 import { BOARD_IDS, checkCircuit, partDef, type BoardId, type Project } from "@iotsprout/circuit";
 import { usesNetwork } from "@iotsprout/sim-core";
 import {
@@ -29,6 +30,13 @@ import { partInputs } from "./PartView";
 import { PropertiesPanel } from "./PropertiesPanel";
 import { createCanvasStore, emptyProject, type CanvasStore } from "./store";
 import { useSimulation } from "./useSimulation";
+import { robotOf } from "../robot/run";
+
+// The Sandbox tab and everything 3D load only for robot projects (T15.7).
+const SandboxView = dynamic(() => import("../robot/SandboxView"), {
+  ssr: false,
+  loading: () => <p className="p-4 text-stone-400">Loading the sandbox…</p>,
+});
 
 const NEW_SKETCH = `void setup() {
   // runs once
@@ -153,6 +161,9 @@ export function Workbench({
   const [compileError, setCompileError] = useState<string>();
   const [compileLog, setCompileLog] = useState("");
   const [tab, setTab] = useState<Tab>("serial");
+  const sandbox = robotOf(project);
+  const [view, setView] = useState<"circuit" | "sandbox">("circuit");
+  const shown = sandbox ? view : "circuit";
   const editor = useRef<CodeEditorHandle>(null);
   const partsPanel = useRef<HTMLElement>(null);
   const codePanel = useRef<HTMLElement>(null);
@@ -398,18 +409,67 @@ export function Workbench({
         </div>
 
         <div className="flex min-h-0 flex-1 flex-col xl:flex-row">
-          <section aria-label="Circuit" className="relative min-h-[50vh] min-w-0 flex-1 xl:min-h-0">
-            {ready ? (
-              <Canvas
-                store={store}
-                running={sim.running}
-                live={sim.live}
-                onPartInput={onPartInput}
-              />
-            ) : (
-              <p className="p-4 text-stone-400">Loading parts…</p>
+          <div className="flex min-h-[50vh] min-w-0 flex-1 flex-col xl:min-h-0">
+            {sandbox && (
+              <div
+                role="tablist"
+                aria-label="Workspace"
+                className="flex gap-1 border-b border-stone-800 px-2 pt-1 text-sm"
+              >
+                {(
+                  [
+                    ["circuit", "Circuit"],
+                    ["sandbox", "Sandbox"],
+                  ] as const
+                ).map(([id, label]) => (
+                  <button
+                    key={id}
+                    type="button"
+                    role="tab"
+                    id={`view-${id}`}
+                    aria-selected={shown === id}
+                    aria-controls={`view-panel-${id}`}
+                    onClick={() => setView(id)}
+                    className={`rounded-t-md px-3 py-1 focus-visible:ring-2 focus-visible:ring-sprout focus-visible:outline-none ${shown === id ? "bg-stone-800 text-stone-100" : "text-stone-400 hover:text-stone-200"}`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
             )}
-          </section>
+            <section
+              aria-label="Circuit"
+              id="view-panel-circuit"
+              hidden={shown !== "circuit"}
+              className="relative min-h-0 min-w-0 flex-1"
+            >
+              {ready ? (
+                <Canvas
+                  store={store}
+                  running={sim.running}
+                  live={sim.live}
+                  onPartInput={onPartInput}
+                />
+              ) : (
+                <p className="p-4 text-stone-400">Loading parts…</p>
+              )}
+            </section>
+            {sandbox && shown === "sandbox" && (
+              <section
+                aria-label="Sandbox"
+                id="view-panel-sandbox"
+                className="flex min-h-0 min-w-0 flex-1 flex-col"
+              >
+                <SandboxView
+                  run={sim.robot}
+                  robot={sandbox.robot}
+                  world={sandbox.world}
+                  receivers={project.parts.filter((p) => p.type === "rc-receiver").map((p) => p.id)}
+                  sendInput={sim.input}
+                />
+              </section>
+            )}
+          </div>
 
           <Splitter
             target={codePanel}

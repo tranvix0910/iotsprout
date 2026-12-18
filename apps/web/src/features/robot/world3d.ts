@@ -1,0 +1,153 @@
+import type { WorldSpec } from "@iotsprout/world/spec";
+import * as THREE from "three";
+import { material } from "./meshes";
+
+/*
+ * Procedural meshes for a sandbox (WorldSpec): the floor, painted lines as flat ribbons, walls,
+ * obstacles, goal zones, and the shapes of movable and scripted bodies (posed every frame from
+ * the worker's pose buffer, like the robot's bodies).
+ */
+
+type Shape =
+  | { shape: "box"; size: [number, number, number] }
+  | { shape: "cylinder"; radius: number; height: number }
+  | { shape: "sphere"; radius: number };
+
+function shapeGeometry(s: Shape, light: boolean): THREE.BufferGeometry {
+  const n = light ? 12 : 24;
+  if (s.shape === "box") return new THREE.BoxGeometry(...s.size);
+  if (s.shape === "cylinder") return new THREE.CylinderGeometry(s.radius, s.radius, s.height, n);
+  return new THREE.SphereGeometry(s.radius, n, n / 2);
+}
+
+/** A flat ribbon along a polyline on the floor, `width` wide, just above y = 0. */
+export function ribbon(
+  points: [number, number][],
+  width: number,
+  closed: boolean,
+): THREE.BufferGeometry {
+  const pts = closed && points.length > 2 ? [...points, points[0]!] : points;
+  const pos: number[] = [];
+  const idx: number[] = [];
+  const h = width / 2;
+  for (let i = 0; i < pts.length; i++) {
+    const a = pts[Math.max(0, i - 1)]!,
+      b = pts[Math.min(pts.length - 1, i + 1)]!;
+    let dx = b[0] - a[0],
+      dz = b[1] - a[1];
+    const len = Math.hypot(dx, dz) || 1;
+    dx /= len;
+    dz /= len;
+    const [x, z] = pts[i]!;
+    pos.push(x - dz * h, 0.0005, z + dx * h, x + dz * h, 0.0005, z - dx * h);
+    if (i > 0) {
+      const k = (i - 1) * 2;
+      idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2);
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return g;
+}
+
+/** The static part of the sandbox, in world coordinates. */
+export function staticWorld(spec: WorldSpec, light: boolean): THREE.Group {
+  const g = new THREE.Group();
+  const floor = spec.floor;
+  const [sx, sz] = floor.size;
+  let floorMesh: THREE.Mesh;
+  if (floor.kind === "flat") {
+    floorMesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(sx, sz).rotateX(-Math.PI / 2),
+      material(floor.color, light),
+    );
+  } else {
+    // Heightfield: rows along x, cols along z, centred on the origin (as Rapier builds it).
+    const geo = new THREE.PlaneGeometry(sx, sz, floor.cols - 1, floor.rows - 1).rotateX(
+      -Math.PI / 2,
+    );
+    const p = geo.attributes.position!;
+    for (let i = 0; i < p.count; i++) {
+      const c = i % floor.cols,
+        r = Math.floor(i / floor.cols);
+      p.setY(i, floor.heights[r * floor.cols + c] ?? 0);
+    }
+    geo.computeVertexNormals();
+    floorMesh = new THREE.Mesh(geo, material(floor.color, light));
+  }
+  floorMesh.receiveShadow = !light;
+  floorMesh.name = "floor";
+  g.add(floorMesh);
+  for (const line of floor.lines)
+    g.add(
+      new THREE.Mesh(ribbon(line.points, line.width, line.closed), material(line.color, light)),
+    );
+  for (const w of spec.walls) {
+    const dx = w.to[0] - w.from[0],
+      dz = w.to[1] - w.from[1];
+    const len = Math.hypot(dx, dz);
+    const m = new THREE.Mesh(
+      new THREE.BoxGeometry(len + w.thickness, w.height, w.thickness),
+      material(w.color, light),
+    );
+    m.position.set((w.from[0] + w.to[0]) / 2, w.height / 2, (w.from[1] + w.to[1]) / 2);
+    m.rotation.y = Math.atan2(-dz, dx);
+    m.castShadow = m.receiveShadow = !light;
+    g.add(m);
+  }
+  for (const o of spec.obstacles) {
+    const m = new THREE.Mesh(shapeGeometry(o, light), material(o.color, light));
+    m.position.set(...o.position);
+    m.rotation.y = (o.heading * Math.PI) / 180;
+    m.castShadow = m.receiveShadow = !light;
+    g.add(m);
+  }
+  for (const goal of spec.goals) {
+    const geo = goal.halfSize
+      ? new THREE.PlaneGeometry(goal.halfSize[0] * 2, goal.halfSize[1] * 2)
+      : new THREE.CircleGeometry(goal.radius ?? 0.1, 32);
+    const m = new THREE.Mesh(
+      geo.rotateX(-Math.PI / 2),
+      new THREE.MeshBasicMaterial({
+        color: goal.color,
+        transparent: true,
+        opacity: 0.35,
+        depthWrite: false,
+      }),
+    );
+    m.position.set(goal.center[0], 0.001, goal.center[1]);
+    g.add(m);
+  }
+  if (spec.water) {
+    const m = new THREE.Mesh(
+      new THREE.PlaneGeometry(sx, sz).rotateX(-Math.PI / 2),
+      new THREE.MeshStandardMaterial({
+        color: "#2b6cb0",
+        transparent: true,
+        opacity: 0.45,
+        depthWrite: false,
+      }),
+    );
+    m.position.y = spec.water.level;
+    g.add(m);
+  }
+  return g;
+}
+
+/** Meshes for the world's moving bodies, by the ids the worker streams. */
+export function worldBodies(spec: WorldSpec, light: boolean): Map<string, THREE.Object3D> {
+  const out = new Map<string, THREE.Object3D>();
+  spec.movables.forEach((m, i) => {
+    const mesh = new THREE.Mesh(shapeGeometry(m, light), material(m.color, light));
+    mesh.castShadow = !light;
+    out.set(m.id ?? `movable${i}`, mesh);
+  });
+  for (const s of spec.scripted) {
+    const mesh = new THREE.Mesh(shapeGeometry(s, light), material(s.color, light));
+    mesh.castShadow = !light;
+    out.set(s.id, mesh);
+  }
+  return out;
+}

@@ -36,7 +36,9 @@ export type {
   PhysicsBody,
   PhysicsFactory,
   PhysicsSession,
+  PhysicsTelemetry,
   PinChange,
+  ReplayResult,
   SimPin,
   ToWorker,
 } from "./runtime/protocol";

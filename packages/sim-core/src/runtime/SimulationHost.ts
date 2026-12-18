@@ -90,6 +90,15 @@ export class SimulationHost {
         this.session?.setInput(msg.id, msg.value);
       return;
     }
+    if (msg.type === "replay") {
+      const s = this.session;
+      if (!s?.replay) throw new Error("There is no sandbox run to replay");
+      void s.replay().then(
+        (r) => this.post({ type: "replay", ...r }),
+        (e: unknown) => this.post({ type: "error", message: `Replay: ${String(e)}` }),
+      );
+      return;
+    }
     if (msg.type === "load") {
       const board = msg.board ?? "uno";
       if (!SIM_BOARDS.includes(board)) throw new Error(`Unknown board "${String(board)}"`);
@@ -183,7 +192,8 @@ export class SimulationHost {
     if (!s || !this.engine) return;
     const poses = s.poses();
     this.lastPoses = this.engine.millis;
-    this.post({ type: "poses", poses, ms: this.engine.millis }, [poses.buffer]);
+    const telemetry = s.telemetry?.();
+    this.post({ type: "poses", poses, ms: this.engine.millis, telemetry }, [poses.buffer]);
   }
 
   private start(): void {

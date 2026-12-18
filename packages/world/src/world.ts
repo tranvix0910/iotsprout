@@ -118,7 +118,14 @@ export class World {
   steps = 0;
   /** Every input change so far, for replay. */
   readonly recording: InputEvent[] = [];
+  /**
+   * Forces force models applied in the last step, by id, for the page's thrust and lift
+   * overlays: application point and force in the world frame, N. Cleared before each step.
+   */
+  readonly forces = new Map<string, { at: V3; force: V3 }>();
   private readonly inputs = new Map<string, number>();
+  private stepping = false;
+  private staged: [string, number][] = [];
   private readonly plugins: WorldPlugin[] = [];
   private readonly streamedBodies: RigidBody[] = [];
   private readonly scriptedPaths: { body: RigidBody; path: Path; y: number }[] = [];
@@ -160,9 +167,19 @@ export class World {
     p.setup?.(this);
   }
 
-  /** An actuator command (motor duty −1…1, servo pulse µs, stepper position in steps). */
+  /**
+   * An actuator command (motor duty −1…1, servo pulse µs, stepper position in steps). Set
+   * between steps, it applies to the next step. Set by a plugin during a step, it is held until
+   * that step ends, so every plugin sees it from the next step on whatever order plugins run in,
+   * and the recording (and so a replay) puts it at the step that first uses it.
+   */
   setInput(id: string, value: number): void {
-    if (!Number.isFinite(value) || this.inputs.get(id) === value) return;
+    if (!Number.isFinite(value)) return;
+    if (this.stepping) {
+      this.staged.push([id, value]);
+      return;
+    }
+    if (this.inputs.get(id) === value) return;
     this.inputs.set(id, value);
     this.recording.push({ step: this.steps, id, value });
   }
@@ -171,16 +188,30 @@ export class World {
     return this.inputs.get(id) ?? fallback;
   }
 
+  /** Every actuator input set so far and its current value. */
+  inputValues(): Record<string, number> {
+    return Object.fromEntries(this.inputs);
+  }
+
   /** Advances the world by one fixed 1 ms step. */
   step(): void {
-    for (const p of this.plugins) p.beforeStep?.(this);
-    for (const s of this.scriptedPaths) {
-      const [x, z] = s.path.at((this.steps + 1) * STEP_S);
-      s.body.setNextKinematicTranslation({ x, y: s.y, z });
+    this.forces.clear();
+    this.stepping = true;
+    try {
+      for (const p of this.plugins) p.beforeStep?.(this);
+      for (const s of this.scriptedPaths) {
+        const [x, z] = s.path.at((this.steps + 1) * STEP_S);
+        s.body.setNextKinematicTranslation({ x, y: s.y, z });
+      }
+      this.physics.step();
+      this.steps++;
+      for (const p of this.plugins) p.afterStep?.(this);
+    } finally {
+      this.stepping = false;
     }
-    this.physics.step();
-    this.steps++;
-    for (const p of this.plugins) p.afterStep?.(this);
+    const staged = this.staged;
+    this.staged = [];
+    for (const [id, value] of staged) this.setInput(id, value);
     writePose(this.chassis, this.hashBuf, 0);
     this.hash_ = fnv1a(this.hash_, new Uint32Array(this.hashBuf.buffer));
   }

@@ -67,7 +67,10 @@ describe("Micromouse maze", () => {
         [i, j + 1, open.south(i, j)],
         [i, j - 1, j > 0 && open.south(i, j - 1)],
       ] as [number, number, boolean][])
-        if (ok && !seen.has(`${x},${y}`)) seen.add(`${x},${y}`) && todo.push([x, y]);
+        if (ok && !seen.has(`${x},${y}`)) {
+          seen.add(`${x},${y}`);
+          todo.push([x, y]);
+        }
     }
     expect(seen.size).toBe(n * n);
     expect(() => maze({ cells: 5, goal: "center" })).toThrow("even");

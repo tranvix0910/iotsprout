@@ -8,7 +8,8 @@ import { bodyPose, type Frame } from "./frames";
 import { robotMeshes } from "./meshes";
 import type { RobotRun } from "./run";
 import type { CameraMode, Overlays } from "./SandboxView";
-import { staticWorld, worldBodies } from "./world3d";
+import { drawMarks } from "./marks3d";
+import { projectileMesh, staticWorld, worldBodies } from "./world3d";
 
 /**
  * The 3D view of a sandbox run (T15.7): the procedural world and robot, posed every animation
@@ -98,6 +99,8 @@ function SceneContent({
   }, [robot, spec, light]);
   const root = useRef<THREE.Group>(null);
   const overlay = useRef<THREE.Group>(null);
+  const marks = useRef<THREE.Group>(null);
+  const drawn = useRef({ version: -1, at: undefined as number | undefined });
   const controls = useRef<{ target: THREE.Vector3; update(): void } | null>(null);
   const { camera: cam } = useThree();
 
@@ -119,7 +122,13 @@ function SceneContent({
     if (!frame) return;
     const bodies = run.log.bodies;
     bodies.forEach((b, i) => {
-      const o = parts.get(b.id);
+      let o = parts.get(b.id);
+      // Bodies a force model made (a launcher's balls) get their mesh on first sight.
+      if (!o && b.kind === "projectile" && root.current) {
+        o = projectileMesh(light);
+        parts.set(b.id, o);
+        root.current.add(o);
+      }
       if (!o) return;
       const p = bodyPose(frame.poses, i);
       o.position.set(...p.position);
@@ -129,6 +138,13 @@ function SceneContent({
     const chassis = bodies.findIndex((b) => b.kind === "chassis");
     if (chassis >= 0) followCamera(camera, cam, controls.current, frame, chassis, tmp);
     if (overlay.current) drawOverlays(overlay.current, overlays, frame, run, at);
+    // Pen ink, cuts and filament, rebuilt when a mark is added or the timeline moves.
+    const d = drawn.current;
+    if (marks.current && (d.version !== run.marks.version || d.at !== at)) {
+      drawMarks(marks.current, run.marks.until(at ?? Infinity));
+      d.version = run.marks.version;
+      d.at = at;
+    }
     // Traffic lights and signs show their script's phase at the frame's simulated time.
     if (ground && spec)
       for (const s of spec.signals) {
@@ -143,6 +159,7 @@ function SceneContent({
     <>
       {ground && <primitive object={ground} />}
       <group ref={root} />
+      <group ref={marks} />
       <group ref={overlay} />
       {camera === "orbit" && (
         <OrbitControls

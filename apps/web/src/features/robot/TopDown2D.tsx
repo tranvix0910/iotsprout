@@ -2,6 +2,7 @@
 import { linePoints, rampCorners, signalAt, worldSpec } from "@iotsprout/world/spec";
 import { useEffect, useMemo, useRef } from "react";
 import { bodyPose } from "./frames";
+import { markColor } from "./marks3d";
 import type { RobotRun } from "./run";
 import type { Overlays } from "./SandboxView";
 
@@ -96,6 +97,15 @@ export function TopDown2D({
         ctx.lineTo(X(wl.to[0]), Z(wl.to[1]));
         ctx.stroke();
       }
+      for (const sh of spec.sheets) {
+        ctx.fillStyle = sh.color;
+        ctx.fillRect(
+          X(sh.center[0] - sh.size[0] / 2),
+          Z(sh.center[1] - sh.size[1] / 2),
+          sh.size[0] * k,
+          sh.size[1] * k,
+        );
+      }
       for (const o of spec.obstacles) {
         ctx.fillStyle = o.color;
         const r = o.shape === "box" ? Math.max(o.size[0], o.size[2]) / 2 : o.radius;
@@ -108,6 +118,21 @@ export function TopDown2D({
         ctx.beginPath();
         ctx.arc(X(s.position[0]), Z(s.position[1]), Math.max(4, 0.03 * k), 0, Math.PI * 2);
         ctx.fill();
+      }
+      for (const tr of run.marks.until(at ?? Infinity)) {
+        ctx.strokeStyle = markColor(tr.kind);
+        ctx.fillStyle = markColor(tr.kind);
+        ctx.lineWidth = Math.max(1, tr.width * k);
+        for (const st of tr.strokes) {
+          if (st.length === 4) {
+            ctx.fillRect(X(st[0]!) - 2, Z(st[2]!) - 2, 4, 4);
+            continue;
+          }
+          ctx.beginPath();
+          for (let i = 0; i < st.length; i += 4)
+            (i ? ctx.lineTo : ctx.moveTo).call(ctx, X(st[i]!), Z(st[i + 2]!));
+          ctx.stroke();
+        }
       }
       const t = frame.telemetry;
       if (overlays.trail) {
@@ -147,7 +172,7 @@ export function TopDown2D({
           ctx.lineTo(-s * 0.7, -s * 0.6);
           ctx.closePath();
           ctx.fill();
-        } else if (b.kind === "movable" || b.kind === "scripted") {
+        } else if (b.kind === "movable" || b.kind === "scripted" || b.kind === "projectile") {
           ctx.fillStyle = "#a8a29e";
           ctx.beginPath();
           ctx.arc(0, 0, Math.max(4, 0.04 * k), 0, Math.PI * 2);

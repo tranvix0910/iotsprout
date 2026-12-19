@@ -19,7 +19,6 @@ import {
   type RobotSpecInput,
 } from "@iotsprout/robot";
 import { beforeAll, describe, expect, it } from "vitest";
-import { conveyorPlugin } from "./forces/conveyor";
 import { vacuumRange } from "./forces/launcher";
 import { initPhysics } from "./rapier";
 import { World } from "./world";
@@ -292,8 +291,6 @@ describe("conveyor", () => {
   });
 
   it("carries a block at the belt's speed after a slip of v²/(2μg)", () => {
-    const plugin = conveyorPlugin([]);
-    void plugin;
     const w = new World(sortingConveyor(), floor({ movables: [block(-0.2)] }));
     w.run(200);
     w.setInput("l298n1:A", 0.5);
@@ -301,6 +298,7 @@ describe("conveyor", () => {
     const v = w.bodies.get("b-0.2")!.linvel().x;
     // JGA25 at half of 12 V with almost no load: half its 29.3 rad/s no-load speed × 15 mm.
     expect(v).toBeCloseTo(0.5 * 29.32 * 0.015, 1);
+    expect(w.beltSpeeds.get("belt")).toBeCloseTo(v, 2);
     expect(pos(w, "b-0.2").x).toBeGreaterThan(-0.05);
     w.free();
   });

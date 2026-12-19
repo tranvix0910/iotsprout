@@ -1,7 +1,7 @@
 import type { RigidBody } from "@dimforge/rapier3d-compat";
 import type { LauncherSpec } from "@iotsprout/robot";
 import { RAPIER } from "../rapier";
-import { STEP_S, type World, type WorldPlugin } from "../world";
+import { STEP_S, type WorldPlugin } from "../world";
 import { partPoint } from "./tools";
 
 /**
@@ -83,7 +83,7 @@ export function launcherPlugin(spec: LauncherSpec): WorldPlugin {
           });
       }
     },
-    afterStep(w: World) {
+    afterStep() {
       // addForce persists in Rapier until reset; drag is recomputed every step.
       for (let i = 0; i < fired; i++) balls[i]!.resetForces(true);
     },

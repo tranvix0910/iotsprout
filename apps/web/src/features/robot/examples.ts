@@ -42,6 +42,56 @@ export const ROBOT_EXAMPLE_LIST = [
     title: "Robot: Theo Jansen walker",
     summary: "One motor and eight linkage legs: Theo Jansen's walking mechanism.",
   },
+  {
+    id: "robot-pan-tilt",
+    title: "Robot: pan-tilt laser",
+    summary: "Two servos aim a laser: draw a square with the dot on the wall.",
+  },
+  {
+    id: "robot-arm-2dof",
+    title: "Robot: 2-DOF arm",
+    summary: "Touch three points with the arm's tip using inverse kinematics.",
+  },
+  {
+    id: "robot-arm",
+    title: "Robot: 5-servo arm with gripper",
+    summary: "Pick a cube by friction and place it in a box, with inverse kinematics.",
+  },
+  {
+    id: "robot-scara",
+    title: "Robot: SCARA arm",
+    summary: "Two servos in the horizontal plane and a lead-screw Z move a part between trays.",
+  },
+  {
+    id: "robot-plotter",
+    title: "Robot: XY plotter",
+    summary: "Two steppers and a pen lift draw a square and a star on paper.",
+  },
+  {
+    id: "robot-cnc",
+    title: "Robot: mini CNC",
+    summary: "A G-code program engraves letters into a wooden workpiece.",
+  },
+  {
+    id: "robot-printer",
+    title: "Robot: 3D printer",
+    summary: "Four steppers print a small square tube, layer by layer.",
+  },
+  {
+    id: "robot-delta",
+    title: "Robot: delta robot",
+    summary: "Three arms and closed chains move the effector around a circle.",
+  },
+  {
+    id: "robot-conveyor",
+    title: "Robot: sorting conveyor",
+    summary: "A colour sensor spots red blocks on the belt and a servo pushes them into a bin.",
+  },
+  {
+    id: "robot-turret",
+    title: "Robot: ball turret",
+    summary: "Spin up the flywheels, aim and fire soft balls at a target 2 m away.",
+  },
 ];
 
 export async function loadRobotExample(id: string): Promise<RobotProject | undefined> {

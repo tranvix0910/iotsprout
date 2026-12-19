@@ -137,6 +137,8 @@ export class World {
   readonly partPoses = new Map<string, { body: RigidBody; at: V3; rot: Quat; part: PlacedPart }>();
   /** Marks the robot's tools left (pen strokes, laser dots, cuts, filament); see forces/tools.ts. */
   readonly marks: ToolMarks[] = [];
+  /** Conveyor belt surface speeds by part id, m/s (forces/conveyor.ts). */
+  readonly beltSpeeds = new Map<string, number>();
   /** Steps taken so far; time is steps × STEP_S. */
   steps = 0;
   /** Every input change so far, for replay. */
@@ -171,7 +173,8 @@ export class World {
     if (battery) this.battery = new Battery(battery);
     this.addPlugin(motorPlugin);
     for (const p of built.plugins) this.addPlugin(p);
-    if (this.robotSpec.belts.length) this.addPlugin(conveyorPlugin(this.robotSpec.belts));
+    if (this.robotSpec.belts.length)
+      this.addPlugin(conveyorPlugin(this.robotSpec.belts, this.beltSpeeds));
     for (const l of this.robotSpec.launchers) this.addPlugin(launcherPlugin(l));
     if (this.robotSpec.tools.length) this.addPlugin(toolPlugin(this.robotSpec.tools));
     for (const p of options.plugins ?? []) this.addPlugin(p);

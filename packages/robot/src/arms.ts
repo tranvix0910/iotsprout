@@ -209,7 +209,9 @@ export function planarArm(): RobotSpecInput {
 }
 
 /** Pan-tilt geometry, m: height of the tilt axis above the floor and of the laser above it. */
-export const PAN_TILT = { tiltY: 0.06, laserUp: 0.02 } as const;
+export const PAN_TILT = { tiltY: 0.08, laserUp: 0.02 } as const;
+/** The laser's height above the floor at rest, m. */
+export const PAN_TILT_LASER_Y = PAN_TILT.tiltY + PAN_TILT.laserUp;
 
 /**
  * R1: a pan-tilt with a laser. servo1 pans about +y, servo2 tilts about +z; at rest the laser
@@ -241,6 +243,7 @@ export function panTilt(): RobotSpecInput {
       {
         id: "tilt",
         at: [0, tiltY, 0],
+        // The module's lens faces −y; turned +90° about z it faces +x, the pan-tilt's forward.
         parts: [{ id: "laser", part: "head-laser", at: [0, laserUp, 0], rot: [0, 0, 90] }],
       },
     ],
@@ -252,13 +255,18 @@ export function panTilt(): RobotSpecInput {
   };
 }
 
-/** SCARA geometry, m: arm height, link lengths, and Z travel per stepper turn (T8 screw). */
-export const SCARA = { armY: 0.16, upper: 0.12, fore: 0.1, lead: 0.008 } as const;
+/**
+ * SCARA geometry, m: arm height, link lengths, Z travel per stepper turn (T8 screw), and the
+ * jaws' height above the floor with Z at 0 steps.
+ */
+export const SCARA = { armY: 0.18, upper: 0.12, fore: 0.1, lead: 0.008, jawY: 0.08 } as const;
 
 /**
- * R4: a SCARA arm. servo1 shoulder and servo2 elbow turn about +y (MG996R); the A4988 "drvZ"
- * steps a NEMA 17 on a T8 lead screw that moves the gripper down (positive steps lower it,
- * 0.04 mm per full step); servo3 closes the gripper. At rest the arm points along +x.
+ * R4: a SCARA arm. servo1 shoulder and servo2 elbow turn about +y (MG996R): write(90) points
+ * each link along the one before (the arm straight along +x), and a higher angle turns it
+ * toward −z (counter-clockwise seen from above). The A4988 "drvZ" steps a NEMA 17 on a T8 lead
+ * screw that lowers the gripper (positive steps, 0.04 mm each); servo3 closes the gripper and
+ * servo4 turns it about the vertical (write(90): jaws closing across the forearm).
  */
 export function scaraArm(): RobotSpecInput {
   const { armY: y, upper, fore, lead } = SCARA;
@@ -266,6 +274,7 @@ export function scaraArm(): RobotSpecInput {
   const Z: V = [upper + fore, y, 0];
   const P: V = [upper + fore, y - 0.06, 0];
   const g = gripper(P, "servo3");
+  const R: V = [upper + fore, y - 0.06 + 0.012, 0];
   return {
     version: ROBOT_SPEC_VERSION,
     name: "SCARA arm",
@@ -294,14 +303,21 @@ export function scaraArm(): RobotSpecInput {
         ],
         custom: [alu([fore + 0.03, 0.008, 0.03], [fore / 2, 0, 0])],
       },
-      { id: "quill", at: Z, custom: [alu([0.01, 0.06, 0.01], [0, -0.03, 0])] },
+      {
+        id: "quill",
+        at: Z,
+        parts: [{ id: "twist-servo", part: "servo-sg90", at: [0.012, -0.045, 0], link: { motor: "servo4" } }],
+        custom: [alu([0.01, 0.048, 0.01], [0, -0.024, 0])],
+      },
+      { id: "rotor", at: R, custom: [alu([0.02, 0.006, 0.02], [0, 0, 0])] },
       ...g.bodies,
     ],
     joints: [
       { id: "shoulder", type: "revolute", parent: "base", child: "upper", anchor: [0, y, 0], axis: [0, 1, 0], limits: [-120, 120], drive: { motor: "shoulder-servo", input: "servo1" } },
       { id: "elbow", type: "revolute", parent: "upper", child: "fore", anchor: E, axis: [0, 1, 0], limits: [-135, 135], drive: { motor: "elbow-servo", input: "servo2" } },
       { id: "z", type: "prismatic", parent: "fore", child: "quill", anchor: Z, axis: [0, -1, 0], limits: [0, 0.1], drive: { motor: "z-motor", input: "drvZ", lead } },
-      { id: "palm", type: "fixed", parent: "quill", child: "palm", anchor: P },
+      { id: "twist", type: "revolute", parent: "quill", child: "rotor", anchor: R, axis: [0, 1, 0], limits: [-90, 90], drive: { motor: "twist-servo", input: "servo4" } },
+      { id: "palm", type: "fixed", parent: "rotor", child: "palm", anchor: P },
       ...g.joints,
     ],
   };

@@ -151,6 +151,17 @@ export function staticWorld(spec: WorldSpec, light: boolean): THREE.Group {
     m.castShadow = m.receiveShadow = !light;
     g.add(m);
   }
+  for (const sh of spec.sheets) {
+    // Paper, a wooden workpiece or a build plate: tools mark its top face (marks3d.ts).
+    const m = new THREE.Mesh(
+      new THREE.BoxGeometry(sh.size[0], sh.thickness, sh.size[1]),
+      material(sh.color, light),
+    );
+    m.position.set(sh.center[0], sh.top - sh.thickness / 2, sh.center[1]);
+    m.receiveShadow = !light;
+    m.name = `sheet:${sh.id}`;
+    g.add(m);
+  }
   for (const o of spec.obstacles) {
     const m = new THREE.Mesh(shapeGeometry(o, light), material(o.color, light));
     m.position.set(...o.position);
@@ -189,6 +200,10 @@ export function staticWorld(spec: WorldSpec, light: boolean): THREE.Group {
   }
   return g;
 }
+
+/** A launcher's foam ball (R10): 40 mm, bright so it shows in flight. */
+const ballGeo = new THREE.SphereGeometry(0.02, 16, 12);
+export const projectileMesh = (light: boolean) => new THREE.Mesh(ballGeo, material("#facc15", light));
 
 /** Meshes for the world's moving bodies, by the ids the worker streams. */
 export function worldBodies(spec: WorldSpec, light: boolean): Map<string, THREE.Object3D> {

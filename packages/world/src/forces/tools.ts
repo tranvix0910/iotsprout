@@ -1,6 +1,6 @@
 import type { RigidBody } from "@dimforge/rapier3d-compat";
 import type { MechPart, ToolSpec } from "@iotsprout/robot";
-import { rotate, type Quat, type V3 } from "../math";
+import { rotate, type V3 } from "../math";
 import { RAPIER } from "../rapier";
 import { mul } from "../sensors/physics";
 import type { World, WorldPlugin } from "../world";

@@ -67,6 +67,64 @@ export class FrameLog {
   }
 }
 
+/** One tool's marks so far: strokes of [x, y, z, ms] points (see @iotsprout/world tools.ts). */
+export interface ToolTrace {
+  tool: string;
+  kind: string;
+  width: number;
+  strokes: number[][];
+}
+
+/**
+ * Every tool mark of the run, rebuilt from the increments each frame's telemetry carries, so
+ * the 3D and 2D views can draw the ink, burns, cuts and filament laid down up to any time.
+ * `version` changes whenever a mark is added, so views rebuild their geometry only then.
+ */
+export class MarkLog {
+  readonly tools = new Map<string, ToolTrace>();
+  version = 0;
+
+  reset(): void {
+    this.tools.clear();
+    this.version++;
+  }
+
+  add(t: PhysicsTelemetry | undefined): void {
+    if (!t?.marks) return;
+    for (const m of t.marks) {
+      let trace = this.tools.get(m.tool);
+      if (!trace) {
+        trace = { tool: m.tool, kind: m.kind, width: m.width, strokes: [] };
+        this.tools.set(m.tool, trace);
+      }
+      for (const s of m.strokes) {
+        const list = (trace.strokes[s.id] ??= []);
+        for (const v of s.points) list.push(v);
+      }
+    }
+    this.version++;
+  }
+
+  /** The strokes of every tool up to `ms`: each stroke cut at the last point made by then. */
+  until(ms = Infinity): ToolTrace[] {
+    const out: ToolTrace[] = [];
+    for (const t of this.tools.values()) {
+      const strokes: number[][] = [];
+      for (const s of t.strokes) {
+        if (!s?.length || s[3]! > ms) continue;
+        let end = s.length;
+        if (s[end - 1]! > ms) {
+          end = 4;
+          while (end < s.length && s[end + 3]! <= ms) end += 4;
+        }
+        strokes.push(end === s.length ? s : s.slice(0, end));
+      }
+      out.push({ ...t, strokes });
+    }
+    return out;
+  }
+}
+
 /** Position and quaternion of body `i` in a pose buffer. */
 export function bodyPose(poses: Float32Array, i: number) {
   const o = i * POSE_STRIDE;

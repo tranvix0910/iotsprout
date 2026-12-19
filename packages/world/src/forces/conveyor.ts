@@ -2,7 +2,7 @@ import type { Collider } from "@dimforge/rapier3d-compat";
 import type { BeltSpec } from "@iotsprout/robot";
 import { dot, rotate, type V3 } from "../math";
 import { RAPIER } from "../rapier";
-import { STEP_S, type World, type WorldPlugin } from "../world";
+import { STEP_S, type WorldPlugin } from "../world";
 import { dcMotorConstants } from "./dcMotor";
 
 /**
@@ -43,12 +43,10 @@ interface Belt {
 /** Belt surface speeds by conveyor part id, m/s, for telemetry and tests. */
 export type BeltSpeeds = Map<string, number>;
 
-export function conveyorPlugin(belts: BeltSpec[]): WorldPlugin & { speeds: BeltSpeeds } {
+export function conveyorPlugin(belts: BeltSpec[], speeds: BeltSpeeds = new Map()): WorldPlugin {
   const state: Belt[] = [];
-  const speeds: BeltSpeeds = new Map();
   return {
     name: "conveyor",
-    speeds,
     setup(w) {
       for (const spec of belts) {
         const pose = w.partPoses.get(spec.part)!;

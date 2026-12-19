@@ -34,13 +34,14 @@ const CASES: Case[] = [
     check: (x, y, z) => z < -0.5 && y > 0.45,
     what: "turns left round the buoy",
   },
-  // Lake level 1 m; the first buoy is north-east at (4, −3).
+  // Lake level 1 m; it starts at x = −4 and the first two buoys are east, at (4, −3) and (6, 2).
+  // A slow runner reads the position late, after the boat has rounded buoy 1 (it reaches the
+  // last buoy, back at x = 0, after 15 s at the earliest), so check it has gone well east.
   {
     id: "S3",
     until: 8,
-    check: (x, y, z) => x > 0 && z < 0 && y > 0.95,
-    what: "heads to the first buoy",
-    // A slow CI runner may read the position only after the boat has rounded the buoy.
+    check: (x, y) => x > 2 && y > 0.95,
+    what: "heads east to the buoys",
     ever: true,
   },
   // Sailing lake level 1 m, start z = 6, wind from the north: it gains ground to windward.

@@ -8,6 +8,7 @@ import {
   type RobotSpecInput,
 } from "@iotsprout/robot";
 import { attitude } from "./telemetry";
+import { rotorTargetSpeed } from "./forces/rotor";
 import { initPhysics, World, type WorldPlugin } from "./index";
 import type { WorldSpecInput } from "./worldSpec";
 
@@ -141,6 +142,11 @@ describe("rotor model in the world", () => {
     for (const e of ["esc1", "esc2", "esc3", "esc4"]) w.setInput(e, 0.8);
     w.run(300);
     expect(w.battery!.voltage()).toBeLessThan(v0 - 0.5);
+    // The rotors feel the sag: after 6 time constants they spin at the sagged voltage's speed.
+    const r = w.rotors[0]!;
+    const sagged = rotorTargetSpeed(r.constants, 0.8, w.battery!.voltage());
+    expect(r.speed).toBeCloseTo(sagged, -1);
+    expect(r.speed).toBeLessThan(0.97 * rotorTargetSpeed(r.constants, 0.8, v0));
     w.free();
   });
 

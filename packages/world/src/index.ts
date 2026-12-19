@@ -52,6 +52,8 @@ export * from "./forces/bldc";
 export * from "./forces/rotor";
 export * from "./forces/wind";
 export { buildRotors, flightPlugin, type RotorState } from "./flight";
+export { mecanumVelocity, rollerAxis, rollerImpulse, type RollerWheel } from "./forces/rollerWheel";
+export { trackStep, type Track, type TrackState } from "./forces/track";
 export * from "./forces/steering";
 export * from "./forces/tire";
 export * from "./forces/suspension";

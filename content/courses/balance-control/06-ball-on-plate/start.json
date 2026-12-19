@@ -1,0 +1,272 @@
+{
+  "version": 1,
+  "board": "arduino-uno",
+  "parts": [
+    {
+      "id": "uno",
+      "type": "arduino-uno",
+      "x": 0,
+      "y": 220,
+      "rotation": 0,
+      "props": {}
+    },
+    {
+      "id": "servoX",
+      "type": "servo",
+      "x": 260,
+      "y": 0,
+      "rotation": 0,
+      "props": {}
+    },
+    {
+      "id": "servoY",
+      "type": "servo",
+      "x": 260,
+      "y": 140,
+      "rotation": 0,
+      "props": {}
+    },
+    {
+      "id": "panel",
+      "type": "touch-panel",
+      "x": 480,
+      "y": 60,
+      "rotation": 0,
+      "props": {
+        "touched": true
+      }
+    }
+  ],
+  "wires": [
+    {
+      "id": "w1",
+      "from": {
+        "part": "servoX",
+        "pin": "PWM"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "10"
+      },
+      "color": "orange",
+      "points": []
+    },
+    {
+      "id": "w2",
+      "from": {
+        "part": "servoX",
+        "pin": "V+"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "5V"
+      },
+      "color": "red",
+      "points": []
+    },
+    {
+      "id": "w3",
+      "from": {
+        "part": "servoX",
+        "pin": "GND"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "GND.1"
+      },
+      "color": "black",
+      "points": []
+    },
+    {
+      "id": "w4",
+      "from": {
+        "part": "servoY",
+        "pin": "PWM"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "11"
+      },
+      "color": "orange",
+      "points": []
+    },
+    {
+      "id": "w5",
+      "from": {
+        "part": "servoY",
+        "pin": "V+"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "5V"
+      },
+      "color": "red",
+      "points": []
+    },
+    {
+      "id": "w6",
+      "from": {
+        "part": "servoY",
+        "pin": "GND"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "GND.1"
+      },
+      "color": "black",
+      "points": []
+    }
+  ],
+  "code": "// Ball on plate: two servos tilt a plate to roll a steel ball to the centre and hold it there.\n// A 4-wire resistive touch panel on the plate says where the ball is: drive one sheet HIGH at\n// one edge and LOW at the other, and the other sheet reads the voltage where the ball presses.\n#include <Servo.h>\n\n// Touch panel: X+ on A0, Y+ on A1 (they are read), X- on 8, Y- on 9 (only driven).\nconst int XP = A0, YP = A1, XM = 8, YM = 9;\nconst float SIZE_MM = 200;  // the panel is 200 x 200 mm\n\n// Gains: servo degrees per mm off the centre, per mm/s of ball speed.\nfloat KP = 0.3, KD = 0.06;\nconst unsigned long DT_US = 20000;  // 50 Hz: twice the servo's own update rate is enough\n\nServo servoX, servoY;\nfloat lastX = 0, lastY = 0, vx = 0, vy = 0;\nbool first = true;\nunsigned long last = 0;\n\n// One axis of the touch panel, mm from the centre, or -999 if nothing presses on it.\nfloat readAxis(int high, int low, int sense, int other) {\n  pinMode(other, INPUT);\n  pinMode(sense, INPUT);\n  pinMode(high, OUTPUT);\n  pinMode(low, OUTPUT);\n  digitalWrite(high, HIGH);\n  digitalWrite(low, LOW);\n  delayMicroseconds(20);  // let the sheet settle\n  int raw = analogRead(sense);\n  if (raw < 5) return -999;  // nothing touches: the sense sheet floats at 0 V\n  return (raw / 1023.0 - 0.5) * SIZE_MM;\n}\n\n// Tilt in degrees from level; a bigger X tilt lifts the plate's +X edge.\nvoid tilt(Servo &s, float deg) {\n  deg = constrain(deg, -20, 20);\n  s.writeMicroseconds(1472 + deg * (2400 - 544) / 180.0);\n}\n\nvoid setup() {\n  Serial.begin(115200);\n  servoX.attach(10);\n  servoY.attach(11);\n  tilt(servoX, 0);\n  tilt(servoY, 0);\n  last = micros();\n}\n\nvoid loop() {\n  if (micros() - last < DT_US) return;\n  last += DT_US;\n  // Step 2: read the ball's x and y from the touch panel, and its speed.\n  // Step 3: tilt the plate with the PD loop on each axis.\n}\n",
+  "robot": {
+    "version": 2,
+    "name": "Ball on plate",
+    "bodies": [
+      {
+        "id": "base",
+        "at": [0, 0, 0],
+        "parts": [
+          {
+            "id": "sx",
+            "part": "servo-mg996r",
+            "at": [-0.03, 0.1, 0.03],
+            "rot": [0, 0, 0]
+          },
+          {
+            "id": "uno",
+            "part": "board-uno",
+            "at": [0.09, 0.0185, 0.09],
+            "rot": [0, 0, 0]
+          }
+        ],
+        "custom": [
+          {
+            "shape": "box",
+            "size": [0.3, 0.02, 0.3],
+            "at": [0, 0, 0],
+            "rot": [0, 0, 0],
+            "color": "#57534e",
+            "collide": true,
+            "weight": 1,
+            "mass": 3
+          },
+          {
+            "shape": "box",
+            "size": [0.02, 0.12, 0.02],
+            "at": [0, 0.07, 0],
+            "rot": [0, 0, 0],
+            "color": "#a8a29e",
+            "collide": true,
+            "weight": 1,
+            "mass": 0.1
+          }
+        ]
+      },
+      {
+        "id": "gimbal",
+        "at": [0, 0.14, 0],
+        "parts": [
+          {
+            "id": "sy",
+            "part": "servo-mg996r",
+            "at": [0.03, -0.03, -0.03],
+            "rot": [0, 90, 0]
+          }
+        ],
+        "custom": [
+          {
+            "shape": "box",
+            "size": [0.03, 0.006, 0.03],
+            "at": [0, 0, 0],
+            "rot": [0, 0, 0],
+            "color": "#71717a",
+            "collide": true,
+            "weight": 1,
+            "mass": 0.02
+          }
+        ]
+      },
+      {
+        "id": "plate",
+        "at": [0, 0.145, 0],
+        "parts": [
+          {
+            "id": "table",
+            "part": "plate-ball",
+            "at": [0, 0, 0],
+            "rot": [0, 0, 0]
+          }
+        ],
+        "custom": []
+      }
+    ],
+    "joints": [
+      {
+        "id": "tiltX",
+        "type": "revolute",
+        "parent": "base",
+        "child": "gimbal",
+        "anchor": [0, 0.14, 0],
+        "axis": [0, 0, 1],
+        "drive": {
+          "motor": "sx",
+          "input": "servoX"
+        }
+      },
+      {
+        "id": "tiltY",
+        "type": "revolute",
+        "parent": "gimbal",
+        "child": "plate",
+        "anchor": [0, 0.14, 0],
+        "axis": [1, 0, 0],
+        "drive": {
+          "motor": "sy",
+          "input": "servoY"
+        }
+      }
+    ],
+    "sensors": [
+      {
+        "part": "panel",
+        "kind": "touch-panel",
+        "position": [0, 0, 0],
+        "yaw": 0,
+        "pitch": 0,
+        "body": "plate",
+        "size": [0.2, 0.004, 0.2],
+        "noise": 1
+      }
+    ]
+  },
+  "world": {
+    "version": 1,
+    "name": "Ball table",
+    "floor": {
+      "kind": "flat",
+      "size": [2, 2]
+    },
+    "movables": [
+      {
+        "id": "ball",
+        "shape": "sphere",
+        "radius": 0.0125,
+        "mass": 0.064,
+        "position": [0.05, 0.171, 0.04],
+        "color": "#d0d0d0",
+        "friction": 0.6
+      }
+    ],
+    "goals": [
+      {
+        "id": "centre",
+        "center": [0, 0],
+        "radius": 0.025
+      }
+    ],
+    "spawn": {
+      "position": [0, 0],
+      "heading": 0
+    }
+  }
+}

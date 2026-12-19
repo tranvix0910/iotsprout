@@ -4,6 +4,7 @@
  * rule itself; lesson tests (packages/content) grade compiled sketches through the same probes.
  */
 import {
+  cartPendulum,
   robotSpec,
   rockerBogie,
   twoDofArm,
@@ -217,6 +218,42 @@ describe("world rules", { timeout: 30_000 }, () => {
     const tipped = await one({ robot: car, world, rule, ms: 1500, inputs: both(1) });
     expect(tipped.passed, tipped.reason).toBe(false);
     expect(tipped.reason).toContain("tilted");
+  });
+
+  it("maxTilt on a body: a cart-pole rod held up passes, a free one falls and fails", async () => {
+    const rule = { type: "maxTilt", maxDeg: 10, body: "rod", fromMs: 100 };
+    const world = {
+      version: 1 as const,
+      floor: { kind: "flat" as const, size: [6, 2] as [number, number] },
+    };
+    // A PD controller in TypeScript: drive the cart under the rod.
+    const pd: WorldPlugin = {
+      name: "pd",
+      beforeStep(w) {
+        if (w.steps % 5) return;
+        const cart = w.bodies.get("cart")!,
+          rod = w.bodies.get("rod")!;
+        const q = rod.rotation();
+        const tip = 2 * Math.atan2(-q.z, q.w); // rod angle about −z, forward positive
+        const rate = -(rod.angvel().z - cart.angvel().z);
+        const x = cart.translation().x,
+          v = cart.linvel().x;
+        const u = (60 * (tip * 57.3) + 6 * (rate * 57.3) + 100 * x + 200 * v) / 255;
+        w.setInput("tb1:A", Math.max(-1, Math.min(1, u)));
+      },
+    };
+    const held = await one({ robot: cartPendulum(), world, rule, ms: 3000, plugins: [pd] });
+    expect(held.passed, held.reason).toBe(true);
+    const free = await one({ robot: cartPendulum(), world, rule, ms: 3000 });
+    expect(free.passed).toBe(false);
+    expect(free.reason).toMatch(/"rod" tilted/);
+    const none = await one({
+      robot: cartPendulum(),
+      world,
+      rule: { ...rule, body: "pole" },
+      ms: 10,
+    });
+    expect(none.reason).toContain('no body "pole"');
   });
 
   it("holdAltitude, hover: a held body passes, a dropped one fails", async () => {

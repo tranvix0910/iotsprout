@@ -1,0 +1,7 @@
+{
+  "title": "Special wheels: mecanum, omni and tracks",
+  "slug": "special-wheels",
+  "summary": "Robots that drive sideways and climb: mecanum and omni wheels with holonomic kinematics, and tracked vehicles with skid steering, in the 3D sandbox.",
+  "level": "intermediate",
+  "lessons": ["01-mecanum-strafe", "02-kiwi-drive", "03-tank-tracks"]
+}

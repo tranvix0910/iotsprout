@@ -325,7 +325,8 @@ export function rampYard(): WorldSpecInput {
     obstacles: [
       { shape: "box", size: [0.5, 0.2, 0.5], position: [1.425, 0.1, 0], color: "#a8a29e" },
     ],
-    goals: [{ id: "top", center: [1.425, 0], halfSize: [0.25, 0.25] }],
+    // The zone starts at the top of the slope: the tank parks with its front on the platform.
+    goals: [{ id: "top", center: [1.3, 0], halfSize: [0.25, 0.25] }],
     spawn: { position: [0, 0], heading: 0 },
   };
 }

@@ -45,7 +45,7 @@ import { mfrc522 } from "./mfrc522";
 import { tm1637 } from "./tm1637";
 import { photodiodeModule } from "./photodiode";
 import { ROBOT_SENSORS } from "./robotSensors";
-import { dht11, ds18b20, lineSensor, soilMoisture, ttp223 } from "./sensorModules";
+import { dht11, ds18b20, lineSensor, lineSensor5, soilMoisture, ttp223 } from "./sensorModules";
 import { relayModule1, relayModule2 } from "./relayModule";
 import { stepperMotor, biaxialStepper } from "./motors";
 import { ssd1306I2c } from "./oledI2c";
@@ -127,6 +127,7 @@ export const MODULES = [
   soilMoisture,
   ttp223,
   lineSensor,
+  lineSensor5,
   gpsNeo6m,
   ds3231,
   relayModule1,

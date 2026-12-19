@@ -37,6 +37,12 @@ export function Transmitter({
     sent: [] as number[],
     held: { arm: false, mode: false },
   });
+  // Playground passes a new receivers array on every render; reading it through a ref keeps the
+  // 20 ms interval alive, otherwise a page that re-renders faster than that never sends.
+  const out = useRef({ receivers, send });
+  useEffect(() => {
+    out.current = { receivers, send };
+  });
 
   useEffect(() => {
     const el = focusTarget.current;
@@ -73,7 +79,7 @@ export function Transmitter({
       ch.forEach((v, i) => {
         if (s.sent[i] === v) return;
         s.sent[i] = v;
-        for (const part of receivers) send(part, `ch${i + 1}`, v);
+        for (const part of out.current.receivers) out.current.send(part, `ch${i + 1}`, v);
       });
     }, 20);
     return () => {
@@ -83,7 +89,7 @@ export function Transmitter({
       el.removeEventListener("blur", blur, true);
       s.sent = [];
     };
-  }, [on, receivers, send, focusTarget]);
+  }, [on, focusTarget]);
 
   const ch = channelMicros(sticks);
   return (

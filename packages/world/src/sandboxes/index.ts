@@ -1,10 +1,20 @@
 import { lineTrack } from "./lineTrack";
 import { maze } from "./maze";
+import {
+  corridor,
+  lineEasy,
+  lineHard,
+  lineMedium,
+  livingRoom,
+  obstacleRoom,
+  warehouse,
+} from "./wheeled";
 import { followTrack, gpsPark, marsTerrain, odometryFloor } from "./navigation";
 import type { WorldSpecInput } from "../worldSpec";
 
 export { lineTrack } from "./lineTrack";
 export { maze, mazeOpenings, type MazeOptions } from "./maze";
+export * from "./wheeled";
 export {
   FOLLOW_PATH,
   PARK_WAYPOINTS,
@@ -27,4 +37,11 @@ export const SANDBOXES: Record<string, () => WorldSpecInput> = {
   "follow-walker": followTrack,
   "gps-park": gpsPark,
   "mars-rocks": () => marsTerrain(),
+  "line-easy": lineEasy,
+  "line-medium": lineMedium,
+  "line-hard": lineHard,
+  "obstacle-room": obstacleRoom,
+  corridor,
+  "living-room": livingRoom,
+  warehouse,
 };

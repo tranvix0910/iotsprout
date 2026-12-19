@@ -378,7 +378,7 @@ test.describe("a robot lesson", () => {
 
   test("Check my work grades the robot in its 3D sandbox", async ({ page }) => {
     const errors = watchErrors(page);
-    await page.goto("/courses/self-driving-basics/01-line-follower");
+    await page.goto("/courses/self-driving-basics/03-line-follower");
     await expect(page.getByRole("heading", { name: "Step 1: Wire the line sensor" })).toBeVisible();
     // The workbench loads after the text; checking before it exists does nothing.
     await expect(page.locator('[data-part="line1"]')).toBeVisible({ timeout: 60_000 });

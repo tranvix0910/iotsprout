@@ -126,6 +126,11 @@ export class LineSensor {
     this.apply();
   }
 
+  /** Number of channels (eyes). */
+  get channels(): number {
+    return this.lines.length;
+  }
+
   /** Whether a black line is under channel `i`. */
   onLine(i: number): boolean {
     return this.lines[i] ?? false;

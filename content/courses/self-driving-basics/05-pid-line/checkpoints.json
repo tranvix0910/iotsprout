@@ -1,0 +1,19 @@
+{
+  "runMs": 16000,
+  "rules": [
+    {
+      "type": "followLine",
+      "point": [0.1, 0],
+      "tolerance": 0.03,
+      "minShare": 0.85,
+      "minDistance": 3,
+      "label": "The car stays on the line most of the way"
+    },
+    {
+      "type": "withinTime",
+      "zone": "finish",
+      "maxMs": 15500,
+      "label": "The car reaches the end of the hard track within 15.5 s"
+    }
+  ]
+}

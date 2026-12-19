@@ -25,6 +25,7 @@ export {
   maze,
   odometryFloor,
 } from "./sandboxes";
+export * from "./sandboxes/wheeled";
 export { storedRobotSpec };
 
 /**

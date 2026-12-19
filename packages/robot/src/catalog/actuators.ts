@@ -324,6 +324,18 @@ export const STRUCTURE: MechPart[] = [
     friction: 0.9,
   }),
   definePart({
+    id: "leg-biped-otto",
+    name: "Otto biped leg (holds the ankle servo)",
+    category: "structure",
+    mass: 0.008,
+    geometry: [box([0.03, 0.04, 0.026], [0, -0.02, 0], { color: WHITE })],
+    snaps: [
+      snap("hip", [0, 0, 0], [0, 1, 0], "horn"),
+      snap("ankle", [0, -0.04, 0], [0, -1, 0], "horn"),
+    ],
+    source: "Otto DIY biped: printed leg, 40 mm from the hip horn to the ankle shaft",
+  }),
+  definePart({
     id: "leg-segment",
     name: "Leg segment (femur/tibia, 60 mm)",
     category: "structure",

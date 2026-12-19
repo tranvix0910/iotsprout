@@ -7,3 +7,5 @@ export * from "./performance";
 export * from "./samples";
 export * from "./spec";
 export * from "./migrate";
+export * from "./legged";
+export * from "./gait";

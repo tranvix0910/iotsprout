@@ -398,6 +398,9 @@ Sizes: S ≤ half a day, M ≈ 1–2 days, L ≈ 3–5 days (one developer). `[r
 - **T15.15 Special wheels** (M): W5, W6, W7, `rollerWheel` and `track` models.
 - **T15.16 Legged robots** (L): L1–L6, PCA9685, multibody joints. Start with a 1-day spike: L3 walks
   straight and stable on Rapier. If not, evaluate MuJoCo WASM (section 4).
+  **Spike result: go on Rapier.** With 16 solver iterations for robots with servo joints or
+  closed loops, L3 crawls 1 m straight within 10° of level and L5 walks 1 m with its tripod gait;
+  MuJoCo WASM is not needed (details in TASKS.md, T15.16).
 - **T15.17 Arms and fixed machines** (L): R1–R13, gripping, conveyor, pen strokes, layer-by-layer
   printing, and the R13 Rubik's cube solver and chess robot.
 - **T15.18 Balance lessons** (M): W9, W15, R11, R12.

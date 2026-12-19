@@ -143,6 +143,12 @@ export const jointSpec = z.object({
   /** Travel limits: degrees for revolute, metres for prismatic. */
   limits: z.tuple([finite, finite]).optional(),
   drive: driveSpec.optional(),
+  /**
+   * Closes a kinematic loop (a linkage such as a Jansen leg or a four-bar): the child already
+   * hangs from another joint, and this one pins it to a second body as well. Rapier solves
+   * every joint as an impulse constraint, so loops need nothing else.
+   */
+  loop: z.boolean().optional(),
 });
 export type JointSpec = z.output<typeof jointSpec>;
 
@@ -152,7 +158,8 @@ export const robotSpec = z
     name: z.string().max(100).optional(),
     /** The first body is the root (the chassis or frame). */
     bodies: z.array(bodySpec).min(1).max(64),
-    joints: z.array(jointSpec).max(64).default([]),
+    // 128: a Jansen walker's eight closed-loop legs need 73.
+    joints: z.array(jointSpec).max(128).default([]),
     /** Sensors fed from the world (T15.3). */
     sensors: z.array(sensorMount).max(32).default([]),
     /**
@@ -259,13 +266,13 @@ export const robotSpec = z
           path: [...path, "child"],
           message: "A joint needs two different bodies",
         });
-      if (joined.has(j.child))
+      if (!j.loop && joined.has(j.child))
         ctx.addIssue({
           code: "custom",
           path: [...path, "child"],
           message: `Body "${j.child}" already has a parent joint`,
         });
-      joined.add(j.child);
+      if (!j.loop) joined.add(j.child);
       if (j.child === r.bodies[0]?.id)
         ctx.addIssue({
           code: "custom",

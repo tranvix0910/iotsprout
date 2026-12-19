@@ -45,6 +45,31 @@ export const ROBOT_EXAMPLE_LIST = [
     summary:
       "A six-wheel rocker-bogie rover crosses a Mars rock field with all six wheels on the ground.",
   },
+  {
+    id: "robot-otto",
+    title: "Robot: Otto biped",
+    summary: "A 4-servo biped walks forward with a gait table (open the Sandbox tab).",
+  },
+  {
+    id: "robot-quadruped",
+    title: "Robot: 8-servo quadruped",
+    summary: "A quadruped on a PCA9685 walks with the crawl gait and inverse kinematics.",
+  },
+  {
+    id: "robot-dog",
+    title: "Robot: 12-servo robot dog",
+    summary: "A 12-servo robot dog trots with 3-joint legs on a PCA9685.",
+  },
+  {
+    id: "robot-hexapod",
+    title: "Robot: hexapod",
+    summary: "A 12-servo hexapod walks with the alternating tripod gait.",
+  },
+  {
+    id: "robot-jansen",
+    title: "Robot: Theo Jansen walker",
+    summary: "One motor and eight linkage legs: Theo Jansen's walking mechanism.",
+  },
 ];
 
 export async function loadRobotExample(id: string): Promise<RobotProject | undefined> {

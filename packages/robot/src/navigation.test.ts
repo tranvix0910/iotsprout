@@ -5,7 +5,7 @@ describe("navigation robots (A4–A7, W8)", () => {
   it("all parse, and every motor links to the L298N", () => {
     for (const [name, make] of Object.entries(NAVIGATION_ROBOTS)) {
       const r = robotSpec.parse(make());
-      const drives = r.joints.filter((j) => j.drive?.input.startsWith("l298n1:"));
+      const drives = r.joints.filter((j) => j.drive?.input?.startsWith("l298n1:"));
       expect(drives.length, name).toBeGreaterThanOrEqual(2);
     }
   });
@@ -21,8 +21,8 @@ describe("navigation robots (A4–A7, W8)", () => {
 
   it("the rocker-bogie has six driven wheels, four steering servos and a differential", () => {
     const r = robotSpec.parse(NAVIGATION_ROBOTS.rockerBogie());
-    const wheels = r.joints.filter((j) => j.drive?.input.startsWith("l298n1:"));
-    const servos = r.joints.filter((j) => j.drive?.input.startsWith("servo"));
+    const wheels = r.joints.filter((j) => j.drive?.input?.startsWith("l298n1:"));
+    const servos = r.joints.filter((j) => j.drive?.input?.startsWith("servo"));
     expect(wheels).toHaveLength(6);
     expect(servos).toHaveLength(4);
     expect(r.differential).toEqual({ left: "rockerL", right: "rockerR" });

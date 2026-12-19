@@ -199,8 +199,9 @@ describe("legged robots", { timeout: 120_000 }, () => {
     // A JGA25 at 7.4 V of its 12 V rating: under 280 · 7.4 / 12 = 173 rpm, 2.9 rev/s.
     expect(revs).toBeGreaterThan(5);
     expect(revs).toBeLessThan(9);
-    // The foot's flat stroke spans 37 mm, but the feet also push during part of the lift, so
-    // the measured advance is about 130 mm per turn (see Known limits in TASKS.md).
+    // Hand check: riding on the lowest of the eight feet through one turn (jansenLeg) gives
+    // 137 mm. That is more than the 37 mm flat stroke: the body moves at the feet's speed and
+    // each foot covers its stroke in under half a turn.
     expect(dx / revs).toBeGreaterThan(0.1);
     expect(dx / revs).toBeLessThan(0.16);
     expect(tilt).toBeLessThan(10);

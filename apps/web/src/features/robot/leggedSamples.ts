@@ -47,15 +47,30 @@ const wire = (i: number, from: string, to: string, color: string) => {
 };
 
 /**
- * A flat floor `size` × `width` m, the robot 1.5 m from its back edge (room to walk the wrong
- * way without falling off), and a goal zone `goal` m ahead.
+ * A flat floor `size` × `width` m, the robot 1.5 m from its back edge, and a goal zone `goal`
+ * m ahead. Walls 5 cm inside the edges stop a robot that keeps walking (or drifts sideways, as
+ * the Jansen walker does) before it falls off the floor.
  */
 export function walkFloor(name: string, goal: number, size = 4, width = 3): WorldSpecInput {
   const x = -size / 2 + 1.5;
+  const a = size / 2 - 0.05,
+    b = width / 2 - 0.05;
+  const wall = (from: [number, number], to: [number, number]) => ({
+    from,
+    to,
+    height: 0.15,
+    thickness: 0.02,
+  });
   return {
     version: 1,
     name,
     floor: { kind: "flat", size: [size, width] },
+    walls: [
+      wall([-a, -b], [a, -b]),
+      wall([a, -b], [a, b]),
+      wall([a, b], [-a, b]),
+      wall([-a, b], [-a, -b]),
+    ],
     spawn: { position: [x, 0], heading: 0 },
     goals: [{ id: "finish", center: [x + goal, 0], radius: 0.15 }],
   };

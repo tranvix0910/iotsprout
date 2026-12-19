@@ -1,6 +1,7 @@
 import type { Project } from "@iotsprout/circuit";
 import { robotSpec, twoWheelCar, type RobotSpec, type RobotSpecInput } from "@iotsprout/robot";
 import type { WorldSpecInput } from "@iotsprout/world/spec";
+import { NAVIGATION_EXAMPLES } from "./navigationSamples";
 import { LEGGED_EXAMPLES } from "./leggedSamples";
 import { MACHINE_EXAMPLES } from "./machineSamples";
 
@@ -316,6 +317,7 @@ export const ROBOT_EXAMPLES: RobotExample[] = [
       world: walledRoom(),
     },
   },
+  ...NAVIGATION_EXAMPLES,
   ...LEGGED_EXAMPLES,
   ...MACHINE_EXAMPLES,
 ];

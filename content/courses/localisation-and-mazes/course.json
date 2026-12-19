@@ -1,0 +1,7 @@
+{
+  "title": "Localisation and mazes",
+  "slug": "localisation-and-mazes",
+  "summary": "Teach a robot where it is and where to go: dead reckoning from wheel encoders, following a moving target with two sonars, and solving a Micromouse maze by flood fill, graded in the 3D sandbox.",
+  "level": "intermediate",
+  "lessons": ["01-odometry", "02-follow-a-target", "03-micromouse"]
+}

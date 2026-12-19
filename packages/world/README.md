@@ -33,8 +33,10 @@ in Node tests and in `grade.worker.ts`.
   `inGoal`) for sensor bridges and grading.
 - `spec.ts` (`@iotsprout/world/spec`): the Rapier-free schemas a saved project needs
   (`robotProjectFields`, `worldSpec`, the sample sandboxes), for pages and API routes.
-- `forces/`: `dcMotor`, `servo` (SG90, MG90S, MG996R), `stepper`, `battery`, `bldc` and the
-  `servoPlugin` / `stepperPlugin` / `bldcPlugin` drivers.
+- `forces/`: `dcMotor`, `servo` (SG90, MG90S, MG996R), `stepper`, `battery`, `bldc`,
+  `rollerWheel` (mecanum and omni) and `track`, the `servoPlugin` / `stepperPlugin` /
+  `bldcPlugin` drivers, and `contact.ts` (contact points and impulses the two contact friction
+  models share).
 - `actuators/bridge.ts`: `actuatorBridge()`, firmware outputs to world inputs (below).
 - `sandboxes/`: `lineTrack()`, `maze({ cells, cell, seed })`, and `SANDBOXES` by id.
 - `rng.ts`: a seeded PRNG (mulberry32).
@@ -109,12 +111,14 @@ build. `world.recording` holds every input change. `replay()` re-runs it without
 
 ## Force models
 
-| Model     | Source                                        | Applied as                                                       |
-| --------- | --------------------------------------------- | ---------------------------------------------------------------- |
-| `dcMotor` | τ = k_t (V − k_e ω)/R from 4 datasheet values | velocity motor on the wheel joint (ω₀ = V/k_e, b = k_t k_e/R)    |
-| `servo`   | pulse → angle, speed rating, stall torque     | position motor at the slewed set point, torque-limited           |
-| `stepper` | step angle, holding torque, ±2-step sync rule | position motor at the field angle, slips 4 steps when overloaded |
-| `battery` | OCV(soc)·cells − I·R, coulomb counting        | supply voltage of every wheel motor                              |
+| Model         | Source                                                              | Applied as                                                       |
+| ------------- | ------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| `dcMotor`     | τ = k_t (V − k_e ω)/R from 4 datasheet values                       | velocity motor on the wheel joint (ω₀ = V/k_e, b = k_t k_e/R)    |
+| `servo`       | pulse → angle, speed rating, stall torque                           | position motor at the slewed set point, torque-limited           |
+| `stepper`     | step angle, holding torque, ±2-step sync rule                       | position motor at the field angle, slips 4 steps when overloaded |
+| `battery`     | OCV(soc)·cells − I·R, coulomb counting                              | supply voltage of every wheel motor                              |
+| `rollerWheel` | grip only along the touching roller's axis (mecanum ±45°, omni 90°) | friction impulse at each contact on a frictionless wheel, ≤ μN   |
+| `track`       | belt speed state; motor, belt and ground solved implicitly          | traction and side friction impulses at each contact, ≤ μN        |
 
 ## The robot
 
@@ -137,15 +141,18 @@ wheels, casters) still loads.
   spin-up with its time constant (`actuators/bridge.test.ts`).
 - Force models are checked against hand calculations. The servo and stepper are checked in
   Rapier, including missed steps at an end stop.
+- Mecanum strafing, the kiwi drive's spin, a tank's skid turn and ramp climb, and the
+  roller and belt solvers (`forces/wheels.test.ts`).
 - WorldSpec validation, heightfield, line and goal queries, every sample sandbox builds, and the
   maze is a seeded spanning tree.
 
 ## Known limits
 
-- Wheels are cylinders on revolute joints with Coulomb friction. There is no tyre slip model
-  (T15.14), no roller or track model (T15.15) and no rolling resistance. Casters are
+- Wheels are cylinders on revolute joints with Coulomb friction, with no rolling resistance.
+  Mecanum and omni wheels and tracks use their own contact models instead. Casters are
   frictionless colliders fixed to the chassis.
-- The `dcMotor`, `servo`, `stepper` and `battery` limits are in each file's header.
+- The `dcMotor`, `servo`, `stepper`, `battery`, `rollerWheel` and `track` limits are in each
+  file's header.
 - Heightfield floors, water, wind and `geoOrigin` are in the schema but no force model uses them
   yet (T15.20, T15.21, T15.23).
 - Floor lines exist only as data for sensors and drawing. They have no collider.

@@ -157,6 +157,7 @@ headless (`@iotsprout/grader/world`, the same lockstep as the Sandbox tab):
 | `stayAfloat`     | it never sinks below the water level by more than `margin` or capsizes    |
 | `depthHold`      | its depth below the water stays within `tolerance` of `depth`             |
 | `batteryLeft`    | at least `minPercent` of the battery is left at the end                   |
+| `coverage`       | the robot's footprint (`radius`) swept `minShare` of zone `zone`'s cells  |
 
 Give the checkpoints a `world` (a sample id like `"line-track"`, or a whole WorldSpec) so the
 lesson grades in its own sandbox whatever the learner changes in theirs, and a `seed` if the

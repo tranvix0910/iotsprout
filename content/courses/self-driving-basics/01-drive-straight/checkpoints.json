@@ -1,0 +1,20 @@
+{
+  "runMs": 8000,
+  "rules": [
+    {
+      "type": "reachZone",
+      "zone": "stop",
+      "stay": true,
+      "label": "The car stops in the zone before the wall"
+    },
+    {
+      "type": "noCollision",
+      "label": "The car never touches the wall"
+    },
+    {
+      "type": "maxTilt",
+      "maxDeg": 10,
+      "label": "The car stays on its wheels"
+    }
+  ]
+}

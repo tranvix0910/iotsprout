@@ -1,0 +1,30 @@
+{
+  "runMs": 10000,
+  "world": "odometry-floor",
+  "rules": [
+    {
+      "type": "partConnected",
+      "part": "encL",
+      "pin": "A",
+      "toNet": "uno:2",
+      "label": "The left encoder's A goes to D2"
+    },
+    {
+      "type": "partConnected",
+      "part": "encR",
+      "pin": "A",
+      "toNet": "uno:10",
+      "label": "The right encoder's A goes to D10"
+    },
+    {
+      "type": "stopAt",
+      "position": [1, -0.5],
+      "maxError": 0.05,
+      "label": "The car stops within 5 cm of the target"
+    },
+    {
+      "type": "noCollision",
+      "label": "The car hits nothing"
+    }
+  ]
+}

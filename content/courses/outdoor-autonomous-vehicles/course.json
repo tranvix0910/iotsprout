@@ -1,0 +1,7 @@
+{
+  "title": "Outdoor autonomous vehicles",
+  "slug": "outdoor-autonomous-vehicles",
+  "summary": "Take a robot outside: read GPS sentences and a compass to visit waypoints in a park, then drive a six-wheel rocker-bogie rover across a Mars rock field with all its wheels on the ground.",
+  "level": "intermediate",
+  "lessons": ["01-gps-waypoints", "02-rocker-bogie"]
+}

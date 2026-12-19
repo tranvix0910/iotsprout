@@ -1,0 +1,33 @@
+{
+  "runMs": 12000,
+  "world": "follow-walker",
+  "rules": [
+    {
+      "type": "partConnected",
+      "part": "sonarL",
+      "pin": "ECHO",
+      "toNet": "uno:12",
+      "label": "The left sonar's ECHO goes to D12"
+    },
+    {
+      "type": "partConnected",
+      "part": "sonarR",
+      "pin": "ECHO",
+      "toNet": "uno:A1",
+      "label": "The right sonar's ECHO goes to A1"
+    },
+    {
+      "type": "followDistance",
+      "object": "walker",
+      "min": 0.35,
+      "max": 0.85,
+      "minShare": 0.95,
+      "fromMs": 1000,
+      "label": "The car keeps 35-85 cm from the walker"
+    },
+    {
+      "type": "noCollision",
+      "label": "The car never bumps the walker"
+    }
+  ]
+}

@@ -65,9 +65,10 @@ export const customShape = primitive.and(
 /**
  * Where a sensor sits on the robot and which circuit part (sim-core device model) it feeds.
  * The sensor bridge (packages/world/src/sensors/bridge.ts) reads the world for each mount and
- * sets the device's inputs. `position` is in the robot frame on the root body; `yaw` turns the
+ * sets the device's inputs. `position` is in the robot frame at rest; `yaw` turns the
  * sensor about +y (0 faces forward, positive to the left) and `pitch` tilts it (positive up,
- * −90 looks straight down).
+ * −90 looks straight down). `body` (default the root body) is the body the sensor moves with,
+ * e.g. a sonar on a servo-turned head that sweeps with the servo.
  */
 export const sensorMount = z.object({
   part: id,
@@ -88,8 +89,11 @@ export const sensorMount = z.object({
     "power",
     "lidar",
     "wind",
+    "rfid",
   ]),
   position: vec3.default([0, 0, 0]),
+  /** The robot body the sensor is fixed to; the root body when absent. */
+  body: id.optional(),
   yaw: finite.min(-360).max(360).default(0),
   pitch: finite.min(-90).max(90).default(0),
   /** Encoder: the driven joint (wheel) it counts. */
@@ -144,6 +148,26 @@ export const jointSpec = z.object({
   limits: z.tuple([finite, finite]).optional(),
   drive: driveSpec.optional(),
   /**
+   * A prismatic joint as a suspension strut: a spring (N/m) and damper (N·s/m) that pull the
+   * child back to its rest position, as a coil-over shock does.
+   */
+  spring: z
+    .object({ stiffness: finite.positive().max(1e6), damping: finite.min(0).max(1e5) })
+    .optional(),
+  /**
+   * A servo-driven steering knuckle linked to the other front wheel by Ackermann geometry. The
+   * servo sets the steering angle δ of an imaginary centre wheel (the bicycle model, servo
+   * angle − range/2, positive turns left); this wheel turns to atan(L·tan δ / (L + z·tan δ)),
+   * with L the wheelbase and z the joint anchor's offset to the right of the centre line, so
+   * both front wheels roll around the same turning centre. δ is clamped to ±maxSteer degrees.
+   */
+  ackermann: z
+    .object({
+      wheelbase: finite.positive().max(10),
+      maxSteer: finite.positive().max(60).default(30),
+    })
+    .optional(),
+  /**
    * Closes a kinematic loop (a linkage such as a Jansen leg or a four-bar): the child already
    * hangs from another joint, and this one pins it to a second body as well. Rapier solves
    * every joint as an impulse constraint, so loops need nothing else.
@@ -167,6 +191,12 @@ export const robotSpec = z
     joints: z.array(jointSpec).max(128).default([]),
     /** Sensors fed from the world (T15.3). */
     sensors: z.array(sensorMount).max(32).default([]),
+    /**
+     * A rocker-bogie differential: two free revolute joints (the left and right rockers, same
+     * axis) whose angles the world holds equal and opposite, so the body pitches by their
+     * average (packages/world forces/differential.ts).
+     */
+    differential: z.object({ left: id, right: id }).optional(),
     /**
      * The pack that feeds every motor: a part instance with battery data, or params directly.
      * Without one, motors see their rated voltage (a bench supply).
@@ -308,6 +338,18 @@ export const robotSpec = z
       }
       // shortcut: prismatic drives (belt or lead-screw axes) need a lead in m/rev; add it with
       // the plotter and printer task (T15.17).
+      if (j.spring && j.type !== "prismatic")
+        ctx.addIssue({
+          code: "custom",
+          path: [...path, "spring"],
+          message: "Only prismatic joints can have a spring",
+        });
+      if (j.ackermann && !MECH_PARTS[parts.get(j.drive?.motor ?? "") ?? ""]?.servo)
+        ctx.addIssue({
+          code: "custom",
+          path: [...path, "ackermann"],
+          message: "Ackermann steering needs a servo drive",
+        });
       if (j.drive && j.type !== "revolute")
         ctx.addIssue({
           code: "custom",
@@ -315,6 +357,25 @@ export const robotSpec = z
           message: "Only revolute joints can be driven",
         });
     });
+    r.sensors.forEach((m, i) => {
+      if (m.body !== undefined && !bodies.has(m.body))
+        ctx.addIssue({
+          code: "custom",
+          path: ["sensors", i, "body"],
+          message: `Unknown body "${m.body}"`,
+        });
+    });
+    const diff = r.differential;
+    if (diff)
+      for (const side of ["left", "right"] as const) {
+        const j = r.joints.find((x) => x.id === diff[side]);
+        if (!j || j.type !== "revolute" || j.drive)
+          ctx.addIssue({
+            code: "custom",
+            path: ["differential", side],
+            message: `"${diff[side]}" must be an undriven revolute joint`,
+          });
+      }
     const bp = r.battery?.part;
     if (bp !== undefined && !MECH_PARTS[parts.get(bp) ?? ""]?.battery)
       ctx.addIssue({

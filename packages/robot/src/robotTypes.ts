@@ -104,8 +104,14 @@ export const ROBOT_COURSES: RobotCourse[] = [
   {
     slug: "self-driving-basics",
     title: "Self-driving basics",
-    robots: ["W1", "A1", "A2", "A3"],
+    robots: ["W1", "W2", "A1", "A2", "A3"],
     wave: "B",
+  },
+  {
+    slug: "robot-vacuum-and-agv",
+    title: "Robot vacuum and warehouse AGV",
+    robots: ["W12", "W13"],
+    wave: "C–D",
   },
   {
     slug: "plotters-and-pan-tilt",
@@ -115,8 +121,8 @@ export const ROBOT_COURSES: RobotCourse[] = [
   },
   {
     slug: "car-like-steering",
-    title: "Car-like steering",
-    robots: ["W3", "A10", "A11"],
+    title: "Car-like steering and autonomous driving",
+    robots: ["W3", "W4", "W11", "A10", "A11"],
     wave: "B–D",
   },
   { slug: "robot-arms", title: "Robot arms", robots: ["R2", "R3", "R9"], wave: "C" },
@@ -219,6 +225,7 @@ export const ROBOT_TYPES: RobotType[] = [
       "driver-l298n",
     ],
     starter: "Drive a square: forward, turn 90°, repeat",
+    example: "robot-square",
     courses: ["self-driving-basics"],
   },
   {
@@ -230,11 +237,13 @@ export const ROBOT_TYPES: RobotType[] = [
     summary:
       "Four driven wheels on a two-deck chassis. It steers like a tank, so the tyres must skid sideways to turn.",
     mechanism: "4 motors, skid steering",
-    simulation: "4 revolute joints; tyre lateral friction decides how much it skids",
+    simulation:
+      "4 motorised revolute joints, two per L298N channel; tyre friction decides how much it skids when it turns on the spot",
     boards: "U",
     parts: ["chassis-4wd", "motor-tt", "wheel-65", "battery-18650-2s", "board-uno", "driver-l298n"],
     starter: "Spin in place and measure how much the tyres skid",
-    courses: [],
+    example: "robot-4wd",
+    courses: ["self-driving-basics"],
   },
   {
     id: "W3",
@@ -244,19 +253,24 @@ export const ROBOT_TYPES: RobotType[] = [
     wave: "B",
     summary:
       "A small car that steers its front wheels with a servo, like a real car, and drives the rear wheels with one motor.",
-    mechanism: "1 steering servo + 1 drive motor via a diff",
-    simulation: "steering joints follow the servo angle, Ackermann geometry, spring suspension",
+    mechanism:
+      "1 SG90 steering servo on D10 turns both front knuckles; 1 JGA25 gear motor on an L298N drives the rear axle through a differential",
+    simulation:
+      "each front knuckle is a servo joint at its exact Ackermann angle for the servo's bicycle-model angle; one motor shared by both rear axle joints (a differential); a coil-over spring and damper at each corner; tyre grip from the simplified Pacejka model",
     boards: "U",
     parts: [
       "chassis-ackermann",
       "servo-sg90",
+      "knuckle-steering",
+      "strut-coilover",
       "motor-jga25",
-      "wheel-65",
+      "wheel-rc-65",
       "battery-18650-2s",
       "board-uno",
       "driver-l298n",
     ],
     starter: "Drive a figure eight with the steering servo",
+    example: "robot-ackermann",
     courses: ["car-like-steering"],
   },
   {
@@ -268,19 +282,23 @@ export const ROBOT_TYPES: RobotType[] = [
     summary:
       "A 1/10 scale race car with a brushless motor and ESC, in the style of the F1TENTH competition. Fast enough that tyres slip in corners.",
     mechanism: "Ackermann + brushless ESC",
-    simulation: "like W3, plus ESC and a tyre model with slip (simplified Pacejka)",
-    boards: "U, E",
+    simulation:
+      "like W3 at 1/10 scale; the tyres follow the simplified Pacejka curve, so past about 0.9 g of cornering they slide and the car runs wide",
+    boards: "U",
     parts: [
       "chassis-race",
       "motor-hub-rc540",
       "esc-30a",
       "servo-mg996r",
+      "knuckle-steering-10",
+      "strut-coilover-10",
       "wheel-rc-110",
       "battery-lipo-2s-1000",
       "board-uno",
     ],
     starter: "Lap a track while keeping the tyres inside their grip",
-    courses: [],
+    example: "robot-race-car",
+    courses: ["car-like-steering"],
   },
   {
     id: "W5",
@@ -357,13 +375,18 @@ export const ROBOT_TYPES: RobotType[] = [
     boards: "M",
     parts: [
       "chassis-rover",
+      "rocker-arm",
+      "bogie-arm",
+      "knuckle-rover",
       "wheel-rover-80",
       "motor-n20",
       "servo-mg90s",
       "battery-lipo-2s-1000",
       "board-mega",
+      "sensor-compass",
     ],
     starter: "Cross a rock field without lifting a wheel",
+    example: "robot-rover",
     courses: ["outdoor-autonomous-vehicles"],
   },
   {
@@ -413,7 +436,8 @@ export const ROBOT_TYPES: RobotType[] = [
     summary:
       "An Ackermann car towing a trailer on a ball hitch. Reversing with a trailer is a classic control puzzle.",
     mechanism: "Ackermann + towed trailer",
-    simulation: "ball joint hitch, reversing-with-trailer lesson",
+    simulation:
+      "the W3 car plus a trailer body on a ball joint at the hitch and two free-rolling wheels; reversing, the trailer swings away from the steering (it jackknifes without feedback)",
     boards: "U",
     parts: [
       "chassis-ackermann",
@@ -421,10 +445,12 @@ export const ROBOT_TYPES: RobotType[] = [
       "hitch-ball",
       "servo-sg90",
       "motor-jga25",
+      "wheel-rc-65",
       "board-uno",
     ],
-    starter: "Reverse the trailer into a bay",
-    courses: [],
+    starter: "Reverse with a trailer and watch it swing out",
+    example: "robot-trailer",
+    courses: ["car-like-steering"],
   },
   {
     id: "W12",
@@ -434,9 +460,9 @@ export const ROBOT_TYPES: RobotType[] = [
     wave: "C",
     summary:
       "A round 2WD robot with a bumper and cliff sensors that covers a room, like a robot vacuum cleaner.",
-    mechanism: "round 2WD + bumper + cliff sensors",
+    mechanism: "round 2WD on N20 motors + front bumper on a switch + two downward IR cliff sensors",
     simulation:
-      "bumper is a contact sensor, cliff sensors are raycasts to the floor, map of swept area",
+      "the bumper is a contact box on the chassis, the cliff sensors are short raycasts to the floor, and the grader measures the share of the floor swept",
     boards: "U",
     parts: [
       "chassis-round",
@@ -445,10 +471,13 @@ export const ROBOT_TYPES: RobotType[] = [
       "caster-ball",
       "sensor-bumper",
       "sensor-ir-obstacle",
+      "battery-18650-2s",
       "board-uno",
+      "driver-l298n",
     ],
-    starter: "Clean as much of a living room as you can in 2 minutes",
-    courses: ["localisation-and-mazes"],
+    starter: "Clean the living room for a minute without falling down the stairs",
+    example: "robot-vacuum",
+    courses: ["localisation-and-mazes", "robot-vacuum-and-agv"],
   },
   {
     id: "W13",
@@ -457,12 +486,23 @@ export const ROBOT_TYPES: RobotType[] = [
     group: "W",
     wave: "D",
     summary: "An automated guided vehicle that follows a route of RFID tags on a warehouse floor.",
-    mechanism: "2WD or Mecanum + RFID or barcodes on floor",
-    simulation: "RC522 tags placed on the floor, read when the vehicle passes over",
+    mechanism: "4WD on JGA25 gear motors, a QTR-8RC line array and a down-facing RC522 RFID reader",
+    simulation:
+      "MIFARE tags lie on the floor; the RC522 model holds a card while the reader is over one, and the QTR-8 reads the painted aisle line",
     boards: "U, M",
-    parts: ["chassis-4wd", "motor-jga25", "sensor-rfid", "sensor-qtr8", "board-mega"],
-    starter: "Visit three tagged stations in order",
-    courses: [],
+    parts: [
+      "chassis-4wd",
+      "motor-jga25",
+      "wheel-65",
+      "sensor-qtr8",
+      "sensor-rfid",
+      "battery-lipo-3s-2200",
+      "board-uno",
+      "driver-l298n",
+    ],
+    starter: "Follow the aisle and report every station tag",
+    example: "robot-agv",
+    courses: ["robot-vacuum-and-agv"],
   },
   {
     id: "W14",
@@ -508,11 +548,12 @@ export const ROBOT_TYPES: RobotType[] = [
     wave: "B",
     summary:
       "The robot follows a dark line on a light floor, reading it with infrared eyes under the front of the chassis.",
-    mechanism: "2–5 IR eyes, 8-eye QTR array",
+    mechanism: "3- or 5-channel TCRT5000 bar, or an 8-eye QTR array",
     simulation: "sample the floor colour under each eye from line map",
     algorithm: "left/right compare, PID",
-    parts: ["sensor-qtr8", "sensor-line-5"],
-    starter: "Follow the oval line track with two eyes, then with PID",
+    parts: ["sensor-line-5", "sensor-qtr8"],
+    starter: "Follow the hard track's hairpins with five eyes and a PD controller",
+    example: "robot-pid-line",
     courses: ["self-driving-basics"],
   },
   {
@@ -527,7 +568,9 @@ export const ROBOT_TYPES: RobotType[] = [
     simulation: "raycasts in a 15° cone",
     algorithm: "stop, turn, pick the free direction",
     parts: ["sensor-hcsr04", "mount-sensor-servo"],
-    starter: "Wander a room for a minute without hitting anything",
+    starter:
+      "Wander the obstacle room without touching anything, looking left and right with a servo",
+    example: "robot-scanner",
     courses: ["self-driving-basics"],
   },
   {
@@ -538,11 +581,12 @@ export const ROBOT_TYPES: RobotType[] = [
     wave: "B",
     summary:
       "The robot keeps a fixed distance from a wall at its side, a first taste of feedback control.",
-    mechanism: "1–2 side HC-SR04 or VL53L0X",
+    mechanism: "a side HC-SR04 for the distance and a front one for corners",
     simulation: "horizontal raycasts",
     algorithm: "PID on distance",
-    parts: ["sensor-hcsr04", "sensor-tof"],
-    starter: "Follow a corridor wall at 15 cm",
+    parts: ["sensor-hcsr04"],
+    starter: "Follow a corridor wall at 15 cm and turn its corner",
+    example: "robot-wall",
     courses: ["self-driving-basics"],
   },
   {
@@ -556,8 +600,16 @@ export const ROBOT_TYPES: RobotType[] = [
     mechanism: "3–5 distance sensors + encoders",
     simulation: "seeded random 16×16 maze",
     algorithm: "left-hand rule, flood fill",
-    parts: ["sensor-tof", "sensor-encoder"],
-    starter: "Solve a 4×4 maze with the left-hand rule",
+    parts: [
+      "chassis-micromouse",
+      "motor-n20",
+      "wheel-43",
+      "sensor-hcsr04",
+      "sensor-encoder",
+      "module-mpu6050",
+    ],
+    starter: "Find the middle of a seeded 16×16 maze by flood fill",
+    example: "robot-micromouse",
     courses: ["localisation-and-mazes"],
   },
   {
@@ -571,8 +623,9 @@ export const ROBOT_TYPES: RobotType[] = [
     mechanism: "encoders + MPU6050",
     simulation: "compared with the true pose to grade the error",
     algorithm: "position from distance travelled and turn angle",
-    parts: ["sensor-encoder"],
+    parts: ["chassis-2wd", "motor-tt", "wheel-65", "sensor-encoder"],
     starter: "Drive to (1 m, 0.5 m) and stop within 5 cm",
+    example: "robot-odometry",
     courses: ["localisation-and-mazes"],
   },
   {
@@ -588,6 +641,7 @@ export const ROBOT_TYPES: RobotType[] = [
     algorithm: "hold distance and heading",
     parts: ["sensor-hcsr04", "sensor-ir-obstacle"],
     starter: "Follow a walking target at 40 cm",
+    example: "robot-follower",
     courses: ["localisation-and-mazes"],
   },
   {
@@ -603,6 +657,7 @@ export const ROBOT_TYPES: RobotType[] = [
     algorithm: "bearing and distance to the next waypoint",
     parts: ["sensor-gps", "sensor-compass", "mount-gps-mast"],
     starter: "Visit three waypoints in a park",
+    example: "robot-gps",
     courses: ["outdoor-autonomous-vehicles"],
   },
   {
@@ -642,11 +697,15 @@ export const ROBOT_TYPES: RobotType[] = [
     group: "A",
     wave: "D",
     summary: "The car recognises the colour of traffic lights and signs and obeys them.",
-    mechanism: "virtual camera or TCS34725 colour sensor",
-    simulation: "scripted signs and traffic lights",
-    algorithm: "colour recognition, stop on red",
-    parts: ["sensor-color", "sensor-camera"],
+    mechanism: "TCS34725 colour sensor looking at the roadside lights, on the W3 lane-keeping car",
+    simulation:
+      "a street block with two intersections, traffic lights on a red 4 s, green 5 s, yellow 1 s script and a stop sign; the colour sensor reads the lamp's colour within 5 cm",
+    algorithm:
+      "colour ratios (R > 2B for red or yellow, G > 2R for green), a remembered waiting state",
+    boards: "U",
+    parts: ["sensor-color", "sensor-qtr8", "mount-standoff"],
     starter: "Stop at a red light and go on green",
+    example: "robot-traffic-lights",
     courses: ["car-like-steering"],
   },
   {
@@ -656,11 +715,15 @@ export const ROBOT_TYPES: RobotType[] = [
     group: "A",
     wave: "D",
     summary: "The car measures a gap between parked cars and reverses into it.",
-    mechanism: "side and rear HC-SR04",
-    simulation: "car park with parked cars",
-    algorithm: "find a gap, reverse along a path",
+    mechanism: "side and rear HC-SR04 on the W3 car",
+    simulation:
+      "a parking lot with a curb, parked cars and a marked 65 cm space; sonar rays find the gap, the grader checks the car ends in the space without touching anything",
+    algorithm:
+      "time the gap at a known speed, then two timed reversing arcs on full lock (a state machine)",
+    boards: "U",
     parts: ["sensor-hcsr04"],
     starter: "Parallel park between two cars",
+    example: "robot-parking",
     courses: ["car-like-steering"],
   },
   {

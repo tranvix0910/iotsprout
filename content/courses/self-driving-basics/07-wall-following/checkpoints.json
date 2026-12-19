@@ -1,0 +1,31 @@
+{
+  "runMs": 8000,
+  "rules": [
+    {
+      "type": "pathError",
+      "path": [
+        [-0.7, 0.13],
+        [0.55, 0.13],
+        [0.62, -1.1]
+      ],
+      "maxMean": 0.04,
+      "minDistance": 1.5,
+      "fromMs": 1000,
+      "label": "The car keeps 15 cm from the wall"
+    },
+    {
+      "type": "reachZone",
+      "zone": "corner",
+      "label": "The car follows the wall to the corner"
+    },
+    {
+      "type": "reachZone",
+      "zone": "finish",
+      "label": "The car turns the corner and reaches the finish"
+    },
+    {
+      "type": "noCollision",
+      "label": "The car never touches a wall"
+    }
+  ]
+}

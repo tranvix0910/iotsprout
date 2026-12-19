@@ -3,8 +3,20 @@
  * the robot with scripted actuator inputs or a small controller plugin, so each test checks the
  * rule itself; lesson tests (packages/content) grade compiled sketches through the same probes.
  */
-import { robotSpec, twoDofArm, twoWheelCar, type RobotSpecInput } from "@iotsprout/robot";
-import type { InputEvent, WorldPlugin, WorldSpecInput } from "@iotsprout/world";
+import {
+  robotSpec,
+  rockerBogie,
+  twoDofArm,
+  twoWheelCar,
+  type RobotSpecInput,
+} from "@iotsprout/robot";
+import {
+  followTrack,
+  marsTerrain,
+  type InputEvent,
+  type WorldPlugin,
+  type WorldSpecInput,
+} from "@iotsprout/world";
 import { describe, expect, it } from "vitest";
 import { checkWorld, type WorldCheck } from "./world";
 
@@ -502,6 +514,112 @@ describe("world rules", { timeout: 30_000 }, () => {
       ms: 10,
     });
     expect(none.reason).toContain("no battery");
+  });
+
+  it("coverage: sweeping back and forth passes, one straight pass fails", async () => {
+    // A 0.6 × 0.4 m zone; the car's 8.5 cm footprint covers a 17 cm strip per pass.
+    const world = room({ goals: [{ id: "floor", center: [0.3, 0], halfSize: [0.3, 0.2] }] });
+    const rule = { type: "coverage", zone: "floor", minShare: 0.8 };
+    const lanes: [number, number][] = [];
+    for (const z of [-0.15, -0.05, 0.05, 0.15]) lanes.push([0.05, z], [0.55, z]);
+    const sweep = await one({
+      robot: car,
+      world: { ...world, spawn: { position: [0.05, -0.15], heading: 0 } },
+      rule,
+      ms: 12000,
+      plugins: [steerTo(lanes, 0.5)],
+    });
+    expect(sweep.passed, sweep.reason).toBe(true);
+    const once = await one({ robot: car, world, rule, ms: 2000, inputs: both(0.6) });
+    expect(once.passed).toBe(false);
+    expect(once.reason).toMatch(/swept only \d+%/);
+    const missing = await one({ robot: car, world: room(), rule, ms: 10 });
+    expect(missing.reason).toContain("no goal zone");
+  });
+
+  it("stopAt: stopping on the target passes, stopping short or still moving fails", async () => {
+    // Full duty for 0.9 s then brake: the car stops about 0.6 m ahead (as in reachZone).
+    const rule = { type: "stopAt", position: [0.6, 0], maxError: 0.1 };
+    const ms = 2500;
+    const on = await one({
+      robot: car,
+      world: room(),
+      rule,
+      ms,
+      inputs: [...both(1), ...both(0, 900)],
+    });
+    expect(on.passed, on.reason).toBe(true);
+    expect(on.reason).toMatch(/stopped \d/);
+    // Same run, target 30 cm to the side: the error counts both floor axes.
+    const aside = await one({
+      robot: car,
+      world: room(),
+      rule: { ...rule, position: [0.6, 0.3] },
+      ms,
+      inputs: [...both(1), ...both(0, 900)],
+    });
+    expect(aside.passed).toBe(false);
+    const short = await one({
+      robot: car,
+      world: room(),
+      rule,
+      ms,
+      inputs: [...both(1), ...both(0, 300)],
+    });
+    expect(short.passed).toBe(false);
+    expect(short.reason).toContain("from the target (at most");
+    const moving = await one({ robot: car, world: room(), rule, ms, inputs: both(0.5) });
+    expect(moving.passed).toBe(false);
+    expect(moving.reason).toContain("still moving");
+  });
+
+  it("followDistance: keeping pace with the walker passes, standing still fails", async () => {
+    // The walker starts 48 cm ahead and walks at 0.2 m/s; the car at duty 0.3 does about 0.2 m/s.
+    const world = followTrack();
+    const rule = { type: "followDistance", object: "walker", min: 0.2, max: 0.8, minShare: 0.9 };
+    const pace = await one({ robot: car, world, rule, ms: 5000, inputs: both(0.3) });
+    expect(pace.passed, pace.reason).toBe(true);
+    const still = await one({ robot: car, world, rule, ms: 5000 });
+    expect(still.passed).toBe(false);
+    expect(still.reason).toContain("fell as far back as");
+    const none = await one({ robot: car, world: room(), rule, ms: 10 });
+    expect(none.reason).toContain('no object "walker"');
+  });
+
+  it("visitZones: zones in order pass, out of order or missed fails", async () => {
+    const world = room({
+      goals: [
+        { id: "a", center: [0.4, 0], radius: 0.1 },
+        { id: "b", center: [0.9, 0], radius: 0.1 },
+      ],
+    });
+    const run = (zones: string[], ordered = true) =>
+      one({
+        robot: car,
+        world,
+        rule: { type: "visitZones", zones, ordered },
+        ms: 2500,
+        inputs: both(1),
+      });
+    const inOrder = await run(["a", "b"]);
+    expect(inOrder.passed, inOrder.reason).toBe(true);
+    const reversed = await run(["b", "a"]);
+    expect(reversed.passed).toBe(false);
+    expect(reversed.reason).toContain('never "a" after that');
+    expect((await run(["b", "a"], false)).passed).toBe(true);
+    const missing = await run(["a", "nope"]);
+    expect(missing.reason).toContain('no goal zone "nope"');
+  });
+
+  it("wheelsOnGround: the rocker-bogie keeps six down on rocks, a car on its side does not", async () => {
+    const rule = { type: "wheelsOnGround", minWheels: 6, minShare: 0.9, fromMs: 500 };
+    const inputs = ["l298n1:A", "l298n1:B"].map((id) => ({ step: 0, id, value: 0.6 }));
+    const rover = await one({ robot: rockerBogie(), world: marsTerrain(), rule, ms: 3000, inputs });
+    expect(rover.passed, rover.reason).toBe(true);
+    // The 2WD car has only two wheels: asking for six always fails, and says how many touched.
+    const two = await one({ robot: car, world: room(), rule, ms: 1000 });
+    expect(two.passed).toBe(false);
+    expect(two.reason).toContain("just 2 touched");
   });
 
   it("refuses rules that are not about the world", async () => {

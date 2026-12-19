@@ -1,0 +1,21 @@
+{
+  "runMs": 12000,
+  "rules": [
+    {
+      "type": "reachZone",
+      "zone": "B",
+      "stay": true,
+      "label": "The AGV stops at station B"
+    },
+    {
+      "type": "serialContains",
+      "text": "TAG A1A1A1A1",
+      "label": "The AGV reads station A's tag on the way"
+    },
+    {
+      "type": "serialContains",
+      "text": "at station B",
+      "label": "The AGV reports it is at station B"
+    }
+  ]
+}

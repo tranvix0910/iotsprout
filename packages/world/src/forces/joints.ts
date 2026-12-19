@@ -49,7 +49,9 @@ function nearTarget(m: ShaftMount, angle: number, target: number): number {
  * Drives a joint like a hobby servo (forces/servo.ts). Input `input` is the pulse width in µs;
  * until the first pulse the servo holds `startDeg`. `zeroDeg` is the servo angle at the joint's
  * rest pose (angle 0), e.g. range/2 for a robot built with its servos centred. `state.setPoint`
- * and `state.angle` are servo angles in degrees.
+ * is the servo's angle in degrees; `state.angle` is the joint's, in the same degrees.
+ * `linkage` maps the servo's angle from centre to the joint's (a steering linkage, degrees);
+ * without one the joint turns with the servo horn.
  */
 export function servoPlugin(
   input: string,
@@ -57,6 +59,7 @@ export function servoPlugin(
   mount: ShaftMount,
   startDeg = params.range / 2,
   zeroDeg = 0,
+  linkage: (deg: number) => number = (d) => d,
 ) {
   let joint: RevoluteImpulseJoint | undefined;
   const state = { setPoint: startDeg, angle: zeroDeg };
@@ -68,16 +71,13 @@ export function servoPlugin(
     beforeStep(w) {
       const pulse = w.input(input, NaN);
       const target = Number.isNaN(pulse) ? startDeg : servoTarget(params, pulse);
+      const before = linkage(state.setPoint - zeroDeg);
       state.setPoint = slew(state.setPoint, target, servoSpeed(params), STEP_S);
+      const goal = linkage(state.setPoint - zeroDeg);
       // Feed the slew rate forward, so damping does not make the arm lag the set point.
-      const rate =
-        state.setPoint === target ? 0 : Math.sign(target - state.setPoint) * servoSpeed(params);
+      const rate = state.setPoint === target ? 0 : (goal - before) / STEP_S;
       joint!.configureMotor(
-        nearTarget(
-          mount,
-          ((state.angle - zeroDeg) * Math.PI) / 180,
-          ((state.setPoint - zeroDeg) * Math.PI) / 180,
-        ),
+        nearTarget(mount, ((state.angle - zeroDeg) * Math.PI) / 180, (goal * Math.PI) / 180),
         (rate * Math.PI) / 180,
         SERVO_STIFFNESS,
         DAMPING,

@@ -1,0 +1,25 @@
+{
+  "runMs": 10000,
+  "rules": [
+    {
+      "type": "reachZone",
+      "zone": "corner1",
+      "label": "The car reaches the first corner"
+    },
+    {
+      "type": "reachZone",
+      "zone": "corner2",
+      "label": "The car reaches the second corner"
+    },
+    {
+      "type": "reachZone",
+      "zone": "corner3",
+      "label": "The car reaches the third corner"
+    },
+    {
+      "type": "serialContains",
+      "text": "done",
+      "label": "The sketch prints done after four sides"
+    }
+  ]
+}

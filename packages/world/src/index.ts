@@ -43,7 +43,7 @@ export {
   type WorldSpec,
   type WorldSpecInput,
 } from "./worldSpec";
-export { SANDBOXES, lineTrack, maze, mazeOpenings, type MazeOptions } from "./sandboxes";
+export * from "./sandboxes";
 export * from "./forces/dcMotor";
 export * from "./forces/servo";
 export * from "./forces/stepper";
@@ -52,6 +52,10 @@ export * from "./forces/bldc";
 export * from "./forces/rotor";
 export * from "./forces/wind";
 export { buildRotors, flightPlugin, type RotorState } from "./flight";
+export * from "./forces/steering";
+export * from "./forces/tire";
+export * from "./forces/suspension";
+export * from "./forces/differential";
 export { actuatorBridge, actuatorInput, type ActuatorBridgeOptions } from "./actuators/bridge";
 export { headingOf, rotate, yaw, type Quat, type V3 } from "./math";
 export { createSession, type PhysicsSession, type RobotLoad } from "./session";

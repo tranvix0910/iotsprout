@@ -16,7 +16,21 @@ export {
   type WorldSpec,
   type WorldSpecInput,
 } from "./worldSpec";
-export { SANDBOXES, lineTrack, maze } from "./sandboxes";
+export {
+  SANDBOXES,
+  followTrack,
+  gpsPark,
+  laneLoopPath,
+  lineTrack,
+  marsTerrain,
+  maze,
+  odometryFloor,
+  PARKING,
+  parkingLot,
+  raceTrack,
+  street,
+} from "./sandboxes";
+export * from "./sandboxes/wheeled";
 export { storedRobotSpec };
 
 /**

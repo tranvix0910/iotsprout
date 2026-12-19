@@ -354,9 +354,12 @@ ${DRIVE}
 
 ${ENCODERS}
 
-// 65 mm wheels, 40 counts a turn: 0.5105 cm per count. Wheels 15 cm apart.
+// 65 mm wheels, 40 counts a turn: 0.5105 cm per count.
 const float CM_PER_TICK = 3.14159 * 6.5 / 40;
-const float TRACK_CM = 15.0;
+// The wheels are 15 cm apart centre to centre, but the wide tyres scrub in a turn and the car
+// turns as if they were about 17 cm apart. Calibrated: spin on the spot, compare the counts
+// with the angle turned (the odometry lesson shows how).
+const float TRACK_CM = 17.0;
 // The target: 100 cm ahead and 50 cm to the left of where the car starts.
 const float TARGET_X = 100, TARGET_Y = 50;
 

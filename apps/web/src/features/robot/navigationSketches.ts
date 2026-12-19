@@ -261,9 +261,12 @@ void forwardOneCell() {
   target += CELL_TICKS;
   while (true) {
     long togo = target - (travelled() - spun);
-    if (togo <= 0) break;
     long f = front();
     if (f >= 2 && f <= 4) break;
+    // The counts say the cell is done. With a wall ahead (under 12 cm), creep on until it is
+    // 4 cm away, so the mouse stops centred even when the wheels slipped a little; a stop a few
+    // cm short would put it off-centre after the next turn and its wheel would rub a side wall.
+    if (togo <= 0 && (f >= 12 || togo < -15)) break;
     updateYaw();
     // Heading error: positive means the mouse points right of where it should, so turn left.
     float steer = (targetYaw - yaw) * 4;
@@ -275,7 +278,7 @@ void forwardOneCell() {
     else if (wallL) steer += (a - 4) * 3;
     else if (wallR) steer += (4 - b) * 3;
     steer = constrain(steer, -30, 30);
-    int speed = togo < 10 ? 70 : 110;  // slow down for the end of the cell
+    int speed = togo < 10 ? 70 : 110;  // slow down for the end of the cell (and while creeping)
     drive(speed - steer, speed + steer);
   }
   brake();
@@ -289,6 +292,10 @@ void forwardOneCell() {
 void setup() {
   Serial.begin(115200);
   driverPins();
+  // 31 kHz PWM on ENA (D9, timer 1) and ENB (D3, timer 2) instead of 490 Hz: the small N20
+  // motors run smoother and quieter, and the tyres grip better without the torque ripple.
+  TCCR1B = (TCCR1B & 0xF8) | 1;
+  TCCR2B = (TCCR2B & 0xF8) | 1;
   encoderPins();
   imuBegin();
   int trigs[] = {TRIG_F, TRIG_L, TRIG_R};

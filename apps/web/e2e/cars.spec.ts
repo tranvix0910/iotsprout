@@ -18,6 +18,9 @@ async function openAndRun(page: Page, slug: string, example: string) {
     timeout: 30_000,
   });
   await page.getByRole("tab", { name: "Sandbox" }).click();
+  // The 2D view: a CI runner without a GPU spends the main thread on WebGL, and the page then
+  // answers Playwright's actions tens of seconds late. robot.spec.ts checks the 3D view.
+  await page.getByText("Top-down 2D", { exact: true }).click();
   await page.getByRole("button", { name: "Run" }).click();
   await expect(page.getByTestId("run-state")).toHaveText("Running", { timeout: 90_000 });
   await expect(page.getByTestId("telemetry")).toBeVisible({ timeout: 30_000 });
@@ -33,9 +36,12 @@ const until = (page: Page, s: number) =>
  * to pass `s`, scrub the timeline back to that frame, read it, then go live again.
  */
 async function at(page: Page, s: number) {
-  await until(page, s);
+  // Past `s`, so the slider's max is past it too: a value above max is clamped to max, which
+  // counts as live.
+  await until(page, s + 0.5);
   await page.getByTestId("timeline").fill(String(Math.round((s * 1000) / 16) * 16));
-  await expect.poll(() => telemetry(page, "time")).toBeCloseTo(s, 1);
+  // The panel reads the scrubbed frame on its next 250 ms refresh; a busy page takes longer.
+  await expect.poll(() => telemetry(page, "time"), { timeout: 60_000 }).toBeCloseTo(s, 1);
   const v = await page.getByTestId("telemetry").evaluate((dl) => {
     const v = (id: string) =>
       parseFloat(dl.querySelector(`[data-telemetry="${id}"]`)!.textContent!);
@@ -53,7 +59,7 @@ async function at(page: Page, s: number) {
 
 test.describe("car starters drive", () => {
   test.skip(!process.env.COMPILER_URL, "needs COMPILER_URL (the compiler service)");
-  test.setTimeout(300_000);
+  test.setTimeout(400_000);
 
   test("ackermann-car: the figure eight turns left, then right", async ({ page }) => {
     const errors: string[] = [];
@@ -75,6 +81,7 @@ test.describe("car starters drive", () => {
     await page.goto("/playground?example=robot-lane-keeping");
     await expect(page.locator('[data-part="qtr1"]')).toBeVisible({ timeout: 30_000 });
     await page.getByRole("tab", { name: "Sandbox" }).click();
+    await page.getByText("Top-down 2D", { exact: true }).click();
     await page.getByRole("button", { name: "Run" }).click();
     await expect(page.getByTestId("telemetry")).toBeVisible({ timeout: 90_000 });
     // Along the bottom side (z = 1) and round the right-hand corner: by 9 s it heads −z.

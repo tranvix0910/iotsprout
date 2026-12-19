@@ -125,6 +125,10 @@ export const WORLD_RULES = [
   "depthHold",
   "batteryLeft",
   "coverage",
+  "stopAt",
+  "followDistance",
+  "visitZones",
+  "wheelsOnGround",
 ] as const;
 export type WorldRuleType = (typeof WORLD_RULES)[number];
 
@@ -298,6 +302,48 @@ const worldRules = [
     radius: z.number().finite().positive().max(2).default(0.085),
     cell: z.number().finite().min(0.01).max(1).default(0.05),
     minShare: z.number().finite().min(0).max(1),
+  }),
+  /**
+   * Odometry: when the run ends the robot is within `maxError` m of `position` and has been
+   * still (under 1 cm/s) for `stillMs`. The reason gives the position error in cm.
+   */
+  z.object({
+    ...base,
+    type: z.literal("stopAt"),
+    position: Point2,
+    maxError: z.number().finite().positive().max(100),
+    stillMs: Ms.default(500),
+  }),
+  /**
+   * The robot follows scripted object `object` from `fromMs`: its distance (centre to centre on
+   * the floor) stays between `min` and `max` m for at least `minShare` of the time.
+   */
+  z.object({
+    ...base,
+    type: z.literal("followDistance"),
+    object: Id,
+    min: NonNegative.max(100),
+    max: z.number().finite().positive().max(100),
+    minShare: z.number().finite().min(0).max(1).default(0.9),
+    fromMs: Ms.optional(),
+  }),
+  /** The robot gets into every goal zone in `zones`, in that order unless `ordered: false`. */
+  z.object({
+    ...base,
+    type: z.literal("visitZones"),
+    zones: z.array(Id).min(1).max(64),
+    ordered: z.boolean().default(true),
+  }),
+  /**
+   * Rough terrain: at least `minWheels` of the robot's wheels touch the ground at least
+   * `minShare` of the time after `fromMs` (a rocker-bogie keeps all six down).
+   */
+  z.object({
+    ...base,
+    type: z.literal("wheelsOnGround"),
+    minWheels: z.number().int().min(1).max(64),
+    minShare: z.number().finite().min(0).max(1).default(0.95),
+    fromMs: Ms.optional(),
   }),
 ] as const;
 
@@ -567,5 +613,13 @@ export function describeCheckpoint(rule: Checkpoint): string {
       return `At least ${rule.minPercent}% of the battery is left`;
     case "coverage":
       return `The robot sweeps ${Math.round(rule.minShare * 100)}% of zone "${rule.zone}"`;
+    case "stopAt":
+      return `The robot stops within ${rule.maxError * 100} cm of (${rule.position.join(", ")})`;
+    case "followDistance":
+      return `The robot stays ${rule.min}–${rule.max} m from "${rule.object}"`;
+    case "visitZones":
+      return `The robot visits ${rule.zones.join(", ")}${rule.ordered && rule.zones.length > 1 ? " in order" : ""}`;
+    case "wheelsOnGround":
+      return `At least ${rule.minWheels} wheels stay on the ground`;
   }
 }

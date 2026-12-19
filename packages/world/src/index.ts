@@ -43,12 +43,27 @@ export {
   type WorldSpec,
   type WorldSpecInput,
 } from "./worldSpec";
-export * from "./sandboxes";
+export {
+  SANDBOXES,
+  FOLLOW_PATH,
+  PARK_WAYPOINTS,
+  followTrack,
+  gpsPark,
+  lineTrack,
+  marsTerrain,
+  maze,
+  mazeOpenings,
+  odometryFloor,
+  type MarsOptions,
+  type MazeOptions,
+} from "./sandboxes";
+export * from "./sandboxes/wheeled";
 export * from "./forces/dcMotor";
 export * from "./forces/servo";
 export * from "./forces/stepper";
 export * from "./forces/battery";
 export * from "./forces/bldc";
+export * from "./forces/differential";
 export { actuatorBridge, actuatorInput, type ActuatorBridgeOptions } from "./actuators/bridge";
 export { headingOf, rotate, yaw, type Quat, type V3 } from "./math";
 export { createSession, type PhysicsSession, type RobotLoad } from "./session";

@@ -1,6 +1,7 @@
 import type {
   Collider,
   ColliderDesc,
+  ImpulseJoint,
   RevoluteImpulseJoint,
   RigidBody,
   World as RapierWorld,
@@ -26,6 +27,7 @@ import {
   type Primitive,
   type RobotSpec,
 } from "@iotsprout/robot";
+import { differentialPlugin } from "./forces/differential";
 import { servoPlugin, stepperPlugin } from "./forces/joints";
 import {
   rampCorners,
@@ -121,6 +123,8 @@ export class World {
   readonly rng: Rng;
   readonly chassis: RigidBody;
   readonly wheels: Wheel[] = [];
+  /** Rapier joints built from the spec's joints, by joint id (servo and stepper joints excluded). */
+  readonly joints = new Map<string, ImpulseJoint>();
   readonly battery: Battery | undefined;
   /** Bodies by id: "chassis", wheel and caster ids, movable and scripted object ids. */
   readonly bodies = new Map<string, RigidBody>();
@@ -479,6 +483,7 @@ export class World {
       }
       const joint = this.physics.createImpulseJoint(data, parent, child, true);
       joint.setContactsEnabled(false);
+      this.joints.set(j.id, joint);
       const params = drive?.params ?? def?.motor;
       if (params && j.type === "revolute") {
         const rj = joint as RevoluteImpulseJoint;
@@ -494,6 +499,7 @@ export class World {
         });
       }
     }
+    if (r.differential) plugins.push(differentialPlugin(r.differential));
     return { chassis: bodies.get(root)!, plugins };
   }
 

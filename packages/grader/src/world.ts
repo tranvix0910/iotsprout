@@ -549,6 +549,128 @@ function probeFor(rule: WorldRule, w: World): Probe {
       };
     }
 
+    case "stopAt": {
+      let stillSince = 0;
+      return {
+        step(w) {
+          const v = w.chassis.linvel();
+          if (Math.hypot(v.x, v.z) > 0.01) stillSince = w.steps;
+        },
+        result(w) {
+          const c = chassis(w);
+          const err = Math.hypot(c.x - rule.position[0], c.z - rule.position[1]);
+          const at = `(${c.x.toFixed(2)}, ${c.z.toFixed(2)})`;
+          if (w.steps - stillSince < rule.stillMs)
+            return fail(`The robot was still moving when the run ended, at ${at}.`);
+          return err <= rule.maxError
+            ? ok(`The robot stopped ${cm(err)} from the target.`)
+            : fail(
+                `The robot stopped at ${at}, ${cm(err)} from the target (at most ${cm(rule.maxError)}).`,
+              );
+        },
+      };
+    }
+
+    case "followDistance": {
+      const body = w.bodies.get(rule.object);
+      let inside = 0,
+        n = 0,
+        near = Infinity,
+        far = 0;
+      return {
+        step(w) {
+          if (!body || w.steps % SAMPLE_MS || w.steps < (rule.fromMs ?? 0)) return;
+          const c = chassis(w),
+            t = body.translation();
+          const d = Math.hypot(c.x - t.x, c.z - t.z);
+          n++;
+          near = Math.min(near, d);
+          far = Math.max(far, d);
+          if (d >= rule.min && d <= rule.max) inside++;
+        },
+        result() {
+          if (!body) return fail(`The sandbox has no object "${rule.object}".`);
+          if (!n) return fail("The run ended before the check started.");
+          const share = inside / n;
+          const pct = (v: number) => `${Math.round(v * 100)}%`;
+          return share >= rule.minShare
+            ? ok(`The robot kept its distance ${pct(share)} of the time.`)
+            : fail(
+                `The robot kept ${cm(rule.min)}–${cm(rule.max)} from "${rule.object}" only ${pct(share)} of the time (needs ${pct(rule.minShare)}); it came as close as ${cm(near)} and fell as far back as ${cm(far)}.`,
+              );
+        },
+      };
+    }
+
+    case "visitZones": {
+      const goals = rule.zones.map((id) => w.spec.goals.find((g) => g.id === id));
+      const visited: string[] = [];
+      return {
+        step(w) {
+          if (w.steps % SAMPLE_MS) return;
+          const c = chassis(w);
+          goals.forEach((g) => {
+            if (g && inGoal(g, c.x, c.z) && visited.at(-1) !== g.id) visited.push(g.id);
+          });
+        },
+        result() {
+          const missing = rule.zones.find((_, i) => !goals[i]);
+          if (missing) return fail(`The sandbox has no goal zone "${missing}".`);
+          if (!rule.ordered) {
+            const not = rule.zones.filter((id) => !visited.includes(id));
+            return not.length
+              ? fail(`The robot never reached ${not.join(", ")}.`)
+              : ok(`The robot visited every zone.`);
+          }
+          let k = 0;
+          for (const id of visited) if (id === rule.zones[k]) k++;
+          if (k === rule.zones.length)
+            return ok(`The robot visited ${rule.zones.join(", ")} in order.`);
+          return fail(
+            k
+              ? `The robot reached ${rule.zones.slice(0, k).join(", ")}, but never "${rule.zones[k]}" after that.`
+              : `The robot never reached "${rule.zones[0]}".`,
+          );
+        },
+      };
+    }
+
+    case "wheelsOnGround": {
+      const wheels = w.wheels.map((x) => x.body);
+      let good = 0,
+        n = 0,
+        fewest = Infinity,
+        fewestAt = 0;
+      return {
+        step(w) {
+          if (w.steps % SAMPLE_MS || w.steps < (rule.fromMs ?? 0)) return;
+          let down = 0;
+          for (const b of wheels) {
+            let touch = false;
+            for (let i = 0; i < b.numColliders() && !touch; i++)
+              w.physics.contactPair(b.collider(i), w.floorCollider, (m) => {
+                for (let k = 0; k < m.numContacts(); k++)
+                  if (m.contactDist(k) <= 0.002) touch = true;
+              });
+            if (touch) down++;
+          }
+          n++;
+          if (down >= rule.minWheels) good++;
+          if (down < fewest) [fewest, fewestAt] = [down, w.steps];
+        },
+        result() {
+          if (!n) return fail("The run ended before the check started.");
+          const share = good / n;
+          const pct = (v: number) => `${Math.round(v * 100)}%`;
+          return share >= rule.minShare
+            ? ok(`${rule.minWheels} or more wheels were down ${pct(share)} of the time.`)
+            : fail(
+                `Only ${pct(share)} of the time had ${rule.minWheels} wheels down (needs ${pct(rule.minShare)}); at ${s(fewestAt)} just ${fewest} touched the ground.`,
+              );
+        },
+      };
+    }
+
     case "batteryLeft":
       return {
         step() {},

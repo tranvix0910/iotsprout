@@ -244,8 +244,10 @@ export function kiwiDrive(): RobotSpecInput {
   ];
   const pos = (deg: number, r: number): V => {
     const a = (deg * Math.PI) / 180;
-    // Angle measured counter-clockwise from +x seen from above: towards −z.
-    return [r * Math.cos(a), y, -r * Math.sin(a)];
+    // Angle measured counter-clockwise from +x seen from above: towards −z. Rounded to 0.1 mm
+    // (and + 0 turns −0 into 0) so the spec survives a JSON round trip unchanged.
+    const mm = (v: number) => Math.round(v * 1e4) / 1e4 + 0;
+    return [mm(r * Math.cos(a)), y, mm(-r * Math.sin(a))];
   };
   return {
     version: ROBOT_SPEC_VERSION,
@@ -282,7 +284,7 @@ export function kiwiDrive(): RobotSpecInput {
         child: w,
         anchor: pos(deg, R),
         // Inward along the radius: positive rolls the wheel counter-clockwise about the centre.
-        axis: [-x, 0, -z] as V,
+        axis: [-x + 0, 0, -z + 0] as V,
         drive: { motor: `motor-${w}`, input },
       };
     }),

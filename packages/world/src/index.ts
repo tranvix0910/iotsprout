@@ -43,7 +43,7 @@ export {
   type WorldSpec,
   type WorldSpecInput,
 } from "./worldSpec";
-export { SANDBOXES, lineTrack, maze, mazeOpenings, type MazeOptions } from "./sandboxes";
+export * from "./sandboxes";
 export * from "./forces/dcMotor";
 export * from "./forces/servo";
 export * from "./forces/stepper";

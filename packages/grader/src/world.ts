@@ -495,6 +495,60 @@ function probeFor(rule: WorldRule, w: World): Probe {
       };
     }
 
+    case "coverage": {
+      const goal = w.spec.goals.find((g) => g.id === rule.zone);
+      // The zone's bounding box in cells; a cell counts when its centre is inside the zone.
+      const r = goal ? (goal.halfSize ?? [goal.radius ?? 0, goal.radius ?? 0]) : [0, 0];
+      const x0 = (goal?.center[0] ?? 0) - r[0]!,
+        z0 = (goal?.center[1] ?? 0) - r[1]!;
+      const nx = Math.ceil((2 * r[0]!) / rule.cell),
+        nz = Math.ceil((2 * r[1]!) / rule.cell);
+      const inZone = new Uint8Array(nx * nz);
+      const swept = new Uint8Array(nx * nz);
+      let cells = 0;
+      for (let i = 0; i < nx; i++)
+        for (let j = 0; j < nz; j++) {
+          const cx = x0 + (i + 0.5) * rule.cell,
+            cz = z0 + (j + 0.5) * rule.cell;
+          if (goal && inGoal(goal, cx, cz)) {
+            inZone[i * nz + j] = 1;
+            cells++;
+          }
+        }
+      let covered = 0;
+      const reach = Math.ceil(rule.radius / rule.cell);
+      return {
+        step(w) {
+          if (!goal || w.steps % SAMPLE_MS) return;
+          const c = chassis(w);
+          const ci = Math.floor((c.x - x0) / rule.cell),
+            cj = Math.floor((c.z - z0) / rule.cell);
+          for (let i = ci - reach; i <= ci + reach; i++)
+            for (let j = cj - reach; j <= cj + reach; j++) {
+              if (i < 0 || j < 0 || i >= nx || j >= nz) continue;
+              const k = i * nz + j;
+              if (!inZone[k] || swept[k]) continue;
+              const cx = x0 + (i + 0.5) * rule.cell,
+                cz = z0 + (j + 0.5) * rule.cell;
+              if (Math.hypot(cx - c.x, cz - c.z) <= rule.radius) {
+                swept[k] = 1;
+                covered++;
+              }
+            }
+        },
+        result() {
+          if (!goal) return fail(`The sandbox has no goal zone "${rule.zone}".`);
+          const share = cells ? covered / cells : 0;
+          const pct = `${Math.round(share * 100)}%`;
+          return share >= rule.minShare
+            ? ok(`The robot swept ${pct} of "${rule.zone}".`)
+            : fail(
+                `The robot swept only ${pct} of "${rule.zone}" (needs ${Math.round(rule.minShare * 100)}%). Turn by different angles so it does not repeat the same path.`,
+              );
+        },
+      };
+    }
+
     case "batteryLeft":
       return {
         step() {},

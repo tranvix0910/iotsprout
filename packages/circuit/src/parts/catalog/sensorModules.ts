@@ -240,3 +240,58 @@ export const lineSensor: PartDef = {
         header(linePins, "top"),
     ),
 };
+
+const LINE5_W = 140;
+const line5Pins = row(
+  [
+    ["VCC", "power"],
+    ["GND", "ground"],
+    ["OUT1", "digital"],
+    ["OUT2", "digital"],
+    ["OUT3", "digital"],
+    ["OUT4", "digital"],
+    ["OUT5", "digital"],
+  ],
+  { x: 40, y: 0 },
+);
+
+/**
+ * 5-channel IR line-tracking bar (five TCRT5000 + LM393 channels, 15 mm apart), as on most
+ * line-follower car kits. Same logic as the 3-channel module: OUT is HIGH over a black line.
+ */
+export const lineSensor5: PartDef = {
+  type: "line-sensor-5",
+  element: "iotsprout-line-sensor-5",
+  label: "Line tracking sensor (5-channel)",
+  keywords: "line follower tracking ir tcrt5000 robot reflective 5 channel array bar",
+  group: "sensors",
+  width: LINE5_W,
+  height: LINE_H,
+  pins: line5Pins,
+  behaviors: [],
+  model: "line-sensor-5",
+  defaults: { line1: false, line2: false, line3: false, line4: false, line5: false },
+  live: {
+    ledPower: false,
+    ledSignal1: false,
+    ledSignal2: false,
+    ledSignal3: false,
+    ledSignal4: false,
+    ledSignal5: false,
+  },
+  draw: () =>
+    svg(
+      LINE5_W,
+      LINE_H,
+      board(LINE5_W, LINE_H, PCB_BLUE) +
+        hole(10, 10, 3.5) +
+        hole(LINE5_W - 10, 10, 3.5) +
+        chip(8, 26, 22, 10, "LM393") +
+        led(10, 60, "#ff3b30", "ledPower") +
+        [30, 50, 70, 90, 110]
+          .map((x, i) => tcrt(x) + led(x, 39, "#22c55e", `ledSignal${i + 1}`))
+          .join("") +
+        text(130, 60, "PWR", 4, "#fff", "end") +
+        header(line5Pins, "top"),
+    ),
+};

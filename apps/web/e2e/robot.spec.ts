@@ -123,9 +123,14 @@ test.describe("robot sandbox", () => {
     await page.getByTestId("transmitter-on").check();
     await expect(serial).toContainText(/ch1 1[45]\d\d ch2 1[45]\d\d/, slow);
     const x0 = parseFloat(await telemetry(page, "x"));
-    await page.getByLabel(/^Sandbox view/).focus();
-    await page.keyboard.down("KeyW");
-    await expect(serial).toContainText(/ch2 (199\d|200\d)/, slow);
+    // keyboard.down sends a single keydown with no auto-repeat. On the slow CI runner that press
+    // was sometimes lost (the channel stayed at 1500 for 45 s), so press again until it lands.
+    await expect(async () => {
+      await page.keyboard.up("KeyW");
+      await page.getByLabel(/^Sandbox view/).focus();
+      await page.keyboard.down("KeyW");
+      await expect(serial).toContainText(/ch2 (199\d|200\d)/, { timeout: 10_000 });
+    }).toPass(slow);
     await expect
       .poll(async () => parseFloat(await telemetry(page, "x")) - x0, slow)
       .toBeGreaterThan(0.1);

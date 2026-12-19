@@ -1,0 +1,68 @@
+{
+  "runMs": 16000,
+  "world": {
+    "version": 1,
+    "name": "Car park, empty",
+    "floor": {
+      "kind": "flat",
+      "size": [4, 4],
+      "color": "#3a3d42",
+      "friction": 0.9
+    },
+    "goals": [
+      {
+        "id": "left-loop",
+        "center": [-0.1, -0.83],
+        "radius": 0.15
+      },
+      {
+        "id": "right-loop",
+        "center": [-0.05, 0.82],
+        "radius": 0.15
+      }
+    ],
+    "spawn": {
+      "position": [0, 0],
+      "heading": 0
+    }
+  },
+  "rules": [
+    {
+      "type": "partConnected",
+      "part": "servo1",
+      "pin": "PWM",
+      "toNet": "uno:10",
+      "label": "The servo's signal goes to D10"
+    },
+    {
+      "type": "servoAngle",
+      "joint": "fl-steer",
+      "angle": 121.30315715523217,
+      "tolerance": 2,
+      "afterMs": 3000,
+      "label": "At 3 s the inner (left) front wheel turns about 31° for a 25° command"
+    },
+    {
+      "type": "servoAngle",
+      "joint": "fl-steer",
+      "angle": 69.28627298527249,
+      "tolerance": 2,
+      "afterMs": 11000,
+      "label": "At 11 s the left wheel is the outer wheel of a right turn, about 20° right"
+    },
+    {
+      "type": "reachZone",
+      "zone": "left-loop",
+      "label": "The car drives the left loop"
+    },
+    {
+      "type": "reachZone",
+      "zone": "right-loop",
+      "label": "The car drives the right loop"
+    },
+    {
+      "type": "noCollision",
+      "label": "The car hits nothing"
+    }
+  ]
+}

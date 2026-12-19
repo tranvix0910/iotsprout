@@ -1,0 +1,732 @@
+{
+  "version": 1,
+  "board": "arduino-uno",
+  "parts": [
+    {
+      "id": "uno",
+      "type": "arduino-uno",
+      "x": 0,
+      "y": 200,
+      "rotation": 0,
+      "props": {}
+    },
+    {
+      "id": "l298n1",
+      "type": "l298n",
+      "x": 230,
+      "y": 0,
+      "rotation": 0,
+      "props": {
+        "enaJumper": false
+      }
+    },
+    {
+      "id": "servo1",
+      "type": "servo",
+      "x": 460,
+      "y": 230,
+      "rotation": 0,
+      "props": {}
+    },
+    {
+      "id": "qtr1",
+      "type": "qtr-8",
+      "x": 460,
+      "y": 40,
+      "rotation": 0,
+      "props": {
+        "kind": "rc"
+      }
+    }
+  ],
+  "wires": [
+    {
+      "id": "w1",
+      "from": {
+        "part": "l298n1",
+        "pin": "ENA"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "6"
+      },
+      "color": "green",
+      "points": []
+    },
+    {
+      "id": "w2",
+      "from": {
+        "part": "l298n1",
+        "pin": "IN1"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "8"
+      },
+      "color": "blue",
+      "points": []
+    },
+    {
+      "id": "w3",
+      "from": {
+        "part": "l298n1",
+        "pin": "IN2"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "7"
+      },
+      "color": "orange",
+      "points": []
+    },
+    {
+      "id": "w4",
+      "from": {
+        "part": "l298n1",
+        "pin": "12V"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "VIN"
+      },
+      "color": "red",
+      "points": []
+    },
+    {
+      "id": "w5",
+      "from": {
+        "part": "l298n1",
+        "pin": "GND"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "GND.2"
+      },
+      "color": "black",
+      "points": []
+    },
+    {
+      "id": "w6",
+      "from": {
+        "part": "servo1",
+        "pin": "PWM"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "10"
+      },
+      "color": "orange",
+      "points": []
+    },
+    {
+      "id": "w7",
+      "from": {
+        "part": "servo1",
+        "pin": "V+"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "5V"
+      },
+      "color": "red",
+      "points": []
+    },
+    {
+      "id": "w8",
+      "from": {
+        "part": "servo1",
+        "pin": "GND"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "GND.3"
+      },
+      "color": "black",
+      "points": []
+    }
+  ],
+  "code": "// Lane keeping: a QTR-8RC under the bumper finds the white lane line, and a PD loop turns\n// the line's offset into a steering angle.\n#include <Servo.h>\n\nconst int STEER = 10;                  // steering servo signal\n// L298N channel A: the rear motor. ENA must not be D9 or D10: Servo.h uses Timer1, and\n// analogWrite on those pins stops working once a servo is attached.\nconst int ENA = 6, IN1 = 8, IN2 = 7;\nconst int CENTRE = 90;                 // servo angle that points the wheels straight ahead\nconst int MAX_STEER = 30;              // the knuckles stop at +-30 degrees\n\nServo steering;\n\n// Steering angle in degrees: positive turns left, negative right.\nvoid steer(float deg) {\n  deg = constrain(deg, -MAX_STEER, MAX_STEER);\n  steering.write(CENTRE + (int)round(deg));\n}\n\n// Motor drive from -255 (full reverse) to 255 (full forward).\nvoid drive(int speed) {\n  speed = constrain(speed, -255, 255);\n  digitalWrite(IN1, speed >= 0 ? HIGH : LOW);\n  digitalWrite(IN2, speed >= 0 ? LOW : HIGH);\n  analogWrite(ENA, abs(speed));\n}\n\nvoid setupCar() {\n  pinMode(ENA, OUTPUT);\n  pinMode(IN1, OUTPUT);\n  pinMode(IN2, OUTPUT);\n  steering.attach(STEER);\n  steer(0);\n  drive(0);\n}\n\n// QTR-8RC sensors 1..8 (left to right) and their pins.\nconst int QTR[8] = {2, 3, 4, 5, A0, A1, A2, A3};\nconst float PITCH_MM = 9.525;   // sensor spacing\nconst unsigned int TIMEOUT_US = 2500;\n\nconst float KP = 1.6;           // degrees of steering per mm of offset\nconst float KD = 12.0;          // degrees per (mm per loop)\nconst int SPEED = 150;\n\nfloat lastOffset = 0;\n\n// Times each channel's discharge: short over white, long over dark.\nvoid readQtr(unsigned int us[8]) {\n  for (int i = 0; i < 8; i++) {\n    pinMode(QTR[i], OUTPUT);\n    digitalWrite(QTR[i], HIGH);\n  }\n  delayMicroseconds(10);\n  for (int i = 0; i < 8; i++) pinMode(QTR[i], INPUT);\n  unsigned long start = micros();\n  for (int i = 0; i < 8; i++) us[i] = TIMEOUT_US;\n  int left = 8;\n  while (left > 0 && micros() - start < TIMEOUT_US) {\n    unsigned int t = micros() - start;\n    for (int i = 0; i < 8; i++)\n      if (us[i] == TIMEOUT_US && digitalRead(QTR[i]) == LOW) {\n        us[i] = t;\n        left--;\n      }\n  }\n}\n\n// Offset of the white line from the car's centre in mm (positive: line to the right), or\n// NAN when no sensor sees it.\nfloat lineOffset() {\n  unsigned int us[8];\n  readQtr(us);\n  float sum = 0, weight = 0;\n  for (int i = 0; i < 8; i++) {\n    // White reflects: a short time means line. Weight 0 for asphalt (>= 1500 us), 1 for white.\n    float w = us[i] < 1500 ? 1.0 - us[i] / 1500.0 : 0;\n    sum += w * (i - 3.5) * PITCH_MM;\n    weight += w;\n  }\n  return weight > 0.2 ? sum / weight : NAN;\n}\n\n// Step 3: the PD steering loop. Read lineOffset(), turn it into a steering angle and steer.\nvoid keepLane() {\n}\n\nvoid setup() {\n  setupCar();\n}\n\nvoid loop() {\n  keepLane();\n  drive(SPEED);\n  delay(10);\n}\n",
+  "robot": {
+    "version": 2,
+    "name": "Lane keeping car",
+    "bodies": [
+      {
+        "id": "chassis",
+        "at": [0, 0, 0],
+        "parts": [
+          {
+            "id": "frame",
+            "part": "chassis-ackermann",
+            "at": [0, 0, 0],
+            "rot": [0, 0, 0]
+          },
+          {
+            "id": "steer",
+            "part": "servo-sg90",
+            "at": [0.06, 0.0133, 0],
+            "rot": [0, 0, 0],
+            "link": {
+              "motor": "servo1"
+            }
+          },
+          {
+            "id": "motor",
+            "part": "motor-jga25",
+            "at": [-0.07, 0.0145, 0],
+            "rot": [0, 90, 0],
+            "link": {
+              "motor": "m1",
+              "driver": "l298n1",
+              "channel": "A"
+            }
+          },
+          {
+            "id": "pack",
+            "part": "battery-18650-2s",
+            "at": [-0.01, 0.012, 0],
+            "rot": [0, 0, 0]
+          },
+          {
+            "id": "board",
+            "part": "board-uno",
+            "at": [0.05, 0.026, 0],
+            "rot": [0, 0, 0]
+          },
+          {
+            "id": "driver",
+            "part": "driver-l298n",
+            "at": [-0.01, 0.022, 0],
+            "rot": [0, 0, 0]
+          },
+          {
+            "id": "eyes",
+            "part": "sensor-qtr8",
+            "at": [0.125, -0.006, 0],
+            "rot": [0, 0, 0]
+          }
+        ],
+        "custom": [],
+        "fixedRotation": false
+      },
+      {
+        "id": "fl-knuckle",
+        "at": [0.09, -0.008, -0.09],
+        "parts": [
+          {
+            "id": "fl-hub",
+            "part": "knuckle-steering",
+            "at": [0, 0, 0.02],
+            "rot": [0, 0, 0]
+          }
+        ],
+        "custom": [],
+        "fixedRotation": false
+      },
+      {
+        "id": "fl-strut",
+        "at": [0.09, -0.008, -0.09],
+        "parts": [
+          {
+            "id": "fl-shock",
+            "part": "strut-coilover",
+            "at": [0, 0.02, 0.012],
+            "rot": [0, 0, 0]
+          }
+        ],
+        "custom": [],
+        "fixedRotation": false
+      },
+      {
+        "id": "fl",
+        "at": [0.09, -0.008, -0.09],
+        "parts": [
+          {
+            "id": "fl-tyre",
+            "part": "wheel-rc-65",
+            "at": [0, 0, 0],
+            "rot": [0, 0, 0]
+          }
+        ],
+        "custom": [],
+        "fixedRotation": false
+      },
+      {
+        "id": "fr-knuckle",
+        "at": [0.09, -0.008, 0.09],
+        "parts": [
+          {
+            "id": "fr-hub",
+            "part": "knuckle-steering",
+            "at": [0, 0, -0.02],
+            "rot": [0, 0, 0]
+          }
+        ],
+        "custom": [],
+        "fixedRotation": false
+      },
+      {
+        "id": "fr-strut",
+        "at": [0.09, -0.008, 0.09],
+        "parts": [
+          {
+            "id": "fr-shock",
+            "part": "strut-coilover",
+            "at": [0, 0.02, -0.012],
+            "rot": [0, 0, 0]
+          }
+        ],
+        "custom": [],
+        "fixedRotation": false
+      },
+      {
+        "id": "fr",
+        "at": [0.09, -0.008, 0.09],
+        "parts": [
+          {
+            "id": "fr-tyre",
+            "part": "wheel-rc-65",
+            "at": [0, 0, 0],
+            "rot": [0, 0, 0]
+          }
+        ],
+        "custom": [],
+        "fixedRotation": false
+      },
+      {
+        "id": "rl-strut",
+        "at": [-0.09, -0.008, -0.09],
+        "parts": [
+          {
+            "id": "rl-shock",
+            "part": "strut-coilover",
+            "at": [0, 0.02, 0.012],
+            "rot": [0, 0, 0]
+          }
+        ],
+        "custom": [],
+        "fixedRotation": false
+      },
+      {
+        "id": "rl",
+        "at": [-0.09, -0.008, -0.09],
+        "parts": [
+          {
+            "id": "rl-tyre",
+            "part": "wheel-rc-65",
+            "at": [0, 0, 0],
+            "rot": [0, 0, 0]
+          }
+        ],
+        "custom": [],
+        "fixedRotation": false
+      },
+      {
+        "id": "rr-strut",
+        "at": [-0.09, -0.008, 0.09],
+        "parts": [
+          {
+            "id": "rr-shock",
+            "part": "strut-coilover",
+            "at": [0, 0.02, -0.012],
+            "rot": [0, 0, 0]
+          }
+        ],
+        "custom": [],
+        "fixedRotation": false
+      },
+      {
+        "id": "rr",
+        "at": [-0.09, -0.008, 0.09],
+        "parts": [
+          {
+            "id": "rr-tyre",
+            "part": "wheel-rc-65",
+            "at": [0, 0, 0],
+            "rot": [0, 0, 0]
+          }
+        ],
+        "custom": [],
+        "fixedRotation": false
+      }
+    ],
+    "joints": [
+      {
+        "id": "fl-steer",
+        "type": "revolute",
+        "parent": "chassis",
+        "child": "fl-knuckle",
+        "anchor": [0.09, -0.008, -0.09],
+        "axis": [0, 1, 0],
+        "drive": {
+          "motor": "steer",
+          "input": "servo1"
+        },
+        "ackermann": {
+          "wheelbase": 0.18,
+          "maxSteer": 30
+        }
+      },
+      {
+        "id": "fl-susp",
+        "type": "prismatic",
+        "parent": "fl-knuckle",
+        "child": "fl-strut",
+        "anchor": [0.09, -0.008, -0.09],
+        "axis": [0, 1, 0],
+        "limits": [-0.012, 0.012],
+        "spring": {
+          "stiffness": 400,
+          "damping": 6
+        }
+      },
+      {
+        "id": "fl",
+        "type": "revolute",
+        "parent": "fl-strut",
+        "child": "fl",
+        "anchor": [0.09, -0.008, -0.09],
+        "axis": [0, 0, -1]
+      },
+      {
+        "id": "fr-steer",
+        "type": "revolute",
+        "parent": "chassis",
+        "child": "fr-knuckle",
+        "anchor": [0.09, -0.008, 0.09],
+        "axis": [0, 1, 0],
+        "drive": {
+          "motor": "steer",
+          "input": "servo1"
+        },
+        "ackermann": {
+          "wheelbase": 0.18,
+          "maxSteer": 30
+        }
+      },
+      {
+        "id": "fr-susp",
+        "type": "prismatic",
+        "parent": "fr-knuckle",
+        "child": "fr-strut",
+        "anchor": [0.09, -0.008, 0.09],
+        "axis": [0, 1, 0],
+        "limits": [-0.012, 0.012],
+        "spring": {
+          "stiffness": 400,
+          "damping": 6
+        }
+      },
+      {
+        "id": "fr",
+        "type": "revolute",
+        "parent": "fr-strut",
+        "child": "fr",
+        "anchor": [0.09, -0.008, 0.09],
+        "axis": [0, 0, -1]
+      },
+      {
+        "id": "rl-susp",
+        "type": "prismatic",
+        "parent": "chassis",
+        "child": "rl-strut",
+        "anchor": [-0.09, -0.008, -0.09],
+        "axis": [0, 1, 0],
+        "limits": [-0.012, 0.012],
+        "spring": {
+          "stiffness": 400,
+          "damping": 6
+        }
+      },
+      {
+        "id": "rl",
+        "type": "revolute",
+        "parent": "rl-strut",
+        "child": "rl",
+        "anchor": [-0.09, -0.008, -0.09],
+        "axis": [0, 0, -1],
+        "drive": {
+          "motor": "motor",
+          "input": "l298n1:A"
+        }
+      },
+      {
+        "id": "rr-susp",
+        "type": "prismatic",
+        "parent": "chassis",
+        "child": "rr-strut",
+        "anchor": [-0.09, -0.008, 0.09],
+        "axis": [0, 1, 0],
+        "limits": [-0.012, 0.012],
+        "spring": {
+          "stiffness": 400,
+          "damping": 6
+        }
+      },
+      {
+        "id": "rr",
+        "type": "revolute",
+        "parent": "rr-strut",
+        "child": "rr",
+        "anchor": [-0.09, -0.008, 0.09],
+        "axis": [0, 0, -1],
+        "drive": {
+          "motor": "motor",
+          "input": "l298n1:A"
+        }
+      }
+    ],
+    "fixed": false,
+    "tools": [],
+    "belts": [],
+    "launchers": [],
+    "sensors": [
+      {
+        "part": "qtr1",
+        "kind": "line",
+        "position": [0.12, -0.01, 0],
+        "yaw": 0,
+        "pitch": -90,
+        "eyes": 8,
+        "noise": 1
+      }
+    ],
+    "battery": {
+      "part": "pack"
+    }
+  },
+  "world": {
+    "version": 1,
+    "name": "Street with intersections",
+    "floor": {
+      "kind": "flat",
+      "size": [5, 4],
+      "color": "#6b8e5a",
+      "friction": 0.9,
+      "lines": [
+        {
+          "points": [
+            [1.1, 1],
+            [1.1975451610080643, 0.9903926402016152],
+            [1.291341716182545, 0.9619397662556434],
+            [1.3777851165098012, 0.9157348061512727],
+            [1.4535533905932738, 0.8535533905932737],
+            [1.5157348061512728, 0.7777851165098011],
+            [1.5619397662556436, 0.6913417161825449],
+            [1.5903926402016153, 0.5975451610080641],
+            [1.6, 0.5],
+            [1.6, -0.5],
+            [1.5903926402016153, -0.597545161008064],
+            [1.5619397662556436, -0.6913417161825449],
+            [1.5157348061512725, -0.7777851165098012],
+            [1.4535533905932738, -0.8535533905932737],
+            [1.3777851165098012, -0.9157348061512727],
+            [1.291341716182545, -0.9619397662556434],
+            [1.197545161008064, -0.9903926402016152],
+            [1.1, -1],
+            [-1.1, -1],
+            [-1.197545161008064, -0.9903926402016152],
+            [-1.2913417161825447, -0.9619397662556435],
+            [-1.3777851165098012, -0.9157348061512726],
+            [-1.4535533905932738, -0.8535533905932737],
+            [-1.5157348061512725, -0.7777851165098014],
+            [-1.5619397662556436, -0.6913417161825447],
+            [-1.5903926402016153, -0.5975451610080643],
+            [-1.6, -0.5000000000000001],
+            [-1.6, 0.49999999999999994],
+            [-1.5903926402016153, 0.5975451610080642],
+            [-1.5619397662556433, 0.691341716182545],
+            [-1.5157348061512728, 0.777785116509801],
+            [-1.453553390593274, 0.8535533905932737],
+            [-1.3777851165098012, 0.9157348061512727],
+            [-1.291341716182545, 0.9619397662556435],
+            [-1.1975451610080645, 0.9903926402016152],
+            [-1.1, 1]
+          ],
+          "closed": true,
+          "width": 0.025,
+          "color": "#f5f5f5"
+        },
+        {
+          "points": [
+            [1.1, 1],
+            [1.1975451610080643, 0.9903926402016152],
+            [1.291341716182545, 0.9619397662556434],
+            [1.3777851165098012, 0.9157348061512727],
+            [1.4535533905932738, 0.8535533905932737],
+            [1.5157348061512728, 0.7777851165098011],
+            [1.5619397662556436, 0.6913417161825449],
+            [1.5903926402016153, 0.5975451610080641],
+            [1.6, 0.5],
+            [1.6, -0.5],
+            [1.5903926402016153, -0.597545161008064],
+            [1.5619397662556436, -0.6913417161825449],
+            [1.5157348061512725, -0.7777851165098012],
+            [1.4535533905932738, -0.8535533905932737],
+            [1.3777851165098012, -0.9157348061512727],
+            [1.291341716182545, -0.9619397662556434],
+            [1.197545161008064, -0.9903926402016152],
+            [1.1, -1],
+            [-1.1, -1],
+            [-1.197545161008064, -0.9903926402016152],
+            [-1.2913417161825447, -0.9619397662556435],
+            [-1.3777851165098012, -0.9157348061512726],
+            [-1.4535533905932738, -0.8535533905932737],
+            [-1.5157348061512725, -0.7777851165098014],
+            [-1.5619397662556436, -0.6913417161825447],
+            [-1.5903926402016153, -0.5975451610080643],
+            [-1.6, -0.5000000000000001],
+            [-1.6, 0.49999999999999994],
+            [-1.5903926402016153, 0.5975451610080642],
+            [-1.5619397662556433, 0.691341716182545],
+            [-1.5157348061512728, 0.777785116509801],
+            [-1.453553390593274, 0.8535533905932737],
+            [-1.3777851165098012, 0.9157348061512727],
+            [-1.291341716182545, 0.9619397662556435],
+            [-1.1975451610080645, 0.9903926402016152],
+            [-1.1, 1]
+          ],
+          "closed": true,
+          "width": 0.5,
+          "color": "#3a3d42"
+        },
+        {
+          "points": [
+            [0.6, -1.6],
+            [0.6, 1.6]
+          ],
+          "width": 0.5,
+          "color": "#3a3d42"
+        },
+        {
+          "points": [
+            [-0.6, -1.6],
+            [-0.6, 1.6]
+          ],
+          "width": 0.5,
+          "color": "#3a3d42"
+        },
+        {
+          "points": [
+            [0.25, 0.88],
+            [0.25, 1.12]
+          ],
+          "width": 0.03,
+          "color": "#f5f5f5"
+        },
+        {
+          "points": [
+            [-0.25, -1.12],
+            [-0.25, -0.88]
+          ],
+          "width": 0.03,
+          "color": "#f5f5f5"
+        }
+      ]
+    },
+    "signals": [
+      {
+        "id": "light-south",
+        "kind": "light",
+        "position": [0.28, 1.125],
+        "heading": 180,
+        "height": 0.12,
+        "script": [
+          {
+            "ms": 4000,
+            "color": "#e53935",
+            "label": "red"
+          },
+          {
+            "ms": 5000,
+            "color": "#43a047",
+            "label": "green"
+          },
+          {
+            "ms": 1000,
+            "color": "#fdd835",
+            "label": "yellow"
+          }
+        ]
+      },
+      {
+        "id": "light-north",
+        "kind": "light",
+        "position": [-0.28, -1.125],
+        "heading": 0,
+        "height": 0.12,
+        "script": [
+          {
+            "ms": 5000,
+            "color": "#43a047",
+            "label": "green"
+          },
+          {
+            "ms": 1000,
+            "color": "#fdd835",
+            "label": "yellow"
+          },
+          {
+            "ms": 4000,
+            "color": "#e53935",
+            "label": "red"
+          }
+        ]
+      },
+      {
+        "id": "stop-sign",
+        "kind": "sign",
+        "position": [1.8, 0],
+        "heading": 90,
+        "height": 0.12,
+        "script": [
+          {
+            "ms": 1000,
+            "color": "#c62828",
+            "label": "STOP"
+          }
+        ]
+      }
+    ],
+    "obstacles": [
+      {
+        "shape": "box",
+        "size": [1.2, 0.2, 0.3],
+        "position": [0, 0.1, 0],
+        "color": "#b45309"
+      },
+      {
+        "shape": "box",
+        "size": [0.5, 0.25, 0.4],
+        "position": [1.7, 0.125, -1.6],
+        "color": "#78716c"
+      },
+      {
+        "shape": "box",
+        "size": [0.5, 0.25, 0.4],
+        "position": [-1.7, 0.125, 1.6],
+        "color": "#78716c"
+      }
+    ],
+    "goals": [
+      {
+        "id": "south-crossing",
+        "center": [0.6, 1],
+        "halfSize": [0.25, 0.25]
+      },
+      {
+        "id": "before-south-light",
+        "center": [0.12, 1],
+        "halfSize": [0.13, 0.2]
+      },
+      {
+        "id": "finish",
+        "center": [-1.6, 0],
+        "halfSize": [0.25, 0.3]
+      }
+    ],
+    "spawn": {
+      "position": [-0.7, 1],
+      "heading": 0
+    }
+  }
+}

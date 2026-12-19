@@ -1,0 +1,754 @@
+{
+  "warnings": [],
+  "about": "The first arc runs 1.6 s instead of 1 s: the tail swings in too far and its right rear wheel hits the curb before the car can straighten.",
+  "expect": "fail",
+  "failing": ["The car touches neither the parked cars nor the curb"],
+  "reasonIncludes": ["hit something"],
+  "project": {
+    "version": 1,
+    "board": "arduino-uno",
+    "parts": [
+      {
+        "id": "uno",
+        "type": "arduino-uno",
+        "x": 0,
+        "y": 200,
+        "rotation": 0,
+        "props": {}
+      },
+      {
+        "id": "l298n1",
+        "type": "l298n",
+        "x": 230,
+        "y": 0,
+        "rotation": 0,
+        "props": {
+          "enaJumper": false
+        }
+      },
+      {
+        "id": "servo1",
+        "type": "servo",
+        "x": 460,
+        "y": 230,
+        "rotation": 0,
+        "props": {}
+      },
+      {
+        "id": "sonarSide",
+        "type": "hc-sr04",
+        "x": 680,
+        "y": 40,
+        "rotation": 0,
+        "props": {
+          "distance": 100
+        }
+      },
+      {
+        "id": "sonarRear",
+        "type": "hc-sr04",
+        "x": 680,
+        "y": 200,
+        "rotation": 0,
+        "props": {
+          "distance": 100
+        }
+      }
+    ],
+    "wires": [
+      {
+        "id": "w1",
+        "from": {
+          "part": "l298n1",
+          "pin": "ENA"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "6"
+        },
+        "color": "green",
+        "points": []
+      },
+      {
+        "id": "w2",
+        "from": {
+          "part": "l298n1",
+          "pin": "IN1"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "8"
+        },
+        "color": "blue",
+        "points": []
+      },
+      {
+        "id": "w3",
+        "from": {
+          "part": "l298n1",
+          "pin": "IN2"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "7"
+        },
+        "color": "orange",
+        "points": []
+      },
+      {
+        "id": "w4",
+        "from": {
+          "part": "l298n1",
+          "pin": "12V"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "VIN"
+        },
+        "color": "red",
+        "points": []
+      },
+      {
+        "id": "w5",
+        "from": {
+          "part": "l298n1",
+          "pin": "GND"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "GND.2"
+        },
+        "color": "black",
+        "points": []
+      },
+      {
+        "id": "w6",
+        "from": {
+          "part": "servo1",
+          "pin": "PWM"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "10"
+        },
+        "color": "orange",
+        "points": []
+      },
+      {
+        "id": "w7",
+        "from": {
+          "part": "servo1",
+          "pin": "V+"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "5V"
+        },
+        "color": "red",
+        "points": []
+      },
+      {
+        "id": "w8",
+        "from": {
+          "part": "servo1",
+          "pin": "GND"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "GND.3"
+        },
+        "color": "black",
+        "points": []
+      },
+      {
+        "id": "w9",
+        "from": {
+          "part": "sonarSide",
+          "pin": "VCC"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "5V"
+        },
+        "color": "red",
+        "points": []
+      },
+      {
+        "id": "w10",
+        "from": {
+          "part": "sonarSide",
+          "pin": "GND"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "GND.1"
+        },
+        "color": "black",
+        "points": []
+      },
+      {
+        "id": "w11",
+        "from": {
+          "part": "sonarSide",
+          "pin": "TRIG"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "11"
+        },
+        "color": "green",
+        "points": []
+      },
+      {
+        "id": "w12",
+        "from": {
+          "part": "sonarSide",
+          "pin": "ECHO"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "12"
+        },
+        "color": "blue",
+        "points": []
+      },
+      {
+        "id": "w13",
+        "from": {
+          "part": "sonarRear",
+          "pin": "VCC"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "5V"
+        },
+        "color": "red",
+        "points": []
+      },
+      {
+        "id": "w14",
+        "from": {
+          "part": "sonarRear",
+          "pin": "GND"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "GND.1"
+        },
+        "color": "black",
+        "points": []
+      },
+      {
+        "id": "w15",
+        "from": {
+          "part": "sonarRear",
+          "pin": "TRIG"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "4"
+        },
+        "color": "green",
+        "points": []
+      },
+      {
+        "id": "w16",
+        "from": {
+          "part": "sonarRear",
+          "pin": "ECHO"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "5"
+        },
+        "color": "blue",
+        "points": []
+      }
+    ],
+    "code": "// Parallel parking: drive past the parked cars with the right-hand sonar, time the gap\n// between them, pull up beside the front car, then reverse into the space in two arcs: full\n// right lock swings the tail in, full left lock straightens the car. The rear sonar stops it\n// before it touches the car behind.\n#include <Servo.h>\n\nconst int STEER = 10;                  // steering servo signal\n// L298N channel A: the rear motor. ENA must not be D9 or D10: Servo.h uses Timer1, and\n// analogWrite on those pins stops working once a servo is attached.\nconst int ENA = 6, IN1 = 8, IN2 = 7;\nconst int CENTRE = 90;                 // servo angle that points the wheels straight ahead\nconst int MAX_STEER = 30;              // the knuckles stop at +-30 degrees\n\nServo steering;\n\n// Steering angle in degrees: positive turns left, negative right.\nvoid steer(float deg) {\n  deg = constrain(deg, -MAX_STEER, MAX_STEER);\n  steering.write(CENTRE + (int)round(deg));\n}\n\n// Motor drive from -255 (full reverse) to 255 (full forward).\nvoid drive(int speed) {\n  speed = constrain(speed, -255, 255);\n  digitalWrite(IN1, speed >= 0 ? HIGH : LOW);\n  digitalWrite(IN2, speed >= 0 ? LOW : HIGH);\n  analogWrite(ENA, abs(speed));\n}\n\nvoid setupCar() {\n  pinMode(ENA, OUTPUT);\n  pinMode(IN1, OUTPUT);\n  pinMode(IN2, OUTPUT);\n  steering.attach(STEER);\n  steer(0);\n  drive(0);\n}\n\nconst int SIDE_TRIG = 11, SIDE_ECHO = 12;   // HC-SR04 looking right\nconst int REAR_TRIG = 4, REAR_ECHO = 5;     // HC-SR04 looking back\n\nconst int SPEED = 110;               // about 0.27 m/s\nconst float CM_PER_MS = 0.027;\nconst float GAP_NEEDED_CM = 55;      // the space must be at least this long\nconst int CAR_SIDE_CM = 20;          // closer than this: a parked car beside us\n\n// Manoeuvre timings for this car (found by trying in the sandbox, see the lesson).\nconst unsigned long PULL_UP_MS = 550;   // from the gap's end to beside the front car\nconst unsigned long ARC1_MS = 1600;     // reverse on full right lock\nconst unsigned long ARC2_MS = 1150;     // reverse on full left lock\n\nlong cm(int trig, int echo) {\n  digitalWrite(trig, LOW);\n  delayMicroseconds(2);\n  digitalWrite(trig, HIGH);\n  delayMicroseconds(10);\n  digitalWrite(trig, LOW);\n  long us = pulseIn(echo, HIGH, 25000);\n  return us == 0 ? 400 : us / 58;\n}\n\nconst int SEARCH = 0, IN_GAP = 1, PULL_UP = 2, ARC1 = 3, ARC2 = 4, DONE = 5;\nint state = SEARCH;\nunsigned long gapStart = 0, t0 = 0;\n\nvoid setup() {\n  Serial.begin(115200);\n  pinMode(SIDE_TRIG, OUTPUT);\n  pinMode(SIDE_ECHO, INPUT);\n  pinMode(REAR_TRIG, OUTPUT);\n  pinMode(REAR_ECHO, INPUT);\n  setupCar();\n}\n\nvoid loop() {\n  unsigned long now = millis();\n  if (state == SEARCH || state == IN_GAP) {\n    steer(0);\n    drive(SPEED);\n    long side = cm(SIDE_TRIG, SIDE_ECHO);\n    if (state == SEARCH && side > CAR_SIDE_CM) {\n      state = IN_GAP;  // the side opened up: a gap starts\n      gapStart = now;\n    } else if (state == IN_GAP && side <= CAR_SIDE_CM) {\n      float gapCm = (now - gapStart) * CM_PER_MS;\n      Serial.print(\"gap \");\n      Serial.println(gapCm);\n      state = gapCm >= GAP_NEEDED_CM ? PULL_UP : SEARCH;\n      t0 = now;\n    }\n  } else if (state == PULL_UP) {\n    if (now - t0 >= PULL_UP_MS) {\n      drive(-255);  // brake\n      delay(80);\n      drive(0);\n      delay(300);\n      state = ARC1;\n      t0 = millis();\n    }\n  } else if (state == ARC1) {\n    steer(-MAX_STEER);\n    drive(-SPEED);\n    if (now - t0 >= ARC1_MS) {\n      state = ARC2;\n      t0 = now;\n    }\n  } else if (state == ARC2) {\n    steer(MAX_STEER);\n    drive(-SPEED);\n    if (now - t0 >= ARC2_MS || cm(REAR_TRIG, REAR_ECHO) < 5) {\n      drive(255);  // brake\n      delay(60);\n      drive(0);\n      steer(0);\n      state = DONE;\n      Serial.println(\"parked\");\n    }\n  }\n  delay(20);\n}\n",
+    "robot": {
+      "version": 2,
+      "name": "Parking car",
+      "bodies": [
+        {
+          "id": "chassis",
+          "at": [0, 0, 0],
+          "parts": [
+            {
+              "id": "frame",
+              "part": "chassis-ackermann",
+              "at": [0, 0, 0],
+              "rot": [0, 0, 0]
+            },
+            {
+              "id": "steer",
+              "part": "servo-sg90",
+              "at": [0.06, 0.0133, 0],
+              "rot": [0, 0, 0],
+              "link": {
+                "motor": "servo1"
+              }
+            },
+            {
+              "id": "motor",
+              "part": "motor-jga25",
+              "at": [-0.07, 0.0145, 0],
+              "rot": [0, 90, 0],
+              "link": {
+                "motor": "m1",
+                "driver": "l298n1",
+                "channel": "A"
+              }
+            },
+            {
+              "id": "pack",
+              "part": "battery-18650-2s",
+              "at": [-0.01, 0.012, 0],
+              "rot": [0, 0, 0]
+            },
+            {
+              "id": "board",
+              "part": "board-uno",
+              "at": [0.05, 0.026, 0],
+              "rot": [0, 0, 0]
+            },
+            {
+              "id": "driver",
+              "part": "driver-l298n",
+              "at": [-0.01, 0.022, 0],
+              "rot": [0, 0, 0]
+            },
+            {
+              "id": "sideMount",
+              "part": "sensor-hcsr04",
+              "at": [0, 0.03, 0.06],
+              "rot": [0, -90, 0]
+            },
+            {
+              "id": "rearMount",
+              "part": "sensor-hcsr04",
+              "at": [-0.128, 0.03, 0],
+              "rot": [0, 180, 0]
+            }
+          ],
+          "custom": [],
+          "fixedRotation": false
+        },
+        {
+          "id": "fl-knuckle",
+          "at": [0.09, -0.008, -0.09],
+          "parts": [
+            {
+              "id": "fl-hub",
+              "part": "knuckle-steering",
+              "at": [0, 0, 0.02],
+              "rot": [0, 0, 0]
+            }
+          ],
+          "custom": [],
+          "fixedRotation": false
+        },
+        {
+          "id": "fl-strut",
+          "at": [0.09, -0.008, -0.09],
+          "parts": [
+            {
+              "id": "fl-shock",
+              "part": "strut-coilover",
+              "at": [0, 0.02, 0.012],
+              "rot": [0, 0, 0]
+            }
+          ],
+          "custom": [],
+          "fixedRotation": false
+        },
+        {
+          "id": "fl",
+          "at": [0.09, -0.008, -0.09],
+          "parts": [
+            {
+              "id": "fl-tyre",
+              "part": "wheel-rc-65",
+              "at": [0, 0, 0],
+              "rot": [0, 0, 0]
+            }
+          ],
+          "custom": [],
+          "fixedRotation": false
+        },
+        {
+          "id": "fr-knuckle",
+          "at": [0.09, -0.008, 0.09],
+          "parts": [
+            {
+              "id": "fr-hub",
+              "part": "knuckle-steering",
+              "at": [0, 0, -0.02],
+              "rot": [0, 0, 0]
+            }
+          ],
+          "custom": [],
+          "fixedRotation": false
+        },
+        {
+          "id": "fr-strut",
+          "at": [0.09, -0.008, 0.09],
+          "parts": [
+            {
+              "id": "fr-shock",
+              "part": "strut-coilover",
+              "at": [0, 0.02, -0.012],
+              "rot": [0, 0, 0]
+            }
+          ],
+          "custom": [],
+          "fixedRotation": false
+        },
+        {
+          "id": "fr",
+          "at": [0.09, -0.008, 0.09],
+          "parts": [
+            {
+              "id": "fr-tyre",
+              "part": "wheel-rc-65",
+              "at": [0, 0, 0],
+              "rot": [0, 0, 0]
+            }
+          ],
+          "custom": [],
+          "fixedRotation": false
+        },
+        {
+          "id": "rl-strut",
+          "at": [-0.09, -0.008, -0.09],
+          "parts": [
+            {
+              "id": "rl-shock",
+              "part": "strut-coilover",
+              "at": [0, 0.02, 0.012],
+              "rot": [0, 0, 0]
+            }
+          ],
+          "custom": [],
+          "fixedRotation": false
+        },
+        {
+          "id": "rl",
+          "at": [-0.09, -0.008, -0.09],
+          "parts": [
+            {
+              "id": "rl-tyre",
+              "part": "wheel-rc-65",
+              "at": [0, 0, 0],
+              "rot": [0, 0, 0]
+            }
+          ],
+          "custom": [],
+          "fixedRotation": false
+        },
+        {
+          "id": "rr-strut",
+          "at": [-0.09, -0.008, 0.09],
+          "parts": [
+            {
+              "id": "rr-shock",
+              "part": "strut-coilover",
+              "at": [0, 0.02, -0.012],
+              "rot": [0, 0, 0]
+            }
+          ],
+          "custom": [],
+          "fixedRotation": false
+        },
+        {
+          "id": "rr",
+          "at": [-0.09, -0.008, 0.09],
+          "parts": [
+            {
+              "id": "rr-tyre",
+              "part": "wheel-rc-65",
+              "at": [0, 0, 0],
+              "rot": [0, 0, 0]
+            }
+          ],
+          "custom": [],
+          "fixedRotation": false
+        }
+      ],
+      "joints": [
+        {
+          "id": "fl-steer",
+          "type": "revolute",
+          "parent": "chassis",
+          "child": "fl-knuckle",
+          "anchor": [0.09, -0.008, -0.09],
+          "axis": [0, 1, 0],
+          "drive": {
+            "motor": "steer",
+            "input": "servo1"
+          },
+          "ackermann": {
+            "wheelbase": 0.18,
+            "maxSteer": 30
+          }
+        },
+        {
+          "id": "fl-susp",
+          "type": "prismatic",
+          "parent": "fl-knuckle",
+          "child": "fl-strut",
+          "anchor": [0.09, -0.008, -0.09],
+          "axis": [0, 1, 0],
+          "limits": [-0.012, 0.012],
+          "spring": {
+            "stiffness": 400,
+            "damping": 6
+          }
+        },
+        {
+          "id": "fl",
+          "type": "revolute",
+          "parent": "fl-strut",
+          "child": "fl",
+          "anchor": [0.09, -0.008, -0.09],
+          "axis": [0, 0, -1]
+        },
+        {
+          "id": "fr-steer",
+          "type": "revolute",
+          "parent": "chassis",
+          "child": "fr-knuckle",
+          "anchor": [0.09, -0.008, 0.09],
+          "axis": [0, 1, 0],
+          "drive": {
+            "motor": "steer",
+            "input": "servo1"
+          },
+          "ackermann": {
+            "wheelbase": 0.18,
+            "maxSteer": 30
+          }
+        },
+        {
+          "id": "fr-susp",
+          "type": "prismatic",
+          "parent": "fr-knuckle",
+          "child": "fr-strut",
+          "anchor": [0.09, -0.008, 0.09],
+          "axis": [0, 1, 0],
+          "limits": [-0.012, 0.012],
+          "spring": {
+            "stiffness": 400,
+            "damping": 6
+          }
+        },
+        {
+          "id": "fr",
+          "type": "revolute",
+          "parent": "fr-strut",
+          "child": "fr",
+          "anchor": [0.09, -0.008, 0.09],
+          "axis": [0, 0, -1]
+        },
+        {
+          "id": "rl-susp",
+          "type": "prismatic",
+          "parent": "chassis",
+          "child": "rl-strut",
+          "anchor": [-0.09, -0.008, -0.09],
+          "axis": [0, 1, 0],
+          "limits": [-0.012, 0.012],
+          "spring": {
+            "stiffness": 400,
+            "damping": 6
+          }
+        },
+        {
+          "id": "rl",
+          "type": "revolute",
+          "parent": "rl-strut",
+          "child": "rl",
+          "anchor": [-0.09, -0.008, -0.09],
+          "axis": [0, 0, -1],
+          "drive": {
+            "motor": "motor",
+            "input": "l298n1:A"
+          }
+        },
+        {
+          "id": "rr-susp",
+          "type": "prismatic",
+          "parent": "chassis",
+          "child": "rr-strut",
+          "anchor": [-0.09, -0.008, 0.09],
+          "axis": [0, 1, 0],
+          "limits": [-0.012, 0.012],
+          "spring": {
+            "stiffness": 400,
+            "damping": 6
+          }
+        },
+        {
+          "id": "rr",
+          "type": "revolute",
+          "parent": "rr-strut",
+          "child": "rr",
+          "anchor": [-0.09, -0.008, 0.09],
+          "axis": [0, 0, -1],
+          "drive": {
+            "motor": "motor",
+            "input": "l298n1:A"
+          }
+        }
+      ],
+      "fixed": false,
+      "tools": [],
+      "belts": [],
+      "launchers": [],
+      "sensors": [
+        {
+          "part": "sonarSide",
+          "kind": "sonar",
+          "position": [0, 0.03, 0.06],
+          "yaw": -90,
+          "pitch": 0,
+          "noise": 1
+        },
+        {
+          "part": "sonarRear",
+          "kind": "sonar",
+          "position": [-0.135, 0.03, 0],
+          "yaw": 180,
+          "pitch": 0,
+          "noise": 1
+        }
+      ],
+      "battery": {
+        "part": "pack"
+      }
+    },
+    "world": {
+      "version": 1,
+      "name": "Parking lot",
+      "floor": {
+        "kind": "flat",
+        "size": [3.2, 2.2],
+        "color": "#3a3d42",
+        "friction": 0.9,
+        "lines": [
+          {
+            "points": [
+              [-0.25, 0.7],
+              [-0.25, 0.49999999999999994],
+              [0.4, 0.49999999999999994],
+              [0.4, 0.7]
+            ],
+            "width": 0.012,
+            "color": "#f5f5f5"
+          },
+          {
+            "points": [
+              [0.44999999999999996, -0.8],
+              [0.44999999999999996, -0.38]
+            ],
+            "width": 0.012,
+            "color": "#f5f5f5"
+          },
+          {
+            "points": [
+              [1.05, -0.8],
+              [1.05, -0.38]
+            ],
+            "width": 0.012,
+            "color": "#f5f5f5"
+          },
+          {
+            "points": [
+              [1.3499999999999999, -0.8],
+              [1.3499999999999999, -0.38]
+            ],
+            "width": 0.012,
+            "color": "#f5f5f5"
+          },
+          {
+            "points": [
+              [0.15, -0.8],
+              [0.15, -0.38]
+            ],
+            "width": 0.012,
+            "color": "#f5f5f5"
+          }
+        ]
+      },
+      "walls": [
+        {
+          "from": [-1.5, 0.71],
+          "to": [1.5, 0.71],
+          "height": 0.03,
+          "thickness": 0.02,
+          "color": "#9ca3af"
+        },
+        {
+          "from": [-1.5, -0.85],
+          "to": [1.5, -0.85],
+          "height": 0.1,
+          "thickness": 0.02,
+          "color": "#9ca3af"
+        }
+      ],
+      "obstacles": [
+        {
+          "shape": "box",
+          "size": [0.26, 0.08, 0.17],
+          "position": [-0.42000000000000004, 0.04, 0.59],
+          "heading": 0,
+          "color": "#1e88e5"
+        },
+        {
+          "shape": "box",
+          "size": [0.26, 0.08, 0.17],
+          "position": [0.5700000000000001, 0.04, 0.59],
+          "heading": 0,
+          "color": "#1e88e5"
+        },
+        {
+          "shape": "box",
+          "size": [0.26, 0.08, 0.17],
+          "position": [0.87, 0.04, 0.59],
+          "heading": 0,
+          "color": "#1e88e5"
+        },
+        {
+          "shape": "box",
+          "size": [0.26, 0.08, 0.17],
+          "position": [0.3, 0.04, -0.6],
+          "heading": 90,
+          "color": "#1e88e5"
+        },
+        {
+          "shape": "box",
+          "size": [0.26, 0.08, 0.17],
+          "position": [0.8999999999999999, 0.04, -0.6],
+          "heading": 90,
+          "color": "#1e88e5"
+        }
+      ],
+      "goals": [
+        {
+          "id": "parallel-space",
+          "center": [0.07500000000000001, 0.59],
+          "halfSize": [0.245, 0.06]
+        },
+        {
+          "id": "bay",
+          "center": [0.6, -0.6],
+          "halfSize": [0.14, 0.2]
+        }
+      ],
+      "spawn": {
+        "position": [-1, 0.35],
+        "heading": 0
+      }
+    }
+  }
+}

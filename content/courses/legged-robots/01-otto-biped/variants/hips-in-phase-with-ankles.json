@@ -1,12 +1,8 @@
 {
   "about": "The hips swing at the same moment the ankles rock, not a quarter cycle ahead: each foot is pushed forward while it carries the weight, so the robot shuffles on the spot.",
   "expect": "fail",
-  "failing": [
-    "The biped walks at least 15 cm forward"
-  ],
-  "reasonIncludes": [
-    "moved only"
-  ],
+  "failing": ["The biped walks at least 15 cm forward"],
+  "reasonIncludes": ["never reached zone \"finish\""],
   "warnings": [],
   "project": {
     "version": 1,
@@ -218,67 +214,31 @@
       "bodies": [
         {
           "id": "head",
-          "at": [
-            0,
-            0,
-            0
-          ],
+          "at": [0, 0, 0],
           "parts": [
             {
               "id": "head",
               "part": "body-biped-otto",
-              "at": [
-                0,
-                0,
-                0
-              ],
-              "rot": [
-                0,
-                0,
-                0
-              ]
+              "at": [0, 0, 0],
+              "rot": [0, 0, 0]
             },
             {
               "id": "nano",
               "part": "board-nano",
-              "at": [
-                0,
-                0.01,
-                0
-              ],
-              "rot": [
-                0,
-                0,
-                0
-              ]
+              "at": [0, 0.01, 0],
+              "rot": [0, 0, 0]
             },
             {
               "id": "pack",
               "part": "battery-aa-4",
-              "at": [
-                -0.005,
-                -0.004,
-                0
-              ],
-              "rot": [
-                0,
-                90,
-                0
-              ]
+              "at": [-0.005, -0.004, 0],
+              "rot": [0, 90, 0]
             },
             {
               "id": "l-hip-servo",
               "part": "servo-sg90",
-              "at": [
-                0,
-                -0.008499999999999999,
-                -0.02
-              ],
-              "rot": [
-                180,
-                0,
-                0
-              ],
+              "at": [0, -0.008499999999999999, -0.02],
+              "rot": [180, 0, 0],
               "link": {
                 "motor": "servo1"
               }
@@ -286,16 +246,8 @@
             {
               "id": "r-hip-servo",
               "part": "servo-sg90",
-              "at": [
-                0,
-                -0.008499999999999999,
-                0.02
-              ],
-              "rot": [
-                180,
-                0,
-                0
-              ],
+              "at": [0, -0.008499999999999999, 0.02],
+              "rot": [180, 0, 0],
               "link": {
                 "motor": "servo2"
               }
@@ -305,39 +257,19 @@
         },
         {
           "id": "l-leg",
-          "at": [
-            0,
-            -0.0225,
-            -0.02
-          ],
+          "at": [0, -0.0225, -0.02],
           "parts": [
             {
               "id": "l-leg",
               "part": "leg-biped-otto",
-              "at": [
-                0,
-                0,
-                0
-              ],
-              "rot": [
-                0,
-                0,
-                0
-              ]
+              "at": [0, 0, 0],
+              "rot": [0, 0, 0]
             },
             {
               "id": "l-ankle-servo",
               "part": "servo-sg90",
-              "at": [
-                0,
-                -0.024,
-                0
-              ],
-              "rot": [
-                0,
-                0,
-                -90
-              ],
+              "at": [0, -0.024, 0],
+              "rot": [0, 0, -90],
               "link": {
                 "motor": "servo3"
               }
@@ -347,64 +279,32 @@
         },
         {
           "id": "l-foot",
-          "at": [
-            0,
-            -0.0625,
-            -0.02
-          ],
+          "at": [0, -0.0625, -0.02],
           "parts": [
             {
               "id": "l-foot",
               "part": "foot-biped",
-              "at": [
-                0.005,
-                -0.006,
-                -0.006
-              ],
-              "rot": [
-                0,
-                0,
-                0
-              ]
+              "at": [0.005, -0.006, -0.006],
+              "rot": [0, 0, 0]
             }
           ],
           "custom": []
         },
         {
           "id": "r-leg",
-          "at": [
-            0,
-            -0.0225,
-            0.02
-          ],
+          "at": [0, -0.0225, 0.02],
           "parts": [
             {
               "id": "r-leg",
               "part": "leg-biped-otto",
-              "at": [
-                0,
-                0,
-                0
-              ],
-              "rot": [
-                0,
-                0,
-                0
-              ]
+              "at": [0, 0, 0],
+              "rot": [0, 0, 0]
             },
             {
               "id": "r-ankle-servo",
               "part": "servo-sg90",
-              "at": [
-                0,
-                -0.024,
-                0
-              ],
-              "rot": [
-                0,
-                0,
-                -90
-              ],
+              "at": [0, -0.024, 0],
+              "rot": [0, 0, -90],
               "link": {
                 "motor": "servo4"
               }
@@ -414,25 +314,13 @@
         },
         {
           "id": "r-foot",
-          "at": [
-            0,
-            -0.0625,
-            0.02
-          ],
+          "at": [0, -0.0625, 0.02],
           "parts": [
             {
               "id": "r-foot",
               "part": "foot-biped",
-              "at": [
-                0.005,
-                -0.006,
-                0.006
-              ],
-              "rot": [
-                0,
-                0,
-                0
-              ]
+              "at": [0.005, -0.006, 0.006],
+              "rot": [0, 0, 0]
             }
           ],
           "custom": []
@@ -444,20 +332,9 @@
           "type": "revolute",
           "parent": "head",
           "child": "l-leg",
-          "anchor": [
-            0,
-            -0.0225,
-            -0.02
-          ],
-          "axis": [
-            0,
-            1,
-            0
-          ],
-          "limits": [
-            -60,
-            60
-          ],
+          "anchor": [0, -0.0225, -0.02],
+          "axis": [0, 1, 0],
+          "limits": [-60, 60],
           "drive": {
             "motor": "l-hip-servo",
             "input": "servo1"
@@ -469,20 +346,9 @@
           "type": "revolute",
           "parent": "l-leg",
           "child": "l-foot",
-          "anchor": [
-            0,
-            -0.0625,
-            -0.02
-          ],
-          "axis": [
-            1,
-            0,
-            0
-          ],
-          "limits": [
-            -60,
-            60
-          ],
+          "anchor": [0, -0.0625, -0.02],
+          "axis": [1, 0, 0],
+          "limits": [-60, 60],
           "drive": {
             "motor": "l-ankle-servo",
             "input": "servo3"
@@ -494,20 +360,9 @@
           "type": "revolute",
           "parent": "head",
           "child": "r-leg",
-          "anchor": [
-            0,
-            -0.0225,
-            0.02
-          ],
-          "axis": [
-            0,
-            1,
-            0
-          ],
-          "limits": [
-            -60,
-            60
-          ],
+          "anchor": [0, -0.0225, 0.02],
+          "axis": [0, 1, 0],
+          "limits": [-60, 60],
           "drive": {
             "motor": "r-hip-servo",
             "input": "servo2"
@@ -519,20 +374,9 @@
           "type": "revolute",
           "parent": "r-leg",
           "child": "r-foot",
-          "anchor": [
-            0,
-            -0.0625,
-            0.02
-          ],
-          "axis": [
-            1,
-            0,
-            0
-          ],
-          "limits": [
-            -60,
-            60
-          ],
+          "anchor": [0, -0.0625, 0.02],
+          "axis": [1, 0, 0],
+          "limits": [-60, 60],
           "drive": {
             "motor": "r-ankle-servo",
             "input": "servo4"
@@ -550,25 +394,16 @@
       "name": "Walking floor",
       "floor": {
         "kind": "flat",
-        "size": [
-          4,
-          3
-        ]
+        "size": [4, 3]
       },
       "spawn": {
-        "position": [
-          -0.5,
-          0
-        ],
+        "position": [-0.5, 0],
         "heading": 0
       },
       "goals": [
         {
           "id": "finish",
-          "center": [
-            -0.35,
-            0
-          ],
+          "center": [-0.35, 0],
           "radius": 0.12
         }
       ]

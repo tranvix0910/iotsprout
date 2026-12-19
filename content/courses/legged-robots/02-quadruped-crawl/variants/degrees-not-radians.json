@@ -1,8 +1,8 @@
 {
   "about": "legIk passes degrees to sin() and cos(), which want radians: the feet go to the wrong places and the robot stumbles instead of walking.",
   "expect": "fail",
-  "failing": [],
-  "reasonIncludes": [],
+  "failing": ["The quadruped crawls 60 cm within 10 s", "The body stays level within 10°"],
+  "reasonIncludes": ["tilted"],
   "warnings": [],
   "project": {
     "version": 1,
@@ -475,435 +475,207 @@
       "bodies": [
         {
           "id": "body",
-          "at": [
-            0,
-            0,
-            0
-          ],
+          "at": [0, 0, 0],
           "parts": [
             {
               "id": "body",
               "part": "body-quadruped",
-              "at": [
-                0,
-                0,
-                0
-              ],
-              "rot": [
-                0,
-                0,
-                0
-              ]
+              "at": [0, 0, 0],
+              "rot": [0, 0, 0]
             },
             {
               "id": "uno",
               "part": "board-uno",
-              "at": [
-                0.02,
-                0.002,
-                0
-              ],
-              "rot": [
-                0,
-                0,
-                0
-              ]
+              "at": [0.02, 0.002, 0],
+              "rot": [0, 0, 0]
             },
             {
               "id": "pca",
               "part": "driver-pca9685",
-              "at": [
-                -0.05,
-                0.002,
-                0
-              ],
-              "rot": [
-                0,
-                90,
-                0
-              ]
+              "at": [-0.05, 0.002, 0],
+              "rot": [0, 90, 0]
             },
             {
               "id": "pack",
               "part": "battery-lipo-2s-1000",
-              "at": [
-                0,
-                -0.02,
-                0
-              ],
-              "rot": [
-                0,
-                0,
-                0
-              ]
+              "at": [0, -0.02, 0],
+              "rot": [0, 0, 0]
             },
             {
               "id": "lf-hip-servo",
               "part": "servo-sg90",
-              "at": [
-                0.065,
-                -0.012,
-                -0.051000000000000004
-              ],
-              "rot": [
-                -90,
-                0,
-                0
-              ]
+              "at": [0.065, -0.012, -0.051000000000000004],
+              "rot": [-90, 0, 0]
             },
             {
               "id": "rf-hip-servo",
               "part": "servo-sg90",
-              "at": [
-                0.065,
-                -0.012,
-                0.051000000000000004
-              ],
-              "rot": [
-                90,
-                0,
-                0
-              ]
+              "at": [0.065, -0.012, 0.051000000000000004],
+              "rot": [90, 0, 0]
             },
             {
               "id": "lh-hip-servo",
               "part": "servo-sg90",
-              "at": [
-                -0.065,
-                -0.012,
-                -0.051000000000000004
-              ],
-              "rot": [
-                -90,
-                0,
-                0
-              ]
+              "at": [-0.065, -0.012, -0.051000000000000004],
+              "rot": [-90, 0, 0]
             },
             {
               "id": "rh-hip-servo",
               "part": "servo-sg90",
-              "at": [
-                -0.065,
-                -0.012,
-                0.051000000000000004
-              ],
-              "rot": [
-                90,
-                0,
-                0
-              ]
+              "at": [-0.065, -0.012, 0.051000000000000004],
+              "rot": [90, 0, 0]
             }
           ],
           "custom": []
         },
         {
           "id": "lf-femur",
-          "at": [
-            0.065,
-            -0.012,
-            -0.065
-          ],
+          "at": [0.065, -0.012, -0.065],
           "parts": [
             {
               "id": "lf-femur",
               "part": "leg-segment",
-              "at": [
-                0,
-                0,
-                0
-              ],
-              "rot": [
-                0,
-                0,
-                0
-              ]
+              "at": [0, 0, 0],
+              "rot": [0, 0, 0]
             },
             {
               "id": "lf-knee-servo",
               "part": "servo-sg90",
-              "at": [
-                0,
-                -0.06,
-                0.014
-              ],
-              "rot": [
-                -90,
-                0,
-                0
-              ]
+              "at": [0, -0.06, 0.014],
+              "rot": [-90, 0, 0]
             }
           ],
           "custom": []
         },
         {
           "id": "lf-tibia",
-          "at": [
-            0.065,
-            -0.072,
-            -0.065
-          ],
+          "at": [0.065, -0.072, -0.065],
           "parts": [
             {
               "id": "lf-tibia",
               "part": "leg-segment",
-              "at": [
-                0,
-                0,
-                0
-              ],
-              "rot": [
-                0,
-                0,
-                0
-              ]
+              "at": [0, 0, 0],
+              "rot": [0, 0, 0]
             },
             {
               "id": "lf-tip",
               "part": "leg-tip",
-              "at": [
-                0,
-                -0.06,
-                0
-              ],
-              "rot": [
-                0,
-                0,
-                0
-              ]
+              "at": [0, -0.06, 0],
+              "rot": [0, 0, 0]
             }
           ],
           "custom": []
         },
         {
           "id": "rf-femur",
-          "at": [
-            0.065,
-            -0.012,
-            0.065
-          ],
+          "at": [0.065, -0.012, 0.065],
           "parts": [
             {
               "id": "rf-femur",
               "part": "leg-segment",
-              "at": [
-                0,
-                0,
-                0
-              ],
-              "rot": [
-                0,
-                0,
-                0
-              ]
+              "at": [0, 0, 0],
+              "rot": [0, 0, 0]
             },
             {
               "id": "rf-knee-servo",
               "part": "servo-sg90",
-              "at": [
-                0,
-                -0.06,
-                -0.014
-              ],
-              "rot": [
-                90,
-                0,
-                0
-              ]
+              "at": [0, -0.06, -0.014],
+              "rot": [90, 0, 0]
             }
           ],
           "custom": []
         },
         {
           "id": "rf-tibia",
-          "at": [
-            0.065,
-            -0.072,
-            0.065
-          ],
+          "at": [0.065, -0.072, 0.065],
           "parts": [
             {
               "id": "rf-tibia",
               "part": "leg-segment",
-              "at": [
-                0,
-                0,
-                0
-              ],
-              "rot": [
-                0,
-                0,
-                0
-              ]
+              "at": [0, 0, 0],
+              "rot": [0, 0, 0]
             },
             {
               "id": "rf-tip",
               "part": "leg-tip",
-              "at": [
-                0,
-                -0.06,
-                0
-              ],
-              "rot": [
-                0,
-                0,
-                0
-              ]
+              "at": [0, -0.06, 0],
+              "rot": [0, 0, 0]
             }
           ],
           "custom": []
         },
         {
           "id": "lh-femur",
-          "at": [
-            -0.065,
-            -0.012,
-            -0.065
-          ],
+          "at": [-0.065, -0.012, -0.065],
           "parts": [
             {
               "id": "lh-femur",
               "part": "leg-segment",
-              "at": [
-                0,
-                0,
-                0
-              ],
-              "rot": [
-                0,
-                0,
-                0
-              ]
+              "at": [0, 0, 0],
+              "rot": [0, 0, 0]
             },
             {
               "id": "lh-knee-servo",
               "part": "servo-sg90",
-              "at": [
-                0,
-                -0.06,
-                0.014
-              ],
-              "rot": [
-                -90,
-                0,
-                0
-              ]
+              "at": [0, -0.06, 0.014],
+              "rot": [-90, 0, 0]
             }
           ],
           "custom": []
         },
         {
           "id": "lh-tibia",
-          "at": [
-            -0.065,
-            -0.072,
-            -0.065
-          ],
+          "at": [-0.065, -0.072, -0.065],
           "parts": [
             {
               "id": "lh-tibia",
               "part": "leg-segment",
-              "at": [
-                0,
-                0,
-                0
-              ],
-              "rot": [
-                0,
-                0,
-                0
-              ]
+              "at": [0, 0, 0],
+              "rot": [0, 0, 0]
             },
             {
               "id": "lh-tip",
               "part": "leg-tip",
-              "at": [
-                0,
-                -0.06,
-                0
-              ],
-              "rot": [
-                0,
-                0,
-                0
-              ]
+              "at": [0, -0.06, 0],
+              "rot": [0, 0, 0]
             }
           ],
           "custom": []
         },
         {
           "id": "rh-femur",
-          "at": [
-            -0.065,
-            -0.012,
-            0.065
-          ],
+          "at": [-0.065, -0.012, 0.065],
           "parts": [
             {
               "id": "rh-femur",
               "part": "leg-segment",
-              "at": [
-                0,
-                0,
-                0
-              ],
-              "rot": [
-                0,
-                0,
-                0
-              ]
+              "at": [0, 0, 0],
+              "rot": [0, 0, 0]
             },
             {
               "id": "rh-knee-servo",
               "part": "servo-sg90",
-              "at": [
-                0,
-                -0.06,
-                -0.014
-              ],
-              "rot": [
-                90,
-                0,
-                0
-              ]
+              "at": [0, -0.06, -0.014],
+              "rot": [90, 0, 0]
             }
           ],
           "custom": []
         },
         {
           "id": "rh-tibia",
-          "at": [
-            -0.065,
-            -0.072,
-            0.065
-          ],
+          "at": [-0.065, -0.072, 0.065],
           "parts": [
             {
               "id": "rh-tibia",
               "part": "leg-segment",
-              "at": [
-                0,
-                0,
-                0
-              ],
-              "rot": [
-                0,
-                0,
-                0
-              ]
+              "at": [0, 0, 0],
+              "rot": [0, 0, 0]
             },
             {
               "id": "rh-tip",
               "part": "leg-tip",
-              "at": [
-                0,
-                -0.06,
-                0
-              ],
-              "rot": [
-                0,
-                0,
-                0
-              ]
+              "at": [0, -0.06, 0],
+              "rot": [0, 0, 0]
             }
           ],
           "custom": []
@@ -915,20 +687,9 @@
           "type": "revolute",
           "parent": "body",
           "child": "lf-femur",
-          "anchor": [
-            0.065,
-            -0.012,
-            -0.065
-          ],
-          "axis": [
-            0,
-            0,
-            1
-          ],
-          "limits": [
-            -90,
-            90
-          ],
+          "anchor": [0.065, -0.012, -0.065],
+          "axis": [0, 0, 1],
+          "limits": [-90, 90],
           "drive": {
             "motor": "lf-hip-servo",
             "input": "pca1:0"
@@ -940,20 +701,9 @@
           "type": "revolute",
           "parent": "lf-femur",
           "child": "lf-tibia",
-          "anchor": [
-            0.065,
-            -0.072,
-            -0.065
-          ],
-          "axis": [
-            0,
-            0,
-            1
-          ],
-          "limits": [
-            -120,
-            120
-          ],
+          "anchor": [0.065, -0.072, -0.065],
+          "axis": [0, 0, 1],
+          "limits": [-120, 120],
           "drive": {
             "motor": "lf-knee-servo",
             "input": "pca1:1"
@@ -965,20 +715,9 @@
           "type": "revolute",
           "parent": "body",
           "child": "rf-femur",
-          "anchor": [
-            0.065,
-            -0.012,
-            0.065
-          ],
-          "axis": [
-            0,
-            0,
-            1
-          ],
-          "limits": [
-            -90,
-            90
-          ],
+          "anchor": [0.065, -0.012, 0.065],
+          "axis": [0, 0, 1],
+          "limits": [-90, 90],
           "drive": {
             "motor": "rf-hip-servo",
             "input": "pca1:2"
@@ -990,20 +729,9 @@
           "type": "revolute",
           "parent": "rf-femur",
           "child": "rf-tibia",
-          "anchor": [
-            0.065,
-            -0.072,
-            0.065
-          ],
-          "axis": [
-            0,
-            0,
-            1
-          ],
-          "limits": [
-            -120,
-            120
-          ],
+          "anchor": [0.065, -0.072, 0.065],
+          "axis": [0, 0, 1],
+          "limits": [-120, 120],
           "drive": {
             "motor": "rf-knee-servo",
             "input": "pca1:3"
@@ -1015,20 +743,9 @@
           "type": "revolute",
           "parent": "body",
           "child": "lh-femur",
-          "anchor": [
-            -0.065,
-            -0.012,
-            -0.065
-          ],
-          "axis": [
-            0,
-            0,
-            1
-          ],
-          "limits": [
-            -90,
-            90
-          ],
+          "anchor": [-0.065, -0.012, -0.065],
+          "axis": [0, 0, 1],
+          "limits": [-90, 90],
           "drive": {
             "motor": "lh-hip-servo",
             "input": "pca1:4"
@@ -1040,20 +757,9 @@
           "type": "revolute",
           "parent": "lh-femur",
           "child": "lh-tibia",
-          "anchor": [
-            -0.065,
-            -0.072,
-            -0.065
-          ],
-          "axis": [
-            0,
-            0,
-            1
-          ],
-          "limits": [
-            -120,
-            120
-          ],
+          "anchor": [-0.065, -0.072, -0.065],
+          "axis": [0, 0, 1],
+          "limits": [-120, 120],
           "drive": {
             "motor": "lh-knee-servo",
             "input": "pca1:5"
@@ -1065,20 +771,9 @@
           "type": "revolute",
           "parent": "body",
           "child": "rh-femur",
-          "anchor": [
-            -0.065,
-            -0.012,
-            0.065
-          ],
-          "axis": [
-            0,
-            0,
-            1
-          ],
-          "limits": [
-            -90,
-            90
-          ],
+          "anchor": [-0.065, -0.012, 0.065],
+          "axis": [0, 0, 1],
+          "limits": [-90, 90],
           "drive": {
             "motor": "rh-hip-servo",
             "input": "pca1:6"
@@ -1090,20 +785,9 @@
           "type": "revolute",
           "parent": "rh-femur",
           "child": "rh-tibia",
-          "anchor": [
-            -0.065,
-            -0.072,
-            0.065
-          ],
-          "axis": [
-            0,
-            0,
-            1
-          ],
-          "limits": [
-            -120,
-            120
-          ],
+          "anchor": [-0.065, -0.072, 0.065],
+          "axis": [0, 0, 1],
+          "limits": [-120, 120],
           "drive": {
             "motor": "rh-knee-servo",
             "input": "pca1:7"
@@ -1121,25 +805,16 @@
       "name": "Walking floor",
       "floor": {
         "kind": "flat",
-        "size": [
-          4,
-          4
-        ]
+        "size": [4, 4]
       },
       "spawn": {
-        "position": [
-          -0.5,
-          0
-        ],
+        "position": [-0.5, 0],
         "heading": 0
       },
       "goals": [
         {
           "id": "finish",
-          "center": [
-            0.10000000000000009,
-            0
-          ],
+          "center": [0.10000000000000009, 0],
           "radius": 0.15
         }
       ]

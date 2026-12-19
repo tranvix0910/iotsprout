@@ -1,0 +1,13 @@
+{
+  "title": "Multirotor flight control",
+  "slug": "multirotor-flight-control",
+  "summary": "Write a flight controller: cascaded angle and rate loops, altitude hold on a barometer and a downward laser, sensor fusion, position hold and GPS waypoints through gates, a parcel drop, and landing a hexacopter after a motor fails.",
+  "level": "advanced",
+  "lessons": [
+    "01-angle-and-rate-loops",
+    "02-altitude-hold",
+    "03-gps-waypoints",
+    "04-parcel-delivery",
+    "05-motor-failure"
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "runMs": 10000,
+  "rules": [
+    {
+      "type": "partConnected",
+      "part": "esc1",
+      "pin": "SIG",
+      "toNet": "nano:9",
+      "label": "The left ESC's signal goes to D9"
+    },
+    {
+      "type": "partConnected",
+      "part": "esc2",
+      "pin": "SIG",
+      "toNet": "nano:10",
+      "label": "The right ESC's signal goes to D10"
+    },
+    {
+      "type": "maxTilt",
+      "maxDeg": 3,
+      "fromMs": 6000,
+      "label": "The bar stays within 3° of level after 6 s"
+    }
+  ]
+}

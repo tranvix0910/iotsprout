@@ -1,0 +1,33 @@
+{
+  "runMs": 10,
+  "rules": [
+    {
+      "type": "partConnected",
+      "part": "esc1",
+      "pin": "SIG",
+      "toNet": "nano:9",
+      "label": "ESC 1 (front right) is on D9"
+    },
+    {
+      "type": "partConnected",
+      "part": "esc2",
+      "pin": "SIG",
+      "toNet": "nano:10",
+      "label": "ESC 2 (rear right) is on D10"
+    },
+    {
+      "type": "partConnected",
+      "part": "esc3",
+      "pin": "SIG",
+      "toNet": "nano:11",
+      "label": "ESC 3 (rear left) is on D11"
+    },
+    {
+      "type": "partConnected",
+      "part": "esc4",
+      "pin": "SIG",
+      "toNet": "nano:6",
+      "label": "ESC 4 (front left) is on D6"
+    }
+  ]
+}

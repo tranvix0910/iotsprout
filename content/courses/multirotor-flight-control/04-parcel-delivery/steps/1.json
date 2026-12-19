@@ -1,0 +1,12 @@
+{
+  "runMs": 10,
+  "rules": [
+    {
+      "type": "partConnected",
+      "part": "servo1",
+      "pin": "PWM",
+      "toNet": "nano:3",
+      "label": "The hook servo's signal goes to D3"
+    }
+  ]
+}

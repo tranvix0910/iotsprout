@@ -1,0 +1,19 @@
+{
+  "runMs": 10,
+  "rules": [
+    {
+      "type": "partConnected",
+      "part": "esc1",
+      "pin": "SIG",
+      "toNet": "nano:9",
+      "label": "The left ESC's signal goes to D9"
+    },
+    {
+      "type": "partConnected",
+      "part": "esc2",
+      "pin": "SIG",
+      "toNet": "nano:10",
+      "label": "The right ESC's signal goes to D10"
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "runMs": 10,
+  "rules": [
+    {
+      "type": "partConnected",
+      "part": "gps1",
+      "pin": "TX",
+      "toNet": "nano:0",
+      "label": "The GPS's TX goes to the Nano's RX (D0)"
+    }
+  ]
+}

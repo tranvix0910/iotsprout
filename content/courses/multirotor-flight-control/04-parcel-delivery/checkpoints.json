@@ -1,0 +1,24 @@
+{
+  "runMs": 30000,
+  "rules": [
+    {
+      "type": "partConnected",
+      "part": "servo1",
+      "pin": "PWM",
+      "toNet": "nano:3",
+      "label": "The hook servo's signal goes to D3"
+    },
+    {
+      "type": "objectInZone",
+      "object": "parcel",
+      "zone": "target",
+      "atEnd": true,
+      "label": "The parcel lands in the target circle"
+    },
+    {
+      "type": "maxTilt",
+      "maxDeg": 20,
+      "label": "The drone never tilts more than 20°"
+    }
+  ]
+}

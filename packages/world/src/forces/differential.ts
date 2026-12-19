@@ -68,7 +68,11 @@ export function differentialPlugin(ids: { left: string; right: string }): WorldP
         rate(l),
         rate(r),
       );
-      const impulse = { x: axis.x * tau * STEP_S, y: axis.y * tau * STEP_S, z: axis.z * tau * STEP_S };
+      const impulse = {
+        x: axis.x * tau * STEP_S,
+        y: axis.y * tau * STEP_S,
+        z: axis.z * tau * STEP_S,
+      };
       l.body.applyTorqueImpulse(impulse, true);
       r.body.applyTorqueImpulse(impulse, true);
       l.parent.applyTorqueImpulse(

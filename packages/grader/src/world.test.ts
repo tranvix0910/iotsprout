@@ -529,6 +529,15 @@ describe("world rules", { timeout: 30_000 }, () => {
     });
     expect(on.passed, on.reason).toBe(true);
     expect(on.reason).toMatch(/stopped \d/);
+    // Same run, target 30 cm to the side: the error counts both floor axes.
+    const aside = await one({
+      robot: car,
+      world: room(),
+      rule: { ...rule, position: [0.6, 0.3] },
+      ms,
+      inputs: [...both(1), ...both(0, 900)],
+    });
+    expect(aside.passed).toBe(false);
     const short = await one({
       robot: car,
       world: room(),

@@ -120,7 +120,9 @@ function carWith(
         ...chassis,
         parts: [
           ...own,
-          ...(battery ? [{ id: "pack", part: "battery-lipo-2s-1000", at: [-0.045, 0.0085, 0] }] : []),
+          ...(battery
+            ? [{ id: "pack", part: "battery-lipo-2s-1000", at: [-0.045, 0.0085, 0] }]
+            : []),
           ...parts,
         ] as typeof own,
       },

@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
+import { findCourse } from "@/features/lessons/catalog";
 import {
   ROBOT_GROUPS,
   ROBOT_TYPES,
@@ -50,6 +51,7 @@ async function RobotType({ params }: { params: PageProps<"/robotics/[robot]">["p
   const next = siblings[i + 1];
   const courses = coursesOf(r);
   const behaviour = r.group === "A";
+  const example = r.example ?? (r.id === "W1" || r.id === "A2" ? "robot-avoider" : undefined);
   return (
     <>
       <SiteHeader title={r.name} />
@@ -113,12 +115,13 @@ async function RobotType({ params }: { params: PageProps<"/robotics/[robot]">["p
             Starter project
           </h2>
           <p className="mt-2 text-stone-300">{r.starter}.</p>
-          {r.id === "W1" || r.id === "A2" ? (
+          {example ? (
             <Link
-              href="/playground?example=robot-avoider"
+              href={`/playground?example=${example}`}
+              data-testid="open-starter"
               className="mt-3 inline-block rounded-md bg-sprout px-4 py-2 font-medium text-ink hover:bg-sprout-deep"
             >
-              Open the 2WD obstacle avoider
+              {r.example ? "Open the starter project" : "Open the 2WD obstacle avoider"}
             </Link>
           ) : (
             <p className="mt-2 text-sm text-stone-400">
@@ -135,7 +138,15 @@ async function RobotType({ params }: { params: PageProps<"/robotics/[robot]">["p
             <ul className="mt-2 list-disc pl-6 text-stone-300">
               {courses.map((c) => (
                 <li key={c.slug}>
-                  {c.title} <span className="text-sm text-stone-500">(coming soon)</span>
+                  {findCourse(c.slug) ? (
+                    <Link href={`/courses/${c.slug}`} className="underline hover:text-stone-100">
+                      {c.title}
+                    </Link>
+                  ) : (
+                    <>
+                      {c.title} <span className="text-sm text-stone-500">(coming soon)</span>
+                    </>
+                  )}
                 </li>
               ))}
             </ul>

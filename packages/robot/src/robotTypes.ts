@@ -80,6 +80,8 @@ export interface RobotType {
   parts: string[];
   /** The starter project a learner builds first. */
   starter: string;
+  /** Playground example id of the ready-to-run starter (`/playground?example=<id>`), if built. */
+  example?: string;
   /** Slugs of the planned courses that teach it (see ROBOT_COURSES). */
   courses: string[];
 }
@@ -113,8 +115,8 @@ export const ROBOT_COURSES: RobotCourse[] = [
   },
   {
     slug: "car-like-steering",
-    title: "Car-like steering",
-    robots: ["W3", "A10", "A11"],
+    title: "Car-like steering and autonomous driving",
+    robots: ["W3", "W4", "W11", "A10", "A11"],
     wave: "B–D",
   },
   { slug: "robot-arms", title: "Robot arms", robots: ["R2", "R3", "R9"], wave: "C" },
@@ -225,19 +227,24 @@ export const ROBOT_TYPES: RobotType[] = [
     wave: "B",
     summary:
       "A small car that steers its front wheels with a servo, like a real car, and drives the rear wheels with one motor.",
-    mechanism: "1 steering servo + 1 drive motor via a diff",
-    simulation: "steering joints follow the servo angle, Ackermann geometry, spring suspension",
+    mechanism:
+      "1 SG90 steering servo on D10 turns both front knuckles; 1 JGA25 gear motor on an L298N drives the rear axle through a differential",
+    simulation:
+      "each front knuckle is a servo joint at its exact Ackermann angle for the servo's bicycle-model angle; one motor shared by both rear axle joints (a differential); a coil-over spring and damper at each corner; tyre grip from the simplified Pacejka model",
     boards: "U",
     parts: [
       "chassis-ackermann",
       "servo-sg90",
+      "knuckle-steering",
+      "strut-coilover",
       "motor-jga25",
-      "wheel-65",
+      "wheel-rc-65",
       "battery-18650-2s",
       "board-uno",
       "driver-l298n",
     ],
     starter: "Drive a figure eight with the steering servo",
+    example: "robot-ackermann",
     courses: ["car-like-steering"],
   },
   {
@@ -249,19 +256,23 @@ export const ROBOT_TYPES: RobotType[] = [
     summary:
       "A 1/10 scale race car with a brushless motor and ESC, in the style of the F1TENTH competition. Fast enough that tyres slip in corners.",
     mechanism: "Ackermann + brushless ESC",
-    simulation: "like W3, plus ESC and a tyre model with slip (simplified Pacejka)",
-    boards: "U, E",
+    simulation:
+      "like W3 at 1/10 scale; the tyres follow the simplified Pacejka curve, so past about 0.9 g of cornering they slide and the car runs wide",
+    boards: "U",
     parts: [
       "chassis-race",
       "motor-hub-rc540",
       "esc-30a",
       "servo-mg996r",
+      "knuckle-steering-10",
+      "strut-coilover-10",
       "wheel-rc-110",
       "battery-lipo-2s-1000",
       "board-uno",
     ],
     starter: "Lap a track while keeping the tyres inside their grip",
-    courses: [],
+    example: "robot-race-car",
+    courses: ["car-like-steering"],
   },
   {
     id: "W5",
@@ -394,7 +405,8 @@ export const ROBOT_TYPES: RobotType[] = [
     summary:
       "An Ackermann car towing a trailer on a ball hitch. Reversing with a trailer is a classic control puzzle.",
     mechanism: "Ackermann + towed trailer",
-    simulation: "ball joint hitch, reversing-with-trailer lesson",
+    simulation:
+      "the W3 car plus a trailer body on a ball joint at the hitch and two free-rolling wheels; reversing, the trailer swings away from the steering (it jackknifes without feedback)",
     boards: "U",
     parts: [
       "chassis-ackermann",
@@ -402,10 +414,12 @@ export const ROBOT_TYPES: RobotType[] = [
       "hitch-ball",
       "servo-sg90",
       "motor-jga25",
+      "wheel-rc-65",
       "board-uno",
     ],
-    starter: "Reverse the trailer into a bay",
-    courses: [],
+    starter: "Reverse with a trailer and watch it swing out",
+    example: "robot-trailer",
+    courses: ["car-like-steering"],
   },
   {
     id: "W12",
@@ -623,11 +637,15 @@ export const ROBOT_TYPES: RobotType[] = [
     group: "A",
     wave: "D",
     summary: "The car recognises the colour of traffic lights and signs and obeys them.",
-    mechanism: "virtual camera or TCS34725 colour sensor",
-    simulation: "scripted signs and traffic lights",
-    algorithm: "colour recognition, stop on red",
-    parts: ["sensor-color", "sensor-camera"],
+    mechanism: "TCS34725 colour sensor looking at the roadside lights, on the W3 lane-keeping car",
+    simulation:
+      "a street block with two intersections, traffic lights on a red 4 s, green 5 s, yellow 1 s script and a stop sign; the colour sensor reads the lamp's colour within 5 cm",
+    algorithm:
+      "colour ratios (R > 2B for red or yellow, G > 2R for green), a remembered waiting state",
+    boards: "U",
+    parts: ["sensor-color", "sensor-qtr8", "mount-standoff"],
     starter: "Stop at a red light and go on green",
+    example: "robot-traffic-lights",
     courses: ["car-like-steering"],
   },
   {
@@ -637,11 +655,15 @@ export const ROBOT_TYPES: RobotType[] = [
     group: "A",
     wave: "D",
     summary: "The car measures a gap between parked cars and reverses into it.",
-    mechanism: "side and rear HC-SR04",
-    simulation: "car park with parked cars",
-    algorithm: "find a gap, reverse along a path",
+    mechanism: "side and rear HC-SR04 on the W3 car",
+    simulation:
+      "a parking lot with a curb, parked cars and a marked 65 cm space; sonar rays find the gap, the grader checks the car ends in the space without touching anything",
+    algorithm:
+      "time the gap at a known speed, then two timed reversing arcs on full lock (a state machine)",
+    boards: "U",
     parts: ["sensor-hcsr04"],
     starter: "Parallel park between two cars",
+    example: "robot-parking",
     courses: ["car-like-steering"],
   },
   {

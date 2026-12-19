@@ -34,11 +34,14 @@ describe("car-like steering course files", () => {
         if (process.env.GEN_CONTENT) {
           mkdirSync(join(path, ".."), { recursive: true });
           writeFileSync(path, json(value));
+          // Then: npx prettier --write content/courses/car-like-steering
         }
         expect(existsSync(path), `${path} is missing: run with GEN_CONTENT=1`).toBe(true);
-        expect(readFileSync(path, "utf8"), `${name} is stale: run with GEN_CONTENT=1`).toBe(
-          json(value),
-        );
+        // Compared as data: Prettier may reflow the files.
+        expect(
+          JSON.parse(readFileSync(path, "utf8")),
+          `${name} is stale: run with GEN_CONTENT=1`,
+        ).toEqual(JSON.parse(json(value)));
       }
     });
   }

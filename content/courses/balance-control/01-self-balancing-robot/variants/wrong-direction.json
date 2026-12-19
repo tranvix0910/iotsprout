@@ -1,0 +1,497 @@
+{
+  "about": "The sign of the angle loop is flipped: leaning forward drives the wheels backward, so the robot throws itself over within half a second.",
+  "expect": "fail",
+  "failing": ["The robot stays upright (tilt under 10\u00b0)"],
+  "reasonIncludes": ["tilted"],
+  "warnings": [],
+  "project": {
+    "version": 1,
+    "board": "arduino-uno",
+    "parts": [
+      {
+        "id": "uno",
+        "type": "arduino-uno",
+        "x": 0,
+        "y": 220,
+        "rotation": 0,
+        "props": {}
+      },
+      {
+        "id": "tb1",
+        "type": "tb6612",
+        "x": 260,
+        "y": 0,
+        "rotation": 0,
+        "props": {}
+      },
+      {
+        "id": "imu1",
+        "type": "mpu6050",
+        "x": 460,
+        "y": 20,
+        "rotation": 0,
+        "props": {}
+      },
+      {
+        "id": "encL",
+        "type": "wheel-encoder",
+        "x": 460,
+        "y": 130,
+        "rotation": 0,
+        "props": {
+          "ppr": 360
+        }
+      },
+      {
+        "id": "encR",
+        "type": "wheel-encoder",
+        "x": 460,
+        "y": 220,
+        "rotation": 0,
+        "props": {
+          "ppr": 360
+        }
+      }
+    ],
+    "wires": [
+      {
+        "id": "w1",
+        "from": {
+          "part": "tb1",
+          "pin": "PWMA"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "5"
+        },
+        "color": "green",
+        "points": []
+      },
+      {
+        "id": "w2",
+        "from": {
+          "part": "tb1",
+          "pin": "AIN1"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "7"
+        },
+        "color": "blue",
+        "points": []
+      },
+      {
+        "id": "w3",
+        "from": {
+          "part": "tb1",
+          "pin": "AIN2"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "8"
+        },
+        "color": "orange",
+        "points": []
+      },
+      {
+        "id": "w4",
+        "from": {
+          "part": "tb1",
+          "pin": "PWMB"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "6"
+        },
+        "color": "green",
+        "points": []
+      },
+      {
+        "id": "w5",
+        "from": {
+          "part": "tb1",
+          "pin": "BIN1"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "9"
+        },
+        "color": "yellow",
+        "points": []
+      },
+      {
+        "id": "w6",
+        "from": {
+          "part": "tb1",
+          "pin": "BIN2"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "10"
+        },
+        "color": "white",
+        "points": []
+      },
+      {
+        "id": "w7",
+        "from": {
+          "part": "tb1",
+          "pin": "STBY"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "4"
+        },
+        "color": "purple",
+        "points": []
+      },
+      {
+        "id": "w8",
+        "from": {
+          "part": "tb1",
+          "pin": "VM"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "VIN"
+        },
+        "color": "red",
+        "points": []
+      },
+      {
+        "id": "w9",
+        "from": {
+          "part": "tb1",
+          "pin": "VCC"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "5V"
+        },
+        "color": "red",
+        "points": []
+      },
+      {
+        "id": "w10",
+        "from": {
+          "part": "tb1",
+          "pin": "GND.1"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "GND.1"
+        },
+        "color": "black",
+        "points": []
+      },
+      {
+        "id": "w11",
+        "from": {
+          "part": "imu1",
+          "pin": "VCC"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "5V"
+        },
+        "color": "red",
+        "points": []
+      },
+      {
+        "id": "w12",
+        "from": {
+          "part": "imu1",
+          "pin": "GND"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "GND.2"
+        },
+        "color": "black",
+        "points": []
+      },
+      {
+        "id": "w13",
+        "from": {
+          "part": "imu1",
+          "pin": "SDA"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "A4"
+        },
+        "color": "blue",
+        "points": []
+      },
+      {
+        "id": "w14",
+        "from": {
+          "part": "imu1",
+          "pin": "SCL"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "A5"
+        },
+        "color": "yellow",
+        "points": []
+      },
+      {
+        "id": "w15",
+        "from": {
+          "part": "encL",
+          "pin": "VCC"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "5V"
+        },
+        "color": "red",
+        "points": []
+      },
+      {
+        "id": "w16",
+        "from": {
+          "part": "encL",
+          "pin": "GND"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "GND.2"
+        },
+        "color": "black",
+        "points": []
+      },
+      {
+        "id": "w17",
+        "from": {
+          "part": "encL",
+          "pin": "A"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "2"
+        },
+        "color": "green",
+        "points": []
+      },
+      {
+        "id": "w18",
+        "from": {
+          "part": "encL",
+          "pin": "B"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "11"
+        },
+        "color": "white",
+        "points": []
+      },
+      {
+        "id": "w19",
+        "from": {
+          "part": "encR",
+          "pin": "VCC"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "5V"
+        },
+        "color": "red",
+        "points": []
+      },
+      {
+        "id": "w20",
+        "from": {
+          "part": "encR",
+          "pin": "GND"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "GND.2"
+        },
+        "color": "black",
+        "points": []
+      },
+      {
+        "id": "w21",
+        "from": {
+          "part": "encR",
+          "pin": "A"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "3"
+        },
+        "color": "green",
+        "points": []
+      },
+      {
+        "id": "w22",
+        "from": {
+          "part": "encR",
+          "pin": "B"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "12"
+        },
+        "color": "white",
+        "points": []
+      }
+    ],
+    "code": "// Self-balancing robot: read the tilt from the MPU6050, fuse accelerometer and gyro with a\n// complementary filter, and drive both wheels with a PD loop on the angle plus a slow loop on\n// the wheel speed and position from the encoders so it stays on its spot.\n#include <Wire.h>\n\nconst byte MPU = 0x68;\n// TB6612FNG: PWMA/PWMB set the speed, AIN1/AIN2 and BIN1/BIN2 the direction, STBY HIGH runs.\nconst int PWMA = 5, AIN1 = 7, AIN2 = 8, PWMB = 6, BIN1 = 9, BIN2 = 10, STBY = 4;\n// Encoders: channel A of each wheel on an interrupt pin, channel B tells the direction.\nconst int ENC_L_A = 2, ENC_L_B = 11, ENC_R_A = 3, ENC_R_B = 12;\n\n// Gains. Angle in degrees, rate in degrees per second, wheel speed and position in encoder\n// counts. The output is a PWM value, -255..255.\nfloat KP = 100, KD = 1.0, KV = 0.6, KX = 0.15;\nconst float ALPHA = 0.98;  // complementary filter: trust the gyro 98%, the accelerometer 2%\nconst unsigned long DT_US = 5000;  // a 200 Hz control loop\n\nvolatile long countL = 0, countR = 0;\nfloat angle = 0, gyroBias = 0;\nlong lastCount = 0;\nfloat speedCounts = 0;\nunsigned long last = 0;\n\nvoid edgeL() { countL += digitalRead(ENC_L_B) ? -1 : 1; }\nvoid edgeR() { countR += digitalRead(ENC_R_B) ? -1 : 1; }\n\nint16_t read16() { return Wire.read() << 8 | Wire.read(); }\n\n// Pitch from the accelerometer (degrees, nose up positive) and pitch rate from the gyro.\nvoid readImu(float &accAngle, float &rate) {\n  Wire.beginTransmission(MPU);\n  Wire.write(0x3B);\n  Wire.endTransmission(false);\n  Wire.requestFrom(MPU, (byte)14);\n  int16_t ax = read16(), ay = read16(), az = read16();\n  read16();  // temperature\n  read16();  // gyro x\n  int16_t gy = read16();\n  read16();  // gyro z\n  accAngle = atan2((float)ax, sqrt((float)ay * ay + (float)az * az)) * 180 / PI;\n  rate = -gy / 131.0;  // nose up is negative about the chip's Y axis\n}\n\nvoid motor(int pwm, int in1, int in2, int speed) {\n  digitalWrite(in1, speed >= 0 ? HIGH : LOW);\n  digitalWrite(in2, speed >= 0 ? LOW : HIGH);\n  analogWrite(pwm, min(abs(speed), 255));\n}\n\nvoid setup() {\n  Serial.begin(115200);\n  int outs[] = {PWMA, AIN1, AIN2, PWMB, BIN1, BIN2, STBY};\n  for (int p : outs) pinMode(p, OUTPUT);\n  digitalWrite(STBY, HIGH);\n  pinMode(ENC_L_B, INPUT);\n  pinMode(ENC_R_B, INPUT);\n  attachInterrupt(digitalPinToInterrupt(ENC_L_A), edgeL, RISING);\n  attachInterrupt(digitalPinToInterrupt(ENC_R_A), edgeR, RISING);\n  Wire.begin();\n  Wire.setClock(400000);\n  Wire.beginTransmission(MPU);\n  Wire.write(0x6B);\n  Wire.write(0);  // wake up\n  Wire.endTransmission();\n  // Start from the accelerometer's angle and measure the gyro's bias while standing still.\n  float a, r, sum = 0;\n  for (int i = 0; i < 100; i++) {\n    readImu(a, r);\n    sum += r;\n    delay(2);\n  }\n  gyroBias = sum / 100;\n  readImu(a, r);\n  angle = a;\n  last = micros();\n}\n\nvoid loop() {\n  if (micros() - last < DT_US) return;\n  last += DT_US;\n  float dt = DT_US / 1e6;\n\n  float accAngle, rate;\n  readImu(accAngle, rate);\n  rate -= gyroBias;\n  angle = ALPHA * (angle + rate * dt) + (1 - ALPHA) * accAngle;\n\n  noInterrupts();\n  long count = (countL + countR) / 2;\n  interrupts();\n  // Wheel speed in counts per second, smoothed.\n  speedCounts = 0.9 * speedCounts + 0.1 * (count - lastCount) / dt;\n  lastCount = count;\n\n  // Leaning forward (angle < 0) must drive the wheels forward to get back under the body.\n  float out = (KP * angle + KD * rate) + KV * speedCounts + KX * count;\n  int pwm = constrain((int)out, -255, 255);\n  if (abs(angle) > 45) pwm = 0;  // fallen over: stop the wheels\n  motor(PWMA, AIN1, AIN2, pwm);\n  motor(PWMB, BIN1, BIN2, pwm);\n\n  static int n = 0;\n  if (++n % 40 == 0) {  // 5 times a second\n    Serial.print(\"angle \");\n    Serial.print(angle, 2);\n    Serial.print(\" pwm \");\n    Serial.println(pwm);\n  }\n}\n",
+    "robot": {
+      "version": 2,
+      "name": "Self-balancing robot",
+      "bodies": [
+        {
+          "id": "chassis",
+          "at": [0, 0, 0],
+          "parts": [
+            {
+              "id": "tower",
+              "part": "chassis-balance",
+              "at": [0, 0, 0],
+              "rot": [0, 0, 0]
+            },
+            {
+              "id": "motorL",
+              "part": "motor-jga25",
+              "at": [0, -0.016, -0.025],
+              "rot": [0, 90, 0]
+            },
+            {
+              "id": "motorR",
+              "part": "motor-jga25",
+              "at": [0, -0.016, 0.025],
+              "rot": [0, -90, 0]
+            },
+            {
+              "id": "uno",
+              "part": "board-uno",
+              "at": [0, 0.0735, 0],
+              "rot": [0, 90, 0]
+            },
+            {
+              "id": "imu",
+              "part": "module-mpu6050",
+              "at": [0, 0.075, 0.04],
+              "rot": [0, 0, 0]
+            },
+            {
+              "id": "pack",
+              "part": "battery-18650-2s",
+              "at": [0, 0.152, 0],
+              "rot": [0, 90, 0]
+            }
+          ],
+          "custom": []
+        },
+        {
+          "id": "left",
+          "at": [0, -0.016, -0.075],
+          "parts": [
+            {
+              "id": "wheelL",
+              "part": "wheel-85",
+              "at": [0, 0, 0],
+              "rot": [0, 0, 0]
+            }
+          ],
+          "custom": []
+        },
+        {
+          "id": "right",
+          "at": [0, -0.016, 0.075],
+          "parts": [
+            {
+              "id": "wheelR",
+              "part": "wheel-85",
+              "at": [0, 0, 0],
+              "rot": [0, 0, 0]
+            }
+          ],
+          "custom": []
+        }
+      ],
+      "joints": [
+        {
+          "id": "left",
+          "type": "revolute",
+          "parent": "chassis",
+          "child": "left",
+          "anchor": [0, -0.016, -0.075],
+          "axis": [0, 0, -1],
+          "drive": {
+            "motor": "motorL",
+            "input": "tb1:A"
+          }
+        },
+        {
+          "id": "right",
+          "type": "revolute",
+          "parent": "chassis",
+          "child": "right",
+          "anchor": [0, -0.016, 0.075],
+          "axis": [0, 0, -1],
+          "drive": {
+            "motor": "motorR",
+            "input": "tb1:B"
+          }
+        }
+      ],
+      "sensors": [
+        {
+          "part": "imu1",
+          "kind": "imu",
+          "position": [0, 0.075, 0.04],
+          "yaw": 0,
+          "pitch": 0,
+          "noise": 1
+        },
+        {
+          "part": "encL",
+          "kind": "encoder",
+          "position": [0, 0, 0],
+          "yaw": 0,
+          "pitch": 0,
+          "wheel": "left",
+          "noise": 1
+        },
+        {
+          "part": "encR",
+          "kind": "encoder",
+          "position": [0, 0, 0],
+          "yaw": 0,
+          "pitch": 0,
+          "wheel": "right",
+          "noise": 1
+        }
+      ],
+      "battery": {
+        "part": "pack"
+      }
+    },
+    "world": {
+      "version": 1,
+      "name": "Balance floor",
+      "floor": {
+        "kind": "flat",
+        "size": [4, 4]
+      },
+      "goals": [
+        {
+          "id": "spot",
+          "center": [0, 0],
+          "radius": 0.3
+        }
+      ],
+      "spawn": {
+        "position": [0, 0],
+        "heading": 0
+      }
+    }
+  }
+}

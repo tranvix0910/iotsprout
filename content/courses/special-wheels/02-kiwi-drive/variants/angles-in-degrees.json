@@ -1,0 +1,374 @@
+{
+  "about": "The wheel angles are written in degrees, but sin() and cos() take radians: sin(120) is not sin(120\u00b0), every wheel gets a wrong speed and the robot spins and wanders.",
+  "expect": "fail",
+  "failing": ["The robot reaches the far corner"],
+  "reasonIncludes": ["never reached"],
+  "warnings": [],
+  "project": {
+    "version": 1,
+    "board": "arduino-uno",
+    "parts": [
+      {
+        "id": "uno",
+        "type": "arduino-uno",
+        "x": 0,
+        "y": 220,
+        "rotation": 0,
+        "props": {}
+      },
+      {
+        "id": "drv1",
+        "type": "l298n",
+        "x": 230,
+        "y": 0,
+        "rotation": 0,
+        "props": {
+          "enaJumper": false,
+          "enbJumper": false
+        }
+      },
+      {
+        "id": "drv2",
+        "type": "l298n",
+        "x": 480,
+        "y": 0,
+        "rotation": 0,
+        "props": {
+          "enaJumper": false,
+          "enbJumper": true
+        }
+      }
+    ],
+    "wires": [
+      {
+        "id": "w1",
+        "from": {
+          "part": "drv1",
+          "pin": "ENA"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "9"
+        },
+        "color": "green",
+        "points": []
+      },
+      {
+        "id": "w2",
+        "from": {
+          "part": "drv1",
+          "pin": "IN1"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "8"
+        },
+        "color": "blue",
+        "points": []
+      },
+      {
+        "id": "w3",
+        "from": {
+          "part": "drv1",
+          "pin": "IN2"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "7"
+        },
+        "color": "orange",
+        "points": []
+      },
+      {
+        "id": "w4",
+        "from": {
+          "part": "drv1",
+          "pin": "IN3"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "5"
+        },
+        "color": "yellow",
+        "points": []
+      },
+      {
+        "id": "w5",
+        "from": {
+          "part": "drv1",
+          "pin": "IN4"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "4"
+        },
+        "color": "white",
+        "points": []
+      },
+      {
+        "id": "w6",
+        "from": {
+          "part": "drv1",
+          "pin": "ENB"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "3"
+        },
+        "color": "purple",
+        "points": []
+      },
+      {
+        "id": "w7",
+        "from": {
+          "part": "drv1",
+          "pin": "12V"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "VIN"
+        },
+        "color": "red",
+        "points": []
+      },
+      {
+        "id": "w8",
+        "from": {
+          "part": "drv1",
+          "pin": "GND"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "GND.1"
+        },
+        "color": "black",
+        "points": []
+      },
+      {
+        "id": "w9",
+        "from": {
+          "part": "drv2",
+          "pin": "ENA"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "10"
+        },
+        "color": "green",
+        "points": []
+      },
+      {
+        "id": "w10",
+        "from": {
+          "part": "drv2",
+          "pin": "IN1"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "12"
+        },
+        "color": "blue",
+        "points": []
+      },
+      {
+        "id": "w11",
+        "from": {
+          "part": "drv2",
+          "pin": "IN2"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "13"
+        },
+        "color": "orange",
+        "points": []
+      },
+      {
+        "id": "w12",
+        "from": {
+          "part": "drv2",
+          "pin": "12V"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "VIN"
+        },
+        "color": "red",
+        "points": []
+      },
+      {
+        "id": "w13",
+        "from": {
+          "part": "drv2",
+          "pin": "GND"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "GND.2"
+        },
+        "color": "black",
+        "points": []
+      }
+    ],
+    "code": "// Kiwi drive: three omni wheels 120 degrees apart. Wheel 1 is at the front, wheels 2 and 3\n// behind at the left and right. Each wheel can only push along its rolling direction, but the\n// three directions together cover every motion: forward, sideways and turning, all at once.\n// drv1 runs wheels 1 (A) and 2 (B), drv2 wheel 3 (A).\n\nstruct Wheel { int en, in1, in2; };\nWheel W1 = {9, 8, 7}, W2 = {3, 5, 4}, W3 = {10, 12, 13};\n\nvoid wheel(Wheel w, float speed) {\n  int s = constrain((int)speed, -255, 255);\n  digitalWrite(w.in1, s >= 0 ? HIGH : LOW);\n  digitalWrite(w.in2, s >= 0 ? LOW : HIGH);\n  analogWrite(w.en, abs(s));\n}\n\n// Wheel i at angle a_i (0, 120, 240 degrees, counter-clockwise from the front) rolls along\n// (-sin a_i, cos a_i): its speed is -sin(a_i)*vx + cos(a_i)*vy + w, with vy to the left.\nvoid drive(float vx, float vy, float w) {\n  const float a[] = {0, 120, 240};  // degrees: sin() wants radians\n  wheel(W1, -sin(a[0]) * vx + cos(a[0]) * vy + w);\n  wheel(W2, -sin(a[1]) * vx + cos(a[1]) * vy + w);\n  wheel(W3, -sin(a[2]) * vx + cos(a[2]) * vy + w);\n}\n\nvoid setup() {\n  Serial.begin(115200);\n  Wheel all[] = {W1, W2, W3};\n  for (Wheel w : all) {\n    pinMode(w.en, OUTPUT);\n    pinMode(w.in1, OUTPUT);\n    pinMode(w.in2, OUTPUT);\n  }\n}\n\nconst int SPEED = 170;\n\nvoid loop() {\n  Serial.println(\"forward\");\n  drive(SPEED, 0, 0);\n  delay(2000);\n  Serial.println(\"left\");\n  drive(0, SPEED, 0);\n  delay(2000);\n  Serial.println(\"stop\");\n  drive(0, 0, 0);\n  while (true) {}  // done\n}\n",
+    "robot": {
+      "version": 2,
+      "name": "Kiwi drive",
+      "bodies": [
+        {
+          "id": "chassis",
+          "at": [0, 0, 0],
+          "parts": [
+            {
+              "id": "plate",
+              "part": "chassis-round",
+              "at": [0, 0, 0],
+              "rot": [0, 0, 0]
+            },
+            {
+              "id": "motor-w1",
+              "part": "motor-n20",
+              "at": [0.05, -0.007, 0],
+              "rot": [0, 0, 0]
+            },
+            {
+              "id": "motor-w2",
+              "part": "motor-n20",
+              "at": [-0.02499999999999999, -0.007, -0.04330127018922194],
+              "rot": [0, 120, 0]
+            },
+            {
+              "id": "motor-w3",
+              "part": "motor-n20",
+              "at": [-0.025000000000000022, -0.007, 0.043301270189221926],
+              "rot": [0, 240, 0]
+            },
+            {
+              "id": "pack",
+              "part": "battery-18650-2s",
+              "at": [-0.01, 0.0115, 0],
+              "rot": [0, 90, 0]
+            },
+            {
+              "id": "uno",
+              "part": "board-uno",
+              "at": [0.035, 0.0015, 0],
+              "rot": [0, 0, 0]
+            }
+          ],
+          "custom": []
+        },
+        {
+          "id": "w1",
+          "at": [0.08, -0.007, 0],
+          "parts": [
+            {
+              "id": "wheel-w1",
+              "part": "wheel-omni-58",
+              "at": [0, 0, 0],
+              "rot": [0, 90, 0]
+            }
+          ],
+          "custom": []
+        },
+        {
+          "id": "w2",
+          "at": [-0.03999999999999998, -0.007, -0.06928203230275509],
+          "parts": [
+            {
+              "id": "wheel-w2",
+              "part": "wheel-omni-58",
+              "at": [0, 0, 0],
+              "rot": [0, 210, 0]
+            }
+          ],
+          "custom": []
+        },
+        {
+          "id": "w3",
+          "at": [-0.040000000000000036, -0.007, 0.06928203230275508],
+          "parts": [
+            {
+              "id": "wheel-w3",
+              "part": "wheel-omni-58",
+              "at": [0, 0, 0],
+              "rot": [0, 330, 0]
+            }
+          ],
+          "custom": []
+        }
+      ],
+      "joints": [
+        {
+          "id": "w1",
+          "type": "revolute",
+          "parent": "chassis",
+          "child": "w1",
+          "anchor": [0.08, -0.007, 0],
+          "axis": [-1, 0, 0],
+          "drive": {
+            "motor": "motor-w1",
+            "input": "drv1:A"
+          }
+        },
+        {
+          "id": "w2",
+          "type": "revolute",
+          "parent": "chassis",
+          "child": "w2",
+          "anchor": [-0.03999999999999998, -0.007, -0.06928203230275509],
+          "axis": [0.4999999999999998, 0, 0.8660254037844387],
+          "drive": {
+            "motor": "motor-w2",
+            "input": "drv1:B"
+          }
+        },
+        {
+          "id": "w3",
+          "type": "revolute",
+          "parent": "chassis",
+          "child": "w3",
+          "anchor": [-0.040000000000000036, -0.007, 0.06928203230275508],
+          "axis": [0.5000000000000004, 0, -0.8660254037844385],
+          "drive": {
+            "motor": "motor-w3",
+            "input": "drv2:A"
+          }
+        }
+      ],
+      "sensors": [],
+      "battery": {
+        "part": "pack"
+      }
+    },
+    "world": {
+      "version": 1,
+      "name": "Kiwi course",
+      "floor": {
+        "kind": "flat",
+        "size": [5, 5],
+        "lines": [
+          {
+            "points": [
+              [0, 0],
+              [1.6, 0],
+              [1.6, -1.7]
+            ],
+            "width": 0.019
+          }
+        ]
+      },
+      "goals": [
+        {
+          "id": "corner",
+          "center": [1.6, -1.7],
+          "radius": 0.2
+        }
+      ],
+      "spawn": {
+        "position": [0, 0],
+        "heading": 0
+      }
+    }
+  }
+}

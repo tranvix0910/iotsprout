@@ -1,0 +1,7 @@
+{
+  "title": "Robot vacuum and warehouse AGV",
+  "slug": "robot-vacuum-and-agv",
+  "summary": "Two robots that work for a living: a robot vacuum that covers a room by bumping and turning and never falls down the stairs, and a warehouse AGV that follows an aisle line and stops at the station whose RFID tag it reads.",
+  "level": "intermediate",
+  "lessons": ["01-bump-and-turn", "02-cliff-sensors", "03-agv-line", "04-agv-stations"]
+}

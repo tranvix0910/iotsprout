@@ -1,0 +1,19 @@
+{
+  "runMs": 10,
+  "rules": [
+    {
+      "type": "partConnected",
+      "part": "cliffL",
+      "pin": "OUT",
+      "toNet": "uno:A0",
+      "label": "The left cliff sensor OUT goes to A0"
+    },
+    {
+      "type": "partConnected",
+      "part": "cliffR",
+      "pin": "OUT",
+      "toNet": "uno:A1",
+      "label": "The right cliff sensor OUT goes to A1"
+    }
+  ]
+}

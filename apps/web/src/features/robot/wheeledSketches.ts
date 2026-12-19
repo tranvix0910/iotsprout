@@ -90,8 +90,8 @@ export const PID_LINE_SKETCH = `// PID line follower with a 5-channel line senso
 ${DRIVE}
 
 const int EYES[5] = {A0, A1, A2, A3, A4};
-const int BASE = 150;           // speed on a straight
-const float KP = 55, KD = 260;  // proportional and derivative gains
+const int BASE = 200;           // speed on a straight
+const float KP = 80, KD = 150;  // proportional and derivative gains
 float lastError = 0;
 
 void setup() {
@@ -113,7 +113,7 @@ void loop() {
   lastError = error;
   // Positive error: the line is to the right, so speed up the left wheel.
   drive(BASE + turn, BASE - turn);
-  delay(2);
+  delay(20);  // a fixed 20 ms loop, so the D term sees the same time step each time
 }
 `;
 

@@ -1,0 +1,22 @@
+{
+  "runMs": 15000,
+  "rules": [
+    {
+      "type": "followLine",
+      "point": [0.13, 0],
+      "tolerance": 0.03,
+      "minShare": 0.85,
+      "minDistance": 4,
+      "label": "The AGV follows the aisle line"
+    },
+    {
+      "type": "reachZone",
+      "zone": "C",
+      "label": "The AGV drives past station C"
+    },
+    {
+      "type": "noCollision",
+      "label": "The AGV never touches a shelf or wall"
+    }
+  ]
+}

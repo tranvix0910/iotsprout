@@ -1,7 +1,7 @@
 ---
 title: "Line follower"
-slug: 01-line-follower
-order: 1
+slug: 03-line-follower
+order: 3
 summary: A 2WD car reads a black line with three infrared sensors and steers along it by itself.
 durationMinutes: 45
 level: beginner

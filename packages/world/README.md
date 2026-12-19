@@ -41,6 +41,8 @@ in Node tests and in `grade.worker.ts`.
   on a robot is a rotor; `flightPlugin` spins it from its ESC's throttle and pushes its body,
   blows the WorldSpec's wind with seeded gusts, applies body drag and runs `rotorFailures`. A
   joint with `release` is removed once its input passes a threshold (a parcel hook).
+  `forces/envelope.ts`: a gas envelope (a blimp's bag) lifts its body at the bag's centre and
+  damps its turning.
 - `actuators/bridge.ts`: `actuatorBridge()`, firmware outputs to world inputs (below).
 - `sandboxes/`: `lineTrack()`, `maze({ cells, cell, seed })`, the wheeled-robot sandboxes of
   T15.13 (`lineEasy`, `lineMedium`, `lineHard`, `obstacleRoom`, `corridor`, `livingRoom`,
@@ -128,6 +130,7 @@ build. `world.recording` holds every input change. `replay()` re-runs it without
 | `track`       | belt speed state; motor, belt and ground solved implicitly          | traction and side friction impulses at each contact, ≤ μN                                                                |
 | `rotor`       | T = k_T ω² (1 − J/J₀)·GE(z), Q = k_Q ω², lag τ                      | impulse at the prop along its axis, reaction torque, rotor drag                                                          |
 | `wind`        | Gauss-Markov gusts, ½ρC_d A v\|v\| body drag                        | air velocity for the rotors; drag impulse on the root body                                                               |
+| `envelope`    | (ρ_air − ρ_gas)·g·V, cross-flow drag ρC_nDL⁴ω\|ω\|/64               | lift impulse at the bag's centre; turning damping torque                                                                 |
 
 ## The robot
 

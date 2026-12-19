@@ -104,7 +104,7 @@ describe.skipIf(!URL_)("drone starter projects", { timeout: 600_000 }, () => {
     const good = await check("drone-hexa-failure", 16000, rules);
     expect(Object.values(good).every((x) => x.passed)).toBe(true);
     const blind = await check("drone-hexa-failure", 16000, rules, [
-      "  if (dead < 0 && (abs(roll) > 8 || abs(pitch) > 8)) {",
+      "  if (dead < 0 && (abs(roll) > 6 || abs(pitch) > 6)) {",
       "  if (false) {",
     ]);
     expect(blind.maxTilt!.passed).toBe(false);

@@ -1,8 +1,9 @@
 /**
  * Drones (T15.21): each starter opens from its /robotics page, compiles for the Nano, runs in
  * the sandbox and really flies: the rig levels its bar, the quads climb to their height and
- * stay level, the gates quad heads down the course, the delivery drone opens its hook and the
- * hexacopter survives its motor failure. Needs COMPILER_URL with the VL53L0X library.
+ * stay level, the gates quad heads down the course, the delivery drone opens its hook, the
+ * hexacopter survives its motor failure, the tricopter and the coax turn on command and the
+ * blimp flies its first leg. Needs COMPILER_URL with the VL53L0X library.
  */
 import { expect, test, type Page } from "@playwright/test";
 
@@ -101,6 +102,35 @@ test.describe("drone starters fly", () => {
     expect(Math.abs(t.pitch!)).toBeLessThan(10);
     expect(Math.abs(t.roll!)).toBeLessThan(10);
   });
+
+  test("tricopter: hovers and turns 90° left on its tail servo", async ({ page }) => {
+    await openAndRun(page, "tricopter", "drone-tricopter");
+    await until(page, ["time", "y"], (t) => t.time! > 6 && t.y! > 0.85);
+    // The turn starts at 8 s; by 15 s the nose points 90° left (heading +90).
+    const t = await until(page, ["time", "heading", "y"], (t) => t.time! > 15);
+    expect(Math.abs(t.heading! - 90)).toBeLessThan(10);
+    expect(t.y).toBeGreaterThan(0.85);
+  });
+
+  test("coaxial drone: hovers level, then yaws 90° on the rotor speed difference", async ({
+    page,
+  }) => {
+    await openAndRun(page, "coaxial-drone", "drone-coaxial");
+    const hover = await until(page, ["time", "y", "pitch", "roll"], (t) => t.time! > 7);
+    expect(hover.y).toBeGreaterThan(0.85);
+    expect(Math.max(Math.abs(hover.pitch!), Math.abs(hover.roll!))).toBeLessThan(10);
+    const t = await until(page, ["time", "heading"], (t) => t.time! > 15);
+    expect(Math.abs(t.heading! - 90)).toBeLessThan(15);
+  });
+
+  test("blimp: climbs to 1.5 m and flies its first leg east", async ({ page }) => {
+    await openAndRun(page, "blimp", "drone-blimp");
+    // Leg 1 runs east (+x) from 2 to 12 s at about 0.75 m/s, at 1.5 m.
+    const t = await until(page, ["time", "x", "y"], (t) => t.time! > 14, 200_000);
+    expect(t.x).toBeGreaterThan(5);
+    expect(t.y).toBeGreaterThan(1.2);
+    expect(t.y).toBeLessThan(1.8);
+  });
 });
 
 test("the drone pages link their courses and starters", async ({ page }) => {
@@ -110,9 +140,13 @@ test("the drone pages link their courses and starters", async ({ page }) => {
     ["position-hold-quadcopter", ["multirotor-flight-control"]],
     ["hexacopter", ["multirotor-flight-control"]],
     ["delivery-drone", ["multirotor-flight-control"]],
+    ["tricopter", ["multirotor-flight-control"]],
+    ["coaxial-drone", ["multirotor-flight-control"]],
+    ["blimp", ["drones-first-flights"]],
   ] as const) {
     await page.goto(`/robotics/${slug}`);
     await expect(page.getByTestId("open-starter")).toBeVisible();
+    await expect(page.getByText("coming in a later release")).toHaveCount(0);
     for (const c of courses)
       await expect(page.getByRole("main").locator(`a[href="/courses/${c}"]`)).toBeVisible();
   }

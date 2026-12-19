@@ -1,0 +1,7 @@
+{
+  "title": "Conveyor and sorting",
+  "slug": "conveyor-and-sorting",
+  "summary": "Run a factory belt in the 3D sandbox: a DC gear motor drives the belt, friction carries the blocks, a TCS34725 colour sensor tells red from blue and a servo pusher sorts them into a bin at the right moment.",
+  "level": "intermediate",
+  "lessons": ["01-sorting-conveyor"]
+}

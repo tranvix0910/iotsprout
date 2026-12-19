@@ -1,6 +1,6 @@
 import type { PhysicsTelemetry } from "@iotsprout/sim-core";
 import { describe, expect, it } from "vitest";
-import { availableSeries, bodyPose, FrameLog, seriesValue } from "./frames";
+import { availableSeries, bodyPose, FrameLog, MarkLog, seriesValue } from "./frames";
 
 const tel = (x: number, extra: Partial<PhysicsTelemetry> = {}): PhysicsTelemetry => ({
   step: x,
@@ -52,5 +52,27 @@ describe("FrameLog", () => {
       "input:drv1:A",
       "sensor:sonar1",
     ]);
+  });
+});
+
+describe("MarkLog", () => {
+  it("rebuilds strokes from increments and cuts them at a time", () => {
+    const log = new MarkLog();
+    const mark = (id: number, points: number[]) =>
+      tel(0, { marks: [{ tool: "pen", kind: "pen", width: 0.001, strokes: [{ id, points }] }] });
+    log.add(mark(0, [0, 0, 0, 10, 1, 0, 0, 20]));
+    log.add(mark(0, [2, 0, 0, 30]));
+    log.add(mark(1, [5, 0, 5, 40]));
+    const all = log.until();
+    expect(all[0]!.strokes).toEqual([
+      [0, 0, 0, 10, 1, 0, 0, 20, 2, 0, 0, 30],
+      [5, 0, 5, 40],
+    ]);
+    expect(log.until(25)[0]!.strokes).toEqual([[0, 0, 0, 10, 1, 0, 0, 20]]);
+    expect(log.until(5)[0]!.strokes).toEqual([]);
+    const v = log.version;
+    log.reset();
+    expect(log.version).toBeGreaterThan(v);
+    expect(log.until()).toEqual([]);
   });
 });

@@ -1,0 +1,62 @@
+{
+  "world": {
+    "version": 1,
+    "name": "CNC workpiece",
+    "floor": {
+      "kind": "flat",
+      "size": [1.6, 1.2],
+      "color": "#d6d3d1"
+    },
+    "spawn": {
+      "position": [0, 0],
+      "heading": 0
+    },
+    "sheets": [
+      {
+        "id": "wood",
+        "kind": "wood",
+        "center": [0, 0.05],
+        "size": [0.22, 0.22],
+        "top": 0.03,
+        "thickness": 0.02,
+        "color": "#d9b382"
+      }
+    ]
+  },
+  "runMs": 25000,
+  "rules": [
+    {
+      "type": "partConnected",
+      "part": "drvZ",
+      "pin": "STEP",
+      "toNet": "uno:4",
+      "label": "The Z driver's STEP goes to D4"
+    },
+    {
+      "type": "drawingMatches",
+      "tool": "spindle",
+      "target": [
+        [-0.09000000000000001, -0.04],
+        [-0.09000000000000001, -0.010000000000000002]
+      ],
+      "tolerance": 0.002,
+      "minPrecision": 0.2,
+      "label": "The I is cut"
+    },
+    {
+      "type": "drawingMatches",
+      "tool": "spindle",
+      "target": [
+        [-0.07500000000000001, -0.04],
+        [-0.05500000000000001, -0.04],
+        [-0.05500000000000001, -0.010000000000000002],
+        [-0.07500000000000001, -0.010000000000000002]
+      ],
+      "closed": true,
+      "tolerance": 0.002,
+      "minPrecision": 0.6,
+      "maxHeight": 0.0295,
+      "label": "The O is cut 1 mm deep"
+    }
+  ]
+}

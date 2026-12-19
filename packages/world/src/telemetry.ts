@@ -109,5 +109,6 @@ export function telemetry(w: World): PhysicsTelemetry {
     battery: w.battery ? { volts: w.battery.voltage(), soc: w.battery.soc } : undefined,
     sensors,
     vectors: [...w.forces].map(([id, f]) => ({ id, at: arr(f.at), force: arr(f.force) })),
+    ...(w.beltSpeeds.size ? { belts: Object.fromEntries(w.beltSpeeds) } : {}),
   };
 }

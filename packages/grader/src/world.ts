@@ -41,7 +41,8 @@ import type { RuleResult, Sandbox, SandboxFactory, WorldRule } from "./grade";
  * its verdict at the end.
  *
  * Known limits: the board is an Uno (the grader's AvrRunner); geometric probes (followLine,
- * pathError, drawingMatches) sample every 10 ms (5 ms for the pen), so a robot crossing a
+ * pathError, drawingMatches) sample every 10 ms (5 ms for the pen; a `tool` uses its own
+ * marks, a point every half mark width), so a robot crossing a
  * line or a gate faster than ~1 m per 10 ms is missed only by followLine; noCollision counts
  * contacts within 1 mm, so resting against a wall at the start counts unless `fromMs` skips
  * it; servoAngle reads the joint's geometric angle, not the servo's set point.
@@ -429,11 +430,14 @@ function probeFor(rule: WorldRule, w: World): Probe {
     }
 
     case "drawingMatches": {
-      const trace: [number, number][] = [];
+      let trace: [number, number][] = [];
+      // Separate strokes, so a pen lifted between two lines does not count as drawing the gap.
+      let strokes: [number, number][][] | undefined;
       const target = rule.closed ? [...rule.target, rule.target[0]!] : rule.target;
+      const marks = rule.tool ? w.marks.find((m) => m.tool === rule.tool) : undefined;
       return {
         step(w) {
-          if (w.steps % PEN_MS) return;
+          if (rule.tool || w.steps % PEN_MS) return;
           const pen = rule.pen;
           if (pen) {
             const v = w.input(pen.input, NaN);
@@ -446,7 +450,28 @@ function probeFor(rule: WorldRule, w: World): Probe {
           trace.push(robotPoint(w, rule.point));
         },
         result() {
-          if (trace.length < 2) return fail("The pen never drew anything.");
+          if (rule.tool) {
+            if (!marks) return fail(`The robot has no tool "${rule.tool}".`);
+            // The mark points between the heights, each stroke its own polyline (a point lands
+            // every half mark width while the tool moves, so strokes are densely sampled).
+            trace = [];
+            strokes = [];
+            for (const st of marks.strokes) {
+              const line: [number, number][] = [];
+              for (let i = 0; i < st.length; i += 4) {
+                const y = st[i + 1]!;
+                if (rule.minHeight !== undefined && y < rule.minHeight) continue;
+                if (rule.maxHeight !== undefined && y > rule.maxHeight) continue;
+                line.push([st[i]!, st[i + 2]!]);
+              }
+              trace.push(...line);
+              if (line.length) strokes.push(line);
+            }
+          }
+          if (trace.length < 2)
+            return fail(
+              rule.tool ? `${rule.tool} never marked anything.` : "The pen never drew anything.",
+            );
           const near = trace.filter(([x, z]) => distanceToPolyline(target, x, z) <= rule.tolerance);
           const precision = near.length / trace.length;
           // Points along the target every half tolerance; each must have ink near it.
@@ -461,7 +486,10 @@ function probeFor(rule: WorldRule, w: World): Probe {
               samples.push([a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n]);
           }
           const covered = samples.filter(
-            ([x, z]) => distanceToPolyline(trace, x, z) <= rule.tolerance,
+            ([x, z]) =>
+              (strokes
+                ? Math.min(...strokes.map((l) => distanceToPolyline(l, x, z)))
+                : distanceToPolyline(trace, x, z)) <= rule.tolerance,
           );
           const coverage = covered.length / samples.length;
           const pct = (v: number) => `${Math.round(v * 100)}%`;

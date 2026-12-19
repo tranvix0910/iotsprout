@@ -120,6 +120,18 @@ export interface PhysicsTelemetry {
   }[];
   /** Forces force models applied this step (thrust, lift), N, world frame. */
   vectors: { id: string; at: Vec3; force: Vec3 }[];
+  /**
+   * Tool marks added since the previous frame (pen ink, laser dots, cuts, filament): per tool,
+   * the strokes that grew, as [x, y, z, ms] points appended to stroke `id`.
+   */
+  marks?: {
+    tool: string;
+    kind: string;
+    width: number;
+    strokes: { id: number; points: number[] }[];
+  }[];
+  /** Conveyor belt speeds by part id, m/s. */
+  belts?: Record<string, number>;
 }
 
 export interface ReplayResult {

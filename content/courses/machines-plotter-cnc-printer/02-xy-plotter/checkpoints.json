@@ -1,0 +1,72 @@
+{
+  "world": {
+    "version": 1,
+    "name": "Plotter paper",
+    "floor": {
+      "kind": "flat",
+      "size": [1.6, 1.2],
+      "color": "#d6d3d1"
+    },
+    "spawn": {
+      "position": [0, 0],
+      "heading": 0
+    },
+    "sheets": [
+      {
+        "id": "paper",
+        "kind": "paper",
+        "center": [0.04349999999999999, -9.540979117872439e-18],
+        "size": [0.297, 0.21],
+        "top": 0.012,
+        "thickness": 0.002,
+        "color": "#fbfaf5"
+      }
+    ]
+  },
+  "runMs": 12000,
+  "rules": [
+    {
+      "type": "partConnected",
+      "part": "drvX",
+      "pin": "STEP",
+      "toNet": "uno:2",
+      "label": "The X driver's STEP goes to D2"
+    },
+    {
+      "type": "partConnected",
+      "part": "drvX",
+      "pin": "DIR",
+      "toNet": "uno:5",
+      "label": "The X driver's DIR goes to D5"
+    },
+    {
+      "type": "drawingMatches",
+      "tool": "pen",
+      "target": [
+        [-0.09000000000000001, -0.09000000000000001],
+        [-0.05, -0.09000000000000001],
+        [-0.05, -0.05],
+        [-0.09000000000000001, -0.05]
+      ],
+      "closed": true,
+      "tolerance": 0.0015,
+      "minPrecision": 0.3,
+      "label": "The pen draws the 40 mm square"
+    },
+    {
+      "type": "drawingMatches",
+      "tool": "pen",
+      "target": [
+        [0.009999999999999995, -0.09000000000000001],
+        [0.021755705045849463, -0.05381966011250106],
+        [-0.009021130325903085, -0.07618033988749895],
+        [0.02902113032590306, -0.07618033988749895],
+        [-0.0017557050458494594, -0.05381966011250106],
+        [0.009999999999999995, -0.09000000000000001]
+      ],
+      "tolerance": 0.0015,
+      "minPrecision": 0.45,
+      "label": "The pen draws the star with straight lines"
+    }
+  ]
+}

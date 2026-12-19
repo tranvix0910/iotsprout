@@ -140,24 +140,24 @@ A robot lesson's projects carry a `robot` (RobotSpec, `packages/robot`) and a `w
 may use the world rules, which run the sketch, the device models and the 3D physics together
 headless (`@iotsprout/grader/world`, the same lockstep as the Sandbox tab):
 
-| Rule             | Passes when                                                               |
-| ---------------- | ------------------------------------------------------------------------- |
-| `reachZone`      | the robot gets into goal zone `zone` (and is still there with `stay`)     |
-| `withinTime`     | it first reaches `zone` between `minMs` and `maxMs`                       |
-| `noCollision`    | it never touches a wall, obstacle, gate or sign after `fromMs`            |
-| `followLine`     | `point` stays within `tolerance` of a floor line `minShare` of the time   |
-| `pathError`      | its path stays within `maxMean` (and `maxError`) of `path` or the line    |
-| `holdAltitude`   | its height stays within `tolerance` of `altitude` from `fromMs` to `toMs` |
-| `maxTilt`        | pitch and roll stay within `maxDeg`                                       |
-| `hover`          | it stays within `radius` of a spot and `tolerance` of `altitude`          |
-| `passGates`      | it passes through `gates` (in order unless `ordered: false`)              |
-| `servoAngle`     | joint `joint` is at `angle` ± `tolerance` at `afterMs` or the end         |
-| `objectInZone`   | movable `object` is in `zone` at the end (or ever, with `atEnd: false`)   |
-| `drawingMatches` | the pen's trace matches `target` (precision and coverage)                 |
-| `stayAfloat`     | it never sinks below the water level by more than `margin` or capsizes    |
-| `depthHold`      | its depth below the water stays within `tolerance` of `depth`             |
-| `batteryLeft`    | at least `minPercent` of the battery is left at the end                   |
-| `coverage`       | the robot's footprint (`radius`) swept `minShare` of zone `zone`'s cells  |
+| Rule             | Passes when                                                                |
+| ---------------- | -------------------------------------------------------------------------- |
+| `reachZone`      | the robot gets into goal zone `zone` (and is still there with `stay`)      |
+| `withinTime`     | it first reaches `zone` between `minMs` and `maxMs`                        |
+| `noCollision`    | it never touches a wall, obstacle, gate or sign after `fromMs`             |
+| `followLine`     | `point` stays within `tolerance` of a floor line `minShare` of the time    |
+| `pathError`      | its path stays within `maxMean` (and `maxError`) of `path` or the line     |
+| `holdAltitude`   | its height stays within `tolerance` of `altitude` from `fromMs` to `toMs`  |
+| `maxTilt`        | pitch and roll stay within `maxDeg`                                        |
+| `hover`          | it stays within `radius` of a spot and `tolerance` of `altitude`           |
+| `passGates`      | it passes through `gates` (in order unless `ordered: false`)               |
+| `servoAngle`     | joint `joint` is at `angle` ± `tolerance` at `afterMs` or the end          |
+| `objectInZone`   | movable `object` is in `zone` at the end (or ever, with `atEnd: false`)    |
+| `drawingMatches` | the pen's trace (or `tool`'s marks) matches `target` (precision, coverage) |
+| `stayAfloat`     | it never sinks below the water level by more than `margin` or capsizes     |
+| `depthHold`      | its depth below the water stays within `tolerance` of `depth`              |
+| `batteryLeft`    | at least `minPercent` of the battery is left at the end                    |
+| `coverage`       | the robot's footprint (`radius`) swept `minShare` of zone `zone`'s cells   |
 
 Give the checkpoints a `world` (a sample id like `"line-track"`, or a whole WorldSpec) so the
 lesson grades in its own sandbox whatever the learner changes in theirs, and a `seed` if the

@@ -203,6 +203,11 @@ export function Workbench({
   const [compileLog, setCompileLog] = useState("");
   const [tab, setTab] = useState<Tab>("serial");
   const sandbox = robotOf(project);
+  // Stable across renders: the transmitter restarts its 20 ms send loop when this changes.
+  const receivers = useMemo(
+    () => project.parts.filter((p) => p.type === "rc-receiver").map((p) => p.id),
+    [project.parts],
+  );
   const [view, setView] = useState<"circuit" | "robot" | "world" | "sandbox">("circuit");
   const shown = sandbox ? view : "circuit";
   const editor = useRef<CodeEditorHandle>(null);
@@ -532,7 +537,7 @@ export function Workbench({
                   run={sim.robot}
                   robot={sandbox.robot}
                   world={sandbox.world}
-                  receivers={project.parts.filter((p) => p.type === "rc-receiver").map((p) => p.id)}
+                  receivers={receivers}
                   sendInput={sim.input}
                 />
               </section>

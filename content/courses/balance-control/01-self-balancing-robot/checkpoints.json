@@ -1,0 +1,50 @@
+{
+  "runMs": 30000,
+  "world": {
+    "version": 1,
+    "name": "Balance floor",
+    "floor": {
+      "kind": "flat",
+      "size": [4, 4]
+    },
+    "goals": [
+      {
+        "id": "spot",
+        "center": [0, 0],
+        "radius": 0.3
+      }
+    ],
+    "spawn": {
+      "position": [0, 0],
+      "heading": 0
+    }
+  },
+  "rules": [
+    {
+      "type": "partConnected",
+      "part": "imu1",
+      "pin": "SDA",
+      "toNet": "uno:A4",
+      "label": "The MPU6050's SDA goes to A4"
+    },
+    {
+      "type": "partConnected",
+      "part": "imu1",
+      "pin": "SCL",
+      "toNet": "uno:A5",
+      "label": "The MPU6050's SCL goes to A5"
+    },
+    {
+      "type": "maxTilt",
+      "maxDeg": 10,
+      "fromMs": 500,
+      "label": "The robot stays upright (tilt under 10\u00b0)"
+    },
+    {
+      "type": "reachZone",
+      "zone": "spot",
+      "stay": true,
+      "label": "The robot is still on its 30 cm spot at the end"
+    }
+  ]
+}

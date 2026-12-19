@@ -49,6 +49,8 @@ export * from "./forces/servo";
 export * from "./forces/stepper";
 export * from "./forces/battery";
 export * from "./forces/bldc";
+export { mecanumVelocity, rollerAxis, rollerImpulse, type RollerWheel } from "./forces/rollerWheel";
+export { trackStep, type Track, type TrackState } from "./forces/track";
 export * from "./forces/steering";
 export * from "./forces/tire";
 export * from "./forces/suspension";

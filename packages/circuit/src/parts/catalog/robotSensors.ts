@@ -385,6 +385,45 @@ export const limitSwitch: PartDef = {
     ),
 };
 
+const touchPins = row(
+  [
+    ["X+", "analog"],
+    ["Y+", "analog"],
+    ["X-", "digital"],
+    ["Y-", "digital"],
+  ],
+  { x: 0, y: 20 },
+  "y",
+);
+/** A 4-wire resistive touch panel; the ball-on-plate table (R12) reads the ball with one. */
+export const touchPanel: PartDef = {
+  type: "touch-panel",
+  element: "iotsprout-touch-panel",
+  label: "Resistive touch panel (4-wire)",
+  keywords: "touch panel resistive 4-wire touchscreen position ball plate x y",
+  group: "sensors",
+  width: 140,
+  height: 110,
+  pins: touchPins,
+  behaviors: [],
+  defaults: { x: 0.5, y: 0.5, touched: false },
+  model: "touch-panel",
+  live: { touched: false },
+  draw: () =>
+    svg(
+      140,
+      110,
+      // The glass with its silver bus bars, and the flat cable to the header.
+      `<rect x="20" y="4" width="116" height="102" rx="3" fill="#cfd8dc" stroke="#90a4ae"/>` +
+        `<rect x="26" y="10" width="104" height="90" fill="#eceff1"/>` +
+        `<path d="M26,10 V100 M130,10 V100" stroke="#9e9e9e" stroke-width="2"/>` +
+        `<g data-show="touched" style="display:none"><circle cx="78" cy="55" r="7" fill="#d0d0d0" stroke="#616161"/></g>` +
+        `<rect x="6" y="14" width="16" height="44" fill="#d4a017" fill-opacity="0.7"/>` +
+        text(78, 104, "4-wire touch", 6, "#455a64") +
+        header(touchPins, "left"),
+    ),
+};
+
 const rcPins = row(
   [
     ["GND", "ground"],
@@ -516,6 +555,7 @@ export const ROBOT_SENSORS = [
   qtr8,
   wheelEncoder,
   limitSwitch,
+  touchPanel,
   rcReceiver,
   windSensor,
   rplidarA1,

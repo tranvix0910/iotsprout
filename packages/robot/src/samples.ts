@@ -472,7 +472,264 @@ export function cartPendulum(): RobotSpecInput {
   };
 }
 
+/**
+ * R12, ball on plate: a heavy base with a post, a 200 mm plate on a two-axis gimbal at the top
+ * of the post and a resistive touch panel on the plate that reads where the ball rests. Servo
+ * "servoX" tilts the gimbal about z (a larger angle lifts the plate's +x edge), servo "servoY"
+ * tilts the plate about x (a larger angle lifts its −z edge, the panel's +Y side). The ball is
+ * not part of the robot: the sandbox puts it on the plate (ballTable in the web starters).
+ *
+ * shortcut: real rigs tilt the plate with two push rods from servos on the base; here each
+ * servo turns its gimbal axis directly (a 1:1 linkage), because a RobotSpec is a tree of joints
+ * and push rods close a loop. Upgrade with closed-chain joints if a lesson needs the linkage.
+ */
+export function ballOnPlate(): RobotSpecInput {
+  const pivot: V = [0, 0.14, 0];
+  return {
+    version: ROBOT_SPEC_VERSION,
+    name: "Ball on plate",
+    bodies: [
+      {
+        id: "base",
+        parts: [
+          // Both servos hang below the plate, clear of it at its full ±20° tilt.
+          { id: "sx", part: "servo-mg996r", at: [-0.03, 0.1, 0.03] },
+          { id: "uno", part: "board-uno", at: [0.09, 0.0185, 0.09] },
+        ],
+        custom: [
+          // A 3 kg base plate, so the table stands still while the servos move.
+          { shape: "box", size: [0.3, 0.02, 0.3], at: [0, 0, 0], mass: 3, color: "#57534e" },
+          { shape: "box", size: [0.02, 0.12, 0.02], at: [0, 0.07, 0], mass: 0.1, color: "#a8a29e" },
+        ],
+      },
+      {
+        id: "gimbal",
+        at: pivot,
+        parts: [{ id: "sy", part: "servo-mg996r", at: [0.03, -0.03, -0.03], rot: [0, 90, 0] }],
+        custom: [{ shape: "box", size: [0.03, 0.006, 0.03], mass: 0.02, color: "#71717a" }],
+      },
+      {
+        id: "plate",
+        at: [0, 0.145, 0],
+        parts: [{ id: "table", part: "plate-ball" }],
+      },
+    ],
+    joints: [
+      {
+        id: "tiltX",
+        type: "revolute",
+        parent: "base",
+        child: "gimbal",
+        anchor: pivot,
+        axis: [0, 0, 1],
+        drive: { motor: "sx", input: "servoX" },
+      },
+      {
+        id: "tiltY",
+        type: "revolute",
+        parent: "gimbal",
+        child: "plate",
+        anchor: pivot,
+        axis: [1, 0, 0],
+        drive: { motor: "sy", input: "servoY" },
+      },
+    ],
+    sensors: [{ part: "panel", kind: "touch-panel", body: "plate", size: [0.2, 0.004, 0.2] }],
+  };
+}
+
+/**
+ * W15, a self-balancing bicycle: the 300 mm frame with a 70 mm wheel at each end, the rear one
+ * driven by an N20 on a TB6612FNG channel A, the front fork turned by an MG90S ("servo1") about
+ * a vertical steering axis. The 2S pack sits on a mast 20 cm up, 3 mm right of the centre line
+ * (no real bike is perfectly symmetric), so it falls to the right unless the sketch steers it
+ * upright. Two smooth skids on outriggers catch it at about 15° of lean, like training wheels,
+ * so it can start from rest. The MPU6050 sits on the frame.
+ */
+export function bicycle(): RobotSpecInput {
+  const rear: V = [-0.1, 0, 0],
+    front: V = [0.11, 0, 0],
+    head: V = [0.11, 0.068, 0];
+  // The skids touch the floor when the bike leans tan⁻¹(16 / 60) ≈ 15° about its wheel line.
+  const skid = (z: number) => ({
+    shape: "box" as const,
+    size: [0.03, 0.006, 0.01] as V,
+    at: [-0.04, -0.016, z] as V,
+    mass: 0.003,
+    friction: 0,
+    color: "#e5e7eb",
+  });
+  return {
+    version: ROBOT_SPEC_VERSION,
+    name: "Self-balancing bicycle",
+    bodies: [
+      {
+        id: "frame",
+        parts: [
+          { id: "bike", part: "chassis-bike" },
+          { id: "motor", part: "motor-n20", at: [-0.1, 0, 0.012], rot: [0, -90, 0] },
+          { id: "steer", part: "servo-mg90s", at: [0.06, 0.093, 0] },
+          { id: "uno", part: "board-uno", at: [-0.02, 0.0915, 0], rot: [0, 90, 0] },
+          { id: "imu", part: "module-mpu6050", at: [0.025, 0.083, 0] },
+          { id: "pack", part: "battery-18650-2s", at: [0, 0.2, 0.003] },
+        ],
+        custom: [
+          {
+            shape: "box",
+            size: [0.01, 0.11, 0.01],
+            at: [0, 0.135, 0],
+            mass: 0.02,
+            color: "#c0392b",
+          },
+          {
+            shape: "box",
+            size: [0.006, 0.006, 0.12],
+            at: [-0.04, -0.01, 0],
+            mass: 0.004,
+            color: "#e5e7eb",
+          },
+          skid(-0.06),
+          skid(0.06),
+        ],
+      },
+      { id: "fork", at: head, parts: [{ id: "forkPart", part: "fork-bike" }] },
+      { id: "rear", at: rear, parts: [{ id: "wheelR", part: "wheel-bike-70" }] },
+      { id: "front", at: front, parts: [{ id: "wheelF", part: "wheel-bike-70" }] },
+    ],
+    joints: [
+      {
+        id: "rear",
+        type: "revolute",
+        parent: "frame",
+        child: "rear",
+        anchor: rear,
+        axis: [0, 0, -1],
+        drive: { motor: "motor", input: "tb1:A" },
+      },
+      // Positive steering turns the front wheel to the left (counter-clockwise from above).
+      {
+        id: "steer",
+        type: "revolute",
+        parent: "frame",
+        child: "fork",
+        anchor: head,
+        axis: [0, 1, 0],
+        drive: { motor: "steer", input: "servo1" },
+      },
+      {
+        id: "front",
+        type: "revolute",
+        parent: "fork",
+        child: "front",
+        anchor: front,
+        axis: [0, 0, -1],
+      },
+    ],
+    sensors: [{ part: "imu1", kind: "imu", position: [0.025, 0.083, 0] }],
+    battery: { part: "pack" },
+  };
+}
+
+/**
+ * W10, a ballbot: a deck on three 58 mm omni wheels that press on the top of a 200 mm rubber
+ * ball, 120° apart (wheel 1 in front, wheels 2 and 3 at 120° and 240° counter-clockwise from
+ * above) and 45° down from the top of the ball. Three JGA25 motors on two L298Ns (wheel 1 on
+ * drv1:A, wheel 2 on drv1:B, wheel 3 on drv2:A) roll the ball under the deck; the 3S LiPo on
+ * a mast and the MPU6050 on the deck. The ball is a free body: part of the robot, jointed to
+ * nothing, so it rolls on the floor and the omni wheels drive it through their rollers.
+ *
+ * A positive drive moves each wheel's rim at the ball's contact point counter-clockwise about
+ * the vertical seen from above, so all three forward spin the deck on the ball.
+ */
+export function ballbot(): RobotSpecInput {
+  const R = 0.1,
+    r = 0.029,
+    zen = Math.PI / 4;
+  const mm = (v: number) => Math.round(v * 1e5) / 1e5 + 0;
+  const wheels: [string, number, string][] = [
+    ["w1", 0, "drv1:A"],
+    ["w2", 120, "drv1:B"],
+    ["w3", 240, "drv2:A"],
+  ];
+  const geo = (deg: number) => {
+    // Azimuth counter-clockwise from +x seen from above: towards −z.
+    const th = (deg * Math.PI) / 180,
+      c = Math.cos(th),
+      s = -Math.sin(th);
+    const n: V = [Math.sin(zen) * c, Math.cos(zen), Math.sin(zen) * s];
+    const centre: V = [mm((R + r) * n[0]), mm((R + r) * n[1]), mm((R + r) * n[2])];
+    // The rim's direction at the contact, counter-clockwise from above, and the axle n × t.
+    const t: V = [s, 0, -c];
+    const axle: V = [
+      mm(n[1] * t[2] - n[2] * t[1]),
+      mm(n[2] * t[0] - n[0] * t[2]),
+      mm(n[0] * t[1] - n[1] * t[0]),
+    ];
+    // Euler XYZ angles that turn the part's z axis (the wheel's axle) onto `axle`.
+    const beta = Math.asin(axle[0]);
+    const gamma = Math.atan2(-axle[1], axle[2]);
+    const rot: V = [mm((gamma * 180) / Math.PI), mm((beta * 180) / Math.PI), 0];
+    return { centre, axle, rot };
+  };
+  return {
+    version: ROBOT_SPEC_VERSION,
+    name: "Ballbot",
+    bodies: [
+      {
+        id: "deck",
+        at: [0, 0.135, 0],
+        parts: [
+          { id: "plate", part: "chassis-round" },
+          ...wheels.map(([w, deg]) => {
+            const { centre } = geo(deg);
+            return {
+              id: `motor-${w}`,
+              part: "motor-jga25",
+              at: [mm(centre[0] * 0.75), 0.02, mm(centre[2] * 0.75)] as V,
+              rot: [0, deg, 0] as V,
+            };
+          }),
+          { id: "uno", part: "board-uno", at: [0, 0.0105, 0] },
+          { id: "imu", part: "module-mpu6050", at: [0, 0.03, 0] },
+          { id: "pack", part: "battery-lipo-3s-2200", at: [0, 0.24, 0] },
+        ],
+        custom: [
+          {
+            shape: "box",
+            size: [0.012, 0.22, 0.012],
+            at: [0, 0.12, 0],
+            mass: 0.03,
+            color: "#2c3e50",
+          },
+        ],
+      },
+      ...wheels.map(([w, deg]) => {
+        const { centre, rot } = geo(deg);
+        return { id: w, at: centre, parts: [{ id: `wheel-${w}`, part: "wheel-omni-58", rot }] };
+      }),
+      { id: "ball", at: [0, 0, 0], parts: [{ id: "sphere", part: "ball-ballbot" }] },
+    ],
+    joints: wheels.map(([w, deg, input]) => {
+      const { centre, axle } = geo(deg);
+      return {
+        id: w,
+        type: "revolute" as const,
+        parent: "deck",
+        child: w,
+        anchor: centre,
+        axis: axle,
+        drive: { motor: `motor-${w}`, input },
+      };
+    }),
+    sensors: [{ part: "imu1", kind: "imu", position: [0, 0.03, 0] }],
+    battery: { part: "pack" },
+  };
+}
+
 export const SAMPLE_ROBOTS = {
+  ballOnPlate,
+  bicycle,
+  ballbot,
   cartPendulum,
   balanceBot,
   twoWheelCar,

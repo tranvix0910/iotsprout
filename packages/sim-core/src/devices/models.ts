@@ -7,7 +7,14 @@ import { INA219_I2C_ADDRESS, Ina219 } from "./ina219";
 import { Lidar } from "./lidar";
 import { MS5837_I2C_ADDRESS, Ms5837, pressureAtDepth } from "./ms5837";
 import { RcReceiver } from "./rcReceiver";
-import { IrObstacleSensor, LimitSwitch, QtrArray, WheelEncoder, WindSensor } from "./robotSensors";
+import {
+  IrObstacleSensor,
+  LimitSwitch,
+  QtrArray,
+  TouchPanel,
+  WheelEncoder,
+  WindSensor,
+} from "./robotSensors";
 import { TCS34725_I2C_ADDRESS, Tcs34725 } from "./tcs34725";
 import { VL53L0X_I2C_ADDRESS, Vl53l0x } from "./vl53l0x";
 import { VL53L1X_I2C_ADDRESS, Vl53l1x } from "./vl53l1x";
@@ -1142,6 +1149,26 @@ export const DEVICE_MODELS: Record<string, Factory> = {
           enc.angle = enc.angle + clamp(v, -10, 10) * 2 * Math.PI;
       },
       view: () => ({ wheelAngle: ((enc.angle * 180) / Math.PI) % 360 }),
+    };
+  },
+  "touch-panel": (runner, b) => {
+    const panel = new TouchPanel(runner, {
+      xp: analogPin(b, "X+"),
+      xm: boardPin(b, "X-"),
+      yp: analogPin(b, "Y+"),
+      ym: boardPin(b, "Y-"),
+    });
+    panel.x = clamp(num(b.props.x, 0.5), 0, 1);
+    panel.y = clamp(num(b.props.y, 0.5), 0, 1);
+    panel.touched = b.props.touched === true;
+    return {
+      device: panel,
+      drives: panel.drives,
+      input: (name, value) => {
+        if (name === "touched" && typeof value === "boolean") panel.touched = value;
+        else numbers(panel, { x: [0, 1], y: [0, 1] })(name, value);
+      },
+      view: () => ({ dotX: panel.x, dotY: panel.y, touched: panel.touched }),
     };
   },
   "limit-switch": (runner, b) => {

@@ -43,6 +43,21 @@ export const ROBOT_EXAMPLE_LIST = [
     summary:
       "A cart drives under a free rod to keep it upright, with a PD loop on the pivot encoder.",
   },
+  {
+    id: "robot-bicycle",
+    title: "Robot: self-balancing bicycle",
+    summary: "A bike that stays up by steering into its fall, with an MPU6050 and a PD loop.",
+  },
+  {
+    id: "robot-ballbot",
+    title: "Robot: ballbot",
+    summary: "Three omni wheels roll a ball under the robot to keep it standing on top.",
+  },
+  {
+    id: "robot-ball-plate",
+    title: "Robot: ball on plate",
+    summary: "Two servos tilt a plate to hold a steel ball in the centre, read by a touch panel.",
+  },
 ];
 
 export async function loadRobotExample(id: string): Promise<RobotProject | undefined> {

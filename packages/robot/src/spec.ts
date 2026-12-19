@@ -88,6 +88,7 @@ export const sensorMount = z.object({
     "power",
     "lidar",
     "wind",
+    "touch-panel",
   ]),
   position: vec3.default([0, 0, 0]),
   yaw: finite.min(-360).max(360).default(0),
@@ -97,6 +98,11 @@ export const sensorMount = z.object({
   /** Line sensors: eyes across the robot, sensor 1 on the left, and their spacing in m. */
   eyes: z.number().int().min(1).max(16).optional(),
   spacing: finite.positive().max(0.2).optional(),
+  /**
+   * Touch panel: the robot body it covers (default the root body). `position` is then the
+   * panel's centre in that body's frame and `size` its full size, m.
+   */
+  body: id.optional(),
   /** Bumper: full size of the contact box, m. */
   size: z
     .tuple([finite.positive().max(2), finite.positive().max(2), finite.positive().max(2)])

@@ -109,6 +109,40 @@ describe.skipIf(!URL_)("sample robot projects", { timeout: 120_000 }, () => {
     );
   }, 300_000);
 
+  it("the bicycle rides 5 m upright by steering into its fall", async () => {
+    const { frames, serial } = await runSample("robot-bicycle", 10_000);
+    expect(frames.at(-1)!.step).toBeGreaterThan(9000);
+    const late = frames.filter((f) => f.step > 500);
+    // Upright: the skids would hold it at about 15° if it fell.
+    expect(Math.max(...late.map((f) => Math.abs(f.roll)))).toBeLessThan(8);
+    expect(frames.at(-1)!.position[0]).toBeGreaterThan(2);
+    expect(Math.abs(frames.at(-1)!.position[2])).toBeLessThan(1.5);
+    expect(serial).toContain("roll ");
+  }, 300_000);
+
+  it("the ballbot stands on its ball for 10 s and stays near its spot", async () => {
+    const { frames } = await runSample("robot-ballbot", 10_000);
+    expect(frames.at(-1)!.step).toBeGreaterThan(9000);
+    const late = frames.filter((f) => f.step > 300);
+    expect(
+      Math.max(...late.map((f) => Math.max(Math.abs(f.pitch), Math.abs(f.roll)))),
+    ).toBeLessThan(10);
+    expect(Math.min(...late.map((f) => f.position[1]))).toBeGreaterThan(0.2); // still on the ball
+    expect(Math.max(...late.map((f) => Math.hypot(f.position[0], f.position[2])))).toBeLessThan(1);
+  }, 300_000);
+
+  it("the ball-on-plate table rolls the ball to the centre and holds it", async () => {
+    const { serial } = await runSample("robot-ball-plate", 10_000);
+    // The sketch prints the ball's position it reads from the touch panel, in mm.
+    const pos = [...serial.matchAll(/x (-?[\d.]+) y (-?[\d.]+)/g)].map((m) => [
+      Number(m[1]),
+      Number(m[2]),
+    ]);
+    expect(pos.length).toBeGreaterThan(30);
+    expect(Math.hypot(...pos[0]!)).toBeGreaterThan(40); // it starts 64 mm off the centre
+    for (const p of pos.slice(-10)) expect(Math.hypot(...p)).toBeLessThan(15);
+  }, 300_000);
+
   it("the obstacle avoider drives, sees the wall and turns before touching it", async () => {
     const { project } = ROBOT_EXAMPLES[0]!;
     const body = await compile(project.code);

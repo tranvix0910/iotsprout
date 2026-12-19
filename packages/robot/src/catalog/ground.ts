@@ -224,14 +224,16 @@ export const CHASSIS: MechPart[] = [
     category: "chassis",
     mass: 0.2,
     geometry: [
-      capsule(0.006, 0.2, [0, 0.05, 0], { rot: [0, 0, 90], color: "#c0392b" }),
-      capsule(0.006, 0.09, [-0.06, 0.02, 0], { rot: [0, 0, 30], color: "#c0392b" }),
-      box([0.08, 0.004, 0.04], [0, 0.06, 0], { color: ACRYLIC }),
+      // The top tube runs above the wheels and stops short of the front one, so the frame
+      // never rests on its own front wheel.
+      capsule(0.006, 0.16, [0, 0.07, 0], { rot: [0, 0, 90], color: "#c0392b" }),
+      capsule(0.006, 0.09, [-0.06, 0.035, 0], { rot: [0, 0, 40], color: "#c0392b" }),
+      box([0.08, 0.004, 0.04], [0, 0.079, 0], { color: ACRYLIC }),
     ],
     snaps: [
-      snap("fork", [0.11, 0.05, 0], [1, 0, 0], "hinge"),
+      snap("fork", [0.11, 0.068, 0], [1, 0, 0], "hinge"),
       snap("rear-axle", [-0.1, 0, 0], [-1, 0, 0], "axle"),
-      snap("top", [0, 0.062, 0], [0, 1, 0]),
+      snap("top", [0, 0.081, 0], [0, 1, 0]),
     ],
     source: "Single-track robot bicycle builds, about 300 mm wheelbase",
   }),
@@ -320,7 +322,6 @@ export const WHEELS: MechPart[] = [
       ["wheel-43", "43 mm N20 wheel", 0.0215, 0.019, 0.01, "#f5f5f5", 1.0],
       ["wheel-85", "85 mm rubber wheel", 0.0425, 0.038, 0.06, "#555555", 1.0],
       ["wheel-rover-80", "80 mm rover wheel", 0.04, 0.035, 0.05, "#888888", 0.9],
-      ["wheel-bike-70", "70 mm bicycle wheel", 0.035, 0.008, 0.015, "#cccccc", 1.0],
     ] as const
   ).map(([id, name, r, w, mass, hub, friction]) =>
     definePart({
@@ -340,6 +341,25 @@ export const WHEELS: MechPart[] = [
       wheel: { kind: "plain", radius: r, width: w, friction },
     }),
   ),
+  definePart({
+    id: "wheel-bike-70",
+    name: "70 mm bicycle wheel",
+    category: "wheel",
+    mass: 0.015,
+    geometry: [
+      // A bicycle tyre is round in section and touches the floor at a point, so it gives no
+      // support against leaning: it collides as a 1.5 mm disc; the 8 mm tyre is drawn only.
+      cyl(0.035, 0.0015, [0, 0, 0], { rot: Z_AXIS, color: RUBBER }),
+      cyl(0.035, 0.008, [0, 0, 0], { rot: Z_AXIS, color: RUBBER, collide: false, weight: 0 }),
+      cyl(0.019, 0.0082, [0, 0, 0], { rot: Z_AXIS, color: "#cccccc", collide: false, weight: 0 }),
+    ],
+    snaps: [
+      snap("hub-left", [0, 0, -0.004], [0, 0, -1], "axle"),
+      snap("hub-right", [0, 0, 0.004], [0, 0, 1], "axle"),
+    ],
+    source: "70 mm robot bicycle wheel with an 8 mm round-section tyre",
+    wheel: { kind: "plain", radius: 0.035, width: 0.008, friction: 1.0 },
+  }),
   definePart({
     id: "wheel-rc-110",
     name: "1/10 RC tyre (110 mm)",

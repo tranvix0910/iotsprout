@@ -185,6 +185,7 @@ export {
   LimitSwitch,
   QTR_PITCH_M,
   QtrArray,
+  TouchPanel,
   WheelEncoder,
   WindSensor,
   qtrAnalogVolts,

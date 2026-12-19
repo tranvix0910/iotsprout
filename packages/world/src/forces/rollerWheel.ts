@@ -105,14 +105,15 @@ export interface RollerWheel {
 
 /** Applies the roller friction of every roller wheel before each step. */
 export function rollerWheelPlugin(wheels: RollerWheel[]): WorldPlugin {
-  let own: Set<number> | undefined;
+  // Rollers grip anything but the wheel's own body and the frame it turns in, so a ballbot's
+  // wheels drive its ball, a robot body that has no joint (W10).
+  const own = wheels.map((x) => new Set([x.body.handle, x.parent.handle]));
   return {
     name: "rollerWheel",
     beforeStep(w) {
-      own ??= new Set(w.robotBodies.map((b) => b.handle));
-      for (const wheel of wheels) {
+      for (const [i, wheel] of wheels.entries()) {
         const axle = rotate(wheel.parent.rotation(), wheel.axis);
-        const contacts = wheel.colliders.flatMap((c) => contactsOf(w, c, own!));
+        const contacts = wheel.colliders.flatMap((c) => contactsOf(w, c, own[i]!));
         for (const c of contacts) {
           const r = rollerAxis(axle, c.normal, wheel.angle);
           const slip = slipVelocity(wheel.body, c.other, c.at);

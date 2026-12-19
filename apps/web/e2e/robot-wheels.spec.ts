@@ -1,0 +1,129 @@
+/**
+ * The special-wheel and balancing starters (T15.15, T15.18): each opens from its /robotics
+ * page, compiles, runs in the Sandbox tab, and the robot moves as its kinematics predict. The
+ * run tests need COMPILER_URL (the compiler service), like the other Run tests.
+ */
+import { expect, test, type Page } from "@playwright/test";
+
+const slow = { timeout: 60_000 };
+const telemetry = async (page: Page, id: string) =>
+  parseFloat(await page.locator(`[data-telemetry="${id}"]`).innerText());
+
+/** Opens a robot page, follows its starter link and presses Run in the 2D view. */
+async function openAndRun(page: Page, slug: string, example: string) {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.goto(`/robotics/${slug}`);
+  const link = page.getByTestId("open-starter");
+  await expect(link).toHaveAttribute("href", `/playground?example=${example}`);
+  await link.click();
+  await expect(page.locator('[data-part="uno"] wokwi-arduino-uno')).toBeVisible(slow);
+  await page.getByRole("tab", { name: "Sandbox" }).click();
+  await page.getByText("Top-down 2D", { exact: true }).click();
+  await page.getByRole("button", { name: "Run" }).click();
+  await expect(page.getByTestId("run-state")).toHaveText("Running", { timeout: 90_000 });
+  await expect(page.getByTestId("telemetry")).toBeVisible(slow);
+  return errors;
+}
+
+/** One telemetry sample: time and the given fields, read in one go so they share a frame. */
+async function sample(page: Page, ids: string[]) {
+  const [t, ...v] = await page.evaluate(
+    (keys) =>
+      keys.map((id) =>
+        parseFloat(document.querySelector(`[data-telemetry="${id}"]`)?.textContent ?? "NaN"),
+      ),
+    ["time", ...ids],
+  );
+  return { t: t!, v: Object.fromEntries(ids.map((id, i) => [id, v[i]!])) };
+}
+
+/**
+ * Samples the telemetry until the sandbox clock passes `to` seconds and returns the samples
+ * taken between `from` and `to`, so checks only look inside one leg of the run.
+ */
+async function window(page: Page, from: number, to: number, ids: string[]) {
+  const out: { t: number; v: Record<string, number> }[] = [];
+  const start = Date.now();
+  for (;;) {
+    const s = await sample(page, ids);
+    if (s.t >= from && s.t <= to) out.push(s);
+    if (s.t > to || Date.now() - start > 180_000) break;
+    await page.waitForTimeout(100);
+  }
+  expect(out.length, `samples between ${from} s and ${to} s`).toBeGreaterThan(1);
+  return out;
+}
+
+test.describe("special wheels and balancing starters", () => {
+  test.skip(!process.env.COMPILER_URL, "needs COMPILER_URL (the compiler service)");
+  test.setTimeout(300_000);
+
+  test("mecanum car: drives forward, then strafes left without turning", async ({ page }) => {
+    const errors = await openAndRun(page, "mecanum-vehicle", "robot-mecanum");
+    // Forward leg (0-1.5 s): x grows, z stays.
+    const fwd = await window(page, 0.3, 1.3, ["x", "z", "heading"]);
+    expect(fwd.at(-1)!.v.x! - fwd[0]!.v.x!).toBeGreaterThan(0.15);
+    for (const s of fwd) expect(Math.abs(s.v.z!)).toBeLessThan(0.03);
+    // Strafe leg (1.5-3 s): z falls (left is −z), x stays, the heading does not change.
+    const side = await window(page, 1.8, 2.9, ["x", "z", "heading"]);
+    expect(side.at(-1)!.v.z! - side[0]!.v.z!).toBeLessThan(-0.15);
+    expect(Math.abs(side.at(-1)!.v.x! - side[0]!.v.x!)).toBeLessThan(0.03);
+    for (const s of [...fwd, ...side]) expect(Math.abs(s.v.heading!)).toBeLessThan(3);
+    expect(errors).toEqual([]);
+  });
+
+  test("kiwi drive: drives forward, then spins on the spot", async ({ page }) => {
+    const errors = await openAndRun(page, "kiwi-drive", "robot-kiwi");
+    // A slow page can show the first spin frame as the window's last sample: stop at 1.8 s.
+    const fwd = await window(page, 0.3, 1.8, ["x", "z", "heading"]);
+    expect(fwd.at(-1)!.v.x! - fwd[0]!.v.x!).toBeGreaterThan(0.2);
+    for (const s of fwd) expect(Math.abs(s.v.heading!)).toBeLessThan(5);
+    const spin = await window(page, 2.3, 3.4, ["x", "z", "heading"]);
+    const turned = spin.at(-1)!.v.heading! - spin[0]!.v.heading!;
+    expect(Math.abs(((turned + 540) % 360) - 180)).toBeGreaterThan(30);
+    const a = spin[0]!.v,
+      b = spin.at(-1)!.v;
+    expect(Math.hypot(b.x! - a.x!, b.z! - a.z!)).toBeLessThan(0.1);
+    expect(errors).toEqual([]);
+  });
+
+  test("tank: turns on the spot, then climbs the ramp", async ({ page }) => {
+    const errors = await openAndRun(page, "tracked-vehicle", "robot-tank");
+    const turn = await window(page, 0.2, 2.8, ["x", "z", "heading"]);
+    expect(Math.max(...turn.map((s) => Math.abs(s.v.heading!)))).toBeGreaterThan(120);
+    for (const s of turn) expect(Math.hypot(s.v.x!, s.v.z!)).toBeLessThan(0.06);
+    // Up the ramp: the chassis rises from 4 cm to the 20 cm platform.
+    await expect.poll(() => telemetry(page, "y"), { timeout: 120_000 }).toBeGreaterThan(0.15);
+    expect(errors).toEqual([]);
+  });
+
+  test("self-balancing robot: stays upright for 10 s", async ({ page }) => {
+    const errors = await openAndRun(page, "self-balancing-robot", "robot-balance");
+    // Unbalanced, the robot falls within 1.5 s; balanced, it rocks by a degree or two.
+    const run = await window(page, 0.5, 10, ["pitch", "y"]);
+    expect(run.at(-1)!.t).toBeGreaterThan(9);
+    expect(Math.max(...run.map((s) => Math.abs(s.v.pitch!)))).toBeLessThan(10);
+    expect(await telemetry(page, "y")).toBeGreaterThan(0.04); // still standing on its wheels
+    expect(errors).toEqual([]);
+  });
+});
+
+test("robot pages in scope open their starters and link their courses", async ({ page }) => {
+  for (const [slug, example, course] of [
+    ["mecanum-vehicle", "robot-mecanum", "special-wheels"],
+    ["kiwi-drive", "robot-kiwi", "special-wheels"],
+    ["tracked-vehicle", "robot-tank", "special-wheels"],
+    ["self-balancing-robot", "robot-balance", "balance-control"],
+  ]) {
+    await page.goto(`/robotics/${slug}`);
+    await expect(page.getByTestId("open-starter")).toHaveAttribute(
+      "href",
+      `/playground?example=${example}`,
+    );
+    await expect(
+      page.getByRole("main").getByRole("link", { name: /Special wheels|Balance/ }),
+    ).toHaveAttribute("href", `/courses/${course}`);
+    await expect(page.getByText("coming in a later release")).toHaveCount(0);
+  }
+});

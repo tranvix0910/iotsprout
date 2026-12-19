@@ -138,7 +138,6 @@ const quadSketch = (title: string, gait: "crawl" | "trot", dog: boolean) => {
     ? "const float K_HEADING = 2.0;  // stride change per radian of heading error\n"
     : "";
   const abd = dog ? "  servoAngle(3 * i, 90);  // abduction: legs straight under the hips\n" : "";
-  const integrate = "";
   const stride = dog
     ? "    // Turned left (heading > 0): longer strides on the left legs (0 and 2) turn it right.\n    bool left = i % 2 == 0;\n    float stride = STRIDE * constrain(1 + (left ? K_HEADING : -K_HEADING) * heading, 0.3, 1.7);\n"
     : "    float stride = STRIDE;\n";

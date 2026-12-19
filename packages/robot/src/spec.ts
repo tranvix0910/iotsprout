@@ -148,7 +148,7 @@ export const jointSpec = z.object({
    * hangs from another joint, and this one pins it to a second body as well. Rapier solves
    * every joint as an impulse constraint, so loops need nothing else.
    */
-  loop: z.boolean().default(false),
+  loop: z.boolean().optional(),
 });
 export type JointSpec = z.output<typeof jointSpec>;
 

@@ -24,8 +24,9 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { initPhysics } from "./rapier";
 import { attitude } from "./telemetry";
 import { World, jointAngle, type WorldPlugin } from "./world";
+import type { WorldSpecInput } from "./worldSpec";
 
-const FLOOR = { version: 1, floor: { kind: "flat", size: [8, 8] } } as const;
+const FLOOR: WorldSpecInput = { version: 1, floor: { kind: "flat", size: [8, 8] } };
 
 /** Quadruped gait: foot targets from gaitFoot, angles from legIk, after 1 s standing. */
 function quadGait(

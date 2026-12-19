@@ -80,6 +80,8 @@ export interface RobotType {
   parts: string[];
   /** The starter project a learner builds first. */
   starter: string;
+  /** Playground example id of the ready-to-run starter (`/playground?example=<id>`), if built. */
+  example?: string;
   /** Slugs of the planned courses that teach it (see ROBOT_COURSES). */
   courses: string[];
 }
@@ -271,20 +273,22 @@ export const ROBOT_TYPES: RobotType[] = [
     wave: "C",
     summary:
       "Four mecanum wheels with 45° rollers let this vehicle drive sideways and diagonally without turning.",
-    mechanism: "4 wheels with 45° rollers, moves sideways",
+    mechanism:
+      "4 gear motors with 45° roller wheels in an X seen from above, on two L298N drivers; each wheel's speed is a mix of forward, sideways and turning",
     simulation:
-      "wheels are cylinders; friction force split along the roller direction (custom force)",
-    boards: "M",
+      "the wheels are frictionless cylinders; a roller model applies the floor's friction only along the axis of the roller that touches the floor, so the wheel slides freely across it",
+    boards: "U, M",
     parts: [
       "chassis-4wd",
       "wheel-mecanum-60-left",
       "wheel-mecanum-60-right",
       "motor-jga25",
       "battery-18650-2s",
-      "board-mega",
+      "board-uno",
       "driver-l298n",
     ],
-    starter: "Strafe left and right, then drive a diagonal",
+    starter: "Drive a square without turning: forward, strafe, back, strafe",
+    example: "robot-mecanum",
     courses: ["special-wheels"],
   },
   {
@@ -295,11 +299,20 @@ export const ROBOT_TYPES: RobotType[] = [
     wave: "C",
     summary:
       "Three omni wheels 120° apart: the vehicle can move in any direction and rotate at the same time.",
-    mechanism: "3 omni wheels 120° apart",
-    simulation: "like W5, rollers at 90°",
+    mechanism: "3 N20 gear motors with omni wheels 120° apart, on two L298N drivers",
+    simulation:
+      "like W5 with the rollers along the rim (90°): each wheel grips only in its rolling direction and slides freely along its axle",
     boards: "U",
-    parts: ["chassis-round", "motor-n20", "wheel-omni-58", "battery-18650-2s", "board-uno"],
-    starter: "Drive a circle while always facing north",
+    parts: [
+      "chassis-round",
+      "motor-n20",
+      "wheel-omni-58",
+      "battery-18650-2s",
+      "board-uno",
+      "driver-l298n",
+    ],
+    starter: "Drive forward, spin on the spot, then slide sideways",
+    example: "robot-kiwi",
     courses: ["special-wheels"],
   },
   {
@@ -310,9 +323,9 @@ export const ROBOT_TYPES: RobotType[] = [
     wave: "C",
     summary:
       "A tank with two rubber tracks. Tracks spread the weight and grip loose ground, at the cost of skidding when turning.",
-    mechanism: "2 motors, 2 tracks",
+    mechanism: "2 gear motors, one per rubber track, on an L298N; turns by skid steering",
     simulation:
-      "5–7 hidden load wheels per side; the track is drawn with a texture scrolling at speed",
+      "each track's contact strip has its own belt speed from the motor model; friction pushes the belt forward and resists sliding sideways, which is what makes a tank turn slowly",
     boards: "U",
     parts: [
       "chassis-tank",
@@ -323,6 +336,7 @@ export const ROBOT_TYPES: RobotType[] = [
       "driver-l298n",
     ],
     starter: "Turn on the spot and climb a ramp",
+    example: "robot-tank",
     courses: ["special-wheels"],
   },
   {
@@ -355,19 +369,23 @@ export const ROBOT_TYPES: RobotType[] = [
     wave: "C",
     summary:
       "A two-wheeled robot that stands upright by driving its wheels under its centre of mass, like balancing a broom on your hand.",
-    mechanism: "2 motors + MPU6050 + encoders",
-    simulation: "inverted pendulum: tall body, centre of mass above the wheel axle",
+    mechanism:
+      "2 gear motors on a TB6612FNG, an MPU6050 for the tilt and two wheel encoders for speed and position",
+    simulation:
+      "an inverted pendulum: a 140 mm tower with the battery on top, its centre of mass above the wheel axle; no caster, so it falls unless the sketch balances it",
     boards: "U",
     parts: [
       "chassis-balance",
       "motor-jga25",
       "wheel-85",
       "module-mpu6050",
+      "sensor-encoder",
       "battery-18650-2s",
       "board-uno",
       "driver-tb6612",
     ],
-    starter: "Stand still for 10 seconds with a PID loop",
+    starter: "Stand still for 30 seconds with a complementary filter and a PID loop",
+    example: "robot-balance",
     courses: ["balance-control"],
   },
   {

@@ -130,7 +130,8 @@ export const LESSONS: LessonDef[] = [
     startUnwired: ["servo2:PWM"],
     variants: {
       "elbow-down": {
-        about: "The other IK branch (elbow down): the tip reaches the same points, but the joints take different angles.",
+        about:
+          "The other IK branch (elbow down): the tip reaches the same points, but the joints take different angles.",
         expect: "fail",
         failing: ["The shoulder reaches the first point's angle"],
         edits: [["float t2 = -acos(c2);", "float t2 = acos(c2);"]],
@@ -182,7 +183,8 @@ export const LESSONS: LessonDef[] = [
     startUnwired: ["servo5:PWM"],
     variants: {
       "weak-grip": {
-        about: "Closes the gripper only to 115°: the jaws touch the cube but squeeze too lightly, so it slips out.",
+        about:
+          "Closes the gripper only to 115°: the jaws touch the cube but squeeze too lightly, so it slips out.",
         expect: "fail",
         failing: ["The cube ends up in the box"],
         edits: [["const int OPEN = 90, CLOSED = 130;", "const int OPEN = 90, CLOSED = 115;"]],
@@ -191,7 +193,12 @@ export const LESSONS: LessonDef[] = [
         about: "Closes the jaws 30 mm up, above the 25 mm cube: they grab air.",
         expect: "fail",
         failing: ["The cube ends up in the box"],
-        edits: [["moveTo(150, 14.5, 60);    // jaws around its middle", "moveTo(150, 30, 60);      // jaws around its middle"]],
+        edits: [
+          [
+            "moveTo(150, 14.5, 60);    // jaws around its middle",
+            "moveTo(150, 30, 60);      // jaws around its middle",
+          ],
+        ],
       },
     },
   },
@@ -220,7 +227,12 @@ export const LESSONS: LessonDef[] = [
       rules: [
         wired("drvZ", "STEP", "uno:2", "The Z driver's STEP goes to D2"),
         wired("drvZ", "DIR", "uno:4", "The Z driver's DIR goes to D4"),
-        { type: "objectInZone", object: "part", zone: "right", label: "The part ends on the right tray" },
+        {
+          type: "objectInZone",
+          object: "part",
+          zone: "right",
+          label: "The part ends on the right tray",
+        },
       ],
     },
     steps: {
@@ -232,7 +244,8 @@ export const LESSONS: LessonDef[] = [
     startUnwired: ["drvZ:DIR"],
     variants: {
       "y-sign-flipped": {
-        about: "Takes y as to the right: the arm reaches the right tray first, finds nothing there, and puts its empty jaws down on the left one.",
+        about:
+          "Takes y as to the right: the arm reaches the right tray first, finds nothing there, and puts its empty jaws down on the left one.",
         expect: "fail",
         failing: ["The part ends on the right tray"],
         edits: [
@@ -243,10 +256,13 @@ export const LESSONS: LessonDef[] = [
         ],
       },
       "z-steps-per-mm": {
-        about: "Uses 5 steps per mm (a belt's number) for the lead screw: the gripper only drops 4 mm and never reaches the part.",
+        about:
+          "Uses 5 steps per mm (a belt's number) for the lead screw: the gripper only drops 4 mm and never reaches the part.",
         expect: "fail",
         failing: ["The part ends on the right tray"],
-        edits: [["long target = lround((JAW_TOP - h) * 25);", "long target = lround((JAW_TOP - h) * 5);"]],
+        edits: [
+          ["long target = lround((JAW_TOP - h) * 25);", "long target = lround((JAW_TOP - h) * 5);"],
+        ],
       },
     },
   },
@@ -277,16 +293,25 @@ float rankX(char rank) { return 100; }`,
     },
     variants: {
       "files-swapped": {
-        about: "Counts files from 'a' instead of 'c': every square lands two files to the left, so the arm grabs empty board.",
+        about:
+          "Counts files from 'a' instead of 'c': every square lands two files to the left, so the arm grabs empty board.",
         expect: "fail",
         failing: ["The e-pawn stands on e4"],
-        edits: [["float fileZ(char file) { return -37.5 + (file - 'c') * 25; }", "float fileZ(char file) { return -37.5 + (file - 'a') * 25; }"]],
+        edits: [
+          [
+            "float fileZ(char file) { return -37.5 + (file - 'c') * 25; }",
+            "float fileZ(char file) { return -37.5 + (file - 'a') * 25; }",
+          ],
+        ],
       },
       "carries-low": {
         about: "Carries the pawn 20 mm above the board, through the pieces in its way.",
         expect: "fail",
         failing: ["The c-pawn has not been knocked off c2"],
-        edits: [["const float GRAB = 14.5, OVER = 75;", "const float GRAB = 14.5, OVER = 20;"], ["  playMove(\"e2\", \"e4\");", "  playMove(\"e2\", \"c3\");\n  playMove(\"c3\", \"e4\");"]],
+        edits: [
+          ["const float GRAB = 14.5, OVER = 75;", "const float GRAB = 14.5, OVER = 20;"],
+          ['  playMove("e2", "e4");', '  playMove("e2", "c3");\n  playMove("c3", "e4");'],
+        ],
       },
     },
   },
@@ -345,9 +370,15 @@ float rankX(char rank) { return 100; }`,
         edits: [["atan2(up - HEIGHT, ", "atan2(up, "]],
       },
       "pan-reversed": {
-        about: "Turns the pan the wrong way (90 - angle): the square is mirrored, which still covers the same width.",
+        about:
+          "Turns the pan the wrong way (90 - angle): the square is mirrored, which still covers the same width.",
         expect: "pass",
-        edits: [["pan.write(90 + degrees(atan2(left, WALL)));", "pan.write(90 - degrees(atan2(left, WALL)));"]],
+        edits: [
+          [
+            "pan.write(90 + degrees(atan2(left, WALL)));",
+            "pan.write(90 - degrees(atan2(left, WALL)));",
+          ],
+        ],
       },
     },
   },
@@ -406,7 +437,8 @@ float rankX(char rank) { return 100; }`,
     startUnwired: ["drvX:DIR"],
     variants: {
       "x-then-y": {
-        about: "Moves X fully, then Y: squares come out right, but each diagonal of the star becomes a staircase corner.",
+        about:
+          "Moves X fully, then Y: squares come out right, but each diagonal of the star becomes a staircase corner.",
         expect: "fail",
         failing: ["The pen draws the star with straight lines"],
         edits: [
@@ -417,13 +449,20 @@ float rankX(char rank) { return 100; }`,
         ],
       },
       "pen-never-down": {
-        about: "Swaps PEN_UP and PEN_DOWN: the pen hovers while drawing and touches down only between shapes.",
+        about:
+          "Swaps PEN_UP and PEN_DOWN: the pen hovers while drawing and touches down only between shapes.",
         expect: "fail",
         failing: ["The pen draws the 40 mm square"],
-        edits: [["const int PEN_PIN = 9, PEN_UP = 60, PEN_DOWN = 120;", "const int PEN_PIN = 9, PEN_UP = 120, PEN_DOWN = 60;"]],
+        edits: [
+          [
+            "const int PEN_PIN = 9, PEN_UP = 60, PEN_DOWN = 120;",
+            "const int PEN_PIN = 9, PEN_UP = 120, PEN_DOWN = 60;",
+          ],
+        ],
       },
       "wrong-steps-per-mm": {
-        about: "Uses 25 steps per mm (a lead screw's number) on the belts: everything is drawn five times too big.",
+        about:
+          "Uses 25 steps per mm (a lead screw's number) on the belts: everything is drawn five times too big.",
         expect: "fail",
         failing: ["The pen draws the 40 mm square"],
         edits: [["const float STEPS_PER_MM = 5.0;", "const float STEPS_PER_MM = 25.0;"]],
@@ -474,12 +513,14 @@ float rankX(char rank) { return 100; }`,
     startUnwired: ["drvZ:STEP"],
     variants: {
       "feed-ignored": {
-        about: "Ignores F and cuts at the rapid speed: the grooves come out the same, because the sandbox has no cutting force (a real bit would break). It shows what the checks cannot see.",
+        about:
+          "Ignores F and cuts at the rapid speed: the grooves come out the same, because the sandbox has no cutting force (a real bit would break). It shows what the checks cannot see.",
         expect: "pass",
         edits: [["  feed = word(line, 'F', feed);", "  feed = 2000;"]],
       },
       "never-plunges": {
-        about: "Stops one step short of the surface (Z10 instead of Z11): the bit only skims the wood and cuts nothing.",
+        about:
+          "Stops one step short of the surface (Z10 instead of Z11): the bit only skims the wood and cuts nothing.",
         expect: "fail",
         failing: ["The I is cut", "The O is cut 1 mm deep"],
         edits: [
@@ -528,10 +569,13 @@ float rankX(char rank) { return 100; }`,
     startUnwired: ["drvE:STEP"],
     variants: {
       "layer-too-tall": {
-        about: "Raises Z 1 mm per layer instead of 0.2 mm: the fifth layer is printed in the air, 4 mm up.",
+        about:
+          "Raises Z 1 mm per layer instead of 0.2 mm: the fifth layer is printed in the air, 4 mm up.",
         expect: "fail",
         failing: ["The fifth layer sits 0.8 mm above the first"],
-        edits: [["const int LAYERS = 5, LAYER_Z_STEPS = 5;", "const int LAYERS = 5, LAYER_Z_STEPS = 25;"]],
+        edits: [
+          ["const int LAYERS = 5, LAYER_Z_STEPS = 5;", "const int LAYERS = 5, LAYER_Z_STEPS = 25;"],
+        ],
       },
       "no-z": {
         about: "Never raises Z: all five layers are laid at the first layer's height.",
@@ -567,7 +611,12 @@ float rankX(char rank) { return 100; }`,
       rules: [
         wired("color1", "SDA", "uno:A4", "The colour sensor's SDA goes to A4"),
         wired("color1", "SCL", "uno:A5", "The colour sensor's SCL goes to A5"),
-        { type: "objectInZone", object: "red1", zone: "bin", label: "The red block ends in the bin" },
+        {
+          type: "objectInZone",
+          object: "red1",
+          zone: "bin",
+          label: "The red block ends in the bin",
+        },
         {
           type: "objectInZone",
           object: "blue1",
@@ -586,19 +635,22 @@ float rankX(char rank) { return 100; }`,
     startUnwired: ["color1:SDA"],
     variants: {
       "pushes-everything": {
-        about: "Pushes every block, without looking at its colour: the blue one ends in the bin too.",
+        about:
+          "Pushes every block, without looking at its colour: the blue one ends in the bin too.",
         expect: "fail",
         failing: ["The blue block rides to the end of the belt"],
         edits: [["    if (r > 2 * b && r > 2 * g) {", "    if (true) {"]],
       },
       "pushes-too-early": {
-        about: "Pushes as soon as the sensor sees red: the block is still 150 mm before the pusher.",
+        about:
+          "Pushes as soon as the sensor sees red: the block is still 150 mm before the pusher.",
         expect: "fail",
         failing: ["The red block ends in the bin"],
         edits: [["const unsigned long TRAVEL_MS = 560;", "const unsigned long TRAVEL_MS = 0;"]],
       },
       "pwm-on-d9": {
-        about: "Puts the belt's ENA on D9, a Timer1 pin: Servo.h takes Timer1 over, analogWrite on D9 stops working and the belt never moves.",
+        about:
+          "Puts the belt's ENA on D9, a Timer1 pin: Servo.h takes Timer1 over, analogWrite on D9 stops working and the belt never moves.",
         expect: "fail",
         failing: ["The red block ends in the bin"],
         edits: [["const int ENA = 6, IN1 = 8, IN2 = 7;", "const int ENA = 9, IN1 = 8, IN2 = 7;"]],
@@ -614,7 +666,10 @@ export function lessonFiles(): { path: string; body: unknown }[] {
     const base = example(l.example);
     const dir = `${l.course}/${l.slug}`;
     out.push({ path: `${dir}/solution.json`, body: base });
-    out.push({ path: `${dir}/start.json`, body: withCode(base, edit(base.code, l.start), l.startUnwired) });
+    out.push({
+      path: `${dir}/start.json`,
+      body: withCode(base, edit(base.code, l.start), l.startUnwired),
+    });
     out.push({ path: `${dir}/checkpoints.json`, body: { world: base.world, ...l.checkpoints } });
     for (const [n, rules] of Object.entries(l.steps ?? {}))
       out.push({ path: `${dir}/steps/${n}.json`, body: { runMs: 10, rules } });

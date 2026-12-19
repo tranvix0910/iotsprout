@@ -120,25 +120,13 @@
       "bodies": [
         {
           "id": "base",
-          "at": [
-            0,
-            0,
-            0
-          ],
+          "at": [0, 0, 0],
           "parts": [
             {
               "id": "pan-servo",
               "part": "servo-sg90",
-              "at": [
-                0,
-                0.019,
-                0
-              ],
-              "rot": [
-                0,
-                0,
-                0
-              ],
+              "at": [0, 0.019, 0],
+              "rot": [0, 0, 0],
               "link": {
                 "motor": "servo1"
               }
@@ -146,36 +134,16 @@
             {
               "id": "uno",
               "part": "board-uno",
-              "at": [
-                -0.09,
-                0.002,
-                0
-              ],
-              "rot": [
-                0,
-                0,
-                0
-              ]
+              "at": [-0.09, 0.002, 0],
+              "rot": [0, 0, 0]
             }
           ],
           "custom": [
             {
               "shape": "box",
-              "size": [
-                0.08,
-                0.006,
-                0.08
-              ],
-              "at": [
-                0,
-                0.003,
-                0
-              ],
-              "rot": [
-                0,
-                0,
-                0
-              ],
+              "size": [0.08, 0.006, 0.08],
+              "at": [0, 0.003, 0],
+              "rot": [0, 0, 0],
               "color": "#2c3e50",
               "collide": true,
               "weight": 1,
@@ -186,39 +154,19 @@
         },
         {
           "id": "pan",
-          "at": [
-            0,
-            0.035,
-            0
-          ],
+          "at": [0, 0.035, 0],
           "parts": [
             {
               "id": "plate",
               "part": "plate-pan-tilt",
-              "at": [
-                0,
-                0.001,
-                0
-              ],
-              "rot": [
-                0,
-                0,
-                0
-              ]
+              "at": [0, 0.001, 0],
+              "rot": [0, 0, 0]
             },
             {
               "id": "tilt-servo",
               "part": "servo-sg90",
-              "at": [
-                0,
-                0.045,
-                -0.012
-              ],
-              "rot": [
-                90,
-                0,
-                0
-              ],
+              "at": [0, 0.045, -0.012],
+              "rot": [90, 0, 0],
               "link": {
                 "motor": "servo2"
               }
@@ -229,25 +177,13 @@
         },
         {
           "id": "tilt",
-          "at": [
-            0,
-            0.08,
-            0
-          ],
+          "at": [0, 0.08, 0],
           "parts": [
             {
               "id": "laser",
               "part": "head-laser",
-              "at": [
-                0,
-                0.02,
-                0
-              ],
-              "rot": [
-                0,
-                0,
-                90
-              ]
+              "at": [0, 0.02, 0],
+              "rot": [0, 0, 90]
             }
           ],
           "custom": [],
@@ -260,20 +196,9 @@
           "type": "revolute",
           "parent": "base",
           "child": "pan",
-          "anchor": [
-            0,
-            0.035,
-            0
-          ],
-          "axis": [
-            0,
-            1,
-            0
-          ],
-          "limits": [
-            -90,
-            90
-          ],
+          "anchor": [0, 0.035, 0],
+          "axis": [0, 1, 0],
+          "limits": [-90, 90],
           "drive": {
             "motor": "pan-servo",
             "input": "servo1"
@@ -284,20 +209,9 @@
           "type": "revolute",
           "parent": "pan",
           "child": "tilt",
-          "anchor": [
-            0,
-            0.08,
-            0
-          ],
-          "axis": [
-            0,
-            0,
-            1
-          ],
-          "limits": [
-            -60,
-            60
-          ],
+          "anchor": [0, 0.08, 0],
+          "axis": [0, 0, 1],
+          "limits": [-60, 60],
           "drive": {
             "motor": "tilt-servo",
             "input": "servo2"
@@ -322,29 +236,17 @@
       "name": "Laser wall",
       "floor": {
         "kind": "flat",
-        "size": [
-          2.4,
-          1.6
-        ],
+        "size": [2.4, 1.6],
         "color": "#d6d3d1"
       },
       "spawn": {
-        "position": [
-          0,
-          0
-        ],
+        "position": [0, 0],
         "heading": 0
       },
       "walls": [
         {
-          "from": [
-            1.01,
-            -0.6
-          ],
-          "to": [
-            1.01,
-            0.6
-          ],
+          "from": [1.01, -0.6],
+          "to": [1.01, 0.6],
           "height": 0.6,
           "thickness": 0.02,
           "color": "#f5f5f4"

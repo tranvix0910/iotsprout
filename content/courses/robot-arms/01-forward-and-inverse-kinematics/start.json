@@ -101,25 +101,13 @@
     "bodies": [
       {
         "id": "base",
-        "at": [
-          0,
-          0,
-          0
-        ],
+        "at": [0, 0, 0],
         "parts": [
           {
             "id": "shoulder-servo",
             "part": "servo-mg996r",
-            "at": [
-              0,
-              0.036599999999999994,
-              -0.022
-            ],
-            "rot": [
-              90,
-              0,
-              0
-            ],
+            "at": [0, 0.036599999999999994, -0.022],
+            "rot": [90, 0, 0],
             "link": {
               "motor": "servo1"
             }
@@ -127,36 +115,16 @@
           {
             "id": "uno",
             "part": "board-uno",
-            "at": [
-              -0.1,
-              0.002,
-              0
-            ],
-            "rot": [
-              0,
-              0,
-              0
-            ]
+            "at": [-0.1, 0.002, 0],
+            "rot": [0, 0, 0]
           }
         ],
         "custom": [
           {
             "shape": "box",
-            "size": [
-              0.1,
-              0.008,
-              0.08
-            ],
-            "at": [
-              0,
-              0.004,
-              0
-            ],
-            "rot": [
-              0,
-              0,
-              0
-            ],
+            "size": [0.1, 0.008, 0.08],
+            "at": [0, 0.004, 0],
+            "rot": [0, 0, 0],
             "color": "#2c3e50",
             "collide": true,
             "weight": 1,
@@ -164,21 +132,9 @@
           },
           {
             "shape": "box",
-            "size": [
-              0.04,
-              0.052,
-              0.006
-            ],
-            "at": [
-              0,
-              0.034,
-              -0.004
-            ],
-            "rot": [
-              0,
-              0,
-              0
-            ],
+            "size": [0.04, 0.052, 0.006],
+            "at": [0, 0.034, -0.004],
+            "rot": [0, 0, 0],
             "color": "#b8bec6",
             "collide": true,
             "weight": 1,
@@ -189,39 +145,19 @@
       },
       {
         "id": "upper",
-        "at": [
-          0,
-          0.06,
-          0
-        ],
+        "at": [0, 0.06, 0],
         "parts": [
           {
             "id": "upper-link",
             "part": "link-120",
-            "at": [
-              0,
-              0,
-              0
-            ],
-            "rot": [
-              0,
-              0,
-              90
-            ]
+            "at": [0, 0, 0],
+            "rot": [0, 0, 90]
           },
           {
             "id": "elbow-servo",
             "part": "servo-sg90",
-            "at": [
-              0,
-              0.12,
-              -0.012
-            ],
-            "rot": [
-              90,
-              0,
-              0
-            ],
+            "at": [0, 0.12, -0.012],
+            "rot": [90, 0, 0],
             "link": {
               "motor": "servo2"
             }
@@ -232,45 +168,21 @@
       },
       {
         "id": "fore",
-        "at": [
-          0,
-          0.18,
-          0
-        ],
+        "at": [0, 0.18, 0],
         "parts": [
           {
             "id": "fore-link",
             "part": "link-80",
-            "at": [
-              0,
-              0,
-              0
-            ],
-            "rot": [
-              0,
-              0,
-              0
-            ]
+            "at": [0, 0, 0],
+            "rot": [0, 0, 0]
           }
         ],
         "custom": [
           {
             "shape": "box",
-            "size": [
-              0.03,
-              0.003,
-              0.009
-            ],
-            "at": [
-              0.085,
-              0,
-              0
-            ],
-            "rot": [
-              0,
-              0,
-              0
-            ],
+            "size": [0.03, 0.003, 0.009],
+            "at": [0.085, 0, 0],
+            "rot": [0, 0, 0],
             "color": "#b8bec6",
             "collide": true,
             "weight": 1,
@@ -279,16 +191,8 @@
           {
             "shape": "sphere",
             "radius": 0.005,
-            "at": [
-              0.1,
-              0,
-              0
-            ],
-            "rot": [
-              0,
-              0,
-              0
-            ],
+            "at": [0.1, 0, 0],
+            "rot": [0, 0, 0],
             "color": "#e74c3c",
             "collide": true,
             "weight": 1,
@@ -304,20 +208,9 @@
         "type": "revolute",
         "parent": "base",
         "child": "upper",
-        "anchor": [
-          0,
-          0.06,
-          0
-        ],
-        "axis": [
-          0,
-          0,
-          1
-        ],
-        "limits": [
-          -90,
-          90
-        ],
+        "anchor": [0, 0.06, 0],
+        "axis": [0, 0, 1],
+        "limits": [-90, 90],
         "drive": {
           "motor": "shoulder-servo",
           "input": "servo1"
@@ -328,20 +221,9 @@
         "type": "revolute",
         "parent": "upper",
         "child": "fore",
-        "anchor": [
-          0,
-          0.18,
-          0
-        ],
-        "axis": [
-          0,
-          0,
-          1
-        ],
-        "limits": [
-          -135,
-          135
-        ],
+        "anchor": [0, 0.18, 0],
+        "axis": [0, 0, 1],
+        "limits": [-135, 135],
         "drive": {
           "motor": "elbow-servo",
           "input": "servo2"
@@ -359,17 +241,11 @@
     "name": "Three targets",
     "floor": {
       "kind": "flat",
-      "size": [
-        1.6,
-        1.2
-      ],
+      "size": [1.6, 1.2],
       "color": "#d6d3d1"
     },
     "spawn": {
-      "position": [
-        0,
-        0
-      ],
+      "position": [0, 0],
       "heading": 0
     },
     "obstacles": [
@@ -377,33 +253,21 @@
         "id": "t1",
         "shape": "sphere",
         "radius": 0.006,
-        "position": [
-          0.15,
-          0.12,
-          -0.03
-        ],
+        "position": [0.15, 0.12, -0.03],
         "color": "#16a34a"
       },
       {
         "id": "t2",
         "shape": "sphere",
         "radius": 0.006,
-        "position": [
-          0.08,
-          0.21,
-          -0.03
-        ],
+        "position": [0.08, 0.21, -0.03],
         "color": "#16a34a"
       },
       {
         "id": "t3",
         "shape": "sphere",
         "radius": 0.006,
-        "position": [
-          0.18,
-          0.04,
-          -0.03
-        ],
+        "position": [0.18, 0.04, -0.03],
         "color": "#16a34a"
       }
     ]

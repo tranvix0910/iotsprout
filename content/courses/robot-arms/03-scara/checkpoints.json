@@ -4,33 +4,19 @@
     "name": "SCARA trays",
     "floor": {
       "kind": "flat",
-      "size": [
-        1.6,
-        1.2
-      ],
+      "size": [1.6, 1.2],
       "color": "#d6d3d1"
     },
     "spawn": {
-      "position": [
-        0,
-        0
-      ],
+      "position": [0, 0],
       "heading": 0
     },
     "movables": [
       {
         "id": "part",
         "shape": "box",
-        "size": [
-          0.02,
-          0.02,
-          0.02
-        ],
-        "position": [
-          0.16,
-          0.03,
-          -0.08
-        ],
+        "size": [0.02, 0.02, 0.02],
+        "position": [0.16, 0.03, -0.08],
         "mass": 0.008,
         "color": "#f59e0b",
         "friction": 0.8
@@ -39,44 +25,22 @@
     "obstacles": [
       {
         "shape": "box",
-        "size": [
-          0.07,
-          0.02,
-          0.07
-        ],
-        "position": [
-          0.16,
-          0.01,
-          -0.08
-        ],
+        "size": [0.07, 0.02, 0.07],
+        "position": [0.16, 0.01, -0.08],
         "color": "#57534e"
       },
       {
         "shape": "box",
-        "size": [
-          0.07,
-          0.02,
-          0.07
-        ],
-        "position": [
-          0.16,
-          0.01,
-          0.08
-        ],
+        "size": [0.07, 0.02, 0.07],
+        "position": [0.16, 0.01, 0.08],
         "color": "#57534e"
       }
     ],
     "goals": [
       {
         "id": "right",
-        "center": [
-          0.16,
-          0.08
-        ],
-        "halfSize": [
-          0.035,
-          0.035
-        ]
+        "center": [0.16, 0.08],
+        "halfSize": [0.035, 0.035]
       }
     ]
   },

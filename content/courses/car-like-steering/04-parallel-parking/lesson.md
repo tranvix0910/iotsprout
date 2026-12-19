@@ -84,7 +84,7 @@ Fill in the two arc states:
       ...
 ```
 
-`steer(-MAX_STEER)` is full right lock. Reversing with the wheels turned right swings the car's tail to the right, into the space. After `ARC1_MS` the car is at about 35° to the curb with its rear wheels in the space. Full left lock then swings the nose in while the tail keeps going back, and the car straightens. The rear sonar is a safety net: if the car behind is closer than 5 cm, stop at once.
+`steer(-MAX_STEER)` is full right lock. Reversing with the wheels turned right swings the car's tail to the right, into the space. After `ARC1_MS` (1 s) the car is at about 40° to the curb with its rear wheels in the space. Full left lock then swings the nose in while the tail keeps going back, and the car straightens. The rear sonar is a safety net: if the car behind is closer than 5 cm, stop at once.
 
 Run it. The car reverses into the space and stops parallel to the curb.
 
@@ -99,13 +99,13 @@ solution
 ### Common mistakes
 
 - **Steering the wrong way in reverse.** Reversing, the tail moves the way the wheels point. Right lock swings the tail right.
-- **Starting too early.** Reversing as soon as the gap ends (no pull-up) puts the tail into the back car's bumper.
+- **First arc too long.** At 1.6 s instead of 1 s the tail swings in too far and the right rear wheel hits the curb before the car can straighten. The space is tight: 100 ms more or less moves the tail by about 2 cm.
 - **Only one arc.** Staying on right lock turns the car until its corner hits the curb.
 - **Counting on the time only.** Timed arcs work for one car at one speed. A real parking assistant measures the car's heading with wheel encoders or an IMU.
 
 ## Step 4: Going further
 
-- **Closed loop.** Add an MPU6050 and end each arc on the heading (35° and back to 0°), not on time. The manoeuvre then works at any speed.
+- **Closed loop.** Add an MPU6050 and end each arc on the heading (40° and back to 0°), not on time. The manoeuvre then works at any speed.
 - **Perpendicular parking.** The lot has a row of bays at the top, the middle one free. Reverse into it: one arc of 90° on full lock.
 - **Reversing a trailer.** Open the **car with trailer** starter. Reversing, the trailer turns away from the car's steering, and a small error grows until it jackknifes. Keeping it straight needs feedback from the hitch angle: steer the car's tail _towards_ where the trailer's tail should go.
 - Check the geometry: with R = 0.31 m and θ = 59°, how far along the road does the manoeuvre take? Measure it with the path trail.

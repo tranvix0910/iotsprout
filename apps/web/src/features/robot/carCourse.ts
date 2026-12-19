@@ -424,7 +424,6 @@ function parking(): LessonFiles {
       { type: "maxTilt", maxDeg: 10, label: "The car stays on its wheels" },
     ],
   };
-  const [x0] = PARKING.gap;
   return {
     slug: "04-parallel-parking",
     start,
@@ -442,14 +441,15 @@ function parking(): LessonFiles {
           "    steer(-MAX_STEER);\n    drive(-SPEED);",
         ]),
       },
-      "starts-too-early": {
-        about: `It starts reversing as soon as the gap ends (no pull-up), so the tail swings into the back car near x ${x0} m.`,
+      "arc-too-long": {
+        about:
+          "The first arc runs 1.6 s instead of 1 s: the tail swings in too far and its right rear wheel hits the curb before the car can straighten.",
         expect: "fail",
         failing: ["The car touches neither the parked cars nor the curb"],
         reasonIncludes: ["hit something"],
         project: withCode(solution, [
-          "const unsigned long PULL_UP_MS = 550;",
-          "const unsigned long PULL_UP_MS = 0;",
+          "const unsigned long ARC1_MS = 1000;",
+          "const unsigned long ARC1_MS = 1600;",
         ]),
       },
     },

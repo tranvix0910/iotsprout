@@ -215,8 +215,8 @@ const int CAR_SIDE_CM = 20;          // closer than this: a parked car beside us
 
 // Manoeuvre timings for this car (found by trying in the sandbox, see the lesson).
 const unsigned long PULL_UP_MS = 550;   // from the gap's end to beside the front car
-const unsigned long ARC1_MS = 2500;     // reverse on full right lock
-const unsigned long ARC2_MS = 2400;     // reverse on full left lock
+const unsigned long ARC1_MS = 1000;     // reverse on full right lock
+const unsigned long ARC2_MS = 1150;     // reverse on full left lock
 
 long cm(int trig, int echo) {
   digitalWrite(trig, LOW);

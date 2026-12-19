@@ -1,0 +1,48 @@
+{
+  "runMs": 10000,
+  "world": {
+    "version": 1,
+    "name": "Walking floor",
+    "floor": {
+      "kind": "flat",
+      "size": [4, 4]
+    },
+    "spawn": {
+      "position": [-0.5, 0],
+      "heading": 0
+    },
+    "goals": [
+      {
+        "id": "finish",
+        "center": [0.7, 0],
+        "radius": 0.2
+      }
+    ]
+  },
+  "rules": [
+    {
+      "type": "withinTime",
+      "zone": "finish",
+      "maxMs": 10000,
+      "label": "The dog trots 1.2 m within 10 s"
+    },
+    {
+      "type": "pathError",
+      "path": [
+        [-0.5, 0],
+        [1.0, 0]
+      ],
+      "maxMean": 0.15,
+      "maxError": 0.3,
+      "minDistance": 0.8,
+      "fromMs": 1500,
+      "label": "It holds its course: on average within 15 cm of the line ahead"
+    },
+    {
+      "type": "maxTilt",
+      "maxDeg": 15,
+      "fromMs": 1500,
+      "label": "The body stays level within 15\u00b0"
+    }
+  ]
+}

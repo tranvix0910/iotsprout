@@ -1,0 +1,36 @@
+{
+  "runMs": 32000,
+  "world": "gps-park",
+  "rules": [
+    {
+      "type": "partConnected",
+      "part": "gps1",
+      "pin": "TX",
+      "toNet": "uno:0",
+      "label": "The GPS TX goes to D0 (RX)"
+    },
+    {
+      "type": "partConnected",
+      "part": "compass1",
+      "pin": "SDA",
+      "toNet": "uno:A4",
+      "label": "The compass SDA goes to A4"
+    },
+    {
+      "type": "partConnected",
+      "part": "compass1",
+      "pin": "SCL",
+      "toNet": "uno:A5",
+      "label": "The compass SCL goes to A5"
+    },
+    {
+      "type": "visitZones",
+      "zones": ["wp1", "wp2", "wp3"],
+      "label": "The rover visits the three waypoints in order"
+    },
+    {
+      "type": "noCollision",
+      "label": "The rover hits no tree or bench"
+    }
+  ]
+}

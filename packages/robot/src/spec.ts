@@ -163,6 +163,12 @@ export const robotSpec = z
     /** Sensors fed from the world (T15.3). */
     sensors: z.array(sensorMount).max(32).default([]),
     /**
+     * A rocker-bogie differential: two free revolute joints (the left and right rockers, same
+     * axis) whose angles the world holds equal and opposite, so the body pitches by their
+     * average (packages/world forces/differential.ts).
+     */
+    differential: z.object({ left: id, right: id }).optional(),
+    /**
      * The pack that feeds every motor: a part instance with battery data, or params directly.
      * Without one, motors see their rated voltage (a bench supply).
      */
@@ -310,6 +316,17 @@ export const robotSpec = z
           message: "Only revolute joints can be driven",
         });
     });
+    const diff = r.differential;
+    if (diff)
+      for (const side of ["left", "right"] as const) {
+        const j = r.joints.find((x) => x.id === diff[side]);
+        if (!j || j.type !== "revolute" || j.drive)
+          ctx.addIssue({
+            code: "custom",
+            path: ["differential", side],
+            message: `"${diff[side]}" must be an undriven revolute joint`,
+          });
+      }
     const bp = r.battery?.part;
     if (bp !== undefined && !MECH_PARTS[parts.get(bp) ?? ""]?.battery)
       ctx.addIssue({

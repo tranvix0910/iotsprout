@@ -134,6 +134,46 @@ test.describe("cart-pole starter", () => {
   });
 });
 
+test.describe("bicycle, ballbot and ball-on-plate starters", () => {
+  test.skip(!process.env.COMPILER_URL, "needs COMPILER_URL (the compiler service)");
+  test.setTimeout(300_000);
+
+  test("self-balancing bicycle: rides forward upright", async ({ page }) => {
+    const errors = await openAndRun(page, "self-balancing-bicycle", "robot-bicycle");
+    // Unsteered, it drops onto a skid at about 15° within a second.
+    const run = await window(page, 1, 6, ["roll", "x"]);
+    expect(Math.max(...run.map((s) => Math.abs(s.v.roll!)))).toBeLessThan(10);
+    expect(run.at(-1)!.v.x! - run[0]!.v.x!).toBeGreaterThan(2);
+    expect(errors).toEqual([]);
+  });
+
+  test("ballbot: stands on its ball", async ({ page }) => {
+    const errors = await openAndRun(page, "ballbot", "robot-ballbot");
+    const run = await window(page, 0.5, 8, ["pitch", "roll", "y"]);
+    expect(run.at(-1)!.t).toBeGreaterThan(7);
+    for (const s of run) {
+      expect(Math.max(Math.abs(s.v.pitch!), Math.abs(s.v.roll!))).toBeLessThan(10);
+      expect(s.v.y!).toBeGreaterThan(0.2); // the deck is still on top of the ball
+    }
+    expect(errors).toEqual([]);
+  });
+
+  test("ball on plate: brings the ball to the centre", async ({ page }) => {
+    const errors = await openAndRun(page, "ball-on-plate", "robot-ball-plate");
+    // The servo pulses (µs) show the plate's tilt: 1472 is level, about 10 µs per degree.
+    // The ball starts 64 mm off the centre, so the plate first tilts hard to bring it back,
+    // then levels out as the ball settles in the middle.
+    const ids = ["in-servoX", "in-servoY"];
+    const early = await window(page, 0.1, 1.5, ids);
+    const tilt = (s: { v: Record<string, number> }) =>
+      Math.max(Math.abs(s.v["in-servoX"]! - 1472), Math.abs(s.v["in-servoY"]! - 1472));
+    expect(Math.max(...early.map(tilt))).toBeGreaterThan(50);
+    const late = await window(page, 6, 8, ids);
+    for (const s of late) expect(tilt(s)).toBeLessThan(40);
+    expect(errors).toEqual([]);
+  });
+});
+
 test("robot pages in scope open their starters and link their courses", async ({ page }) => {
   for (const [slug, example, course] of [
     ["mecanum-vehicle", "robot-mecanum", "special-wheels"],
@@ -141,6 +181,9 @@ test("robot pages in scope open their starters and link their courses", async ({
     ["tracked-vehicle", "robot-tank", "special-wheels"],
     ["self-balancing-robot", "robot-balance", "balance-control"],
     ["cart-pendulum", "robot-cartpole", "balance-control"],
+    ["self-balancing-bicycle", "robot-bicycle", "balance-control"],
+    ["ballbot", "robot-ballbot", "balance-control"],
+    ["ball-on-plate", "robot-ball-plate", "balance-control"],
   ]) {
     await page.goto(`/robotics/${slug}`);
     await expect(page.getByTestId("open-starter")).toHaveAttribute(

@@ -111,14 +111,14 @@ build. `world.recording` holds every input change. `replay()` re-runs it without
 
 ## Force models
 
-| Model         | Source                                                              | Applied as                                                       |
-| ------------- | ------------------------------------------------------------------- | ---------------------------------------------------------------- |
-| `dcMotor`     | τ = k_t (V − k_e ω)/R from 4 datasheet values                       | velocity motor on the wheel joint (ω₀ = V/k_e, b = k_t k_e/R)    |
-| `servo`       | pulse → angle, speed rating, stall torque                           | position motor at the slewed set point, torque-limited           |
-| `stepper`     | step angle, holding torque, ±2-step sync rule                       | position motor at the field angle, slips 4 steps when overloaded |
-| `battery`     | OCV(soc)·cells − I·R, coulomb counting                              | supply voltage of every wheel motor                              |
-| `rollerWheel` | grip only along the touching roller's axis (mecanum ±45°, omni 90°) | friction impulse at each contact on a frictionless wheel, ≤ μN   |
-| `track`       | belt speed state; motor, belt and ground solved implicitly          | traction and side friction impulses at each contact, ≤ μN        |
+| Model         | Source                                                              | Applied as                                                                                                               |
+| ------------- | ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `dcMotor`     | τ = k_t (V − k_e ω)/R from 4 datasheet values                       | velocity motor on the wheel joint (ω₀ = V/k_e, b = k_t k_e/R)                                                            |
+| `servo`       | pulse → angle, speed rating, stall torque                           | position motor at the slewed set point, torque-limited                                                                   |
+| `stepper`     | step angle, holding torque, ±2-step sync rule                       | position motor at the field angle, slips 4 steps when overloaded                                                         |
+| `battery`     | OCV(soc)·cells − I·R, coulomb counting                              | supply voltage of every wheel motor                                                                                      |
+| `rollerWheel` | grip only along the touching roller's axis (mecanum ±45°, omni 90°) | friction impulse at each contact on a frictionless wheel, ≤ μN; on the floor or on another robot body (a ballbot's ball) |
+| `track`       | belt speed state; motor, belt and ground solved implicitly          | traction and side friction impulses at each contact, ≤ μN                                                                |
 
 ## The robot
 
@@ -143,6 +143,9 @@ wheels, casters) still loads.
   Rapier, including missed steps at an end stop.
 - Mecanum strafing, the kiwi drive's spin, a tank's skid turn and ramp climb, and the
   roller and belt solvers (`forces/wheels.test.ts`).
+- The ballbot balancing on its ball, the bicycle riding by steering into its fall and the
+  ball-on-plate table centring its ball, each with a TypeScript controller, and each falling
+  with bad gains; the touch panel mount reads where the ball rests (`forces/balance.test.ts`).
 - WorldSpec validation, heightfield, line and goal queries, every sample sandbox builds, and the
   maze is a seeded spanning tree.
 
@@ -156,6 +159,11 @@ wheels, casters) still loads.
 - Heightfield floors, water, wind and `geoOrigin` are in the schema but no force model uses them
   yet (T15.20, T15.21, T15.23).
 - Floor lines exist only as data for sensors and drawing. They have no collider.
+- Movable objects (a ball on a plate) are marked as moved before every step so Rapier
+  recomputes their contacts; otherwise it keeps a resting contact's normal while a plate tilts
+  slowly under it and the ball never rolls. This costs one contact update per movable per step.
+- The touch-panel mount reports the first outside dynamic body touching the panel's body,
+  wherever on the body it touches; two balls on one panel are not averaged as a real panel would.
 - Determinism holds on the same Rapier build. Different WASM builds or CPUs may differ in the
   last bits (Rapier's `-deterministic` build can replace `-compat` if cross-machine replays are
   needed).

@@ -1,0 +1,49 @@
+{
+  "runMs": 10000,
+  "world": {
+    "version": 1,
+    "name": "Ball table",
+    "floor": {
+      "kind": "flat",
+      "size": [2, 2]
+    },
+    "movables": [
+      {
+        "id": "ball",
+        "shape": "sphere",
+        "radius": 0.0125,
+        "mass": 0.064,
+        "position": [0.05, 0.171, 0.04],
+        "color": "#d0d0d0",
+        "friction": 0.6
+      }
+    ],
+    "goals": [
+      {
+        "id": "centre",
+        "center": [0, 0],
+        "radius": 0.025
+      }
+    ],
+    "spawn": {
+      "position": [0, 0],
+      "heading": 0
+    }
+  },
+  "rules": [
+    {
+      "type": "partConnected",
+      "part": "panel",
+      "pin": "X+",
+      "toNet": "uno:A0",
+      "label": "The panel's X+ goes to A0"
+    },
+    {
+      "type": "objectInZone",
+      "object": "ball",
+      "zone": "centre",
+      "atEnd": true,
+      "label": "The ball ends within 25 mm of the centre"
+    }
+  ]
+}

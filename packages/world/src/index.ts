@@ -51,6 +51,7 @@ export * from "./forces/battery";
 export * from "./forces/bldc";
 export * from "./forces/steering";
 export * from "./forces/tire";
+export * from "./forces/suspension";
 export { actuatorBridge, actuatorInput, type ActuatorBridgeOptions } from "./actuators/bridge";
 export { headingOf, rotate, yaw, type Quat, type V3 } from "./math";
 export { createSession, type PhysicsSession, type RobotLoad } from "./session";

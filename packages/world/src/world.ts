@@ -1,7 +1,6 @@
 import type {
   Collider,
   ColliderDesc,
-  PrismaticImpulseJoint,
   RevoluteImpulseJoint,
   RigidBody,
   World as RapierWorld,
@@ -29,6 +28,7 @@ import {
 } from "@iotsprout/robot";
 import { ackermannAngle } from "./forces/steering";
 import { servoPlugin, stepperPlugin } from "./forces/joints";
+import { suspensionPlugin, type Strut } from "./forces/suspension";
 import { tirePlugin, type Tire } from "./forces/tire";
 import {
   rampCorners,
@@ -139,6 +139,8 @@ export class World {
   readonly forces = new Map<string, { at: V3; force: V3 }>();
   /** Wheels whose wheel kind is "tire": the tyre force model sets their grip every step. */
   readonly tires: Tire[] = [];
+  /** Prismatic joints with a spring: the suspension force model drives them every step. */
+  readonly struts: Strut[] = [];
   private readonly inputs = new Map<string, number>();
   private stepping = false;
   private staged: [string, number][] = [];
@@ -164,6 +166,7 @@ export class World {
     if (battery) this.battery = new Battery(battery);
     this.addPlugin(motorPlugin);
     if (this.tires.length) this.addPlugin(tirePlugin);
+    if (this.struts.length) this.addPlugin(suspensionPlugin(this.struts));
     for (const p of built.plugins) this.addPlugin(p);
     for (const p of options.plugins ?? []) this.addPlugin(p);
   }
@@ -489,12 +492,19 @@ export class World {
       }
       const joint = this.physics.createImpulseJoint(data, parent, child, true);
       joint.setContactsEnabled(false);
-      if (j.spring && j.type === "prismatic") {
-        // A suspension strut: a spring-damper pulling the child back to its rest position.
-        const pj = joint as PrismaticImpulseJoint;
-        pj.configureMotorModel(RAPIER.MotorModel.ForceBased);
-        pj.configureMotorPosition(0, j.spring.stiffness, j.spring.damping);
-      }
+      if (j.spring && j.type === "prismatic")
+        // A suspension strut: forces/suspension.ts pushes the child back to its rest position.
+        this.struts.push({
+          id: j.id,
+          parent,
+          child,
+          anchorParent: a1,
+          anchorChild: a2,
+          axis,
+          stiffness: j.spring.stiffness,
+          damping: j.spring.damping,
+          extension: 0,
+        });
       const params = drive?.params ?? def?.motor;
       if (params && j.type === "revolute") {
         const rj = joint as RevoluteImpulseJoint;

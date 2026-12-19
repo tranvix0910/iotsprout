@@ -5,5 +5,6 @@ export * from "./math";
 export * from "./params";
 export * from "./performance";
 export * from "./samples";
+export * from "./cars";
 export * from "./spec";
 export * from "./migrate";

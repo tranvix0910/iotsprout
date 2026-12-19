@@ -143,6 +143,8 @@ export class World {
   private readonly plugins: WorldPlugin[] = [];
   private readonly streamedBodies: RigidBody[] = [];
   private readonly scriptedPaths: { body: RigidBody; path: Path; y: number }[] = [];
+  /** Colliders of the movable objects, refreshed before every step (see step()). */
+  private readonly movableColliders: Collider[] = [];
   /** Traffic light and sign faces, recoloured from their scripts every step for sensors. */
   private readonly signalFaces: { signal: Signal; handle: number }[] = [];
   private hash_ = FNV_OFFSET;
@@ -215,6 +217,11 @@ export class World {
     this.stepping = true;
     try {
       for (const p of this.plugins) p.beforeStep?.(this);
+      // Rapier reuses a resting contact's normal while the two colliders barely move against
+      // each other, so a ball resting on a plate that tilts slowly under it would never roll.
+      // Marking the movable's collider as moved (its offset is always zero) makes Rapier
+      // compute the contact afresh each step.
+      for (const c of this.movableColliders) c.setTranslationWrtParent({ x: 0, y: 0, z: 0 });
       for (const s of this.scriptedPaths) {
         const [x, z] = s.path.at((this.steps + 1) * STEP_S);
         s.body.setNextKinematicTranslation({ x, y: s.y, z });
@@ -383,10 +390,15 @@ export class World {
     this.spec.movables.forEach((m, i) => {
       const [x, y, z] = m.position;
       const body = this.physics.createRigidBody(
-        RAPIER.RigidBodyDesc.dynamic().setTranslation(x, y, z).setRotation(yaw(m.heading)),
+        // Awake at rest too: a robot body moving under it (a tilting plate) does not wake it.
+        RAPIER.RigidBodyDesc.dynamic()
+          .setTranslation(x, y, z)
+          .setRotation(yaw(m.heading))
+          .setCanSleep(false),
       );
       const c = this.collider(shapeDesc(m).setFriction(m.friction).setMass(m.mass), body);
       this.colors.set(c.handle, m.color);
+      this.movableColliders.push(c);
       this.stream(m.id ?? `movable${i}`, "movable", body);
     });
     for (const s of this.spec.scripted) {

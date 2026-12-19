@@ -123,7 +123,7 @@ export const ROBOT_COURSES: RobotCourse[] = [
   {
     slug: "balance-control",
     title: "Balance control (PID)",
-    robots: ["W9", "R11", "R12", "D1"],
+    robots: ["W9", "W10", "W15", "R11", "R12", "D1"],
     wave: "C–D",
   },
   {
@@ -396,12 +396,24 @@ export const ROBOT_TYPES: RobotType[] = [
     wave: "E",
     summary:
       "A robot balancing on a single ball, driven by three omni wheels pressing on the top of the ball.",
-    mechanism: "3 omni wheels driving a ball",
-    simulation: "the ball is its own body; omni wheels touch the ball",
-    boards: "M",
-    parts: ["ball-ballbot", "wheel-omni-58", "motor-jga25", "battery-lipo-3s-2200", "board-mega"],
-    starter: "Balance on the ball and then roll to a spot",
-    courses: [],
+    mechanism:
+      "3 JGA25 gear motors with omni wheels pressing on a 200 mm ball, 120° apart, on two L298N drivers; an MPU6050 on the deck",
+    simulation:
+      "the ball is a free body of the robot; the omni wheels' roller model pushes on it (not on the floor), so turning the wheels rolls the ball under the deck",
+    boards: "U, M",
+    parts: [
+      "ball-ballbot",
+      "chassis-round",
+      "wheel-omni-58",
+      "motor-jga25",
+      "module-mpu6050",
+      "battery-lipo-3s-2200",
+      "board-uno",
+      "driver-l298n",
+    ],
+    starter: "Stand on the ball for 10 seconds with two lean loops mixed into three wheels",
+    example: "robot-ballbot",
+    courses: ["balance-control"],
   },
   {
     id: "W11",
@@ -492,12 +504,25 @@ export const ROBOT_TYPES: RobotType[] = [
     group: "W",
     wave: "E",
     summary: "A two-wheel bicycle that stays upright by steering into its fall, as a rider does.",
-    mechanism: "1 steering servo + motor + MPU6050",
-    simulation: "balances by steering, single-track two-wheel model",
+    mechanism:
+      "an N20 gear motor on the rear wheel (TB6612FNG), an MG90S servo on the steering fork and an MPU6050 on the frame",
+    simulation:
+      "a single-track frame on two knife-edge wheels: steering into the lean runs the wheels back under the centre of mass; two skids catch it at 15° of lean",
     boards: "U",
-    parts: ["chassis-bike", "fork-bike", "wheel-bike-70", "servo-mg90s", "motor-n20", "board-uno"],
+    parts: [
+      "chassis-bike",
+      "fork-bike",
+      "wheel-bike-70",
+      "servo-mg90s",
+      "motor-n20",
+      "module-mpu6050",
+      "battery-18650-2s",
+      "board-uno",
+      "driver-tb6612",
+    ],
     starter: "Ride straight for 5 m without falling",
-    courses: [],
+    example: "robot-bicycle",
+    courses: ["balance-control"],
   },
   {
     id: "A1",
@@ -1003,11 +1028,14 @@ export const ROBOT_TYPES: RobotType[] = [
     group: "R",
     wave: "D",
     summary: "Two servos tilt a plate to roll a ball to a target spot and hold it there.",
-    mechanism: "2 servos tilt a plate + position sensor",
-    simulation: "ball rolls on the tilted plate",
+    mechanism:
+      "2 MG996R servos tilt a 200 mm plate on a gimbal; a 4-wire resistive touch panel on the plate reads where the ball rests",
+    simulation:
+      "a heavy base with the plate on two servo-driven axes; the steel ball is a loose sphere that rolls on it, and the touch panel model reports its contact point",
     boards: "U",
     parts: ["plate-ball", "ball-steel-25", "servo-mg996r", "board-uno"],
-    starter: "Hold the ball in the centre",
+    starter: "Roll the ball to the centre and hold it there",
+    example: "robot-ball-plate",
     courses: ["balance-control"],
   },
   {

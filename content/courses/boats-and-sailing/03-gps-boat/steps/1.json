@@ -1,0 +1,26 @@
+{
+  "runMs": 10,
+  "rules": [
+    {
+      "type": "partConnected",
+      "part": "gps1",
+      "pin": "TX",
+      "toNet": "uno:0",
+      "label": "The GPS TX goes to D0 (RX)"
+    },
+    {
+      "type": "partConnected",
+      "part": "compass1",
+      "pin": "SDA",
+      "toNet": "uno:A4",
+      "label": "The compass SDA goes to A4"
+    },
+    {
+      "type": "partConnected",
+      "part": "compass1",
+      "pin": "SCL",
+      "toNet": "uno:A5",
+      "label": "The compass SCL goes to A5"
+    }
+  ]
+}

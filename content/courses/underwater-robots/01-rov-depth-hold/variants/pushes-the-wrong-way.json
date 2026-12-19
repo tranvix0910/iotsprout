@@ -1,0 +1,434 @@
+{
+  "about": "The error is taken the wrong way round (depth minus target): the thrusters only run when the ROV is too deep, which it never is, so it stays at the surface.",
+  "expect": "fail",
+  "failing": ["The ROV holds 1 m depth within 5 cm from 12 s to 25 s"],
+  "reasonIncludes": ["off 1 m"],
+  "warnings": [],
+  "project": {
+    "version": 1,
+    "board": "arduino-uno",
+    "parts": [
+      {
+        "id": "uno",
+        "type": "arduino-uno",
+        "x": 0,
+        "y": 200,
+        "rotation": 0,
+        "props": {}
+      },
+      {
+        "id": "escL",
+        "type": "esc",
+        "x": 240,
+        "y": 0,
+        "rotation": 0,
+        "props": {
+          "kv": 1100,
+          "volts": 14.8
+        }
+      },
+      {
+        "id": "escR",
+        "type": "esc",
+        "x": 410,
+        "y": 0,
+        "rotation": 0,
+        "props": {
+          "kv": 1100,
+          "volts": 14.8
+        }
+      },
+      {
+        "id": "escVL",
+        "type": "esc",
+        "x": 240,
+        "y": 130,
+        "rotation": 0,
+        "props": {
+          "kv": 1100,
+          "volts": 14.8
+        }
+      },
+      {
+        "id": "escVR",
+        "type": "esc",
+        "x": 410,
+        "y": 130,
+        "rotation": 0,
+        "props": {
+          "kv": 1100,
+          "volts": 14.8
+        }
+      },
+      {
+        "id": "depth1",
+        "type": "ms5837",
+        "x": 600,
+        "y": 0,
+        "rotation": 0,
+        "props": {}
+      }
+    ],
+    "wires": [
+      {
+        "id": "w1",
+        "from": {
+          "part": "escL",
+          "pin": "SIG"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "9"
+        },
+        "color": "orange",
+        "points": []
+      },
+      {
+        "id": "w2",
+        "from": {
+          "part": "escL",
+          "pin": "GND"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "GND.2"
+        },
+        "color": "black",
+        "points": []
+      },
+      {
+        "id": "w3",
+        "from": {
+          "part": "escL",
+          "pin": "VBAT"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "VIN"
+        },
+        "color": "red",
+        "points": []
+      },
+      {
+        "id": "w4",
+        "from": {
+          "part": "escR",
+          "pin": "SIG"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "10"
+        },
+        "color": "orange",
+        "points": []
+      },
+      {
+        "id": "w5",
+        "from": {
+          "part": "escR",
+          "pin": "GND"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "GND.2"
+        },
+        "color": "black",
+        "points": []
+      },
+      {
+        "id": "w6",
+        "from": {
+          "part": "escR",
+          "pin": "VBAT"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "VIN"
+        },
+        "color": "red",
+        "points": []
+      },
+      {
+        "id": "w7",
+        "from": {
+          "part": "escVL",
+          "pin": "SIG"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "5"
+        },
+        "color": "orange",
+        "points": []
+      },
+      {
+        "id": "w8",
+        "from": {
+          "part": "escVL",
+          "pin": "GND"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "GND.2"
+        },
+        "color": "black",
+        "points": []
+      },
+      {
+        "id": "w9",
+        "from": {
+          "part": "escVL",
+          "pin": "VBAT"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "VIN"
+        },
+        "color": "red",
+        "points": []
+      },
+      {
+        "id": "w10",
+        "from": {
+          "part": "escVR",
+          "pin": "SIG"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "6"
+        },
+        "color": "orange",
+        "points": []
+      },
+      {
+        "id": "w11",
+        "from": {
+          "part": "escVR",
+          "pin": "GND"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "GND.2"
+        },
+        "color": "black",
+        "points": []
+      },
+      {
+        "id": "w12",
+        "from": {
+          "part": "escVR",
+          "pin": "VBAT"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "VIN"
+        },
+        "color": "red",
+        "points": []
+      },
+      {
+        "id": "w13",
+        "from": {
+          "part": "depth1",
+          "pin": "VCC"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "5V"
+        },
+        "color": "red",
+        "points": []
+      },
+      {
+        "id": "w14",
+        "from": {
+          "part": "depth1",
+          "pin": "GND"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "GND.1"
+        },
+        "color": "black",
+        "points": []
+      },
+      {
+        "id": "w15",
+        "from": {
+          "part": "depth1",
+          "pin": "SDA"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "A4"
+        },
+        "color": "blue",
+        "points": []
+      },
+      {
+        "id": "w16",
+        "from": {
+          "part": "depth1",
+          "pin": "SCL"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "A5"
+        },
+        "color": "yellow",
+        "points": []
+      }
+    ],
+    "code": "// ROV depth hold: read the MS5837 depth sensor and push down with the vertical thrusters\n// just enough to stay at 1 m. The ROV floats a little, so with the thrusters off it rises.\n#include <Servo.h>\n#include <Wire.h>\n\nServo escVL, escVR;\nconst byte MS5837 = 0x76;\nunsigned int C[7];\n\nvoid msCommand(byte c) {\n  Wire.beginTransmission(MS5837);\n  Wire.write(c);\n  Wire.endTransmission();\n}\n\nunsigned long msRead24(byte convert) {\n  msCommand(convert);\n  delay(20);  // OSR 8192 takes up to 18 ms\n  msCommand(0x00);\n  Wire.requestFrom(MS5837, (byte)3);\n  unsigned long v = Wire.read();\n  v = (v << 8) | Wire.read();\n  v = (v << 8) | Wire.read();\n  return v;\n}\n\nvoid msBegin() {\n  Wire.begin();\n  msCommand(0x1E);  // reset\n  delay(10);\n  for (byte i = 0; i < 7; i++) {\n    msCommand(0xA0 + i * 2);\n    Wire.requestFrom(MS5837, (byte)2);\n    C[i] = (Wire.read() << 8) | Wire.read();\n  }\n}\n\n// Pressure in mbar (first-order compensation from the datasheet).\nfloat msPressure() {\n  unsigned long D1 = msRead24(0x4A);\n  unsigned long D2 = msRead24(0x5A);\n  long dT = (long)D2 - ((long)C[5] << 8);\n  long long off = ((long long)C[2] << 16) + (((long long)C[4] * dT) >> 7);\n  long long sens = ((long long)C[1] << 15) + (((long long)C[3] * dT) >> 8);\n  long p = (long)(((D1 * sens) / 2097152 - off) / 8192);\n  return p / 10.0;\n}\n\n// Air pressure at the surface, mbar. A fixed sea-level value, as Blue Robotics' MS5837 library\n// uses: zeroing at start-up would be off by however deep the sensor already is (about 3 cm here).\nconst float SURFACE = 1013.25;\nfloat depthM() {\n  // 1 m of fresh water adds 997 kg/m3 x 9.81 m/s2 x 1 m = 97.8 mbar.\n  return (msPressure() - SURFACE) / 97.8;\n}\n\n// ESC throttle 0..1 as a 1000-2000 us pulse.\nvoid thrust(float t) {\n  t = constrain(t, 0, 1);\n  escVL.writeMicroseconds(1000 + 1000 * t);\n  escVR.writeMicroseconds(1000 + 1000 * t);\n}\n\nconst float TARGET = 1;  // m\nconst float KP = 1.2, KI = 0.25;\nfloat integral = 0;\nunsigned long last = 0;\n\nvoid setup() {\n  Serial.begin(115200);\n  escVL.attach(5);\n  escVR.attach(6);\n  thrust(0);\n  msBegin();\n  delay(1200);             // the ESCs arm after 1 s at zero throttle\n  last = millis();\n}\n\nvoid loop() {\n  float d = depthM();\n  float dt = (millis() - last) / 1000.0;\n  last = millis();\n  float error = d - TARGET;  // positive: too shallow, push down harder\n  integral = constrain(integral + error * dt, 0, 1.5);\n  thrust(KP * error + KI * integral);\n  Serial.println(d, 3);\n}\n",
+    "robot": {
+      "version": 2,
+      "name": "Underwater ROV",
+      "bodies": [
+        {
+          "id": "frame",
+          "at": [0, 0, 0],
+          "parts": [
+            {
+              "id": "frameParts",
+              "part": "hull-rov",
+              "at": [0, 0, 0],
+              "rot": [0, 0, 0]
+            },
+            {
+              "id": "thrusterL",
+              "part": "thruster-t200",
+              "at": [-0.15, -0.045, -0.15],
+              "rot": [0, 0, 0],
+              "link": {
+                "motor": "escL"
+              }
+            },
+            {
+              "id": "thrusterR",
+              "part": "thruster-t200",
+              "at": [-0.15, -0.045, 0.15],
+              "rot": [0, 0, 0],
+              "link": {
+                "motor": "escR"
+              }
+            },
+            {
+              "id": "thrusterVL",
+              "part": "thruster-t200",
+              "at": [0, 0, -0.17],
+              "rot": [0, 0, -90],
+              "link": {
+                "motor": "escVL"
+              }
+            },
+            {
+              "id": "thrusterVR",
+              "part": "thruster-t200",
+              "at": [0, 0, 0.17],
+              "rot": [0, 0, -90],
+              "link": {
+                "motor": "escVR"
+              }
+            },
+            {
+              "id": "uno",
+              "part": "board-uno",
+              "at": [0.05, -0.094, 0],
+              "rot": [0, 0, 0]
+            },
+            {
+              "id": "depthMount",
+              "part": "sensor-depth",
+              "at": [-0.21, 0, 0],
+              "rot": [0, 0, 0]
+            },
+            {
+              "id": "ballast1",
+              "part": "ballast-200",
+              "at": [0.08, -0.112, -0.12],
+              "rot": [0, 0, 0]
+            },
+            {
+              "id": "ballast2",
+              "part": "ballast-200",
+              "at": [0.08, -0.112, -0.06],
+              "rot": [0, 0, 0]
+            },
+            {
+              "id": "ballast3",
+              "part": "ballast-200",
+              "at": [0.08, -0.112, 0.06],
+              "rot": [0, 0, 0]
+            },
+            {
+              "id": "ballast4",
+              "part": "ballast-200",
+              "at": [0.08, -0.112, 0.12],
+              "rot": [0, 0, 0]
+            }
+          ],
+          "custom": []
+        }
+      ],
+      "joints": [],
+      "sensors": [
+        {
+          "part": "depth1",
+          "kind": "depth",
+          "position": [-0.21, 0, 0],
+          "yaw": 0,
+          "pitch": 0,
+          "noise": 0.5
+        }
+      ]
+    },
+    "world": {
+      "version": 1,
+      "name": "Dive tank",
+      "floor": {
+        "kind": "flat",
+        "size": [4, 4],
+        "color": "#34495e"
+      },
+      "walls": [
+        {
+          "from": [-2, -2],
+          "to": [2, -2],
+          "height": 2.2,
+          "thickness": 0.1,
+          "color": "#bdc3c7"
+        },
+        {
+          "from": [2, -2],
+          "to": [2, 2],
+          "height": 2.2,
+          "thickness": 0.1,
+          "color": "#bdc3c7"
+        },
+        {
+          "from": [2, 2],
+          "to": [-2, 2],
+          "height": 2.2,
+          "thickness": 0.1,
+          "color": "#bdc3c7"
+        },
+        {
+          "from": [-2, 2],
+          "to": [-2, -2],
+          "height": 2.2,
+          "thickness": 0.1,
+          "color": "#bdc3c7"
+        }
+      ],
+      "water": {
+        "level": 2,
+        "current": [0, 0]
+      },
+      "spawn": {
+        "position": [-1, 0],
+        "heading": 0,
+        "elevation": 1.85
+      }
+    }
+  }
+}

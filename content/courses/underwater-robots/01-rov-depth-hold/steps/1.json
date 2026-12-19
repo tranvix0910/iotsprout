@@ -1,0 +1,33 @@
+{
+  "runMs": 10,
+  "rules": [
+    {
+      "type": "partConnected",
+      "part": "depth1",
+      "pin": "SDA",
+      "toNet": "uno:A4",
+      "label": "The depth sensor SDA goes to A4"
+    },
+    {
+      "type": "partConnected",
+      "part": "depth1",
+      "pin": "SCL",
+      "toNet": "uno:A5",
+      "label": "The depth sensor SCL goes to A5"
+    },
+    {
+      "type": "partConnected",
+      "part": "escVL",
+      "pin": "SIG",
+      "toNet": "uno:5",
+      "label": "The left vertical ESC signal goes to D5"
+    },
+    {
+      "type": "partConnected",
+      "part": "escVR",
+      "pin": "SIG",
+      "toNet": "uno:6",
+      "label": "The right vertical ESC signal goes to D6"
+    }
+  ]
+}

@@ -1,0 +1,337 @@
+{
+  "about": "The sketch drives channel A, whose enable pin D9 shares Timer1 with Servo.h: analogWrite on D9 does nothing and the boat never moves.",
+  "expect": "fail",
+  "failing": ["It turns left round the buoy"],
+  "reasonIncludes": [],
+  "warnings": [],
+  "project": {
+    "version": 1,
+    "board": "arduino-uno",
+    "parts": [
+      {
+        "id": "uno",
+        "type": "arduino-uno",
+        "x": 0,
+        "y": 200,
+        "rotation": 0,
+        "props": {}
+      },
+      {
+        "id": "l298n1",
+        "type": "l298n",
+        "x": 230,
+        "y": 0,
+        "rotation": 0,
+        "props": {
+          "enaJumper": false,
+          "enbJumper": false
+        }
+      },
+      {
+        "id": "rudder",
+        "type": "servo",
+        "x": 440,
+        "y": 0,
+        "rotation": 0,
+        "props": {}
+      }
+    ],
+    "wires": [
+      {
+        "id": "w1",
+        "from": {
+          "part": "l298n1",
+          "pin": "ENA"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "9"
+        },
+        "color": "green",
+        "points": []
+      },
+      {
+        "id": "w2",
+        "from": {
+          "part": "l298n1",
+          "pin": "IN1"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "8"
+        },
+        "color": "blue",
+        "points": []
+      },
+      {
+        "id": "w3",
+        "from": {
+          "part": "l298n1",
+          "pin": "IN2"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "7"
+        },
+        "color": "orange",
+        "points": []
+      },
+      {
+        "id": "w4",
+        "from": {
+          "part": "l298n1",
+          "pin": "IN3"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "5"
+        },
+        "color": "yellow",
+        "points": []
+      },
+      {
+        "id": "w5",
+        "from": {
+          "part": "l298n1",
+          "pin": "IN4"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "4"
+        },
+        "color": "white",
+        "points": []
+      },
+      {
+        "id": "w6",
+        "from": {
+          "part": "l298n1",
+          "pin": "ENB"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "3"
+        },
+        "color": "purple",
+        "points": []
+      },
+      {
+        "id": "w7",
+        "from": {
+          "part": "l298n1",
+          "pin": "12V"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "VIN"
+        },
+        "color": "red",
+        "points": []
+      },
+      {
+        "id": "w8",
+        "from": {
+          "part": "l298n1",
+          "pin": "GND"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "GND.2"
+        },
+        "color": "black",
+        "points": []
+      },
+      {
+        "id": "w9",
+        "from": {
+          "part": "rudder",
+          "pin": "PWM"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "10"
+        },
+        "color": "green",
+        "points": []
+      },
+      {
+        "id": "w10",
+        "from": {
+          "part": "rudder",
+          "pin": "V+"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "5V"
+        },
+        "color": "red",
+        "points": []
+      },
+      {
+        "id": "w11",
+        "from": {
+          "part": "rudder",
+          "pin": "GND"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "GND.2"
+        },
+        "color": "black",
+        "points": []
+      }
+    ],
+    "code": "// Rudder boat: go ahead, then hold the rudder over to turn left round a buoy.\n#include <Servo.h>\nconst int ENA = 9, IN1 = 8, IN2 = 7, IN3 = 5, IN4 = 4, ENB = 3;\n\n// Speeds -255..255 for each side; a negative speed turns that side backward.\nvoid drive(int left, int right) {\n  left = constrain(left, -255, 255);\n  right = constrain(right, -255, 255);\n  digitalWrite(IN1, left >= 0 ? HIGH : LOW);\n  digitalWrite(IN2, left >= 0 ? LOW : HIGH);\n  digitalWrite(IN3, right >= 0 ? HIGH : LOW);\n  digitalWrite(IN4, right >= 0 ? LOW : HIGH);\n  analogWrite(ENA, abs(left));\n  analogWrite(ENB, abs(right));\n}\n\nvoid driverPins() {\n  int outs[] = {ENA, IN1, IN2, IN3, IN4, ENB};\n  for (int p : outs) pinMode(p, OUTPUT);\n}\n\nServo rudder;\nconst int STRAIGHT = 90;  // degrees; less turns the boat left, more turns it right\n\nvoid setup() {\n  driverPins();\n  rudder.attach(10);\n  rudder.write(STRAIGHT);\n  // The thruster is on channel B (enable on D3). Servo.h uses Timer1, so analogWrite on D9\n  // and D10 stops working once a servo is attached: channel A (ENA on D9) would not run.\n  drive(200, 0);\n  delay(900);\n  rudder.write(STRAIGHT - 30);  // hard to port: the stern swings right, the bow left\n  delay(1500);\n  rudder.write(STRAIGHT);\n  drive(0, 0);                  // stop: the boat coasts on round the buoy\n}\n\nvoid loop() {}\n",
+    "robot": {
+      "version": 2,
+      "name": "Rudder-steered boat",
+      "bodies": [
+        {
+          "id": "hull",
+          "at": [0, 0, 0],
+          "parts": [
+            {
+              "id": "monohull",
+              "part": "hull-mono-500",
+              "at": [0, 0, 0],
+              "rot": [0, 0, 0]
+            },
+            {
+              "id": "uno",
+              "part": "board-uno",
+              "at": [0.04, 0.04, 0],
+              "rot": [0, 0, 0]
+            },
+            {
+              "id": "driver",
+              "part": "driver-l298n",
+              "at": [-0.05, 0.04, 0],
+              "rot": [0, 0, 0]
+            },
+            {
+              "id": "pack",
+              "part": "battery-18650-2s",
+              "at": [-0.12, 0.05, 0],
+              "rot": [0, 0, 0]
+            },
+            {
+              "id": "thruster",
+              "part": "thruster-mini",
+              "at": [-0.17, -0.06, 0],
+              "rot": [0, 0, 0],
+              "link": {
+                "motor": "m2",
+                "driver": "l298n1",
+                "channel": "B"
+              }
+            },
+            {
+              "id": "rudderServo",
+              "part": "servo-sg90",
+              "at": [-0.22, 0.02, 0],
+              "rot": [180, 0, 0],
+              "link": {
+                "motor": "rudder"
+              }
+            }
+          ],
+          "custom": []
+        },
+        {
+          "id": "rudderBlade",
+          "at": [-0.24, -0.04, 0],
+          "parts": [
+            {
+              "id": "blade",
+              "part": "rudder-boat",
+              "at": [0, 0, 0],
+              "rot": [0, 0, 0]
+            }
+          ],
+          "custom": []
+        }
+      ],
+      "joints": [
+        {
+          "id": "rudder",
+          "type": "revolute",
+          "parent": "hull",
+          "child": "rudderBlade",
+          "anchor": [-0.24, -0.04, 0],
+          "axis": [0, 1, 0],
+          "limits": [-35, 35],
+          "drive": {
+            "motor": "rudderServo",
+            "input": "rudder"
+          }
+        }
+      ],
+      "sensors": [],
+      "battery": {
+        "part": "pack"
+      }
+    },
+    "world": {
+      "version": 1,
+      "name": "Pool",
+      "floor": {
+        "kind": "flat",
+        "size": [6, 4],
+        "color": "#7fb3d5"
+      },
+      "walls": [
+        {
+          "from": [-3, -2],
+          "to": [3, -2],
+          "height": 0.7,
+          "thickness": 0.1,
+          "color": "#ecf0f1"
+        },
+        {
+          "from": [3, -2],
+          "to": [3, 2],
+          "height": 0.7,
+          "thickness": 0.1,
+          "color": "#ecf0f1"
+        },
+        {
+          "from": [3, 2],
+          "to": [-3, 2],
+          "height": 0.7,
+          "thickness": 0.1,
+          "color": "#ecf0f1"
+        },
+        {
+          "from": [-3, 2],
+          "to": [-3, -2],
+          "height": 0.7,
+          "thickness": 0.1,
+          "color": "#ecf0f1"
+        }
+      ],
+      "water": {
+        "level": 0.5,
+        "current": [0, 0]
+      },
+      "spawn": {
+        "position": [-2, 0],
+        "heading": 0,
+        "elevation": 0.45
+      },
+      "goals": [
+        {
+          "id": "finish",
+          "center": [1.2, 0],
+          "radius": 0.35,
+          "color": "#16a34a"
+        },
+        {
+          "id": "turn",
+          "center": [0.6, -1],
+          "radius": 0.3,
+          "color": "#f97316"
+        }
+      ]
+    }
+  }
+}

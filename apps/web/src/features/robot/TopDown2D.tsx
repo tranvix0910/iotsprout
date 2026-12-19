@@ -45,6 +45,19 @@ export function TopDown2D({
       ctx.fillRect(0, 0, w, h);
       ctx.fillStyle = spec.floor.color;
       ctx.fillRect(X(-sx / 2), Z(-sz / 2), sx * k, sz * k);
+      if (spec.water) {
+        const [[x0, z0], [x1, z1]] = spec.water.area ?? [
+          [-sx / 2, -sz / 2],
+          [sx / 2, sz / 2],
+        ];
+        ctx.fillStyle = "#2b6cb099";
+        ctx.fillRect(
+          X(Math.min(x0, x1)),
+          Z(Math.min(z0, z1)),
+          Math.abs(x1 - x0) * k,
+          Math.abs(z1 - z0) * k,
+        );
+      }
       for (const g of spec.goals) {
         ctx.fillStyle = g.color + "66";
         if (g.halfSize)

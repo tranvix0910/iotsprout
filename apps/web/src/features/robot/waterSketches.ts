@@ -39,10 +39,9 @@ void setup() {
   drive(0, 200);
   delay(900);
   rudder.write(STRAIGHT - 30);  // hard to port: the stern swings right, the bow left
-  delay(2500);
+  delay(1500);
   rudder.write(STRAIGHT);
-  delay(800);
-  drive(0, 0);
+  drive(0, 0);                  // stop: the boat coasts on round the buoy
 }
 
 void loop() {}
@@ -208,10 +207,12 @@ float msPressure() {
   return p / 10.0;
 }
 
-float surface = 0;  // pressure at the surface, mbar
+// Air pressure at the surface, mbar. A fixed sea-level value, as Blue Robotics' MS5837 library
+// uses: zeroing at start-up would be off by however deep the sensor already is (about 3 cm here).
+const float SURFACE = 1013.25;
 float depthM() {
   // 1 m of fresh water adds 997 kg/m3 x 9.81 m/s2 x 1 m = 97.8 mbar.
-  return (msPressure() - surface) / 97.8;
+  return (msPressure() - SURFACE) / 97.8;
 }
 
 // ESC throttle 0..1 as a 1000-2000 us pulse.
@@ -232,7 +233,6 @@ void setup() {
   escVR.attach(6);
   thrust(0);
   msBegin();
-  surface = msPressure();  // the ROV starts at the surface
   delay(1200);             // the ESCs arm after 1 s at zero throttle
   last = millis();
 }

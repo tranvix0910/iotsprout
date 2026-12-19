@@ -31,7 +31,7 @@ The sketch is a small **state machine**:
 
 1. **Drive**: go forward while the way ahead is clear (more than 30 cm).
 2. **Look**: stop, measure at 30° (right) and at 150° (left).
-3. **Turn**: spin toward the side that measured further, for 0.3 s, then go back to Drive.
+3. **Turn**: spin toward the side that measured further, for 0.2 to 0.6 s (a different angle each time), then go back to Drive.
 
 ## Step 1: Attach the servo
 
@@ -92,13 +92,15 @@ void loop() {
   }
   if (left > right) drive(-170, 170);
   else drive(170, -170);
-  delay(300);
+  delay(200 + random(400));  // about 50 to 140 degrees, different every time
   drive(0, 0);
   delay(150);
 }
 ```
 
 `return` ends this pass of `loop()` early; `loop()` starts again at once. Backing out when a side is close gives the car's tail room: the car spins about its axle, and the back corners sweep a circle about 13 cm across.
+
+`random(400)` returns a whole number from 0 to 399, so each turn lasts between 0.2 s and 0.6 s. Why not a fixed 0.3 s? In a corner, a fixed turn can leave the car facing the other wall, which sends it back the way it came. It then swings between the two walls for ever: always safe, but it never explores. A turn of a different size each time breaks that loop.
 
 When you check your work, the checker runs the car for 30 seconds in the room. It must never touch a wall, box or post, and it must explore: its path must cover at least a fifth of the room.
 
@@ -114,6 +116,7 @@ solution
 - **Measuring before the servo arrives.** Readings come from the wrong direction and the car picks the wrong side.
 - **Stopping too late.** At 6 cm there is no room to turn; the car's corner hits the obstacle.
 - **Always turning the same way.** The car gets stuck in corners. Comparing left and right fixes most of them.
+- **Turning by the same angle every time.** In a corner the car can swing back and forth between two walls and never leave. Vary the turn time.
 
 ## Step 4: Going further
 

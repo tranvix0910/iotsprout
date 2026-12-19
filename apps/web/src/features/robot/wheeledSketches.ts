@@ -185,7 +185,9 @@ void loop() {
   }
   if (left > right) drive(-170, 170);  // spin left
   else drive(170, -170);               // spin right
-  delay(300);
+  // A different angle each time (about 50 to 140 degrees): with one fixed angle the car can
+  // swing back and forth in the same corner for ever.
+  delay(200 + random(400));
   drive(0, 0);
   delay(150);
 }

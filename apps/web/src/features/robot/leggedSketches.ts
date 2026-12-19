@@ -100,8 +100,22 @@ float yawRate() {
   Wire.write(0x47);  // GYRO_ZOUT_H
   Wire.endTransmission(false);
   Wire.requestFrom(MPU, (uint8_t)2);
-  int16_t raw = (Wire.read() << 8) | Wire.read();
+  uint8_t hi = Wire.read();  // two statements: C++ does not fix the order of a | b's reads
+  uint8_t lo = Wire.read();
+  int16_t raw = (hi << 8) | lo;
   return raw / 131.0;  // 131 counts per degree/s at +-250 dps
+}
+
+// Adds the turn since the last call to heading. Called after every leg update, about every
+// 4 ms: walking shakes the body, and sampling the shaking gyro only once per loop would miss
+// most of the real turn (aliasing).
+float heading = 0;  // radians turned since the start, positive to the left
+unsigned long lastGyro;
+
+void updateHeading() {
+  unsigned long now = micros();
+  heading += radians(yawRate()) * (now - lastGyro) / 1e6;
+  lastGyro = now;
 }
 `;
 
@@ -121,10 +135,10 @@ const quadSketch = (title: string, gait: "crawl" | "trot", dog: boolean) => {
     ? "\n// The MPU6050's gyro keeps the heading: integrating the yaw rate gives how far the dog has\n// turned, and a longer stride on one side turns it back."
     : "";
   const headingVars = dog
-    ? "const float K_HEADING = 2.0;  // stride change per radian of heading error\nfloat heading = 0;              // radians turned since the start, positive to the left\n"
+    ? "const float K_HEADING = 2.0;  // stride change per radian of heading error\n"
     : "";
   const abd = dog ? "  servoAngle(3 * i, 90);  // abduction: legs straight under the hips\n" : "";
-  const integrate = dog ? "  heading += radians(yawRate()) * (now - last) / 1000.0;\n" : "";
+  const integrate = "";
   const stride = dog
     ? "    // Turned left (heading > 0): longer strides on the left legs (0 and 2) turn it right.\n    bool left = i % 2 == 0;\n    float stride = STRIDE * constrain(1 + (left ? K_HEADING : -K_HEADING) * heading, 0.3, 1.7);\n"
     : "    float stride = STRIDE;\n";
@@ -148,26 +162,24 @@ ${abd}  servoAngle(${n} * i + ${n - 2}, 90 + hip);
   servoAngle(${n} * i + ${n - 1}, 90 + knee);
 }
 
-unsigned long start, last;
+unsigned long start;
 
 void setup() {
   Serial.begin(115200);
   pcaBegin();
-${dog ? "  mpuBegin();\n" : ""}  for (int i = 0; i < 4; i++) setLeg(i, 0, 0);  // stand
+${dog ? "  Wire.setClock(400000);  // fast I2C: 12 servos and the gyro share the bus\n  mpuBegin();\n" : ""}  for (int i = 0; i < 4; i++) setLeg(i, 0, 0);  // stand
   delay(1000);
-  start = last = millis();
-  Serial.println("walking");
+  start = millis();
+${dog ? "  lastGyro = micros();\n" : ""}  Serial.println("walking");
 }
 
 void loop() {
-  unsigned long now = millis();
-${integrate}  last = now;
-  float t = (now - start) / 1000.0 / PERIOD;
+  float t = (millis() - start) / 1000.0 / PERIOD;
   for (int i = 0; i < 4; i++) {
 ${stride}    float dx, lift;
     gaitFoot(t, PHASE[i], stride, dx, lift);
     setLeg(i, dx, lift);
-  }
+${dog ? "    updateHeading();\n" : ""}  }
   delay(10);  // 100 updates a second is plenty for a servo (50 Hz pulses)
 }
 `;

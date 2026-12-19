@@ -1,0 +1,58 @@
+{
+  "runMs": 14000,
+  "world": {
+    "version": 1,
+    "name": "Walking floor",
+    "floor": {
+      "kind": "flat",
+      "size": [
+        4,
+        3
+      ]
+    },
+    "spawn": {
+      "position": [
+        -0.5,
+        0
+      ],
+      "heading": 0
+    },
+    "goals": [
+      {
+        "id": "finish",
+        "center": [
+          -0.35,
+          0
+        ],
+        "radius": 0.12
+      }
+    ]
+  },
+  "rules": [
+    {
+      "type": "partConnected",
+      "part": "servo3",
+      "pin": "PWM",
+      "toNet": "uno:4",
+      "label": "The left ankle servo's signal goes to D4"
+    },
+    {
+      "type": "partConnected",
+      "part": "servo4",
+      "pin": "PWM",
+      "toNet": "uno:5",
+      "label": "The right ankle servo's signal goes to D5"
+    },
+    {
+      "type": "reachZone",
+      "zone": "finish",
+      "label": "The biped walks at least 15 cm forward"
+    },
+    {
+      "type": "maxTilt",
+      "maxDeg": 35,
+      "fromMs": 1500,
+      "label": "The biped never falls over"
+    }
+  ]
+}

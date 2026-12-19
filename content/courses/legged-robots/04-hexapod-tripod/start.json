@@ -1,0 +1,1697 @@
+{
+  "version": 1,
+  "board": "arduino-uno",
+  "parts": [
+    {
+      "id": "uno",
+      "type": "arduino-uno",
+      "x": 0,
+      "y": 260,
+      "rotation": 0,
+      "props": {}
+    },
+    {
+      "id": "pca1",
+      "type": "pca9685",
+      "x": 300,
+      "y": 300,
+      "rotation": 0,
+      "props": {}
+    },
+    {
+      "id": "servo1",
+      "type": "servo",
+      "x": 560,
+      "y": -90,
+      "rotation": 0,
+      "props": {}
+    },
+    {
+      "id": "servo2",
+      "type": "servo",
+      "x": 750,
+      "y": -90,
+      "rotation": 0,
+      "props": {}
+    },
+    {
+      "id": "servo3",
+      "type": "servo",
+      "x": 940,
+      "y": -90,
+      "rotation": 0,
+      "props": {}
+    },
+    {
+      "id": "servo4",
+      "type": "servo",
+      "x": 1130,
+      "y": -90,
+      "rotation": 0,
+      "props": {}
+    },
+    {
+      "id": "servo5",
+      "type": "servo",
+      "x": 560,
+      "y": 40,
+      "rotation": 0,
+      "props": {}
+    },
+    {
+      "id": "servo6",
+      "type": "servo",
+      "x": 750,
+      "y": 40,
+      "rotation": 0,
+      "props": {}
+    },
+    {
+      "id": "servo7",
+      "type": "servo",
+      "x": 940,
+      "y": 40,
+      "rotation": 0,
+      "props": {}
+    },
+    {
+      "id": "servo8",
+      "type": "servo",
+      "x": 1130,
+      "y": 40,
+      "rotation": 0,
+      "props": {}
+    },
+    {
+      "id": "servo9",
+      "type": "servo",
+      "x": 560,
+      "y": 170,
+      "rotation": 0,
+      "props": {}
+    },
+    {
+      "id": "servo10",
+      "type": "servo",
+      "x": 750,
+      "y": 170,
+      "rotation": 0,
+      "props": {}
+    },
+    {
+      "id": "servo11",
+      "type": "servo",
+      "x": 940,
+      "y": 170,
+      "rotation": 0,
+      "props": {}
+    },
+    {
+      "id": "servo12",
+      "type": "servo",
+      "x": 1130,
+      "y": 170,
+      "rotation": 0,
+      "props": {}
+    }
+  ],
+  "wires": [
+    {
+      "id": "w1",
+      "from": {
+        "part": "pca1",
+        "pin": "VCC"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "5V"
+      },
+      "color": "red",
+      "points": []
+    },
+    {
+      "id": "w2",
+      "from": {
+        "part": "pca1",
+        "pin": "GND"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "GND.1"
+      },
+      "color": "black",
+      "points": []
+    },
+    {
+      "id": "w3",
+      "from": {
+        "part": "pca1",
+        "pin": "SDA"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "A4"
+      },
+      "color": "blue",
+      "points": []
+    },
+    {
+      "id": "w4",
+      "from": {
+        "part": "pca1",
+        "pin": "SCL"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "A5"
+      },
+      "color": "yellow",
+      "points": []
+    },
+    {
+      "id": "w5",
+      "from": {
+        "part": "pca1",
+        "pin": "V+"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "VIN"
+      },
+      "color": "orange",
+      "points": []
+    },
+    {
+      "id": "w6",
+      "from": {
+        "part": "servo1",
+        "pin": "PWM"
+      },
+      "to": {
+        "part": "pca1",
+        "pin": "PWM0"
+      },
+      "color": "green",
+      "points": []
+    },
+    {
+      "id": "w7",
+      "from": {
+        "part": "servo1",
+        "pin": "V+"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "VIN"
+      },
+      "color": "red",
+      "points": []
+    },
+    {
+      "id": "w8",
+      "from": {
+        "part": "servo1",
+        "pin": "GND"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "GND.2"
+      },
+      "color": "black",
+      "points": []
+    },
+    {
+      "id": "w9",
+      "from": {
+        "part": "servo2",
+        "pin": "PWM"
+      },
+      "to": {
+        "part": "pca1",
+        "pin": "PWM1"
+      },
+      "color": "green",
+      "points": []
+    },
+    {
+      "id": "w10",
+      "from": {
+        "part": "servo2",
+        "pin": "V+"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "VIN"
+      },
+      "color": "red",
+      "points": []
+    },
+    {
+      "id": "w11",
+      "from": {
+        "part": "servo2",
+        "pin": "GND"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "GND.2"
+      },
+      "color": "black",
+      "points": []
+    },
+    {
+      "id": "w12",
+      "from": {
+        "part": "servo3",
+        "pin": "PWM"
+      },
+      "to": {
+        "part": "pca1",
+        "pin": "PWM2"
+      },
+      "color": "green",
+      "points": []
+    },
+    {
+      "id": "w13",
+      "from": {
+        "part": "servo3",
+        "pin": "V+"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "VIN"
+      },
+      "color": "red",
+      "points": []
+    },
+    {
+      "id": "w14",
+      "from": {
+        "part": "servo3",
+        "pin": "GND"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "GND.2"
+      },
+      "color": "black",
+      "points": []
+    },
+    {
+      "id": "w15",
+      "from": {
+        "part": "servo4",
+        "pin": "PWM"
+      },
+      "to": {
+        "part": "pca1",
+        "pin": "PWM3"
+      },
+      "color": "green",
+      "points": []
+    },
+    {
+      "id": "w16",
+      "from": {
+        "part": "servo4",
+        "pin": "V+"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "VIN"
+      },
+      "color": "red",
+      "points": []
+    },
+    {
+      "id": "w17",
+      "from": {
+        "part": "servo4",
+        "pin": "GND"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "GND.2"
+      },
+      "color": "black",
+      "points": []
+    },
+    {
+      "id": "w18",
+      "from": {
+        "part": "servo5",
+        "pin": "PWM"
+      },
+      "to": {
+        "part": "pca1",
+        "pin": "PWM4"
+      },
+      "color": "green",
+      "points": []
+    },
+    {
+      "id": "w19",
+      "from": {
+        "part": "servo5",
+        "pin": "V+"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "VIN"
+      },
+      "color": "red",
+      "points": []
+    },
+    {
+      "id": "w20",
+      "from": {
+        "part": "servo5",
+        "pin": "GND"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "GND.2"
+      },
+      "color": "black",
+      "points": []
+    },
+    {
+      "id": "w21",
+      "from": {
+        "part": "servo6",
+        "pin": "PWM"
+      },
+      "to": {
+        "part": "pca1",
+        "pin": "PWM5"
+      },
+      "color": "green",
+      "points": []
+    },
+    {
+      "id": "w22",
+      "from": {
+        "part": "servo6",
+        "pin": "V+"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "VIN"
+      },
+      "color": "red",
+      "points": []
+    },
+    {
+      "id": "w23",
+      "from": {
+        "part": "servo6",
+        "pin": "GND"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "GND.2"
+      },
+      "color": "black",
+      "points": []
+    },
+    {
+      "id": "w24",
+      "from": {
+        "part": "servo7",
+        "pin": "PWM"
+      },
+      "to": {
+        "part": "pca1",
+        "pin": "PWM6"
+      },
+      "color": "green",
+      "points": []
+    },
+    {
+      "id": "w25",
+      "from": {
+        "part": "servo7",
+        "pin": "V+"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "VIN"
+      },
+      "color": "red",
+      "points": []
+    },
+    {
+      "id": "w26",
+      "from": {
+        "part": "servo7",
+        "pin": "GND"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "GND.2"
+      },
+      "color": "black",
+      "points": []
+    },
+    {
+      "id": "w27",
+      "from": {
+        "part": "servo8",
+        "pin": "PWM"
+      },
+      "to": {
+        "part": "pca1",
+        "pin": "PWM7"
+      },
+      "color": "green",
+      "points": []
+    },
+    {
+      "id": "w28",
+      "from": {
+        "part": "servo8",
+        "pin": "V+"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "VIN"
+      },
+      "color": "red",
+      "points": []
+    },
+    {
+      "id": "w29",
+      "from": {
+        "part": "servo8",
+        "pin": "GND"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "GND.2"
+      },
+      "color": "black",
+      "points": []
+    },
+    {
+      "id": "w30",
+      "from": {
+        "part": "servo9",
+        "pin": "PWM"
+      },
+      "to": {
+        "part": "pca1",
+        "pin": "PWM8"
+      },
+      "color": "green",
+      "points": []
+    },
+    {
+      "id": "w31",
+      "from": {
+        "part": "servo9",
+        "pin": "V+"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "VIN"
+      },
+      "color": "red",
+      "points": []
+    },
+    {
+      "id": "w32",
+      "from": {
+        "part": "servo9",
+        "pin": "GND"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "GND.2"
+      },
+      "color": "black",
+      "points": []
+    },
+    {
+      "id": "w33",
+      "from": {
+        "part": "servo10",
+        "pin": "PWM"
+      },
+      "to": {
+        "part": "pca1",
+        "pin": "PWM9"
+      },
+      "color": "green",
+      "points": []
+    },
+    {
+      "id": "w34",
+      "from": {
+        "part": "servo10",
+        "pin": "V+"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "VIN"
+      },
+      "color": "red",
+      "points": []
+    },
+    {
+      "id": "w35",
+      "from": {
+        "part": "servo10",
+        "pin": "GND"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "GND.2"
+      },
+      "color": "black",
+      "points": []
+    },
+    {
+      "id": "w36",
+      "from": {
+        "part": "servo11",
+        "pin": "PWM"
+      },
+      "to": {
+        "part": "pca1",
+        "pin": "PWM10"
+      },
+      "color": "green",
+      "points": []
+    },
+    {
+      "id": "w37",
+      "from": {
+        "part": "servo11",
+        "pin": "V+"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "VIN"
+      },
+      "color": "red",
+      "points": []
+    },
+    {
+      "id": "w38",
+      "from": {
+        "part": "servo11",
+        "pin": "GND"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "GND.2"
+      },
+      "color": "black",
+      "points": []
+    },
+    {
+      "id": "w39",
+      "from": {
+        "part": "servo12",
+        "pin": "PWM"
+      },
+      "to": {
+        "part": "pca1",
+        "pin": "PWM11"
+      },
+      "color": "green",
+      "points": []
+    },
+    {
+      "id": "w40",
+      "from": {
+        "part": "servo12",
+        "pin": "V+"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "VIN"
+      },
+      "color": "red",
+      "points": []
+    },
+    {
+      "id": "w41",
+      "from": {
+        "part": "servo12",
+        "pin": "GND"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "GND.2"
+      },
+      "color": "black",
+      "points": []
+    }
+  ],
+  "code": "// 12-servo hexapod: the alternating tripod gait on a PCA9685.\n// Each leg i has a coxa servo (channel 2i) swinging it forward and back and a femur servo\n// (2i + 1) lifting it. Legs in the order left front, left middle, left hind, right front,\n// right middle, right hind. Tripod A (LF, RM, LH) and tripod B (RF, LM, RH) take turns:\n// three feet are always down, so the robot never tips.\n#include <Wire.h>\n\n// --- PCA9685 servo driver at I2C address 0x40, written register by register ---\nconst uint8_t PCA = 0x40;\n\nvoid pcaWrite(uint8_t reg, uint8_t v) {\n  Wire.beginTransmission(PCA);\n  Wire.write(reg);\n  Wire.write(v);\n  Wire.endTransmission();\n}\n\nvoid pcaBegin() {\n  Wire.begin();\n  pcaWrite(0x00, 0x10);  // MODE1: sleep, so the prescaler can be set\n  pcaWrite(0xFE, 121);   // PRE_SCALE: 25 MHz / (4096 * 50 Hz) - 1 = 121\n  pcaWrite(0x00, 0x20);  // wake up, auto-increment on\n  delay(1);              // the oscillator needs 500 us to start\n}\n\n// Servo angle 0-180 degrees to a pulse of 544-2400 us (as Servo.h), on channel ch.\nvoid servoAngle(uint8_t ch, float deg) {\n  deg = constrain(deg, 0, 180);\n  uint16_t us = 544 + deg * (2400 - 544) / 180.0;\n  uint16_t off = (uint32_t)us * 4096 / 20000;  // 4096 counts per 20 ms period\n  Wire.beginTransmission(PCA);\n  Wire.write(0x06 + 4 * ch);  // LEDn_ON_L; ON = 0, OFF = the pulse length\n  Wire.write(0);\n  Wire.write(0);\n  Wire.write(off & 0xFF);\n  Wire.write(off >> 8);\n  Wire.endTransmission();\n}\n\nconst float PERIOD = 0.8;  // seconds per cycle\nconst float DUTY = 0.5;\nconst float STRIDE = 1;    // the gait works in fractions: dx -0.5..0.5, lift 0..1\nconst float LIFT = 1;\nconst float SWING = 40;    // coxa degrees for the whole stride (+-20)\nconst float RAISE = 25;    // femur degrees at the top of the swing\n// Step 2: which legs belong to tripod A (LF, RM, LH)?\nconst bool TRIPOD_A[6] = {false, false, false, false, false, false};\n\n// --- Gait: where a foot is at cycle position t (0-1) ---\n// On the ground for DUTY of the cycle, moving back at constant speed; then it swings forward\n// with the foot raised on a half sine.\nvoid gaitFoot(float t, float phase, float &dx, float &lift) {\n  float u = t - phase;\n  u -= floor(u);\n  if (u < DUTY) {\n    dx = STRIDE * (0.5 - u / DUTY);\n    lift = 0;\n  } else {\n    float s = (u - DUTY) / (1 - DUTY);\n    dx = STRIDE * (s - 0.5);\n    lift = LIFT * sin(PI * s);\n  }\n}\n\nunsigned long start;\n\nvoid setup() {\n  Serial.begin(115200);\n  pcaBegin();\n  for (int ch = 0; ch < 12; ch++) servoAngle(ch, 90);  // stand\n  delay(1000);\n  start = millis();\n  Serial.println(\"walking\");\n}\n\nvoid loop() {\n  float t = (millis() - start) / 1000.0 / PERIOD;\n  for (int i = 0; i < 6; i++) {\n    float dx, lift;\n    gaitFoot(t, TRIPOD_A[i] ? 0 : 0.5, dx, lift);\n    servoAngle(2 * i, 90 + SWING * dx);\n    servoAngle(2 * i + 1, 90 + RAISE * lift);\n  }\n  delay(10);\n}\n",
+  "robot": {
+    "version": 2,
+    "name": "12-servo hexapod",
+    "bodies": [
+      {
+        "id": "body",
+        "at": [
+          0,
+          0,
+          0
+        ],
+        "parts": [
+          {
+            "id": "body",
+            "part": "body-hexapod",
+            "at": [
+              0,
+              0,
+              0
+            ],
+            "rot": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "id": "uno",
+            "part": "board-uno",
+            "at": [
+              0.03,
+              0.002,
+              0
+            ],
+            "rot": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "id": "pca",
+            "part": "driver-pca9685",
+            "at": [
+              -0.04,
+              0.002,
+              0
+            ],
+            "rot": [
+              0,
+              90,
+              0
+            ]
+          },
+          {
+            "id": "pack",
+            "part": "battery-lipo-2s-1000",
+            "at": [
+              0,
+              -0.02,
+              0
+            ],
+            "rot": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "id": "lf-coxa-servo",
+            "part": "servo-sg90",
+            "at": [
+              0.09,
+              -0.011,
+              -0.045
+            ],
+            "rot": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "id": "lm-coxa-servo",
+            "part": "servo-sg90",
+            "at": [
+              0,
+              -0.011,
+              -0.065
+            ],
+            "rot": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "id": "lh-coxa-servo",
+            "part": "servo-sg90",
+            "at": [
+              -0.09,
+              -0.011,
+              -0.045
+            ],
+            "rot": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "id": "rf-coxa-servo",
+            "part": "servo-sg90",
+            "at": [
+              0.09,
+              -0.011,
+              0.045
+            ],
+            "rot": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "id": "rm-coxa-servo",
+            "part": "servo-sg90",
+            "at": [
+              0,
+              -0.011,
+              0.065
+            ],
+            "rot": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "id": "rh-coxa-servo",
+            "part": "servo-sg90",
+            "at": [
+              -0.09,
+              -0.011,
+              0.045
+            ],
+            "rot": [
+              0,
+              0,
+              0
+            ]
+          }
+        ],
+        "custom": []
+      },
+      {
+        "id": "lf-coxa",
+        "at": [
+          0.09,
+          -0.012,
+          -0.045
+        ],
+        "parts": [
+          {
+            "id": "lf-coxa-link",
+            "part": "link-50",
+            "at": [
+              0,
+              0,
+              0
+            ],
+            "rot": [
+              0,
+              63.43494882292201,
+              0
+            ]
+          },
+          {
+            "id": "lf-femur-servo",
+            "part": "servo-sg90",
+            "at": [
+              0.016994116628998406,
+              0.008,
+              -0.03398823325799681
+            ],
+            "rot": [
+              90,
+              0,
+              0
+            ]
+          }
+        ],
+        "custom": []
+      },
+      {
+        "id": "lf-femur",
+        "at": [
+          0.11236067977499789,
+          -0.012,
+          -0.0897213595499958
+        ],
+        "parts": [
+          {
+            "id": "lf-femur",
+            "part": "leg-segment",
+            "at": [
+              0,
+              0,
+              0
+            ],
+            "rot": [
+              0,
+              63.43494882292201,
+              90
+            ]
+          },
+          {
+            "id": "lf-tibia",
+            "part": "leg-segment",
+            "at": [
+              0.02683281572999749,
+              0,
+              -0.05366563145999495
+            ],
+            "rot": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "id": "lf-tip",
+            "part": "leg-tip",
+            "at": [
+              0.02683281572999749,
+              -0.06,
+              -0.05366563145999495
+            ],
+            "rot": [
+              0,
+              0,
+              0
+            ]
+          }
+        ],
+        "custom": []
+      },
+      {
+        "id": "lm-coxa",
+        "at": [
+          0,
+          -0.012,
+          -0.065
+        ],
+        "parts": [
+          {
+            "id": "lm-coxa-link",
+            "part": "link-50",
+            "at": [
+              0,
+              0,
+              0
+            ],
+            "rot": [
+              0,
+              90,
+              0
+            ]
+          },
+          {
+            "id": "lm-femur-servo",
+            "part": "servo-sg90",
+            "at": [
+              0,
+              0.008,
+              -0.038000000000000006
+            ],
+            "rot": [
+              90,
+              0,
+              0
+            ]
+          }
+        ],
+        "custom": []
+      },
+      {
+        "id": "lm-femur",
+        "at": [
+          0,
+          -0.012,
+          -0.115
+        ],
+        "parts": [
+          {
+            "id": "lm-femur",
+            "part": "leg-segment",
+            "at": [
+              0,
+              0,
+              0
+            ],
+            "rot": [
+              0,
+              90,
+              90
+            ]
+          },
+          {
+            "id": "lm-tibia",
+            "part": "leg-segment",
+            "at": [
+              0,
+              0,
+              -0.059999999999999984
+            ],
+            "rot": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "id": "lm-tip",
+            "part": "leg-tip",
+            "at": [
+              0,
+              -0.06,
+              -0.059999999999999984
+            ],
+            "rot": [
+              0,
+              0,
+              0
+            ]
+          }
+        ],
+        "custom": []
+      },
+      {
+        "id": "lh-coxa",
+        "at": [
+          -0.09,
+          -0.012,
+          -0.045
+        ],
+        "parts": [
+          {
+            "id": "lh-coxa-link",
+            "part": "link-50",
+            "at": [
+              0,
+              0,
+              0
+            ],
+            "rot": [
+              0,
+              116.56505117707799,
+              0
+            ]
+          },
+          {
+            "id": "lh-femur-servo",
+            "part": "servo-sg90",
+            "at": [
+              -0.016994116628998406,
+              0.008,
+              -0.03398823325799681
+            ],
+            "rot": [
+              90,
+              0,
+              0
+            ]
+          }
+        ],
+        "custom": []
+      },
+      {
+        "id": "lh-femur",
+        "at": [
+          -0.11236067977499789,
+          -0.012,
+          -0.0897213595499958
+        ],
+        "parts": [
+          {
+            "id": "lh-femur",
+            "part": "leg-segment",
+            "at": [
+              0,
+              0,
+              0
+            ],
+            "rot": [
+              0,
+              116.56505117707799,
+              90
+            ]
+          },
+          {
+            "id": "lh-tibia",
+            "part": "leg-segment",
+            "at": [
+              -0.02683281572999749,
+              0,
+              -0.05366563145999495
+            ],
+            "rot": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "id": "lh-tip",
+            "part": "leg-tip",
+            "at": [
+              -0.02683281572999749,
+              -0.06,
+              -0.05366563145999495
+            ],
+            "rot": [
+              0,
+              0,
+              0
+            ]
+          }
+        ],
+        "custom": []
+      },
+      {
+        "id": "rf-coxa",
+        "at": [
+          0.09,
+          -0.012,
+          0.045
+        ],
+        "parts": [
+          {
+            "id": "rf-coxa-link",
+            "part": "link-50",
+            "at": [
+              0,
+              0,
+              0
+            ],
+            "rot": [
+              0,
+              -63.43494882292201,
+              0
+            ]
+          },
+          {
+            "id": "rf-femur-servo",
+            "part": "servo-sg90",
+            "at": [
+              0.016994116628998406,
+              0.008,
+              0.03398823325799681
+            ],
+            "rot": [
+              90,
+              0,
+              0
+            ]
+          }
+        ],
+        "custom": []
+      },
+      {
+        "id": "rf-femur",
+        "at": [
+          0.11236067977499789,
+          -0.012,
+          0.0897213595499958
+        ],
+        "parts": [
+          {
+            "id": "rf-femur",
+            "part": "leg-segment",
+            "at": [
+              0,
+              0,
+              0
+            ],
+            "rot": [
+              0,
+              -63.43494882292201,
+              90
+            ]
+          },
+          {
+            "id": "rf-tibia",
+            "part": "leg-segment",
+            "at": [
+              0.02683281572999749,
+              0,
+              0.05366563145999495
+            ],
+            "rot": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "id": "rf-tip",
+            "part": "leg-tip",
+            "at": [
+              0.02683281572999749,
+              -0.06,
+              0.05366563145999495
+            ],
+            "rot": [
+              0,
+              0,
+              0
+            ]
+          }
+        ],
+        "custom": []
+      },
+      {
+        "id": "rm-coxa",
+        "at": [
+          0,
+          -0.012,
+          0.065
+        ],
+        "parts": [
+          {
+            "id": "rm-coxa-link",
+            "part": "link-50",
+            "at": [
+              0,
+              0,
+              0
+            ],
+            "rot": [
+              0,
+              -90,
+              0
+            ]
+          },
+          {
+            "id": "rm-femur-servo",
+            "part": "servo-sg90",
+            "at": [
+              0,
+              0.008,
+              0.038000000000000006
+            ],
+            "rot": [
+              90,
+              0,
+              0
+            ]
+          }
+        ],
+        "custom": []
+      },
+      {
+        "id": "rm-femur",
+        "at": [
+          0,
+          -0.012,
+          0.115
+        ],
+        "parts": [
+          {
+            "id": "rm-femur",
+            "part": "leg-segment",
+            "at": [
+              0,
+              0,
+              0
+            ],
+            "rot": [
+              0,
+              -90,
+              90
+            ]
+          },
+          {
+            "id": "rm-tibia",
+            "part": "leg-segment",
+            "at": [
+              0,
+              0,
+              0.059999999999999984
+            ],
+            "rot": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "id": "rm-tip",
+            "part": "leg-tip",
+            "at": [
+              0,
+              -0.06,
+              0.059999999999999984
+            ],
+            "rot": [
+              0,
+              0,
+              0
+            ]
+          }
+        ],
+        "custom": []
+      },
+      {
+        "id": "rh-coxa",
+        "at": [
+          -0.09,
+          -0.012,
+          0.045
+        ],
+        "parts": [
+          {
+            "id": "rh-coxa-link",
+            "part": "link-50",
+            "at": [
+              0,
+              0,
+              0
+            ],
+            "rot": [
+              0,
+              -116.56505117707799,
+              0
+            ]
+          },
+          {
+            "id": "rh-femur-servo",
+            "part": "servo-sg90",
+            "at": [
+              -0.016994116628998406,
+              0.008,
+              0.03398823325799681
+            ],
+            "rot": [
+              90,
+              0,
+              0
+            ]
+          }
+        ],
+        "custom": []
+      },
+      {
+        "id": "rh-femur",
+        "at": [
+          -0.11236067977499789,
+          -0.012,
+          0.0897213595499958
+        ],
+        "parts": [
+          {
+            "id": "rh-femur",
+            "part": "leg-segment",
+            "at": [
+              0,
+              0,
+              0
+            ],
+            "rot": [
+              0,
+              -116.56505117707799,
+              90
+            ]
+          },
+          {
+            "id": "rh-tibia",
+            "part": "leg-segment",
+            "at": [
+              -0.02683281572999749,
+              0,
+              0.05366563145999495
+            ],
+            "rot": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "id": "rh-tip",
+            "part": "leg-tip",
+            "at": [
+              -0.02683281572999749,
+              -0.06,
+              0.05366563145999495
+            ],
+            "rot": [
+              0,
+              0,
+              0
+            ]
+          }
+        ],
+        "custom": []
+      }
+    ],
+    "joints": [
+      {
+        "id": "lf-coxa",
+        "type": "revolute",
+        "parent": "body",
+        "child": "lf-coxa",
+        "anchor": [
+          0.09,
+          -0.012,
+          -0.045
+        ],
+        "axis": [
+          0,
+          -1,
+          0
+        ],
+        "limits": [
+          -60,
+          60
+        ],
+        "drive": {
+          "motor": "lf-coxa-servo",
+          "input": "pca1:0"
+        },
+        "loop": false
+      },
+      {
+        "id": "lf-femur",
+        "type": "revolute",
+        "parent": "lf-coxa",
+        "child": "lf-femur",
+        "anchor": [
+          0.11236067977499789,
+          -0.012,
+          -0.0897213595499958
+        ],
+        "axis": [
+          0.8944271909999159,
+          0,
+          0.4472135954999579
+        ],
+        "limits": [
+          -60,
+          60
+        ],
+        "drive": {
+          "motor": "lf-femur-servo",
+          "input": "pca1:1"
+        },
+        "loop": false
+      },
+      {
+        "id": "lm-coxa",
+        "type": "revolute",
+        "parent": "body",
+        "child": "lm-coxa",
+        "anchor": [
+          0,
+          -0.012,
+          -0.065
+        ],
+        "axis": [
+          0,
+          -1,
+          0
+        ],
+        "limits": [
+          -60,
+          60
+        ],
+        "drive": {
+          "motor": "lm-coxa-servo",
+          "input": "pca1:2"
+        },
+        "loop": false
+      },
+      {
+        "id": "lm-femur",
+        "type": "revolute",
+        "parent": "lm-coxa",
+        "child": "lm-femur",
+        "anchor": [
+          0,
+          -0.012,
+          -0.115
+        ],
+        "axis": [
+          1,
+          0,
+          0
+        ],
+        "limits": [
+          -60,
+          60
+        ],
+        "drive": {
+          "motor": "lm-femur-servo",
+          "input": "pca1:3"
+        },
+        "loop": false
+      },
+      {
+        "id": "lh-coxa",
+        "type": "revolute",
+        "parent": "body",
+        "child": "lh-coxa",
+        "anchor": [
+          -0.09,
+          -0.012,
+          -0.045
+        ],
+        "axis": [
+          0,
+          -1,
+          0
+        ],
+        "limits": [
+          -60,
+          60
+        ],
+        "drive": {
+          "motor": "lh-coxa-servo",
+          "input": "pca1:4"
+        },
+        "loop": false
+      },
+      {
+        "id": "lh-femur",
+        "type": "revolute",
+        "parent": "lh-coxa",
+        "child": "lh-femur",
+        "anchor": [
+          -0.11236067977499789,
+          -0.012,
+          -0.0897213595499958
+        ],
+        "axis": [
+          0.8944271909999159,
+          0,
+          -0.4472135954999579
+        ],
+        "limits": [
+          -60,
+          60
+        ],
+        "drive": {
+          "motor": "lh-femur-servo",
+          "input": "pca1:5"
+        },
+        "loop": false
+      },
+      {
+        "id": "rf-coxa",
+        "type": "revolute",
+        "parent": "body",
+        "child": "rf-coxa",
+        "anchor": [
+          0.09,
+          -0.012,
+          0.045
+        ],
+        "axis": [
+          0,
+          1,
+          0
+        ],
+        "limits": [
+          -60,
+          60
+        ],
+        "drive": {
+          "motor": "rf-coxa-servo",
+          "input": "pca1:6"
+        },
+        "loop": false
+      },
+      {
+        "id": "rf-femur",
+        "type": "revolute",
+        "parent": "rf-coxa",
+        "child": "rf-femur",
+        "anchor": [
+          0.11236067977499789,
+          -0.012,
+          0.0897213595499958
+        ],
+        "axis": [
+          -0.8944271909999159,
+          0,
+          0.4472135954999579
+        ],
+        "limits": [
+          -60,
+          60
+        ],
+        "drive": {
+          "motor": "rf-femur-servo",
+          "input": "pca1:7"
+        },
+        "loop": false
+      },
+      {
+        "id": "rm-coxa",
+        "type": "revolute",
+        "parent": "body",
+        "child": "rm-coxa",
+        "anchor": [
+          0,
+          -0.012,
+          0.065
+        ],
+        "axis": [
+          0,
+          1,
+          0
+        ],
+        "limits": [
+          -60,
+          60
+        ],
+        "drive": {
+          "motor": "rm-coxa-servo",
+          "input": "pca1:8"
+        },
+        "loop": false
+      },
+      {
+        "id": "rm-femur",
+        "type": "revolute",
+        "parent": "rm-coxa",
+        "child": "rm-femur",
+        "anchor": [
+          0,
+          -0.012,
+          0.115
+        ],
+        "axis": [
+          -1,
+          0,
+          0
+        ],
+        "limits": [
+          -60,
+          60
+        ],
+        "drive": {
+          "motor": "rm-femur-servo",
+          "input": "pca1:9"
+        },
+        "loop": false
+      },
+      {
+        "id": "rh-coxa",
+        "type": "revolute",
+        "parent": "body",
+        "child": "rh-coxa",
+        "anchor": [
+          -0.09,
+          -0.012,
+          0.045
+        ],
+        "axis": [
+          0,
+          1,
+          0
+        ],
+        "limits": [
+          -60,
+          60
+        ],
+        "drive": {
+          "motor": "rh-coxa-servo",
+          "input": "pca1:10"
+        },
+        "loop": false
+      },
+      {
+        "id": "rh-femur",
+        "type": "revolute",
+        "parent": "rh-coxa",
+        "child": "rh-femur",
+        "anchor": [
+          -0.11236067977499789,
+          -0.012,
+          0.0897213595499958
+        ],
+        "axis": [
+          -0.8944271909999159,
+          0,
+          -0.4472135954999579
+        ],
+        "limits": [
+          -60,
+          60
+        ],
+        "drive": {
+          "motor": "rh-femur-servo",
+          "input": "pca1:11"
+        },
+        "loop": false
+      }
+    ],
+    "sensors": [],
+    "battery": {
+      "part": "pack"
+    }
+  },
+  "world": {
+    "version": 1,
+    "name": "Walking floor",
+    "floor": {
+      "kind": "flat",
+      "size": [
+        4,
+        4
+      ]
+    },
+    "spawn": {
+      "position": [
+        -0.5,
+        0
+      ],
+      "heading": 0
+    },
+    "goals": [
+      {
+        "id": "finish",
+        "center": [
+          0.5,
+          0
+        ],
+        "radius": 0.15
+      }
+    ]
+  }
+}

@@ -46,14 +46,18 @@ const wire = (i: number, from: string, to: string, color: string) => {
   return { id: `w${i}`, from: ref(from), to: ref(to), color, points: [] };
 };
 
-/** A flat floor of `size` metres with a goal zone `goal` m ahead of the spawn point. */
-export function walkFloor(name: string, goal: number, size = 4): WorldSpecInput {
+/**
+ * A flat floor `size` × `width` m, the robot 1.5 m from its back edge (room to walk the wrong
+ * way without falling off), and a goal zone `goal` m ahead.
+ */
+export function walkFloor(name: string, goal: number, size = 4, width = 3): WorldSpecInput {
+  const x = -size / 2 + 1.5;
   return {
     version: 1,
     name,
-    floor: { kind: "flat", size: [size, size] },
-    spawn: { position: [-size / 2 + 0.4, 0], heading: 0 },
-    goals: [{ id: "finish", center: [-size / 2 + 0.4 + goal, 0], radius: 0.15 }],
+    floor: { kind: "flat", size: [size, width] },
+    spawn: { position: [x, 0], heading: 0 },
+    goals: [{ id: "finish", center: [x + goal, 0], radius: 0.15 }],
   };
 }
 
@@ -129,7 +133,7 @@ export function ottoProject(): RobotProject {
       wire(3 + 3 * i, `${id}:GND`, "uno:GND.1", "black"),
     );
   }
-  return project({ parts, wires }, OTTO_SKETCH, ottoBiped(), walkFloor("Walking floor", 0.3, 2));
+  return project({ parts, wires }, OTTO_SKETCH, ottoBiped(), walkFloor("Walking floor", 0.15));
 }
 
 export function jansenProject(): RobotProject {
@@ -149,7 +153,7 @@ export function jansenProject(): RobotProject {
     },
     JANSEN_SKETCH,
     jansenWalker(),
-    walkFloor("Walking floor", 2, 6),
+    walkFloor("Walking floor", 1, 6),
   );
 }
 

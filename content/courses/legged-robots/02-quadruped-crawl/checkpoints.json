@@ -1,0 +1,76 @@
+{
+  "runMs": 10000,
+  "world": {
+    "version": 1,
+    "name": "Walking floor",
+    "floor": {
+      "kind": "flat",
+      "size": [
+        4,
+        4
+      ]
+    },
+    "spawn": {
+      "position": [
+        -0.5,
+        0
+      ],
+      "heading": 0
+    },
+    "goals": [
+      {
+        "id": "finish",
+        "center": [
+          0.10000000000000009,
+          0
+        ],
+        "radius": 0.15
+      }
+    ]
+  },
+  "rules": [
+    {
+      "type": "partConnected",
+      "part": "pca1",
+      "pin": "SDA",
+      "toNet": "uno:A4",
+      "label": "The PCA9685's SDA goes to A4"
+    },
+    {
+      "type": "partConnected",
+      "part": "pca1",
+      "pin": "SCL",
+      "toNet": "uno:A5",
+      "label": "The PCA9685's SCL goes to A5"
+    },
+    {
+      "type": "withinTime",
+      "zone": "finish",
+      "maxMs": 10000,
+      "label": "The quadruped crawls 60 cm within 10 s"
+    },
+    {
+      "type": "maxTilt",
+      "maxDeg": 10,
+      "fromMs": 1500,
+      "label": "The body stays level within 10\u00b0"
+    },
+    {
+      "type": "pathError",
+      "path": [
+        [
+          -0.5,
+          0
+        ],
+        [
+          0.40000000000000013,
+          0
+        ]
+      ],
+      "maxMean": 0.06,
+      "minDistance": 0.4,
+      "fromMs": 1500,
+      "label": "It walks straight: on average within 6 cm of the line ahead"
+    }
+  ]
+}

@@ -1,0 +1,51 @@
+{
+  "runMs": 6000,
+  "world": {
+    "version": 1,
+    "name": "Walking floor",
+    "floor": {
+      "kind": "flat",
+      "size": [
+        6,
+        6
+      ]
+    },
+    "spawn": {
+      "position": [
+        -1.5,
+        0
+      ],
+      "heading": 0
+    },
+    "goals": [
+      {
+        "id": "finish",
+        "center": [
+          -0.5,
+          0
+        ],
+        "radius": 0.25
+      }
+    ]
+  },
+  "rules": [
+    {
+      "type": "partConnected",
+      "part": "l298n1",
+      "pin": "ENA",
+      "toNet": "uno:9",
+      "label": "The L298N's ENA goes to D9"
+    },
+    {
+      "type": "withinTime",
+      "zone": "finish",
+      "maxMs": 6000,
+      "label": "The walker walks 1 m forward within 6 s"
+    },
+    {
+      "type": "maxTilt",
+      "maxDeg": 15,
+      "label": "The walker never tips over"
+    }
+  ]
+}

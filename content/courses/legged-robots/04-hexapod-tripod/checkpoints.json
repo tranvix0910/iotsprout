@@ -1,0 +1,62 @@
+{
+  "runMs": 10000,
+  "world": {
+    "version": 1,
+    "name": "Walking floor",
+    "floor": {
+      "kind": "flat",
+      "size": [
+        4,
+        4
+      ]
+    },
+    "spawn": {
+      "position": [
+        -0.5,
+        0
+      ],
+      "heading": 0
+    },
+    "goals": [
+      {
+        "id": "finish",
+        "center": [
+          0.5,
+          0
+        ],
+        "radius": 0.15
+      }
+    ]
+  },
+  "rules": [
+    {
+      "type": "withinTime",
+      "zone": "finish",
+      "maxMs": 10000,
+      "label": "The hexapod walks 1 m within 10 s"
+    },
+    {
+      "type": "maxTilt",
+      "maxDeg": 5,
+      "fromMs": 1500,
+      "label": "The body stays level within 5\u00b0"
+    },
+    {
+      "type": "pathError",
+      "path": [
+        [
+          -0.5,
+          0
+        ],
+        [
+          0.8,
+          0
+        ]
+      ],
+      "maxMean": 0.06,
+      "minDistance": 0.5,
+      "fromMs": 1500,
+      "label": "It walks straight: on average within 6 cm of the line ahead"
+    }
+  ]
+}

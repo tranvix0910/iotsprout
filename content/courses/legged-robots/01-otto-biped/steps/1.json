@@ -1,0 +1,19 @@
+{
+  "runMs": 10,
+  "rules": [
+    {
+      "type": "partConnected",
+      "part": "servo3",
+      "pin": "PWM",
+      "toNet": "uno:4",
+      "label": "The left ankle servo's signal goes to D4"
+    },
+    {
+      "type": "partConnected",
+      "part": "servo4",
+      "pin": "PWM",
+      "toNet": "uno:5",
+      "label": "The right ankle servo's signal goes to D5"
+    }
+  ]
+}

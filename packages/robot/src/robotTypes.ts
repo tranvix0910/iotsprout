@@ -139,7 +139,12 @@ export const ROBOT_COURSES: RobotCourse[] = [
     wave: "C",
   },
   { slug: "special-wheels", title: "Special wheels", robots: ["W5", "W6", "W7"], wave: "C" },
-  { slug: "legged-robots", title: "Legged robots", robots: ["L1", "L3", "L4", "L5"], wave: "C–E" },
+  {
+    slug: "legged-robots",
+    title: "Legged robots",
+    robots: ["L1", "L3", "L4", "L5", "L6"],
+    wave: "C–E",
+  },
   {
     slug: "drones-first-flights",
     title: "Drones: first flights",
@@ -710,12 +715,22 @@ export const ROBOT_TYPES: RobotType[] = [
     group: "L",
     wave: "C",
     summary:
-      "A small walking robot with four hobby servos: two hips and two ankles. It walks by tilting and stepping.",
-    mechanism: "4 SG90 servos",
-    simulation: "chain of position-motor joints, flat feet with friction",
+      "A small walking robot with four hobby servos: two hips and two ankles. It walks by rocking from foot to foot and swinging the lifted leg forward.",
+    mechanism:
+      "4 SG90 servos on board pins: two hips turn the legs about the vertical, two ankles roll the feet",
+    simulation:
+      "four servo joints with the SG90's speed and torque limits, flat feet with friction, driven by a gait table the sketch steps through",
     boards: "U",
-    parts: ["body-biped-otto", "servo-sg90", "foot-biped", "battery-aa-4", "board-nano"],
-    starter: "Walk forward ten steps",
+    parts: [
+      "body-biped-otto",
+      "servo-sg90",
+      "leg-biped-otto",
+      "foot-biped",
+      "battery-aa-4",
+      "board-nano",
+    ],
+    starter: "Walk forward with a gait table",
+    example: "robot-otto",
     courses: ["legged-robots"],
   },
   {
@@ -727,7 +742,7 @@ export const ROBOT_TYPES: RobotType[] = [
     summary:
       "A biped with six to ten servos that can shift its weight and keep its centre of mass over the standing foot.",
     mechanism: "6–10 servos via PCA9685",
-    simulation: "multibody joints, static balance on the centre of mass",
+    simulation: "servo joints on a PCA9685, static balance on the centre of mass",
     boards: "U, M",
     parts: [
       "body-biped-otto",
@@ -746,9 +761,11 @@ export const ROBOT_TYPES: RobotType[] = [
     name: "Quadruped, 8 servos",
     group: "L",
     wave: "D",
-    summary: "A four-legged robot with two servos per leg. It walks with crawl and trot gaits.",
-    mechanism: "4 legs × 2 joints",
-    simulation: "multibody, trot and crawl gaits",
+    summary:
+      "A four-legged robot with two servos per leg on a PCA9685. It places each foot with inverse kinematics and walks with the crawl and trot gaits.",
+    mechanism: "4 legs × 2 joints (hip and knee), 8 SG90 servos on a PCA9685 over I2C",
+    simulation:
+      "eight servo joints with their speed and torque limits, rubber feet with friction; the crawl keeps three feet down, the trot moves diagonal pairs",
     boards: "U + PCA9685",
     parts: [
       "body-quadruped",
@@ -757,8 +774,10 @@ export const ROBOT_TYPES: RobotType[] = [
       "leg-tip",
       "driver-pca9685",
       "board-uno",
+      "battery-lipo-2s-1000",
     ],
-    starter: "Walk straight with a crawl gait",
+    starter: "Walk 1 m straight with a crawl gait",
+    example: "robot-quadruped",
     courses: ["legged-robots"],
   },
   {
@@ -768,9 +787,11 @@ export const ROBOT_TYPES: RobotType[] = [
     group: "L",
     wave: "E",
     summary:
-      "A quadruped with three joints per leg and an IMU, so it can place each foot anywhere using inverse kinematics.",
-    mechanism: "4 legs × 3 joints + MPU6050",
-    simulation: "like L3, 3-joint inverse kinematics",
+      "A quadruped with three joints per leg and an IMU, so it can place each foot anywhere using inverse kinematics and hold its heading with the gyro.",
+    mechanism:
+      "4 legs × 3 joints (abduction, hip, knee) on MG996R servos, a PCA9685 and an MPU6050",
+    simulation:
+      "twelve servo joints, the MPU6050 reads the body's real rotation; the sketch trots and steers with the gyro",
     boards: "M + PCA9685",
     parts: [
       "body-quadruped",
@@ -779,8 +800,10 @@ export const ROBOT_TYPES: RobotType[] = [
       "leg-tip",
       "driver-pca9685",
       "board-mega",
+      "battery-lipo-2s-1000",
     ],
-    starter: "Trot and keep the body level",
+    starter: "Trot straight, steering with the gyro",
+    example: "robot-dog",
     courses: ["legged-robots"],
   },
   {
@@ -790,12 +813,22 @@ export const ROBOT_TYPES: RobotType[] = [
     group: "L",
     wave: "E",
     summary:
-      "A six-legged walker that always keeps three feet on the ground (the tripod gait), stable even on slopes.",
-    mechanism: "6 legs × 2–3 joints",
-    simulation: "alternating tripod gait, walking on slopes",
+      "A six-legged walker that always keeps three feet on the ground (the tripod gait), so it is stable at every moment.",
+    mechanism: "6 legs × 2 joints (coxa and femur), 12 SG90 servos on a PCA9685",
+    simulation: "twelve servo joints; two tripods of feet take turns carrying the body",
     boards: "M + PCA9685",
-    parts: ["body-hexapod", "servo-sg90", "leg-segment", "leg-tip", "driver-pca9685", "board-mega"],
-    starter: "Walk up a 10° slope with the tripod gait",
+    parts: [
+      "body-hexapod",
+      "servo-sg90",
+      "link-50",
+      "leg-segment",
+      "leg-tip",
+      "driver-pca9685",
+      "board-mega",
+      "battery-lipo-2s-1000",
+    ],
+    starter: "Walk 1 m straight with the tripod gait",
+    example: "robot-hexapod",
     courses: ["legged-robots"],
   },
   {
@@ -805,13 +838,22 @@ export const ROBOT_TYPES: RobotType[] = [
     group: "L",
     wave: "E",
     summary:
-      "Theo Jansen's linkage turns one motor's rotation into a smooth walking motion of many legs.",
-    mechanism: "1–2 motors + linkage",
-    simulation: "closed kinematic chains with impulse joints",
+      "Theo Jansen's linkage turns one motor's rotation into a smooth walking motion of eight legs. The legs need no code at all.",
+    mechanism: "1 gear motor on an L298N turns a crank; eight 11-link Jansen legs",
+    simulation:
+      "closed kinematic chains: every pin is a Rapier joint, and three per leg close a loop; feet with friction push the body",
     boards: "U",
-    parts: ["link-jansen", "motor-jga25", "board-uno"],
+    parts: [
+      "link-jansen",
+      "motor-jga25",
+      "driver-l298n",
+      "leg-tip",
+      "battery-18650-2s",
+      "board-uno",
+    ],
     starter: "Walk with one motor and a linkage",
-    courses: [],
+    example: "robot-jansen",
+    courses: ["legged-robots"],
   },
   {
     id: "R1",

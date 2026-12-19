@@ -2,6 +2,7 @@ import type { Project } from "@iotsprout/circuit";
 import { robotSpec, twoWheelCar, type RobotSpec, type RobotSpecInput } from "@iotsprout/robot";
 import type { WorldSpecInput } from "@iotsprout/world/spec";
 import { WHEELED_EXAMPLES } from "./wheeledSamples";
+import { LEGGED_EXAMPLES } from "./leggedSamples";
 
 /** A project with its robot and sandbox, as a saved robot project stores them. */
 export type RobotProject = Project & { robot: RobotSpec; world: WorldSpecInput };
@@ -316,4 +317,5 @@ export const ROBOT_EXAMPLES: RobotExample[] = [
     },
   },
   ...WHEELED_EXAMPLES,
+  ...LEGGED_EXAMPLES,
 ];

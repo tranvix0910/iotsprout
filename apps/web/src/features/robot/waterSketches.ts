@@ -15,7 +15,7 @@ ${DRIVE}
 void setup() {
   driverPins();
   drive(200, 200);   // both thrusters at the same speed: straight ahead
-  delay(1800);       // about 3 m at 1.6 m/s
+  delay(1800);       // about 2.5 m, then it coasts
   drive(0, 0);       // the boat coasts and stops in the water's drag
 }
 

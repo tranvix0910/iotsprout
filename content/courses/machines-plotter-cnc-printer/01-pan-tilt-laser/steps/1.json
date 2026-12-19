@@ -1,0 +1,12 @@
+{
+  "runMs": 10,
+  "rules": [
+    {
+      "type": "partConnected",
+      "part": "servo1",
+      "pin": "PWM",
+      "toNet": "uno:3",
+      "label": "The pan servo's signal goes to D3"
+    }
+  ]
+}

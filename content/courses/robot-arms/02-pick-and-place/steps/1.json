@@ -1,0 +1,12 @@
+{
+  "runMs": 10,
+  "rules": [
+    {
+      "type": "partConnected",
+      "part": "servo5",
+      "pin": "PWM",
+      "toNet": "uno:10",
+      "label": "The gripper servo's signal goes to D10"
+    }
+  ]
+}

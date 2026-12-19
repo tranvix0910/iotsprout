@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "board": "arduino-uno",
+  "parts": [
+    {
+      "id": "uno",
+      "type": "arduino-uno",
+      "x": 60,
+      "y": 260,
+      "rotation": 0,
+      "props": {}
+    }
+  ],
+  "wires": [],
+  "code": "// Tuning on a real robot: step tests, logging in a format a spreadsheet reads, and gains you\n// can change over Serial without reflashing. Simulated here with the same motor model as the\n// PID lesson so you can practise the workflow.\n\nfloat kp = 1.0, ki = 0.0;\nconst float DT = 0.01, SETPOINT = 100;\n\nfloat plantRpm = 0;\nvoid plantStep(float pwm) {\n  pwm = constrain(pwm, 0, 255);\n  float target = max(0.0, 1.5 * pwm - 20);\n  plantRpm += (target - plantRpm) * DT / 0.3;\n}\n\n// One step test: 2 s from rest to the set point, logged as CSV every 100 ms.\nvoid stepTest() {\n  plantRpm = 0;\n  float integral = 0;\n  Serial.print(\"# kp=\");\n  Serial.print(kp, 2);\n  Serial.print(\" ki=\");\n  Serial.println(ki, 2);\n  Serial.println(\"t_ms,setpoint,rpm\");\n  for (int i = 0; i <= 200; i++) {\n    float error = SETPOINT - plantRpm;\n    integral = constrain(integral + error * DT, -200, 200);\n    plantStep(kp * error + ki * integral);\n    if (i % 10 == 0) {\n      Serial.print(i * 10);\n      Serial.print(\",\");\n      Serial.print(SETPOINT, 0);\n      Serial.print(\",\");\n      Serial.println(plantRpm, 1);\n    }\n  }\n  float error = SETPOINT - plantRpm;\n  if (fabs(error) < 1) {\n    Serial.println(\"result: settled\");\n  } else {\n    Serial.print(\"result: steady error \");\n    Serial.println(error, 1);\n  }\n}\n\nvoid setup() {\n  Serial.begin(115200);\n  // Step 1: P only, to see the steady error. Step 2: raise kp until it nearly oscillates and\n  // back off. Step 3: add ki until the steady error is gone.\n  kp = 1.0;\n  ki = 0;\n  stepTest();\n  kp = 3.0;\n  ki = 6.0;\n  stepTest();\n}\n\n// On the real robot you would type \"kp 3\" or \"ki 6\" in the Serial Monitor.\nvoid loop() {\n  if (!Serial.available()) return;\n  String cmd = Serial.readStringUntil('\\n');\n  if (cmd.startsWith(\"kp \")) kp = cmd.substring(3).toFloat();\n  if (cmd.startsWith(\"ki \")) ki = cmd.substring(3).toFloat();\n  stepTest();\n}\n"
+}

@@ -1,0 +1,23 @@
+{
+  "about": "Uses rpm as if it were rad/s in P = torque × speed.",
+  "expect": "fail",
+  "failing": ["At half speed: 3 mNm, 1.41 W, 1.08 A"],
+  "reasonIncludes": [],
+  "warnings": [],
+  "project": {
+    "version": 1,
+    "board": "arduino-uno",
+    "parts": [
+      {
+        "id": "uno",
+        "type": "arduino-uno",
+        "x": 60,
+        "y": 260,
+        "rotation": 0,
+        "props": {}
+      }
+    ],
+    "wires": [],
+    "code": "// DC motors, gearing, torque and drivers: the torque-speed line of a motor, what a gearbox\n// changes, the current it draws and what the driver loses.\n\n// A small \"130\" hobby motor at 6 V, from its datasheet.\nconst float V_SUPPLY = 6.0;\nconst float NO_LOAD_RPM = 9000;\nconst float STALL_TORQUE = 0.0060;  // N*m\nconst float STALL_CURRENT = 2.0;    // A\nconst float NO_LOAD_CURRENT = 0.15; // A\n\n// Torque falls linearly from stall (0 rpm) to zero at no-load speed.\nfloat torqueAt(float rpm) { return STALL_TORQUE * (1 - rpm / NO_LOAD_RPM); }\n// Current rises linearly with torque, from the no-load current to the stall current.\nfloat currentAt(float torque) {\n  return NO_LOAD_CURRENT + (STALL_CURRENT - NO_LOAD_CURRENT) * torque / STALL_TORQUE;\n}\n\nvoid setup() {\n  Serial.begin(115200);\n  // Mechanical power = torque * angular speed; it peaks at half the no-load speed.\n  float rpm = NO_LOAD_RPM / 2;\n  float torque = torqueAt(rpm);\n  float power = torque * rpm;\n  float current = currentAt(torque);\n  Serial.print(\"half speed torque \");\n  Serial.print(torque * 1000, 2);\n  Serial.print(\" mNm power \");\n  Serial.print(power, 2);\n  Serial.print(\" W current \");\n  Serial.print(current, 2);\n  Serial.println(\" A\");\n  Serial.print(\"efficiency \");\n  Serial.print(100 * power / (V_SUPPLY * current), 0);\n  Serial.println(\" %\");\n\n  // A 48:1 gearbox, 80% efficient: torque x 48 x 0.8, speed / 48.\n  const float RATIO = 48, GEAR_EFF = 0.8;\n  Serial.print(\"gearbox stall \");\n  Serial.print(STALL_TORQUE * RATIO * GEAR_EFF, 3);\n  Serial.print(\" Nm, top \");\n  Serial.print(NO_LOAD_RPM / RATIO, 0);\n  Serial.println(\" rpm\");\n\n  // An L298N drops about 2 V across its transistors; a MOSFET driver like the TB6612 about 0.2 V.\n  // Speed is about proportional to the voltage the motor gets.\n  Serial.print(\"L298N top \");\n  Serial.print(NO_LOAD_RPM / RATIO * (V_SUPPLY - 2.0) / V_SUPPLY, 0);\n  Serial.print(\" rpm, TB6612 top \");\n  Serial.print(NO_LOAD_RPM / RATIO * (V_SUPPLY - 0.2) / V_SUPPLY, 0);\n  Serial.println(\" rpm\");\n\n  // PWM: analogWrite(pin, 128) switches the full voltage on about half the time.\n  Serial.print(\"pwm 128 gives \");\n  Serial.print(V_SUPPLY * 128 / 255, 2);\n  Serial.println(\" V average\");\n}\n\nvoid loop() {}\n"
+  }
+}

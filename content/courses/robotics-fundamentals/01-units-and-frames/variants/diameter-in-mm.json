@@ -1,0 +1,23 @@
+{
+  "about": "Leaves the diameter in millimetres: the speed comes out 1000 times too big.",
+  "expect": "fail",
+  "failing": ["The wheel speed is 0.41 m/s"],
+  "reasonIncludes": ["speed 408.41"],
+  "warnings": [],
+  "project": {
+    "version": 1,
+    "board": "arduino-uno",
+    "parts": [
+      {
+        "id": "uno",
+        "type": "arduino-uno",
+        "x": 60,
+        "y": 260,
+        "rotation": 0,
+        "props": {}
+      }
+    ],
+    "wires": [],
+    "code": "// Units and coordinate frames: convert units and move points between the robot's frame and the\n// world frame.\n\n// The robot's pose in the world: x and y in metres, heading in degrees (counter-clockwise from x).\nconst float ROBOT_X = 1.0, ROBOT_Y = 0.5, ROBOT_HEADING_DEG = 30;\n\n// Wheel speed in metres per second from the wheel's diameter (mm) and speed (rpm).\nfloat wheelSpeed(float diameterMm, float rpm) {\n  float circumference = PI * diameterMm;  // metres travelled per turn\n  return circumference * rpm / 60.0;               // turns per second times metres per turn\n}\n\n// A point in the robot's frame (x forward, y left) to the world frame: rotate, then translate.\nvoid robotToWorld(float rx, float ry, float &wx, float &wy) {\n  float h = radians(ROBOT_HEADING_DEG);\n  wx = ROBOT_X + rx * cos(h) - ry * sin(h);\n  wy = ROBOT_Y + rx * sin(h) + ry * cos(h);\n}\n\n// A world point to the robot's frame: undo the translation, then rotate by minus the heading.\nvoid worldToRobot(float wx, float wy, float &rx, float &ry) {\n  float h = radians(ROBOT_HEADING_DEG);\n  float dx = wx - ROBOT_X, dy = wy - ROBOT_Y;\n  rx = dx * cos(h) + dy * sin(h);\n  ry = -dx * sin(h) + dy * cos(h);\n}\n\nvoid setup() {\n  Serial.begin(115200);\n  Serial.print(\"speed \");\n  Serial.print(wheelSpeed(65, 120), 2);\n  Serial.println(\" m/s\");\n\n  // The sonar sits 10 cm ahead of the robot's centre and sees something 40 cm in front of it.\n  float wx, wy;\n  robotToWorld(0.10 + 0.40, 0, wx, wy);\n  Serial.print(\"obstacle \");\n  Serial.print(wx, 2);\n  Serial.print(\" \");\n  Serial.println(wy, 2);\n\n  // Where is the goal at (2.0, 1.0) as seen from the robot?\n  float rx, ry;\n  worldToRobot(2.0, 1.0, rx, ry);\n  Serial.print(\"goal \");\n  Serial.print(rx, 2);\n  Serial.print(\" \");\n  Serial.println(ry, 2);\n}\n\nvoid loop() {}\n"
+  }
+}

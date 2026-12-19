@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "board": "arduino-uno",
+  "parts": [
+    {
+      "id": "uno",
+      "type": "arduino-uno",
+      "x": 60,
+      "y": 260,
+      "rotation": 0,
+      "props": {}
+    }
+  ],
+  "wires": [],
+  "code": "// Path planning on a grid: breadth-first search, Dijkstra and A* find a path from S to G and\n// count how many cells each one had to look at.\n\nconst int W = 12, H = 9;\n// '#' is a wall, '~' is mud (costs 5 to cross), '.' costs 1.\nconst char *MAP[H] = {\n  \".....###....\",\n  \".....###....\",\n  \".....###....\",\n  \"S....~~~...G\",\n  \".....###....\",\n  \".....###....\",\n  \".....###....\",\n  \".....###....\",\n  \"............\",\n};\n\nconst int SX = 0, SY = 3, GX = 11, GY = 3;\nint cost[H][W];\nbool done[H][W];\nint expanded;\n\nint cellCost(int x, int y) { return MAP[y][x] == '~' ? 5 : 1; }\nbool open_(int x, int y) { return x >= 0 && y >= 0 && x < W && y < H && MAP[y][x] != '#'; }\nint heuristic(int x, int y) { return abs(GX - x) + abs(GY - y); }  // Manhattan distance\n\n// mode 0 = BFS (every step counts 1), 1 = Dijkstra, 2 = A*. Returns the number of steps of the\n// path found; `pathCost` gets its real cost with the mud counted.\n// A tiny priority queue: pick the open cell with the lowest score (fine for 108 cells).\nint search(int mode, int &pathCost) {\n  static int8_t fromDir[H][W];\n  for (int y = 0; y < H; y++)\n    for (int x = 0; x < W; x++) { cost[y][x] = 32767; done[y][x] = false; fromDir[y][x] = -1; }\n  cost[SY][SX] = 0;\n  expanded = 0;\n  const int DX[4] = {1, -1, 0, 0}, DY[4] = {0, 0, 1, -1};\n  while (true) {\n    int bx = -1, by = -1, best = 32767;\n    for (int y = 0; y < H; y++)\n      for (int x = 0; x < W; x++) {\n        if (done[y][x] || cost[y][x] == 32767) continue;\n        int score = cost[y][x];  // TODO step 4: A* adds the heuristic\n        if (score < best) { best = score; bx = x; by = y; }\n      }\n    if (bx < 0) return -1;  // nothing left to look at: there is no path\n    done[by][bx] = true;\n    expanded++;\n    if (bx == GX && by == GY) break;\n    for (int d = 0; d < 4; d++) {\n      int nx = bx + DX[d], ny = by + DY[d];\n      if (!open_(nx, ny) || done[ny][nx]) continue;\n      int step = 1;  // TODO step 3: Dijkstra and A* pay the cell's cost\n      if (cost[by][bx] + step < cost[ny][nx]) {\n        cost[ny][nx] = cost[by][bx] + step;\n        fromDir[ny][nx] = d;\n      }\n    }\n  }\n  // Walk back from the goal to the start along the directions we came from.\n  int steps = 0;\n  pathCost = 0;\n  for (int x = GX, y = GY; x != SX || y != SY; steps++) {\n    pathCost += cellCost(x, y);\n    int d = fromDir[y][x];\n    x -= DX[d];\n    y -= DY[d];\n  }\n  return steps;\n}\n\nvoid setup() {\n  Serial.begin(115200);\n  const char *names[3] = {\"BFS\", \"Dijkstra\", \"A*\"};\n  for (int m = 0; m < 3; m++) {\n    int c;\n    int steps = search(m, c);\n    Serial.print(names[m]);\n    Serial.print(\" steps \");\n    Serial.print(steps);\n    Serial.print(\" cost \");\n    Serial.print(c);\n    Serial.print(\" expanded \");\n    Serial.println(expanded);\n  }\n}\n\nvoid loop() {}\n"
+}

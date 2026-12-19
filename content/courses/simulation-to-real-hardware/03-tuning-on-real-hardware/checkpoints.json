@@ -1,0 +1,20 @@
+{
+  "runMs": 3000,
+  "rules": [
+    {
+      "type": "serialContains",
+      "text": "t_ms,setpoint,rpm",
+      "label": "The log has a CSV header"
+    },
+    {
+      "type": "serialContains",
+      "text": "result: steady error 48.0",
+      "label": "The P-only step test shows the steady error"
+    },
+    {
+      "type": "serialContains",
+      "text": "result: settled",
+      "label": "Your tuned gains settle with no steady error"
+    }
+  ]
+}

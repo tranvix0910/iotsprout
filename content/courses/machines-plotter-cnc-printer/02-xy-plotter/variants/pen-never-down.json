@@ -1,0 +1,532 @@
+{
+  "about": "Swaps PEN_UP and PEN_DOWN: the pen hovers while drawing and touches down only between shapes.",
+  "expect": "fail",
+  "failing": ["The pen draws the 40 mm square"],
+  "reasonIncludes": [],
+  "warnings": [],
+  "project": {
+    "version": 1,
+    "board": "arduino-uno",
+    "parts": [
+      {
+        "id": "uno",
+        "type": "arduino-uno",
+        "x": 0,
+        "y": 200,
+        "rotation": 0,
+        "props": {}
+      },
+      {
+        "id": "drvX",
+        "type": "a4988",
+        "x": 330,
+        "y": -60,
+        "rotation": 0,
+        "props": {
+          "stepsPerRev": 200
+        }
+      },
+      {
+        "id": "drvY",
+        "type": "a4988",
+        "x": 520,
+        "y": -60,
+        "rotation": 0,
+        "props": {
+          "stepsPerRev": 200
+        }
+      },
+      {
+        "id": "servo1",
+        "type": "servo",
+        "x": 710,
+        "y": -120,
+        "rotation": 0,
+        "props": {}
+      }
+    ],
+    "wires": [
+      {
+        "id": "w1",
+        "from": {
+          "part": "drvX",
+          "pin": "STEP"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "2"
+        },
+        "color": "green",
+        "points": []
+      },
+      {
+        "id": "w2",
+        "from": {
+          "part": "drvX",
+          "pin": "DIR"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "5"
+        },
+        "color": "blue",
+        "points": []
+      },
+      {
+        "id": "w3",
+        "from": {
+          "part": "drvX",
+          "pin": "VDD"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "5V"
+        },
+        "color": "red",
+        "points": []
+      },
+      {
+        "id": "w4",
+        "from": {
+          "part": "drvX",
+          "pin": "VMOT"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "VIN"
+        },
+        "color": "red",
+        "points": []
+      },
+      {
+        "id": "w5",
+        "from": {
+          "part": "drvX",
+          "pin": "GND.1"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "GND.2"
+        },
+        "color": "black",
+        "points": []
+      },
+      {
+        "id": "w6",
+        "from": {
+          "part": "drvX",
+          "pin": "GND.2"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "GND.3"
+        },
+        "color": "black",
+        "points": []
+      },
+      {
+        "id": "w7",
+        "from": {
+          "part": "drvX",
+          "pin": "SLP"
+        },
+        "to": {
+          "part": "drvX",
+          "pin": "RST"
+        },
+        "color": "white",
+        "points": []
+      },
+      {
+        "id": "w8",
+        "from": {
+          "part": "drvY",
+          "pin": "STEP"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "3"
+        },
+        "color": "green",
+        "points": []
+      },
+      {
+        "id": "w9",
+        "from": {
+          "part": "drvY",
+          "pin": "DIR"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "6"
+        },
+        "color": "blue",
+        "points": []
+      },
+      {
+        "id": "w10",
+        "from": {
+          "part": "drvY",
+          "pin": "VDD"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "5V"
+        },
+        "color": "red",
+        "points": []
+      },
+      {
+        "id": "w11",
+        "from": {
+          "part": "drvY",
+          "pin": "VMOT"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "VIN"
+        },
+        "color": "red",
+        "points": []
+      },
+      {
+        "id": "w12",
+        "from": {
+          "part": "drvY",
+          "pin": "GND.1"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "GND.2"
+        },
+        "color": "black",
+        "points": []
+      },
+      {
+        "id": "w13",
+        "from": {
+          "part": "drvY",
+          "pin": "GND.2"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "GND.3"
+        },
+        "color": "black",
+        "points": []
+      },
+      {
+        "id": "w14",
+        "from": {
+          "part": "drvY",
+          "pin": "SLP"
+        },
+        "to": {
+          "part": "drvY",
+          "pin": "RST"
+        },
+        "color": "white",
+        "points": []
+      },
+      {
+        "id": "w15",
+        "from": {
+          "part": "servo1",
+          "pin": "PWM"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "9"
+        },
+        "color": "green",
+        "points": []
+      },
+      {
+        "id": "w16",
+        "from": {
+          "part": "servo1",
+          "pin": "V+"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "5V"
+        },
+        "color": "red",
+        "points": []
+      },
+      {
+        "id": "w17",
+        "from": {
+          "part": "servo1",
+          "pin": "GND"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "GND.1"
+        },
+        "color": "black",
+        "points": []
+      }
+    ],
+    "code": "// XY plotter: draw a 40 mm square, then a five-pointed star, with a pen on two belt axes.\n// Each A4988 turns a NEMA 17; a GT2 belt on a 20-tooth pulley moves 40 mm per turn,\n// 200 full steps per turn, so 5 steps per millimetre. An SG90 lifts the pen.\n#include <Servo.h>\n\nconst int X_STEP = 2, X_DIR = 5, Y_STEP = 3, Y_DIR = 6;\nconst int PEN_PIN = 9, PEN_UP = 120, PEN_DOWN = 60;\nconst float STEPS_PER_MM = 5.0;\nServo pen;\n\n// Each A4988 takes one step on a rising edge of STEP, in the direction DIR gives.\n// delayMicroseconds() only waits up to 16383 us, so long waits go through delay().\nvoid wait(unsigned long us) {\n  if (us > 16000) delay(us / 1000);\n  else delayMicroseconds(us);\n}\n\nvoid pulse(int stepPin) {\n  digitalWrite(stepPin, HIGH);\n  delayMicroseconds(2);\n  digitalWrite(stepPin, LOW);\n}\n\n// Where each axis is, in steps from home.\nlong posX = 0, posY = 0;\n\n// Move both axes in a straight line to (x, y) in steps (Bresenham's line algorithm):\n// the longer axis steps every time, the shorter one when its error builds up past half.\nvoid lineTo(long x, long y, unsigned long usPerStep) {\n  long dx = abs(x - posX), dy = abs(y - posY);\n  digitalWrite(X_DIR, x >= posX ? HIGH : LOW);\n  digitalWrite(Y_DIR, y >= posY ? HIGH : LOW);\n  int sx = x >= posX ? 1 : -1, sy = y >= posY ? 1 : -1;\n  long n = max(dx, dy), err = n / 2;\n  for (long i = 0; i < n; i++) {\n    if (dx >= dy) {\n      pulse(X_STEP); posX += sx;\n      err -= dy;\n      if (err < 0) { pulse(Y_STEP); posY += sy; err += dx; }\n    } else {\n      pulse(Y_STEP); posY += sy;\n      err -= dx;\n      if (err < 0) { pulse(X_STEP); posX += sx; err += dy; }\n    }\n    wait(usPerStep);\n  }\n}\n\nvoid penUp() { pen.write(PEN_UP); delay(250); }\nvoid penDown() { pen.write(PEN_DOWN); delay(250); }\n\n// Move the pen to (x, y) in millimetres from home at 2000 us per step (about 100 mm/s).\nvoid moveMm(float x, float y) {\n  lineTo(lround(x * STEPS_PER_MM), lround(y * STEPS_PER_MM), 2000);\n}\n\nvoid setup() {\n  Serial.begin(115200);\n  int outs[] = {X_STEP, X_DIR, Y_STEP, Y_DIR};\n  for (int p : outs) pinMode(p, OUTPUT);\n  pen.attach(PEN_PIN);\n  penUp();\n\n  // A 40 mm square with its corner at (10, 10).\n  moveMm(10, 10);\n  penDown();\n  moveMm(50, 10);\n  moveMm(50, 50);\n  moveMm(10, 50);\n  moveMm(10, 10);\n  penUp();\n  Serial.println(\"square done\");\n\n  // A star: five points on a 20 mm circle around (110, 30), visited every second point.\n  for (int i = 0; i <= 5; i++) {\n    float a = (i * 2 % 5) * 2 * PI / 5 - PI / 2;\n    moveMm(110 + 20 * cos(a), 30 + 20 * sin(a));\n    if (i == 0) penDown();\n  }\n  penUp();\n  moveMm(0, 0);\n  Serial.println(\"star done\");\n}\n\nvoid loop() {}\n",
+    "robot": {
+      "version": 2,
+      "name": "XY plotter",
+      "bodies": [
+        {
+          "id": "frame",
+          "at": [0, 0, 0],
+          "parts": [
+            {
+              "id": "x-motor",
+              "part": "stepper-nema17",
+              "at": [-0.15000000000000002, 0.07, 0.16],
+              "rot": [0, 0, 0],
+              "link": {
+                "driver": "drvX"
+              }
+            },
+            {
+              "id": "y-motor",
+              "part": "stepper-nema17",
+              "at": [-0.18, 0.035, -0.13],
+              "rot": [0, 0, 0],
+              "link": {
+                "driver": "drvY"
+              }
+            },
+            {
+              "id": "y-axis",
+              "part": "axis-belt-300",
+              "at": [-0.18, 0.012, -0.13],
+              "rot": [0, -90, 0]
+            },
+            {
+              "id": "uno",
+              "part": "board-uno",
+              "at": [-0.26, 0.002, 0],
+              "rot": [0, 0, 0]
+            }
+          ],
+          "custom": [
+            {
+              "shape": "box",
+              "size": [0.44, 0.02, 0.02],
+              "at": [0, 0.01, -0.15000000000000002],
+              "rot": [0, 0, 0],
+              "color": "#b8bec6",
+              "collide": true,
+              "weight": 1,
+              "displace": 1,
+              "mass": 0.14256000000000002
+            },
+            {
+              "shape": "box",
+              "size": [0.44, 0.02, 0.02],
+              "at": [0, 0.01, 0.15000000000000002],
+              "rot": [0, 0, 0],
+              "color": "#b8bec6",
+              "collide": true,
+              "weight": 1,
+              "displace": 1,
+              "mass": 0.14256000000000002
+            },
+            {
+              "shape": "box",
+              "size": [0.02, 0.02, 0.32],
+              "at": [-0.18, 0.01, 0],
+              "rot": [0, 0, 0],
+              "color": "#b8bec6",
+              "collide": true,
+              "weight": 1,
+              "displace": 1,
+              "mass": 0.10368000000000001
+            },
+            {
+              "shape": "box",
+              "size": [0.02, 0.02, 0.32],
+              "at": [0.18, 0.01, 0],
+              "rot": [0, 0, 0],
+              "color": "#b8bec6",
+              "collide": true,
+              "weight": 1,
+              "displace": 1,
+              "mass": 0.10368000000000001
+            }
+          ],
+          "fixedRotation": false
+        },
+        {
+          "id": "y-gantry",
+          "at": [-0.1, 0.07, -0.1],
+          "parts": [
+            {
+              "id": "x-axis",
+              "part": "axis-plotter-200",
+              "at": [-0.02, 0, 0],
+              "rot": [0, 0, 0]
+            }
+          ],
+          "custom": [
+            {
+              "shape": "box",
+              "size": [0.02, 0.05, 0.02],
+              "at": [-0.06, -0.025, 0],
+              "rot": [0, 0, 0],
+              "color": "#b8bec6",
+              "collide": true,
+              "weight": 1,
+              "displace": 1,
+              "mass": 0.016200000000000003
+            },
+            {
+              "shape": "box",
+              "size": [0.02, 0.05, 0.02],
+              "at": [0.26, -0.025, 0],
+              "rot": [0, 0, 0],
+              "color": "#b8bec6",
+              "collide": true,
+              "weight": 1,
+              "displace": 1,
+              "mass": 0.016200000000000003
+            }
+          ],
+          "fixedRotation": false
+        },
+        {
+          "id": "x-carriage",
+          "at": [-0.1, 0.092, -0.1],
+          "parts": [
+            {
+              "id": "lift-servo",
+              "part": "servo-sg90",
+              "at": [-0.02, 0, 0.03],
+              "rot": [0, 0, 0],
+              "link": {
+                "motor": "servo1"
+              }
+            }
+          ],
+          "custom": [
+            {
+              "shape": "box",
+              "size": [0.04, 0.01, 0.05],
+              "at": [0, 0, 0],
+              "rot": [0, 0, 0],
+              "color": "#b8bec6",
+              "collide": true,
+              "weight": 1,
+              "displace": 1,
+              "mass": 0.016200000000000003
+            },
+            {
+              "shape": "box",
+              "size": [0.01, 0.0395, 0.01],
+              "at": [-0.035, -0.01475, 0],
+              "rot": [0, 0, 0],
+              "color": "#b8bec6",
+              "collide": true,
+              "weight": 1,
+              "displace": 1,
+              "mass": 0.0031995
+            }
+          ],
+          "fixedRotation": false
+        },
+        {
+          "id": "pen",
+          "at": [-0.12000000000000001, 0.0625, -0.1],
+          "parts": [
+            {
+              "id": "pen",
+              "part": "head-pen",
+              "at": [0, 0, 0],
+              "rot": [0, 0, 0]
+            }
+          ],
+          "custom": [],
+          "fixedRotation": false
+        }
+      ],
+      "joints": [
+        {
+          "id": "y",
+          "type": "prismatic",
+          "parent": "frame",
+          "child": "y-gantry",
+          "anchor": [-0.1, 0.07, -0.1],
+          "axis": [0, 0, 1],
+          "limits": [-0.002, 0.202],
+          "drive": {
+            "motor": "y-motor",
+            "input": "drvY",
+            "lead": 0.04
+          }
+        },
+        {
+          "id": "x",
+          "type": "prismatic",
+          "parent": "y-gantry",
+          "child": "x-carriage",
+          "anchor": [-0.1, 0.092, -0.1],
+          "axis": [1, 0, 0],
+          "limits": [-0.002, 0.202],
+          "drive": {
+            "motor": "x-motor",
+            "input": "drvX",
+            "lead": 0.04
+          }
+        },
+        {
+          "id": "lift",
+          "type": "prismatic",
+          "parent": "x-carriage",
+          "child": "pen",
+          "anchor": [-0.12000000000000001, 0.0625, -0.1],
+          "axis": [0, -1, 0],
+          "limits": [-0.003, 0.0005],
+          "drive": {
+            "motor": "lift-servo",
+            "input": "servo1",
+            "lead": 0.012
+          }
+        }
+      ],
+      "fixed": true,
+      "tools": [
+        {
+          "part": "pen",
+          "threshold": 0.1,
+          "on": "above"
+        }
+      ],
+      "belts": [],
+      "launchers": [],
+      "sensors": []
+    },
+    "world": {
+      "version": 1,
+      "name": "Plotter paper",
+      "floor": {
+        "kind": "flat",
+        "size": [1.6, 1.2],
+        "color": "#d6d3d1"
+      },
+      "spawn": {
+        "position": [0, 0],
+        "heading": 0
+      },
+      "sheets": [
+        {
+          "id": "paper",
+          "kind": "paper",
+          "center": [0.04349999999999999, -9.540979117872439e-18],
+          "size": [0.297, 0.21],
+          "top": 0.012,
+          "thickness": 0.002,
+          "color": "#fbfaf5"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,689 @@
+{
+  "version": 1,
+  "board": "arduino-uno",
+  "parts": [
+    {
+      "id": "uno",
+      "type": "arduino-uno",
+      "x": 0,
+      "y": 200,
+      "rotation": 0,
+      "props": {}
+    },
+    {
+      "id": "servo1",
+      "type": "servo",
+      "x": 330,
+      "y": -120,
+      "rotation": 0,
+      "props": {}
+    },
+    {
+      "id": "servo2",
+      "type": "servo",
+      "x": 520,
+      "y": -120,
+      "rotation": 0,
+      "props": {}
+    },
+    {
+      "id": "servo3",
+      "type": "servo",
+      "x": 710,
+      "y": -120,
+      "rotation": 0,
+      "props": {}
+    },
+    {
+      "id": "servo4",
+      "type": "servo",
+      "x": 330,
+      "y": 10,
+      "rotation": 0,
+      "props": {}
+    },
+    {
+      "id": "servo5",
+      "type": "servo",
+      "x": 520,
+      "y": 10,
+      "rotation": 0,
+      "props": {}
+    }
+  ],
+  "wires": [
+    {
+      "id": "w1",
+      "from": {
+        "part": "servo1",
+        "pin": "PWM"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "3"
+      },
+      "color": "green",
+      "points": []
+    },
+    {
+      "id": "w2",
+      "from": {
+        "part": "servo1",
+        "pin": "V+"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "5V"
+      },
+      "color": "red",
+      "points": []
+    },
+    {
+      "id": "w3",
+      "from": {
+        "part": "servo1",
+        "pin": "GND"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "GND.1"
+      },
+      "color": "black",
+      "points": []
+    },
+    {
+      "id": "w4",
+      "from": {
+        "part": "servo2",
+        "pin": "PWM"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "5"
+      },
+      "color": "green",
+      "points": []
+    },
+    {
+      "id": "w5",
+      "from": {
+        "part": "servo2",
+        "pin": "V+"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "5V"
+      },
+      "color": "red",
+      "points": []
+    },
+    {
+      "id": "w6",
+      "from": {
+        "part": "servo2",
+        "pin": "GND"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "GND.1"
+      },
+      "color": "black",
+      "points": []
+    },
+    {
+      "id": "w7",
+      "from": {
+        "part": "servo3",
+        "pin": "PWM"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "6"
+      },
+      "color": "green",
+      "points": []
+    },
+    {
+      "id": "w8",
+      "from": {
+        "part": "servo3",
+        "pin": "V+"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "5V"
+      },
+      "color": "red",
+      "points": []
+    },
+    {
+      "id": "w9",
+      "from": {
+        "part": "servo3",
+        "pin": "GND"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "GND.1"
+      },
+      "color": "black",
+      "points": []
+    },
+    {
+      "id": "w10",
+      "from": {
+        "part": "servo4",
+        "pin": "PWM"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "9"
+      },
+      "color": "green",
+      "points": []
+    },
+    {
+      "id": "w11",
+      "from": {
+        "part": "servo4",
+        "pin": "V+"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "5V"
+      },
+      "color": "red",
+      "points": []
+    },
+    {
+      "id": "w12",
+      "from": {
+        "part": "servo4",
+        "pin": "GND"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "GND.1"
+      },
+      "color": "black",
+      "points": []
+    },
+    {
+      "id": "w13",
+      "from": {
+        "part": "servo5",
+        "pin": "PWM"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "10"
+      },
+      "color": "green",
+      "points": []
+    },
+    {
+      "id": "w14",
+      "from": {
+        "part": "servo5",
+        "pin": "V+"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "5V"
+      },
+      "color": "red",
+      "points": []
+    },
+    {
+      "id": "w15",
+      "from": {
+        "part": "servo5",
+        "pin": "GND"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "GND.1"
+      },
+      "color": "black",
+      "points": []
+    }
+  ],
+  "code": "// Chess robot: play the move e2-e4 with the 5-servo arm on a fixed board, no camera.\n// Only the four middle files (c-f) and the first four ranks are in reach, so the board is a\n// 4 x 4 corner of squares of 25 mm: c1's centre is at x 100 mm, z -37.5 mm; files run toward\n// +z and ranks toward +x (away from the arm). The program knows where\n// every piece starts: \"scripted recognition\", the board state lives in the sketch.\n// Servos: base D3, shoulder D5, elbow D6, wrist D9, gripper D10 (Servo.h, 90 = rest pose).\n// Lengths in mm: shoulder 70 above the floor, upper arm 120, forearm 120, the wrist link 30\n// and the gripper 40 from the wrist to the middle of the jaws.\n#include <Servo.h>\n\nconst float SHOULDER_Y = 70, UPPER = 120, FORE = 120, WRIST = 30, REACH = 40;\nconst int OPEN = 90, CLOSED = 130;\nServo base, shoulder, elbow, wrist, grip;\n\n// Where the jaws are now (mm, robot frame: x forward, y up, z to the right).\nfloat cx = FORE, cy = SHOULDER_Y + UPPER - WRIST - REACH, cz = 0;\n\n// Inverse kinematics: servo angles that put the jaws at (x, y, z), gripper pointing down.\nbool solve(float x, float y, float z, float out[4]) {\n  float yaw = atan2(-z, x);                  // turn the base toward the point\n  float r = sqrt(x * x + z * z);             // distance out from the base axis\n  float h = y + WRIST + REACH - SHOULDER_Y;  // wrist joint height above the shoulder\n  float c2 = (r * r + h * h - UPPER * UPPER - FORE * FORE) / (2 * UPPER * FORE);\n  if (c2 < -1 || c2 > 1) return false;       // out of reach\n  float t2 = -acos(c2);                      // elbow up\n  float t1 = atan2(h, r) - atan2(FORE * sin(t2), UPPER + FORE * cos(t2));\n  out[0] = 90 + degrees(yaw);\n  out[1] = degrees(t1);\n  out[2] = 180 + degrees(t2);\n  out[3] = 90 - degrees(t1 + t2);            // keep the gripper vertical\n  return true;\n}\n\n// Move the jaws in a straight line to (x, y, z), 5 mm at a time.\nvoid moveTo(float x, float y, float z) {\n  float d = sqrt(sq(x - cx) + sq(y - cy) + sq(z - cz));\n  int n = max(1, (int)ceil(d / 5));\n  for (int i = 1; i <= n; i++) {\n    float a[4];\n    float k = (float)i / n;\n    if (!solve(cx + (x - cx) * k, cy + (y - cy) * k, cz + (z - cz) * k, a)) {\n      Serial.println(\"out of reach\");\n      return;\n    }\n    base.write(a[0]);\n    shoulder.write(a[1]);\n    elbow.write(a[2]);\n    wrist.write(a[3]);\n    delay(40);\n  }\n  cx = x; cy = y; cz = z;\n  delay(300);\n}\n\nvoid gripTo(int angle) {\n  grip.write(angle);\n  delay(500);\n}\n\n// Centre of a square like \"e2\" in the arm's frame, mm.\n// Step 2: turn a file letter and a rank digit into millimetres.\nfloat fileZ(char file) { return 0; }\nfloat rankX(char rank) { return 100; }\n\n// Pick the piece on one square and put it on another: approach from above, grip, lift\n// over the other pieces, carry, lower, release.\nvoid playMove(const char *from, const char *to) {\n  float fx = rankX(from[1]), fz = fileZ(from[0]);\n  float tx = rankX(to[1]), tz = fileZ(to[0]);\n  // Jaws' height: the middle of a 29 mm pawn, and clear of the other pieces.\n  const float GRAB = 14.5, OVER = 75;\n  moveTo(fx, OVER, fz);\n  moveTo(fx, GRAB, fz);\n  gripTo(CLOSED);\n  moveTo(fx, OVER, fz);\n  moveTo(tx, OVER, tz);\n  moveTo(tx, GRAB + 1, tz);\n  gripTo(OPEN);\n  moveTo(tx, OVER, tz);\n}\n\nvoid setup() {\n  Serial.begin(115200);\n  base.attach(3);\n  shoulder.attach(5);\n  elbow.attach(6);\n  wrist.attach(9);\n  grip.attach(10);\n  gripTo(OPEN);\n  playMove(\"e2\", \"e4\");\n  Serial.println(\"e2-e4\");\n}\n\nvoid loop() {}\n",
+  "robot": {
+    "version": 2,
+    "name": "5-servo arm with gripper",
+    "bodies": [
+      {
+        "id": "base",
+        "at": [0, 0, 0],
+        "parts": [
+          {
+            "id": "base",
+            "part": "base-turntable",
+            "at": [0, 0.01, 0],
+            "rot": [0, 0, 0]
+          },
+          {
+            "id": "yaw-servo",
+            "part": "servo-mg996r",
+            "at": [-0.0102, 0.0212, 0],
+            "rot": [0, 0, 0],
+            "link": {
+              "motor": "servo1"
+            }
+          },
+          {
+            "id": "uno",
+            "part": "board-uno",
+            "at": [-0.09, 0.002, 0],
+            "rot": [0, 0, 0]
+          }
+        ],
+        "custom": [],
+        "fixedRotation": false
+      },
+      {
+        "id": "turret",
+        "at": [0, 0.045, 0],
+        "parts": [
+          {
+            "id": "shoulder-servo",
+            "part": "servo-mg996r",
+            "at": [0, 0.02500000000000001, -0.022],
+            "rot": [90, 0, 0],
+            "link": {
+              "motor": "servo2"
+            }
+          }
+        ],
+        "custom": [
+          {
+            "shape": "box",
+            "size": [0.06, 0.006, 0.06],
+            "at": [0, 0, 0],
+            "rot": [0, 0, 0],
+            "color": "#2c3e50",
+            "collide": true,
+            "weight": 1,
+            "displace": 1,
+            "mass": 0.05832
+          },
+          {
+            "shape": "box",
+            "size": [0.04, 0.035, 0.004],
+            "at": [0, 0.0175, 0.012],
+            "rot": [0, 0, 0],
+            "color": "#b8bec6",
+            "collide": true,
+            "weight": 1,
+            "displace": 1,
+            "mass": 0.015120000000000001
+          }
+        ],
+        "fixedRotation": false
+      },
+      {
+        "id": "upper",
+        "at": [0, 0.07, 0],
+        "parts": [
+          {
+            "id": "upper-link",
+            "part": "link-120",
+            "at": [0, 0, 0],
+            "rot": [0, 0, 90]
+          },
+          {
+            "id": "elbow-servo",
+            "part": "servo-mg996r",
+            "at": [0, 0.12, -0.02],
+            "rot": [90, 0, 0],
+            "link": {
+              "motor": "servo3"
+            }
+          }
+        ],
+        "custom": [],
+        "fixedRotation": false
+      },
+      {
+        "id": "fore",
+        "at": [0, 0.19, 0],
+        "parts": [
+          {
+            "id": "fore-link",
+            "part": "link-120",
+            "at": [0, 0, 0],
+            "rot": [0, 0, 0]
+          },
+          {
+            "id": "wrist-servo",
+            "part": "servo-sg90",
+            "at": [0.12, 0, -0.012],
+            "rot": [90, 0, 0],
+            "link": {
+              "motor": "servo4"
+            }
+          }
+        ],
+        "custom": [],
+        "fixedRotation": false
+      },
+      {
+        "id": "wrist",
+        "at": [0.12, 0.19, 0],
+        "parts": [],
+        "custom": [
+          {
+            "shape": "box",
+            "size": [0.012, 0.03, 0.004],
+            "at": [0, -0.015, 0],
+            "rot": [0, 0, 0],
+            "color": "#b8bec6",
+            "collide": true,
+            "weight": 1,
+            "displace": 1,
+            "mass": 0.003888
+          }
+        ],
+        "fixedRotation": false
+      },
+      {
+        "id": "palm",
+        "at": [0.12, 0.16, 0],
+        "parts": [
+          {
+            "id": "grip-servo",
+            "part": "servo-sg90",
+            "at": [0, -0.012, 0],
+            "rot": [90, 0, 0],
+            "link": {
+              "motor": "servo5"
+            }
+          }
+        ],
+        "custom": [
+          {
+            "shape": "box",
+            "size": [0.03, 0.006, 0.06],
+            "at": [0, -0.003, 0],
+            "rot": [0, 0, 0],
+            "color": "#b8bec6",
+            "collide": true,
+            "weight": 1,
+            "displace": 1,
+            "mass": 0.02916
+          }
+        ],
+        "fixedRotation": false
+      },
+      {
+        "id": "jaw-l",
+        "at": [0.12, 0.12, -0.024],
+        "parts": [
+          {
+            "id": "jaw-l",
+            "part": "gripper-jaw",
+            "at": [0, 0, 0],
+            "rot": [0, 0, 0]
+          }
+        ],
+        "custom": [],
+        "fixedRotation": false
+      },
+      {
+        "id": "jaw-r",
+        "at": [0.12, 0.12, 0.024],
+        "parts": [
+          {
+            "id": "jaw-r",
+            "part": "gripper-jaw",
+            "at": [0, 0, 0],
+            "rot": [0, 180, 0]
+          }
+        ],
+        "custom": [],
+        "fixedRotation": false
+      }
+    ],
+    "joints": [
+      {
+        "id": "yaw",
+        "type": "revolute",
+        "parent": "base",
+        "child": "turret",
+        "anchor": [0, 0.045, 0],
+        "axis": [0, 1, 0],
+        "limits": [-90, 90],
+        "drive": {
+          "motor": "yaw-servo",
+          "input": "servo1"
+        }
+      },
+      {
+        "id": "shoulder",
+        "type": "revolute",
+        "parent": "turret",
+        "child": "upper",
+        "anchor": [0, 0.07, 0],
+        "axis": [0, 0, 1],
+        "limits": [-90, 90],
+        "drive": {
+          "motor": "shoulder-servo",
+          "input": "servo2"
+        }
+      },
+      {
+        "id": "elbow",
+        "type": "revolute",
+        "parent": "upper",
+        "child": "fore",
+        "anchor": [0, 0.19, 0],
+        "axis": [0, 0, 1],
+        "limits": [-90, 90],
+        "drive": {
+          "motor": "elbow-servo",
+          "input": "servo3"
+        }
+      },
+      {
+        "id": "wrist",
+        "type": "revolute",
+        "parent": "fore",
+        "child": "wrist",
+        "anchor": [0.12, 0.19, 0],
+        "axis": [0, 0, 1],
+        "limits": [-90, 90],
+        "drive": {
+          "motor": "wrist-servo",
+          "input": "servo4"
+        }
+      },
+      {
+        "id": "palm",
+        "type": "fixed",
+        "parent": "wrist",
+        "child": "palm",
+        "anchor": [0.12, 0.16, 0],
+        "axis": [0, 0, 1]
+      },
+      {
+        "id": "jaw-l",
+        "type": "prismatic",
+        "parent": "palm",
+        "child": "jaw-l",
+        "anchor": [0.12, 0.12, -0.024],
+        "axis": [0, 0, 1],
+        "limits": [-0.002, 0.016],
+        "drive": {
+          "motor": "grip-servo",
+          "input": "servo5",
+          "lead": 0.1
+        }
+      },
+      {
+        "id": "jaw-r",
+        "type": "prismatic",
+        "parent": "palm",
+        "child": "jaw-r",
+        "anchor": [0.12, 0.12, 0.024],
+        "axis": [0, 0, -1],
+        "limits": [-0.002, 0.016],
+        "drive": {
+          "motor": "grip-servo",
+          "input": "servo5",
+          "lead": 0.1
+        }
+      }
+    ],
+    "fixed": true,
+    "tools": [],
+    "belts": [],
+    "launchers": [],
+    "sensors": []
+  },
+  "world": {
+    "version": 1,
+    "name": "Chess corner",
+    "floor": {
+      "kind": "flat",
+      "size": [1.6, 1.2],
+      "color": "#e8d9b5",
+      "lines": [
+        {
+          "points": [
+            [0.08750000000000001, -0.0375],
+            [0.1125, -0.0375]
+          ],
+          "width": 0.025,
+          "color": "#6b4f2a"
+        },
+        {
+          "points": [
+            [0.1375, -0.0375],
+            [0.16250000000000003, -0.0375]
+          ],
+          "width": 0.025,
+          "color": "#6b4f2a"
+        },
+        {
+          "points": [
+            [0.1125, -0.012499999999999997],
+            [0.1375, -0.012499999999999997]
+          ],
+          "width": 0.025,
+          "color": "#6b4f2a"
+        },
+        {
+          "points": [
+            [0.1625, -0.012499999999999997],
+            [0.18750000000000003, -0.012499999999999997]
+          ],
+          "width": 0.025,
+          "color": "#6b4f2a"
+        },
+        {
+          "points": [
+            [0.08750000000000001, 0.012500000000000004],
+            [0.1125, 0.012500000000000004]
+          ],
+          "width": 0.025,
+          "color": "#6b4f2a"
+        },
+        {
+          "points": [
+            [0.1375, 0.012500000000000004],
+            [0.16250000000000003, 0.012500000000000004]
+          ],
+          "width": 0.025,
+          "color": "#6b4f2a"
+        },
+        {
+          "points": [
+            [0.1125, 0.03750000000000001],
+            [0.1375, 0.03750000000000001]
+          ],
+          "width": 0.025,
+          "color": "#6b4f2a"
+        },
+        {
+          "points": [
+            [0.1625, 0.03750000000000001],
+            [0.18750000000000003, 0.03750000000000001]
+          ],
+          "width": 0.025,
+          "color": "#6b4f2a"
+        }
+      ]
+    },
+    "spawn": {
+      "position": [0, 0],
+      "heading": 0
+    },
+    "movables": [
+      {
+        "id": "e2",
+        "shape": "cylinder",
+        "radius": 0.012,
+        "height": 0.029,
+        "position": [0.125, 0.0145, 0.012500000000000004],
+        "mass": 0.008,
+        "color": "#f5f0e1",
+        "friction": 0.8
+      },
+      {
+        "id": "c2",
+        "shape": "cylinder",
+        "radius": 0.012,
+        "height": 0.029,
+        "position": [0.125, 0.0145, -0.0375],
+        "mass": 0.008,
+        "color": "#f5f0e1",
+        "friction": 0.8
+      },
+      {
+        "id": "d3",
+        "shape": "cylinder",
+        "radius": 0.012,
+        "height": 0.029,
+        "position": [0.15000000000000002, 0.0145, -0.012499999999999997],
+        "mass": 0.008,
+        "color": "#f5f0e1",
+        "friction": 0.8
+      },
+      {
+        "id": "c1",
+        "shape": "cylinder",
+        "radius": 0.012,
+        "height": 0.034,
+        "position": [0.1, 0.017, -0.0375],
+        "mass": 0.008,
+        "color": "#f5f0e1",
+        "friction": 0.8
+      },
+      {
+        "id": "f1",
+        "shape": "cylinder",
+        "radius": 0.012,
+        "height": 0.034,
+        "position": [0.1, 0.017, 0.03750000000000001],
+        "mass": 0.008,
+        "color": "#f5f0e1",
+        "friction": 0.8
+      }
+    ],
+    "goals": [
+      {
+        "id": "e4",
+        "center": [0.17500000000000002, 0.012500000000000004],
+        "halfSize": [0.0125, 0.0125],
+        "color": "#16a34a"
+      },
+      {
+        "id": "c2-square",
+        "center": [0.125, -0.0375],
+        "halfSize": [0.0125, 0.0125],
+        "color": "#a8a29e"
+      }
+    ]
+  }
+}

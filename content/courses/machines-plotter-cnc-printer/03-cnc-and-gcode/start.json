@@ -1,0 +1,561 @@
+{
+  "version": 1,
+  "board": "arduino-uno",
+  "parts": [
+    {
+      "id": "uno",
+      "type": "arduino-uno",
+      "x": 0,
+      "y": 200,
+      "rotation": 0,
+      "props": {}
+    },
+    {
+      "id": "drvX",
+      "type": "a4988",
+      "x": 330,
+      "y": -60,
+      "rotation": 0,
+      "props": {
+        "stepsPerRev": 200
+      }
+    },
+    {
+      "id": "drvY",
+      "type": "a4988",
+      "x": 520,
+      "y": -60,
+      "rotation": 0,
+      "props": {
+        "stepsPerRev": 200
+      }
+    },
+    {
+      "id": "drvZ",
+      "type": "a4988",
+      "x": 710,
+      "y": -60,
+      "rotation": 0,
+      "props": {
+        "stepsPerRev": 200
+      }
+    }
+  ],
+  "wires": [
+    {
+      "id": "w1",
+      "from": {
+        "part": "drvX",
+        "pin": "STEP"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "2"
+      },
+      "color": "green",
+      "points": []
+    },
+    {
+      "id": "w2",
+      "from": {
+        "part": "drvX",
+        "pin": "DIR"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "5"
+      },
+      "color": "blue",
+      "points": []
+    },
+    {
+      "id": "w3",
+      "from": {
+        "part": "drvX",
+        "pin": "VDD"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "5V"
+      },
+      "color": "red",
+      "points": []
+    },
+    {
+      "id": "w4",
+      "from": {
+        "part": "drvX",
+        "pin": "VMOT"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "VIN"
+      },
+      "color": "red",
+      "points": []
+    },
+    {
+      "id": "w5",
+      "from": {
+        "part": "drvX",
+        "pin": "GND.1"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "GND.2"
+      },
+      "color": "black",
+      "points": []
+    },
+    {
+      "id": "w6",
+      "from": {
+        "part": "drvX",
+        "pin": "GND.2"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "GND.3"
+      },
+      "color": "black",
+      "points": []
+    },
+    {
+      "id": "w7",
+      "from": {
+        "part": "drvX",
+        "pin": "SLP"
+      },
+      "to": {
+        "part": "drvX",
+        "pin": "RST"
+      },
+      "color": "white",
+      "points": []
+    },
+    {
+      "id": "w8",
+      "from": {
+        "part": "drvY",
+        "pin": "STEP"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "3"
+      },
+      "color": "green",
+      "points": []
+    },
+    {
+      "id": "w9",
+      "from": {
+        "part": "drvY",
+        "pin": "DIR"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "6"
+      },
+      "color": "blue",
+      "points": []
+    },
+    {
+      "id": "w10",
+      "from": {
+        "part": "drvY",
+        "pin": "VDD"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "5V"
+      },
+      "color": "red",
+      "points": []
+    },
+    {
+      "id": "w11",
+      "from": {
+        "part": "drvY",
+        "pin": "VMOT"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "VIN"
+      },
+      "color": "red",
+      "points": []
+    },
+    {
+      "id": "w12",
+      "from": {
+        "part": "drvY",
+        "pin": "GND.1"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "GND.2"
+      },
+      "color": "black",
+      "points": []
+    },
+    {
+      "id": "w13",
+      "from": {
+        "part": "drvY",
+        "pin": "GND.2"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "GND.3"
+      },
+      "color": "black",
+      "points": []
+    },
+    {
+      "id": "w14",
+      "from": {
+        "part": "drvY",
+        "pin": "SLP"
+      },
+      "to": {
+        "part": "drvY",
+        "pin": "RST"
+      },
+      "color": "white",
+      "points": []
+    },
+    {
+      "id": "w16",
+      "from": {
+        "part": "drvZ",
+        "pin": "DIR"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "7"
+      },
+      "color": "blue",
+      "points": []
+    },
+    {
+      "id": "w17",
+      "from": {
+        "part": "drvZ",
+        "pin": "VDD"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "5V"
+      },
+      "color": "red",
+      "points": []
+    },
+    {
+      "id": "w18",
+      "from": {
+        "part": "drvZ",
+        "pin": "VMOT"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "VIN"
+      },
+      "color": "red",
+      "points": []
+    },
+    {
+      "id": "w19",
+      "from": {
+        "part": "drvZ",
+        "pin": "GND.1"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "GND.2"
+      },
+      "color": "black",
+      "points": []
+    },
+    {
+      "id": "w20",
+      "from": {
+        "part": "drvZ",
+        "pin": "GND.2"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "GND.3"
+      },
+      "color": "black",
+      "points": []
+    },
+    {
+      "id": "w21",
+      "from": {
+        "part": "drvZ",
+        "pin": "SLP"
+      },
+      "to": {
+        "part": "drvZ",
+        "pin": "RST"
+      },
+      "color": "white",
+      "points": []
+    }
+  ],
+  "code": "// Mini CNC: run a G-code program that engraves the letters \"IO\" into the workpiece.\n// X and Y are belt axes (5 steps per mm); Z is a T8 lead screw (25 steps per mm, positive\n// steps lower the spindle). The bit starts 10 mm above the wood.\nconst int X_STEP = 2, X_DIR = 5, Y_STEP = 3, Y_DIR = 6, Z_STEP = 4, Z_DIR = 7;\nconst float XY_STEPS_PER_MM = 5.0, Z_STEPS_PER_MM = 25.0;\n\n// The program. G0 moves fast with the bit up, G1 cuts at the feed rate F (mm/min).\n// Z is the depth below the starting height: Z10 touches the wood, Z11 cuts 1 mm deep.\nconst char PROGRAM[] PROGMEM =\n  \"G21 G90\\n\"\n  \"G0 Z8\\n\"\n  \"G0 X10 Y10\\n\"     // the I: a line from (10, 10) to (10, 40)\n  \"G1 Z11 F300\\n\"\n  \"G1 Y40 F600\\n\"\n  \"G0 Z8\\n\"\n  \"G0 X25 Y10\\n\"     // the O: a 30 x 20 mm rectangle\n  \"G1 Z11 F300\\n\"\n  \"G1 X45 F600\\n\"\n  \"G1 Y40\\n\"\n  \"G1 X25\\n\"\n  \"G1 Y10\\n\"\n  \"G0 Z0\\n\"\n  \"G0 X0 Y0\\n\"\n  \"M2\\n\";\n\n// Each A4988 takes one step on a rising edge of STEP, in the direction DIR gives.\n// delayMicroseconds() only waits up to 16383 us, so long waits go through delay().\nvoid wait(unsigned long us) {\n  if (us > 16000) delay(us / 1000);\n  else delayMicroseconds(us);\n}\n\nvoid pulse(int stepPin) {\n  digitalWrite(stepPin, HIGH);\n  delayMicroseconds(2);\n  digitalWrite(stepPin, LOW);\n}\n\n// Where each axis is, in steps from home.\nlong posX = 0, posY = 0;\n\n// Move both axes in a straight line to (x, y) in steps (Bresenham's line algorithm):\n// the longer axis steps every time, the shorter one when its error builds up past half.\nvoid lineTo(long x, long y, unsigned long usPerStep) {\n  long dx = abs(x - posX), dy = abs(y - posY);\n  digitalWrite(X_DIR, x >= posX ? HIGH : LOW);\n  digitalWrite(Y_DIR, y >= posY ? HIGH : LOW);\n  int sx = x >= posX ? 1 : -1, sy = y >= posY ? 1 : -1;\n  long n = max(dx, dy), err = n / 2;\n  for (long i = 0; i < n; i++) {\n    if (dx >= dy) {\n      pulse(X_STEP); posX += sx;\n      err -= dy;\n      if (err < 0) { pulse(Y_STEP); posY += sy; err += dx; }\n    } else {\n      pulse(Y_STEP); posY += sy;\n      err -= dx;\n      if (err < 0) { pulse(X_STEP); posX += sx; err += dy; }\n    }\n    wait(usPerStep);\n  }\n}\n\nlong posZ = 0;\nfloat x = 0, y = 0, zmm = 0, feed = 300;\n\nvoid zTo(long z, unsigned long usPerStep) {\n  digitalWrite(Z_DIR, z >= posZ ? HIGH : LOW);\n  while (posZ != z) {\n    pulse(Z_STEP);\n    posZ += z > posZ ? 1 : -1;\n    wait(usPerStep);\n  }\n}\n\n// The number after letter c on the line, or keep if the line has no such word.\nfloat word(const char *line, char c, float keep) {\n  const char *p = strchr(line, c);\n  return p ? atof(p + 1) : keep;\n}\n\nvoid run(const char *line) {\n  // Step 3: read G, F, X, Y and Z from the line with word(); keep the old value if missing.\n  int g = -1;\n  float nx = x, ny = y, nz = zmm;\n  // Rapid moves at 2000 mm/min; cuts at the feed rate. us per step = 60e6 / (mm/min * steps/mm).\n  float rate = g == 0 ? 2000 : feed;\n  if (nz != zmm) zTo(lround(nz * Z_STEPS_PER_MM), 60e6 / (rate * Z_STEPS_PER_MM));\n  if (nx != x || ny != y)\n    lineTo(lround(nx * XY_STEPS_PER_MM), lround(ny * XY_STEPS_PER_MM), 60e6 / (rate * XY_STEPS_PER_MM));\n  Serial.print(\"at X\");\n  Serial.print(posX / XY_STEPS_PER_MM);\n  Serial.print(\" Y\");\n  Serial.println(posY / XY_STEPS_PER_MM);\n  x = nx; y = ny; zmm = nz;\n}\n\nvoid setup() {\n  Serial.begin(115200);\n  int outs[] = {X_STEP, X_DIR, Y_STEP, Y_DIR, Z_STEP, Z_DIR};\n  for (int p : outs) pinMode(p, OUTPUT);\n  char line[48];\n  int n = 0;\n  for (int i = 0;; i++) {\n    char c = pgm_read_byte(PROGRAM + i);\n    if (c == 0) break;\n    if (c == '\\n') {\n      line[n] = 0;\n      Serial.println(line);\n      run(line);\n      n = 0;\n    } else if (n < 47) line[n++] = c;\n  }\n  Serial.println(\"done\");\n}\n\nvoid loop() {}\n",
+  "robot": {
+    "version": 2,
+    "name": "Mini CNC",
+    "bodies": [
+      {
+        "id": "frame",
+        "at": [0, 0, 0],
+        "parts": [
+          {
+            "id": "x-motor",
+            "part": "stepper-nema17",
+            "at": [-0.15000000000000002, 0.16, 0.16],
+            "rot": [0, 0, 0],
+            "link": {
+              "driver": "drvX"
+            }
+          },
+          {
+            "id": "y-motor",
+            "part": "stepper-nema17",
+            "at": [-0.18, 0.035, -0.13],
+            "rot": [0, 0, 0],
+            "link": {
+              "driver": "drvY"
+            }
+          },
+          {
+            "id": "y-axis",
+            "part": "axis-belt-300",
+            "at": [-0.18, 0.012, -0.13],
+            "rot": [0, -90, 0]
+          },
+          {
+            "id": "uno",
+            "part": "board-uno",
+            "at": [-0.26, 0.002, 0],
+            "rot": [0, 0, 0]
+          }
+        ],
+        "custom": [
+          {
+            "shape": "box",
+            "size": [0.44, 0.02, 0.02],
+            "at": [0, 0.01, -0.15000000000000002],
+            "rot": [0, 0, 0],
+            "color": "#b8bec6",
+            "collide": true,
+            "weight": 1,
+            "displace": 1,
+            "mass": 0.14256000000000002
+          },
+          {
+            "shape": "box",
+            "size": [0.44, 0.02, 0.02],
+            "at": [0, 0.01, 0.15000000000000002],
+            "rot": [0, 0, 0],
+            "color": "#b8bec6",
+            "collide": true,
+            "weight": 1,
+            "displace": 1,
+            "mass": 0.14256000000000002
+          },
+          {
+            "shape": "box",
+            "size": [0.02, 0.02, 0.32],
+            "at": [-0.18, 0.01, 0],
+            "rot": [0, 0, 0],
+            "color": "#b8bec6",
+            "collide": true,
+            "weight": 1,
+            "displace": 1,
+            "mass": 0.10368000000000001
+          },
+          {
+            "shape": "box",
+            "size": [0.02, 0.02, 0.32],
+            "at": [0.18, 0.01, 0],
+            "rot": [0, 0, 0],
+            "color": "#b8bec6",
+            "collide": true,
+            "weight": 1,
+            "displace": 1,
+            "mass": 0.10368000000000001
+          }
+        ],
+        "fixedRotation": false
+      },
+      {
+        "id": "y-gantry",
+        "at": [-0.1, 0.16, -0.1],
+        "parts": [
+          {
+            "id": "x-axis",
+            "part": "axis-plotter-200",
+            "at": [-0.02, 0, 0],
+            "rot": [0, 0, 0]
+          }
+        ],
+        "custom": [
+          {
+            "shape": "box",
+            "size": [0.02, 0.14, 0.02],
+            "at": [-0.06, -0.07, 0],
+            "rot": [0, 0, 0],
+            "color": "#b8bec6",
+            "collide": true,
+            "weight": 1,
+            "displace": 1,
+            "mass": 0.04536
+          },
+          {
+            "shape": "box",
+            "size": [0.02, 0.14, 0.02],
+            "at": [0.26, -0.07, 0],
+            "rot": [0, 0, 0],
+            "color": "#b8bec6",
+            "collide": true,
+            "weight": 1,
+            "displace": 1,
+            "mass": 0.04536
+          }
+        ],
+        "fixedRotation": false
+      },
+      {
+        "id": "x-carriage",
+        "at": [-0.1, 0.182, -0.1],
+        "parts": [
+          {
+            "id": "z-motor",
+            "part": "stepper-nema17",
+            "at": [0, 0.04, 0.03],
+            "rot": [0, 0, 0],
+            "link": {
+              "driver": "drvZ"
+            }
+          },
+          {
+            "id": "z-axis",
+            "part": "axis-leadscrew-100",
+            "at": [0, 0.06, 0.07],
+            "rot": [0, 0, -90]
+          }
+        ],
+        "custom": [
+          {
+            "shape": "box",
+            "size": [0.05, 0.012, 0.06],
+            "at": [0, 0, 0],
+            "rot": [0, 0, 0],
+            "color": "#b8bec6",
+            "collide": true,
+            "weight": 1,
+            "displace": 1,
+            "mass": 0.029160000000000002
+          }
+        ],
+        "fixedRotation": false
+      },
+      {
+        "id": "spindle",
+        "at": [-0.1, 0.1, -0.05],
+        "parts": [
+          {
+            "id": "spindle",
+            "part": "spindle-cnc",
+            "at": [0, 0, 0],
+            "rot": [0, 0, 0]
+          }
+        ],
+        "custom": [],
+        "fixedRotation": false
+      }
+    ],
+    "joints": [
+      {
+        "id": "y",
+        "type": "prismatic",
+        "parent": "frame",
+        "child": "y-gantry",
+        "anchor": [-0.1, 0.16, -0.1],
+        "axis": [0, 0, 1],
+        "limits": [-0.002, 0.202],
+        "drive": {
+          "motor": "y-motor",
+          "input": "drvY",
+          "lead": 0.04
+        }
+      },
+      {
+        "id": "x",
+        "type": "prismatic",
+        "parent": "y-gantry",
+        "child": "x-carriage",
+        "anchor": [-0.1, 0.182, -0.1],
+        "axis": [1, 0, 0],
+        "limits": [-0.002, 0.202],
+        "drive": {
+          "motor": "x-motor",
+          "input": "drvX",
+          "lead": 0.04
+        }
+      },
+      {
+        "id": "z",
+        "type": "prismatic",
+        "parent": "x-carriage",
+        "child": "spindle",
+        "anchor": [-0.1, 0.1, -0.05],
+        "axis": [0, -1, 0],
+        "limits": [-0.001, 0.03],
+        "drive": {
+          "motor": "z-motor",
+          "input": "drvZ",
+          "lead": 0.008
+        }
+      }
+    ],
+    "fixed": true,
+    "tools": [
+      {
+        "part": "spindle",
+        "threshold": 0.1,
+        "on": "above"
+      }
+    ],
+    "belts": [],
+    "launchers": [],
+    "sensors": []
+  },
+  "world": {
+    "version": 1,
+    "name": "CNC workpiece",
+    "floor": {
+      "kind": "flat",
+      "size": [1.6, 1.2],
+      "color": "#d6d3d1"
+    },
+    "spawn": {
+      "position": [0, 0],
+      "heading": 0
+    },
+    "sheets": [
+      {
+        "id": "wood",
+        "kind": "wood",
+        "center": [0, 0.05],
+        "size": [0.22, 0.22],
+        "top": 0.03,
+        "thickness": 0.02,
+        "color": "#d9b382"
+      }
+    ]
+  }
+}

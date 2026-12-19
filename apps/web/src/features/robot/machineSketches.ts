@@ -572,7 +572,8 @@ export const TURRET_SKETCH = `// Ball turret: spin up the flywheels, aim and fir
 // Pan servo D3, tilt servo D5 (90 = level, higher aims up), feed servo D6;
 // the flywheels run from the L298N's channel A (ENA D11, IN1 D8, IN2 D7; not D9, whose
 // PWM Servo.h takes over).
-// A 9 m/s ball at 15 degrees lands about 2 m away once air drag is counted.
+// The flywheels at 35% leave a ball at about 4 m/s; at 10 degrees up from 0.13 m it lands
+// about 2 m away once air drag is counted (in a vacuum it would go 2.3 m).
 #include <Servo.h>
 
 const int ENA = 11, IN1 = 8, IN2 = 7;
@@ -595,10 +596,10 @@ void setup() {
   feed.attach(6);
   feed.write(30);
   pan.write(90);
-  tilt.write(90 + 15);
+  tilt.write(90 + 10);
   digitalWrite(IN1, HIGH);
   digitalWrite(IN2, LOW);
-  analogWrite(ENA, 255);  // flywheels to full speed
+  analogWrite(ENA, 90);   // flywheels at 35%
   delay(1500);            // spin up: about 4 time constants of 0.4 s
   for (int i = 0; i < 3; i++) {
     fire();

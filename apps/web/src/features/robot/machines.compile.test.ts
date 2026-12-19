@@ -146,7 +146,10 @@ export const MACHINE_EXPECT: Record<
   },
   "robot-turret": {
     runMs: 5000,
-    rules: [{ type: "objectInZone", object: "launcher:ball1", zone: "target", atEnd: false }],
+    rules: [
+      { type: "objectInZone", object: "launcher:ball1", zone: "target" },
+      { type: "objectInZone", object: "launcher:ball3", zone: "target" },
+    ],
     serial: ["fired 3"],
   },
 };

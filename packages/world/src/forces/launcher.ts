@@ -17,13 +17,16 @@ import { partPoint } from "./tools";
  * Balls are created at setup, parked under the floor and disabled, so the bodies the page
  * draws never change during a run; they are streamed as "projectile" bodies `<part>:ball<n>`.
  *
- * Known limits: no spin (Magnus lift) or wind; the flywheel inertia is a fixed 2·10⁻⁵ kg·m²;
+ * Known limits: no spin (Magnus lift) or wind; on the floor a constant rolling resistance
+ * (C_rr = 0.3) stops the ball; the flywheel inertia is a fixed 2·10⁻⁵ kg·m²;
  * the ball leaves at once rather than rolling through the wheels; a ball fired while the wheels
  * are stopped just drops from the muzzle.
  */
 export const AIR_DENSITY = 1.204;
 const FLYWHEEL_J = 2e-5;
 const PARKED_Y = -50;
+/** Rolling-resistance coefficient of a foam ball on a floor. */
+const ROLLING = 0.3;
 
 export function launcherPlugin(spec: LauncherSpec): WorldPlugin {
   const balls: RigidBody[] = [];
@@ -44,8 +47,9 @@ export function launcherPlugin(spec: LauncherSpec): WorldPlugin {
             .setEnabled(false)
             .setCcdEnabled(true),
         );
+        // A foam ball: little bounce. Rolling resistance is applied in beforeStep.
         w.physics.createCollider(
-          RAPIER.ColliderDesc.ball(radius).setMass(mass).setFriction(0.6).setRestitution(0.3),
+          RAPIER.ColliderDesc.ball(radius).setMass(mass).setFriction(0.8).setRestitution(0.2),
           body,
         );
         w.addBody(`${spec.part}:ball${i + 1}`, "projectile", body);
@@ -54,6 +58,7 @@ export function launcherPlugin(spec: LauncherSpec): WorldPlugin {
     },
     beforeStep(w) {
       const def = w.partPoses.get(spec.part)!.part.def.launcher!;
+      const { radius, mass } = def.ball;
       const duty = Math.max(0, Math.min(1, w.input(spec.flywheel)));
       omega += ((duty * def.noLoadSpeed - omega) * STEP_S) / def.spinUpS;
       const t = w.input(spec.trigger, NaN);
@@ -82,6 +87,15 @@ export function launcherPlugin(spec: LauncherSpec): WorldPlugin {
         const speed = Math.hypot(v.x, v.y, v.z);
         const k = -drag * speed;
         b.addForce({ x: k * v.x, y: k * v.y, z: k * v.z }, true);
+        // Rolling on the floor: resistance C_rr·m·g against the motion (a soft foam ball on
+        // a floor, C_rr ≈ 0.3), so a ball that lands stops within a few tens of centimetres.
+        const ground =
+          b.translation().y - radius < w.floorHeight(b.translation().x, b.translation().z) + 0.002;
+        const flat = Math.hypot(v.x, v.z);
+        if (ground && flat > 1e-3) {
+          const f = (ROLLING * mass * w.spec.gravity) / flat;
+          b.addForce({ x: -f * v.x, y: 0, z: -f * v.z }, true);
+        }
         if (i === fired - 1 && speed > 0.5)
           w.forces.set(`${spec.part}:drag`, {
             at: b.translation(),

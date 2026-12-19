@@ -63,10 +63,23 @@ test.describe("car starters drive", () => {
 
   test("traffic-signs-and-lights: the car waits at the red light, then goes", async ({ page }) => {
     await openAndRun(page, "traffic-signs-and-lights", "robot-traffic-lights");
-    await until(page, 3.5);
-    const x = await telemetry(page, "x");
-    expect(x).toBeLessThan(0.3);
-    expect(await telemetry(page, "speed")).toBeLessThan(0.05);
+    // The panel refreshes 4 times a second while the run goes faster than real time, so a
+    // poll on "time" can overshoot the 4 s green by half a second: read one panel update at
+    // once and wait for a frame between 3 and 4 s.
+    const snapshot = () =>
+      page.getByTestId("telemetry").evaluate((dl) => {
+        const v = (id: string) =>
+          parseFloat(dl.querySelector(`[data-telemetry="${id}"]`)!.textContent!);
+        return { time: v("time"), x: v("x"), speed: v("speed") };
+      });
+    let red = await snapshot();
+    await expect
+      .poll(async () => (red = await snapshot()).time, { timeout: 180_000, intervals: [50] })
+      .toBeGreaterThan(3);
+    // Still red: waiting before its stop line (x 0.25).
+    expect(red.time).toBeLessThan(4);
+    expect(red.x).toBeLessThan(0.3);
+    expect(red.speed).toBeLessThan(0.05);
     // Green at 4 s: it drives on through the crossing.
     await until(page, 8);
     expect(await telemetry(page, "x")).toBeGreaterThan(0.7);

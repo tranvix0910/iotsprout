@@ -2,6 +2,7 @@ import type { Project } from "@iotsprout/circuit";
 import { robotSpec, twoWheelCar, type RobotSpec, type RobotSpecInput } from "@iotsprout/robot";
 import type { WorldSpecInput } from "@iotsprout/world/spec";
 import { SPECIAL_EXAMPLES } from "./specialSamples";
+import { WHEELED_EXAMPLES } from "./wheeledSamples";
 import { NAVIGATION_EXAMPLES } from "./navigationSamples";
 import { LEGGED_EXAMPLES } from "./leggedSamples";
 
@@ -318,6 +319,7 @@ export const ROBOT_EXAMPLES: RobotExample[] = [
     },
   },
   ...SPECIAL_EXAMPLES,
+  ...WHEELED_EXAMPLES,
   ...NAVIGATION_EXAMPLES,
   ...LEGGED_EXAMPLES,
 ];

@@ -59,6 +59,41 @@ export const ROBOT_EXAMPLE_LIST = [
     summary: "Two servos tilt a plate to hold a steel ball in the centre, read by a touch panel.",
   },
   {
+    id: "robot-square",
+    title: "Robot: 2WD car drives a square",
+    summary: "The classic first program: forward, turn 90°, four times, on a practice floor.",
+  },
+  {
+    id: "robot-4wd",
+    title: "Robot: 4WD skid-steer car",
+    summary: "Four driven wheels: drive, then spin in place both ways and see the tyres skid.",
+  },
+  {
+    id: "robot-pid-line",
+    title: "Robot: PID line follower (5 eyes)",
+    summary: "A 5-channel sensor bar and a PD controller follow the hard track's hairpins.",
+  },
+  {
+    id: "robot-scanner",
+    title: "Robot: obstacle avoider with a scanning sonar",
+    summary: "An HC-SR04 on a servo looks left and right and the car turns toward open space.",
+  },
+  {
+    id: "robot-wall",
+    title: "Robot: wall follower",
+    summary: "A side sonar and a PD controller keep the wall on the right at 15 cm.",
+  },
+  {
+    id: "robot-vacuum",
+    title: "Robot: robot vacuum",
+    summary: "A round robot bumps around a living room and stops at the top of the stairs.",
+  },
+  {
+    id: "robot-agv",
+    title: "Robot: warehouse AGV",
+    summary: "A 4WD AGV follows the aisle line and reads the RFID tag at every station.",
+  },
+  {
     id: "robot-micromouse",
     title: "Robot: Micromouse (flood fill)",
     summary:

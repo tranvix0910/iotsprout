@@ -174,6 +174,15 @@ export function staticWorld(spec: WorldSpec, light: boolean): THREE.Group {
     m.position.set(goal.center[0], 0.001, goal.center[1]);
     g.add(m);
   }
+  // RFID floor tags: flat discs just above the floor and goal zones.
+  for (const t of spec.tags) {
+    const m = new THREE.Mesh(
+      new THREE.CircleGeometry(t.radius, 24).rotateX(-Math.PI / 2),
+      new THREE.MeshBasicMaterial({ color: t.color }),
+    );
+    m.position.set(t.position[0], 0.002, t.position[1]);
+    g.add(m);
+  }
   if (spec.water) {
     const m = new THREE.Mesh(
       new THREE.PlaneGeometry(sx, sz).rotateX(-Math.PI / 2),

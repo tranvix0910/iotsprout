@@ -65,9 +65,10 @@ export const customShape = primitive.and(
 /**
  * Where a sensor sits on the robot and which circuit part (sim-core device model) it feeds.
  * The sensor bridge (packages/world/src/sensors/bridge.ts) reads the world for each mount and
- * sets the device's inputs. `position` is in the robot frame on the root body; `yaw` turns the
+ * sets the device's inputs. `position` is in the robot frame at rest; `yaw` turns the
  * sensor about +y (0 faces forward, positive to the left) and `pitch` tilts it (positive up,
- * −90 looks straight down).
+ * −90 looks straight down). `body` (default the root body) is the body the sensor moves with,
+ * e.g. a sonar on a servo-turned head that sweeps with the servo.
  */
 export const sensorMount = z.object({
   part: id,
@@ -89,8 +90,11 @@ export const sensorMount = z.object({
     "lidar",
     "wind",
     "touch-panel",
+    "rfid",
   ]),
   position: vec3.default([0, 0, 0]),
+  /** The robot body the sensor is fixed to; the root body when absent. */
+  body: id.optional(),
   yaw: finite.min(-360).max(360).default(0),
   pitch: finite.min(-90).max(90).default(0),
   /** Encoder: the revolute joint it counts (a wheel, or a free shaft such as a pendulum pivot). */
@@ -99,11 +103,9 @@ export const sensorMount = z.object({
   eyes: z.number().int().min(1).max(16).optional(),
   spacing: finite.positive().max(0.2).optional(),
   /**
-   * Touch panel: the robot body it covers (default the root body). `position` is then the
-   * panel's centre in that body's frame and `size` its full size, m.
+   * Bumper: full size of the contact box, m. Touch panel: the panel's full size, with
+   * `position` its centre in the frame of `body`, the body it covers.
    */
-  body: id.optional(),
-  /** Bumper: full size of the contact box, m. */
   size: z
     .tuple([finite.positive().max(2), finite.positive().max(2), finite.positive().max(2)])
     .optional(),
@@ -320,6 +322,14 @@ export const robotSpec = z
           code: "custom",
           path: [...path, "drive"],
           message: "Only revolute joints can be driven",
+        });
+    });
+    r.sensors.forEach((m, i) => {
+      if (m.body !== undefined && !bodies.has(m.body))
+        ctx.addIssue({
+          code: "custom",
+          path: ["sensors", i, "body"],
+          message: `Unknown body "${m.body}"`,
         });
     });
     const diff = r.differential;

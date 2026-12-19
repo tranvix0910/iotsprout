@@ -403,8 +403,8 @@ function ModelInputs({
           Tilted
         </label>
       )}
-      {part.type === "line-sensor" &&
-        [1, 2, 3].map((n) => (
+      {(part.type === "line-sensor" || part.type === "line-sensor-5") &&
+        (part.type === "line-sensor" ? [1, 2, 3] : [1, 2, 3, 4, 5]).map((n) => (
           <label key={n} className="flex items-center gap-2 text-stone-300">
             <input
               type="checkbox"

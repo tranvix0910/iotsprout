@@ -1,0 +1,888 @@
+{
+  "version": 1,
+  "board": "arduino-uno",
+  "parts": [
+    {
+      "id": "uno",
+      "type": "arduino-uno",
+      "x": 0,
+      "y": 200,
+      "rotation": 0,
+      "props": {}
+    },
+    {
+      "id": "l298n1",
+      "type": "l298n",
+      "x": 230,
+      "y": 0,
+      "rotation": 0,
+      "props": {
+        "enaJumper": false,
+        "enbJumper": false
+      }
+    },
+    {
+      "id": "sonarF",
+      "type": "hc-sr04",
+      "x": 440,
+      "y": 0,
+      "rotation": 0,
+      "props": {}
+    },
+    {
+      "id": "sonarL",
+      "type": "hc-sr04",
+      "x": 600,
+      "y": 0,
+      "rotation": 0,
+      "props": {}
+    },
+    {
+      "id": "sonarR",
+      "type": "hc-sr04",
+      "x": 760,
+      "y": 0,
+      "rotation": 0,
+      "props": {}
+    },
+    {
+      "id": "encL",
+      "type": "wheel-encoder",
+      "x": 440,
+      "y": 260,
+      "rotation": 0,
+      "props": {}
+    },
+    {
+      "id": "encR",
+      "type": "wheel-encoder",
+      "x": 440,
+      "y": 330,
+      "rotation": 0,
+      "props": {}
+    },
+    {
+      "id": "imu1",
+      "type": "mpu6050",
+      "x": 600,
+      "y": 260,
+      "rotation": 0,
+      "props": {}
+    }
+  ],
+  "wires": [
+    {
+      "id": "w1",
+      "from": {
+        "part": "l298n1",
+        "pin": "ENA"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "9"
+      },
+      "color": "green",
+      "points": []
+    },
+    {
+      "id": "w2",
+      "from": {
+        "part": "l298n1",
+        "pin": "IN1"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "8"
+      },
+      "color": "blue",
+      "points": []
+    },
+    {
+      "id": "w3",
+      "from": {
+        "part": "l298n1",
+        "pin": "IN2"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "7"
+      },
+      "color": "orange",
+      "points": []
+    },
+    {
+      "id": "w4",
+      "from": {
+        "part": "l298n1",
+        "pin": "IN3"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "5"
+      },
+      "color": "yellow",
+      "points": []
+    },
+    {
+      "id": "w5",
+      "from": {
+        "part": "l298n1",
+        "pin": "IN4"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "4"
+      },
+      "color": "white",
+      "points": []
+    },
+    {
+      "id": "w6",
+      "from": {
+        "part": "l298n1",
+        "pin": "ENB"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "3"
+      },
+      "color": "purple",
+      "points": []
+    },
+    {
+      "id": "w7",
+      "from": {
+        "part": "l298n1",
+        "pin": "12V"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "VIN"
+      },
+      "color": "red",
+      "points": []
+    },
+    {
+      "id": "w8",
+      "from": {
+        "part": "l298n1",
+        "pin": "GND"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "GND.2"
+      },
+      "color": "black",
+      "points": []
+    },
+    {
+      "id": "w9",
+      "from": {
+        "part": "imu1",
+        "pin": "VCC"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "5V"
+      },
+      "color": "red",
+      "points": []
+    },
+    {
+      "id": "w10",
+      "from": {
+        "part": "imu1",
+        "pin": "GND"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "GND.1"
+      },
+      "color": "black",
+      "points": []
+    },
+    {
+      "id": "w11",
+      "from": {
+        "part": "imu1",
+        "pin": "SDA"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "A4"
+      },
+      "color": "blue",
+      "points": []
+    },
+    {
+      "id": "w12",
+      "from": {
+        "part": "imu1",
+        "pin": "SCL"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "A5"
+      },
+      "color": "yellow",
+      "points": []
+    },
+    {
+      "id": "w13",
+      "from": {
+        "part": "sonarF",
+        "pin": "VCC"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "5V"
+      },
+      "color": "red",
+      "points": []
+    },
+    {
+      "id": "w14",
+      "from": {
+        "part": "sonarF",
+        "pin": "TRIG"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "11"
+      },
+      "color": "green",
+      "points": []
+    },
+    {
+      "id": "w15",
+      "from": {
+        "part": "sonarF",
+        "pin": "ECHO"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "12"
+      },
+      "color": "blue",
+      "points": []
+    },
+    {
+      "id": "w16",
+      "from": {
+        "part": "sonarF",
+        "pin": "GND"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "GND.1"
+      },
+      "color": "black",
+      "points": []
+    },
+    {
+      "id": "w17",
+      "from": {
+        "part": "sonarL",
+        "pin": "VCC"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "5V"
+      },
+      "color": "red",
+      "points": []
+    },
+    {
+      "id": "w18",
+      "from": {
+        "part": "sonarL",
+        "pin": "TRIG"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "A0"
+      },
+      "color": "green",
+      "points": []
+    },
+    {
+      "id": "w19",
+      "from": {
+        "part": "sonarL",
+        "pin": "ECHO"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "A1"
+      },
+      "color": "blue",
+      "points": []
+    },
+    {
+      "id": "w20",
+      "from": {
+        "part": "sonarL",
+        "pin": "GND"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "GND.1"
+      },
+      "color": "black",
+      "points": []
+    },
+    {
+      "id": "w21",
+      "from": {
+        "part": "sonarR",
+        "pin": "VCC"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "5V"
+      },
+      "color": "red",
+      "points": []
+    },
+    {
+      "id": "w22",
+      "from": {
+        "part": "sonarR",
+        "pin": "TRIG"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "A2"
+      },
+      "color": "green",
+      "points": []
+    },
+    {
+      "id": "w23",
+      "from": {
+        "part": "sonarR",
+        "pin": "ECHO"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "A3"
+      },
+      "color": "blue",
+      "points": []
+    },
+    {
+      "id": "w24",
+      "from": {
+        "part": "sonarR",
+        "pin": "GND"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "GND.1"
+      },
+      "color": "black",
+      "points": []
+    },
+    {
+      "id": "w25",
+      "from": {
+        "part": "encL",
+        "pin": "VCC"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "5V"
+      },
+      "color": "red",
+      "points": []
+    },
+    {
+      "id": "w26",
+      "from": {
+        "part": "encL",
+        "pin": "GND"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "GND.1"
+      },
+      "color": "black",
+      "points": []
+    },
+    {
+      "id": "w27",
+      "from": {
+        "part": "encL",
+        "pin": "A"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "2"
+      },
+      "color": "yellow",
+      "points": []
+    },
+    {
+      "id": "w28",
+      "from": {
+        "part": "encL",
+        "pin": "B"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "6"
+      },
+      "color": "white",
+      "points": []
+    },
+    {
+      "id": "w29",
+      "from": {
+        "part": "encR",
+        "pin": "VCC"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "5V"
+      },
+      "color": "red",
+      "points": []
+    },
+    {
+      "id": "w30",
+      "from": {
+        "part": "encR",
+        "pin": "GND"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "GND.1"
+      },
+      "color": "black",
+      "points": []
+    },
+    {
+      "id": "w31",
+      "from": {
+        "part": "encR",
+        "pin": "A"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "10"
+      },
+      "color": "yellow",
+      "points": []
+    },
+    {
+      "id": "w32",
+      "from": {
+        "part": "encR",
+        "pin": "B"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "13"
+      },
+      "color": "white",
+      "points": []
+    }
+  ],
+  "code": "// Micromouse: explore the maze with flood fill and reach the goal square in the middle.\nconst int ENA = 9, IN1 = 8, IN2 = 7, IN3 = 5, IN4 = 4, ENB = 3;\n\n// Speeds -255..255 for each side; a negative speed turns that side backward.\nvoid drive(int left, int right) {\n  left = constrain(left, -255, 255);\n  right = constrain(right, -255, 255);\n  digitalWrite(IN1, left >= 0 ? HIGH : LOW);\n  digitalWrite(IN2, left >= 0 ? LOW : HIGH);\n  digitalWrite(IN3, right >= 0 ? HIGH : LOW);\n  digitalWrite(IN4, right >= 0 ? LOW : HIGH);\n  analogWrite(ENA, abs(left));\n  analogWrite(ENB, abs(right));\n}\n\nvoid driverPins() {\n  int outs[] = {ENA, IN1, IN2, IN3, IN4, ENB};\n  for (int p : outs) pinMode(p, OUTPUT);\n}\n\n// HC-SR04 distance in cm, or 500 when no echo comes back within maxUs (25 ms is 4.3 m).\nlong sonarCm(int trig, int echo, long maxUs = 25000) {\n  digitalWrite(trig, LOW);\n  delayMicroseconds(2);\n  digitalWrite(trig, HIGH);\n  delayMicroseconds(10);\n  digitalWrite(trig, LOW);\n  long us = pulseIn(echo, HIGH, maxUs);\n  return us == 0 ? 500 : us / 58;\n}\n\n// Wheel encoders: channel A of the left wheel on D2 (an interrupt pin), B on D6; the right\n// wheel's A on D10, B on D13. Each counts 2 edges per slot on A: 20 slots give 40 counts a turn.\nconst int ENC_LA = 2, ENC_LB = 6, ENC_RA = 10, ENC_RB = 13;\nvolatile long ticksL = 0, ticksR = 0;\n\nvoid countLeft() {\n  // A changed: A equal to B means the wheel turns backward.\n  ticksL += digitalRead(ENC_LA) == digitalRead(ENC_LB) ? -1 : 1;\n}\n\n// The right encoder's A is on D10, which has no external interrupt on the Uno: the pin-change\n// interrupt of port B (PCINT2) watches it instead.\nISR(PCINT0_vect) {\n  static byte last = 0;\n  byte a = digitalRead(ENC_RA);\n  if (a != last) {\n    last = a;\n    ticksR += a == digitalRead(ENC_RB) ? -1 : 1;\n  }\n}\n\nvoid encoderPins() {\n  int ins[] = {ENC_LA, ENC_LB, ENC_RA, ENC_RB};\n  for (int p : ins) pinMode(p, INPUT);\n  attachInterrupt(digitalPinToInterrupt(ENC_LA), countLeft, CHANGE);\n  PCICR |= 1 << PCIE0;     // pin-change interrupts on port B (D8-D13)\n  PCMSK0 |= 1 << PCINT2;   // D10\n}\n\nvoid readTicks(long &l, long &r) {\n  noInterrupts();\n  l = ticksL;\n  r = ticksR;\n  interrupts();\n}\n\nconst int TRIG_F = 11, ECHO_F = 12, TRIG_L = A0, ECHO_L = A1, TRIG_R = A2, ECHO_R = A3;\n\n// The maze: N x N cells of 18 cm. The goal is the 2 x 2 cells in the middle.\nconst byte N = 6;\nconst float CELL_CM = 18.0;\n// Wheel: 43 mm diameter, 40 encoder counts per turn: 13.51 cm per turn, 0.338 cm per count.\nconst float CM_PER_TICK = 3.14159 * 4.3 / 40;\nconst long CELL_TICKS = (long)(CELL_CM / CM_PER_TICK + 0.5);\n\n// walls[x][y]: bit 0 north, bit 1 east, bit 2 south, bit 3 west. Cell x grows to the east (the\n// mouse's start direction) and y to the south (its right): turning right goes north, east,\n// south, west, so heading + 1 is always the mouse's right.\nbyte walls[N][N];\nbyte dist[N][N];\nconst char DX[4] = {0, 1, 0, -1};\nconst char DY[4] = {-1, 0, 1, 0};\nbyte x = 0, y = 0;\nbyte heading = 1;  // 0 north, 1 east, 2 south, 3 west: the mouse starts facing east (+x)\n\nbool inside(int a, int b) { return a >= 0 && b >= 0 && a < N && b < N; }\n\nvoid setWall(byte cx, byte cy, byte d) {\n  walls[cx][cy] |= 1 << d;\n  int nx = cx + DX[d], ny = cy + DY[d];\n  if (inside(nx, ny)) walls[nx][ny] |= 1 << ((d + 2) % 4);\n}\n\nbool isGoal(byte a, byte b) {\n  return (a == N / 2 - 1 || a == N / 2) && (b == N / 2 - 1 || b == N / 2);\n}\n\n// Flood fill: every cell gets its number of moves to the goal through the walls seen so far.\n// A queue of cells (x * N + y): each cell goes in once, so N * N places are enough.\nbyte queue[N * N];\nvoid flood() {\n  // Step 2: give every cell its number of moves to the goal (dist), starting from the goal cells.\n}\n\n// Echoes from farther than 50 cm are not needed: waiting at most 3 ms keeps the loop fast.\nconst long NEAR_US = 3000;\nlong front() { return sonarCm(TRIG_F, ECHO_F, NEAR_US); }\nlong leftSide() { return sonarCm(TRIG_L, ECHO_L, NEAR_US); }\nlong rightSide() { return sonarCm(TRIG_R, ECHO_R, NEAR_US); }\n\n// A wall is there when its sonar sees one closer than about half a cell. Centred in a cell the\n// walls are 4 cm from the sonars; the next cell's far wall is 22 cm away.\nvoid senseWalls() {\n  long f = front();\n  long l = leftSide();\n  long r = rightSide();\n  if (f < 12) setWall(x, y, heading);\n  if (l < 10) setWall(x, y, (heading + 3) % 4);\n  if (r < 10) setWall(x, y, (heading + 1) % 4);\n}\n\n// MPU6050 gyro on I2C (0x68): yaw rate about its Z axis (up), degrees per second. The mouse\n// adds it up into its heading, so turns are measured, not guessed from the wheels: tyres\n// scrub sideways in a spin, and the encoders then count more than the mouse turned.\n#include <Wire.h>\nconst byte MPU = 0x68;\nfloat yaw = 0;          // degrees, counter-clockwise positive (from the gyro)\nfloat gyroBias = 0;     // degrees per second the gyro reads at rest\nunsigned long lastYawUs = 0;\n\nvoid imuBegin() {\n  Wire.begin();\n  Wire.beginTransmission(MPU);\n  Wire.write(0x6B);\n  Wire.write(0);  // wake up\n  Wire.endTransmission();\n  // A spinning mouse turns faster than the default +-250 deg/s: use +-1000 (32.8 counts each).\n  Wire.beginTransmission(MPU);\n  Wire.write(0x1B);  // GYRO_CONFIG\n  Wire.write(0x10);\n  Wire.endTransmission();\n}\n\nfloat gyroZ() {\n  Wire.beginTransmission(MPU);\n  Wire.write(0x47);  // GYRO_ZOUT_H\n  Wire.endTransmission(false);\n  Wire.requestFrom(MPU, (byte)2);\n  int raw = Wire.read() << 8 | Wire.read();\n  return raw / 32.8;\n}\n\nvoid calibrateGyro() {\n  float sum = 0;\n  for (int i = 0; i < 100; i++) {\n    sum += gyroZ();\n    delay(2);\n  }\n  gyroBias = sum / 100;\n  lastYawUs = micros();\n}\n\nvoid updateYaw() {\n  unsigned long now = micros();\n  yaw += (gyroZ() - gyroBias) * (now - lastYawUs) / 1e6;\n  lastYawUs = now;\n}\n\n// How far the mouse has driven forward in all, in encoder counts (the average of both wheels),\n// and how far it should have. Each cell adds CELL_TICKS to the target, so a few counts lost\n// braking in one cell are made up in the next instead of adding up.\nlong travelled() {\n  long l, r;\n  readTicks(l, r);\n  return (l + r) / 2;\n}\nlong spun = 0;     // counts the wheels moved in spins, which are not forward travel\nlong target = 0;\n\n// The heading the mouse should have: 90 degrees per quarter turn, counter-clockwise positive.\nfloat targetYaw = 0;\n\nvoid brake() {\n  // The L298N shorts each motor with both inputs low and the enable high.\n  digitalWrite(IN1, LOW);\n  digitalWrite(IN2, LOW);\n  digitalWrite(IN3, LOW);\n  digitalWrite(IN4, LOW);\n  analogWrite(ENA, 255);\n  analogWrite(ENB, 255);\n  unsigned long t = millis();\n  while (millis() - t < 120) updateYaw();\n  drive(0, 0);\n}\n\n// Spins in place by a number of quarter turns (positive: right, clockwise from above), until\n// the gyro says the mouse faces the new direction.\nvoid turn(int quarters) {\n  long before = travelled();\n  targetYaw -= 90 * quarters;\n  while (true) {\n    updateYaw();\n    float e = targetYaw - yaw;  // positive: still has to turn left\n    if (abs(e) < 2) break;\n    int speed = constrain(abs(e) * 3, 45, 90);\n    if (e > 0) drive(-speed, speed);\n    else drive(speed, -speed);\n  }\n  brake();\n  spun += travelled() - before;  // a spin moves the wheels opposite ways: not forward travel\n  heading = (heading + 4 + quarters) % 4;\n}\n\n// Drives one cell forward, holding the gyro heading. With a wall right beside it, the mouse\n// also steers to keep 4 cm from it, which corrects drift the gyro cannot see. A wall ahead\n// stops it 4 cm short, centred in the cell, whatever the encoders say.\nvoid forwardOneCell() {\n  target += CELL_TICKS;\n  while (true) {\n    long togo = target - (travelled() - spun);\n    long f = front();\n    if (f >= 2 && f <= 4) break;\n    // The counts say the cell is done. With a wall ahead (under 12 cm), creep on until it is\n    // 4 cm away, so the mouse stops centred even when the wheels slipped a little; a stop a few\n    // cm short would put it off-centre after the next turn and its wheel would rub a side wall.\n    if (togo <= 0 && (f >= 12 || togo < -15)) break;\n    updateYaw();\n    // Heading error: positive means the mouse points right of where it should, so turn left.\n    float steer = (targetYaw - yaw) * 4;\n    // A wall right beside the mouse reads 2-7 cm. Longer readings are a wall's end seen at an\n    // angle through the sonar's cone, or a gap: steering on them would swerve the mouse.\n    long a = leftSide(), b = rightSide();\n    bool wallL = a >= 2 && a <= 7, wallR = b >= 2 && b <= 7;\n    if (wallL && wallR) steer += (a - b) * 3;\n    else if (wallL) steer += (a - 4) * 3;\n    else if (wallR) steer += (4 - b) * 3;\n    steer = constrain(steer, -30, 30);\n    int speed = togo < 10 ? 70 : 110;  // slow down for the end of the cell (and while creeping)\n    drive(speed - steer, speed + steer);\n  }\n  brake();\n  // Against a wall the cell's end is known exactly: start counting the next cell from here.\n  long f = front();\n  if (f <= 6) target = travelled() - spun;\n  x += DX[heading];\n  y += DY[heading];\n}\n\nvoid setup() {\n  Serial.begin(115200);\n  driverPins();\n  // 31 kHz PWM on ENA (D9, timer 1) and ENB (D3, timer 2) instead of 490 Hz: the small N20\n  // motors run smoother and quieter, and the tyres grip better without the torque ripple.\n  TCCR1B = (TCCR1B & 0xF8) | 1;\n  TCCR2B = (TCCR2B & 0xF8) | 1;\n  encoderPins();\n  imuBegin();\n  int trigs[] = {TRIG_F, TRIG_L, TRIG_R};\n  for (int p : trigs) pinMode(p, OUTPUT);\n  pinMode(ECHO_F, INPUT);\n  pinMode(ECHO_L, INPUT);\n  pinMode(ECHO_R, INPUT);\n  // The outer walls are known before the mouse moves.\n  for (byte i = 0; i < N; i++) {\n    setWall(i, 0, 0);\n    setWall(i, N - 1, 2);\n    setWall(0, i, 3);\n    setWall(N - 1, i, 1);\n  }\n  delay(100);\n  calibrateGyro();  // the mouse stands still for this, as after the start button\n  Serial.println(\"exploring\");\n}\n\nvoid loop() {\n  // Step 3: stop in the goal; else sense the walls, flood, turn to the open neighbour with\n  // the lowest distance and drive one cell.\n}\n",
+  "robot": {
+    "version": 2,
+    "name": "Micromouse",
+    "bodies": [
+      {
+        "id": "chassis",
+        "at": [0, 0, 0],
+        "parts": [
+          {
+            "id": "plate",
+            "part": "chassis-micromouse",
+            "at": [0, 0, 0],
+            "rot": [0, 0, 0]
+          },
+          {
+            "id": "motorL",
+            "part": "motor-n20",
+            "at": [0, -0.0065, -0.027],
+            "rot": [0, 90, 0],
+            "link": {
+              "motor": "m1",
+              "driver": "l298n1",
+              "channel": "A"
+            }
+          },
+          {
+            "id": "motorR",
+            "part": "motor-n20",
+            "at": [0, -0.0065, 0.027],
+            "rot": [0, -90, 0],
+            "link": {
+              "motor": "m2",
+              "driver": "l298n1",
+              "channel": "B"
+            }
+          },
+          {
+            "id": "pack",
+            "part": "battery-lipo-2s-1000",
+            "at": [-0.01, 0.0085, 0],
+            "rot": [0, 0, 0]
+          },
+          {
+            "id": "imuMount",
+            "part": "module-mpu6050",
+            "at": [-0.02, 0.0155, 0],
+            "rot": [0, 0, 0]
+          },
+          {
+            "id": "sonarFMount",
+            "part": "sensor-hcsr04",
+            "at": [0.0325, 0.0115, 0],
+            "rot": [0, 0, 0]
+          },
+          {
+            "id": "sonarLMount",
+            "part": "sensor-hcsr04",
+            "at": [0.02, 0.0115, -0.0355],
+            "rot": [0, 90, 0]
+          },
+          {
+            "id": "sonarRMount",
+            "part": "sensor-hcsr04",
+            "at": [0.02, 0.0115, 0.0355],
+            "rot": [0, -90, 0]
+          },
+          {
+            "id": "encLMount",
+            "part": "sensor-encoder",
+            "at": [0, -0.0065, -0.034],
+            "rot": [0, 90, 0]
+          },
+          {
+            "id": "encRMount",
+            "part": "sensor-encoder",
+            "at": [0, -0.0065, 0.034],
+            "rot": [0, 90, 0]
+          }
+        ],
+        "custom": []
+      },
+      {
+        "id": "left",
+        "at": [0, -0.0065, -0.0455],
+        "parts": [
+          {
+            "id": "wheelL",
+            "part": "wheel-43",
+            "at": [0, 0, 0],
+            "rot": [0, 0, 0]
+          }
+        ],
+        "custom": []
+      },
+      {
+        "id": "right",
+        "at": [0, -0.0065, 0.0455],
+        "parts": [
+          {
+            "id": "wheelR",
+            "part": "wheel-43",
+            "at": [0, 0, 0],
+            "rot": [0, 0, 0]
+          }
+        ],
+        "custom": []
+      }
+    ],
+    "joints": [
+      {
+        "id": "left",
+        "type": "revolute",
+        "parent": "chassis",
+        "child": "left",
+        "anchor": [0, -0.0065, -0.0455],
+        "axis": [0, 0, -1],
+        "drive": {
+          "motor": "motorL",
+          "input": "l298n1:A"
+        }
+      },
+      {
+        "id": "right",
+        "type": "revolute",
+        "parent": "chassis",
+        "child": "right",
+        "anchor": [0, -0.0065, 0.0455],
+        "axis": [0, 0, -1],
+        "drive": {
+          "motor": "motorR",
+          "input": "l298n1:B"
+        }
+      }
+    ],
+    "sensors": [
+      {
+        "part": "sonarF",
+        "kind": "sonar",
+        "position": [0.04, 0.0115, 0],
+        "yaw": 0,
+        "pitch": 0,
+        "noise": 1
+      },
+      {
+        "part": "sonarL",
+        "kind": "sonar",
+        "position": [0.02, 0.0115, -0.043],
+        "yaw": 90,
+        "pitch": 0,
+        "noise": 1
+      },
+      {
+        "part": "sonarR",
+        "kind": "sonar",
+        "position": [0.02, 0.0115, 0.043],
+        "yaw": -90,
+        "pitch": 0,
+        "noise": 1
+      },
+      {
+        "part": "encL",
+        "kind": "encoder",
+        "position": [0, 0, 0],
+        "yaw": 0,
+        "pitch": 0,
+        "wheel": "left",
+        "noise": 1
+      },
+      {
+        "part": "encR",
+        "kind": "encoder",
+        "position": [0, 0, 0],
+        "yaw": 0,
+        "pitch": 0,
+        "wheel": "right",
+        "noise": 1
+      },
+      {
+        "part": "imu1",
+        "kind": "imu",
+        "position": [-0.02, 0.0155, 0],
+        "yaw": 0,
+        "pitch": 0,
+        "noise": 1
+      }
+    ],
+    "battery": {
+      "part": "pack"
+    }
+  },
+  "world": {
+    "version": 1,
+    "name": "Maze 6×6 (seed 4)",
+    "floor": {
+      "kind": "flat",
+      "size": [3.16, 3.16]
+    },
+    "walls": [
+      {
+        "from": [0, 0],
+        "to": [1.08, 0],
+        "height": 0.05
+      },
+      {
+        "from": [0, 0],
+        "to": [0, 1.08],
+        "height": 0.05
+      },
+      {
+        "from": [0.18, 0],
+        "to": [0.18, 0.18],
+        "height": 0.05
+      },
+      {
+        "from": [0, 0.36],
+        "to": [0.18, 0.36],
+        "height": 0.05
+      },
+      {
+        "from": [0.18, 0.36],
+        "to": [0.18, 0.54],
+        "height": 0.05
+      },
+      {
+        "from": [0.18, 0.54],
+        "to": [0.18, 0.72],
+        "height": 0.05
+      },
+      {
+        "from": [0, 1.08],
+        "to": [0.18, 1.08],
+        "height": 0.05
+      },
+      {
+        "from": [0.18, 0.18],
+        "to": [0.36, 0.18],
+        "height": 0.05
+      },
+      {
+        "from": [0.18, 0.36],
+        "to": [0.36, 0.36],
+        "height": 0.05
+      },
+      {
+        "from": [0.18, 0.72],
+        "to": [0.36, 0.72],
+        "height": 0.05
+      },
+      {
+        "from": [0.36, 0.72],
+        "to": [0.36, 0.8999999999999999],
+        "height": 0.05
+      },
+      {
+        "from": [0.18, 0.8999999999999999],
+        "to": [0.36, 0.8999999999999999],
+        "height": 0.05
+      },
+      {
+        "from": [0.18, 1.08],
+        "to": [0.36, 1.08],
+        "height": 0.05
+      },
+      {
+        "from": [0.36, 0.18],
+        "to": [0.54, 0.18],
+        "height": 0.05
+      },
+      {
+        "from": [0.36, 0.36],
+        "to": [0.54, 0.36],
+        "height": 0.05
+      },
+      {
+        "from": [0.54, 0.72],
+        "to": [0.54, 0.8999999999999999],
+        "height": 0.05
+      },
+      {
+        "from": [0.54, 0.8999999999999999],
+        "to": [0.54, 1.08],
+        "height": 0.05
+      },
+      {
+        "from": [0.36, 1.08],
+        "to": [0.54, 1.08],
+        "height": 0.05
+      },
+      {
+        "from": [0.54, 0.18],
+        "to": [0.72, 0.18],
+        "height": 0.05
+      },
+      {
+        "from": [0.54, 0.36],
+        "to": [0.72, 0.36],
+        "height": 0.05
+      },
+      {
+        "from": [0.72, 0.36],
+        "to": [0.72, 0.54],
+        "height": 0.05
+      },
+      {
+        "from": [0.72, 0.72],
+        "to": [0.72, 0.8999999999999999],
+        "height": 0.05
+      },
+      {
+        "from": [0.54, 1.08],
+        "to": [0.72, 1.08],
+        "height": 0.05
+      },
+      {
+        "from": [0.72, 0.18],
+        "to": [0.8999999999999999, 0.18],
+        "height": 0.05
+      },
+      {
+        "from": [0.8999999999999999, 0.18],
+        "to": [0.8999999999999999, 0.36],
+        "height": 0.05
+      },
+      {
+        "from": [0.72, 0.54],
+        "to": [0.8999999999999999, 0.54],
+        "height": 0.05
+      },
+      {
+        "from": [0.8999999999999999, 0.54],
+        "to": [0.8999999999999999, 0.72],
+        "height": 0.05
+      },
+      {
+        "from": [0.8999999999999999, 0.72],
+        "to": [0.8999999999999999, 0.8999999999999999],
+        "height": 0.05
+      },
+      {
+        "from": [0.72, 0.8999999999999999],
+        "to": [0.8999999999999999, 0.8999999999999999],
+        "height": 0.05
+      },
+      {
+        "from": [0.72, 1.08],
+        "to": [0.8999999999999999, 1.08],
+        "height": 0.05
+      },
+      {
+        "from": [1.08, 0],
+        "to": [1.08, 0.18],
+        "height": 0.05
+      },
+      {
+        "from": [1.08, 0.18],
+        "to": [1.08, 0.36],
+        "height": 0.05
+      },
+      {
+        "from": [1.08, 0.36],
+        "to": [1.08, 0.54],
+        "height": 0.05
+      },
+      {
+        "from": [1.08, 0.54],
+        "to": [1.08, 0.72],
+        "height": 0.05
+      },
+      {
+        "from": [1.08, 0.72],
+        "to": [1.08, 0.8999999999999999],
+        "height": 0.05
+      },
+      {
+        "from": [1.08, 0.8999999999999999],
+        "to": [1.08, 1.08],
+        "height": 0.05
+      },
+      {
+        "from": [0.8999999999999999, 1.08],
+        "to": [1.08, 1.08],
+        "height": 0.05
+      }
+    ],
+    "spawn": {
+      "position": [0.09, 0.09],
+      "heading": 0
+    },
+    "goals": [
+      {
+        "id": "goal",
+        "center": [0.54, 0.54],
+        "halfSize": [0.18, 0.18]
+      }
+    ]
+  }
+}

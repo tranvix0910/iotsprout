@@ -1,0 +1,459 @@
+{
+  "about": "CM_PER_TICK uses a 60 mm wheel instead of 65 mm: every distance is 8% short, so the car drives past the target.",
+  "expect": "fail",
+  "failing": ["The car stops within 5 cm of the target"],
+  "reasonIncludes": ["from the target (at most"],
+  "project": {
+    "version": 1,
+    "board": "arduino-uno",
+    "parts": [
+      {
+        "id": "uno",
+        "type": "arduino-uno",
+        "x": 0,
+        "y": 200,
+        "rotation": 0,
+        "props": {}
+      },
+      {
+        "id": "l298n1",
+        "type": "l298n",
+        "x": 230,
+        "y": 0,
+        "rotation": 0,
+        "props": {
+          "enaJumper": false,
+          "enbJumper": false
+        }
+      },
+      {
+        "id": "encL",
+        "type": "wheel-encoder",
+        "x": 440,
+        "y": 260,
+        "rotation": 0,
+        "props": {}
+      },
+      {
+        "id": "encR",
+        "type": "wheel-encoder",
+        "x": 440,
+        "y": 330,
+        "rotation": 0,
+        "props": {}
+      }
+    ],
+    "wires": [
+      {
+        "id": "w1",
+        "from": {
+          "part": "l298n1",
+          "pin": "ENA"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "9"
+        },
+        "color": "green",
+        "points": []
+      },
+      {
+        "id": "w2",
+        "from": {
+          "part": "l298n1",
+          "pin": "IN1"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "8"
+        },
+        "color": "blue",
+        "points": []
+      },
+      {
+        "id": "w3",
+        "from": {
+          "part": "l298n1",
+          "pin": "IN2"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "7"
+        },
+        "color": "orange",
+        "points": []
+      },
+      {
+        "id": "w4",
+        "from": {
+          "part": "l298n1",
+          "pin": "IN3"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "5"
+        },
+        "color": "yellow",
+        "points": []
+      },
+      {
+        "id": "w5",
+        "from": {
+          "part": "l298n1",
+          "pin": "IN4"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "4"
+        },
+        "color": "white",
+        "points": []
+      },
+      {
+        "id": "w6",
+        "from": {
+          "part": "l298n1",
+          "pin": "ENB"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "3"
+        },
+        "color": "purple",
+        "points": []
+      },
+      {
+        "id": "w7",
+        "from": {
+          "part": "l298n1",
+          "pin": "12V"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "VIN"
+        },
+        "color": "red",
+        "points": []
+      },
+      {
+        "id": "w8",
+        "from": {
+          "part": "l298n1",
+          "pin": "GND"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "GND.2"
+        },
+        "color": "black",
+        "points": []
+      },
+      {
+        "id": "w9",
+        "from": {
+          "part": "encL",
+          "pin": "VCC"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "5V"
+        },
+        "color": "red",
+        "points": []
+      },
+      {
+        "id": "w10",
+        "from": {
+          "part": "encL",
+          "pin": "GND"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "GND.1"
+        },
+        "color": "black",
+        "points": []
+      },
+      {
+        "id": "w11",
+        "from": {
+          "part": "encL",
+          "pin": "A"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "2"
+        },
+        "color": "yellow",
+        "points": []
+      },
+      {
+        "id": "w12",
+        "from": {
+          "part": "encL",
+          "pin": "B"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "6"
+        },
+        "color": "white",
+        "points": []
+      },
+      {
+        "id": "w13",
+        "from": {
+          "part": "encR",
+          "pin": "VCC"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "5V"
+        },
+        "color": "red",
+        "points": []
+      },
+      {
+        "id": "w14",
+        "from": {
+          "part": "encR",
+          "pin": "GND"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "GND.1"
+        },
+        "color": "black",
+        "points": []
+      },
+      {
+        "id": "w15",
+        "from": {
+          "part": "encR",
+          "pin": "A"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "10"
+        },
+        "color": "yellow",
+        "points": []
+      },
+      {
+        "id": "w16",
+        "from": {
+          "part": "encR",
+          "pin": "B"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "13"
+        },
+        "color": "white",
+        "points": []
+      }
+    ],
+    "code": "// Odometry: work out where the car is from its wheel encoders and drive to (100 cm, 50 cm left).\nconst int ENA = 9, IN1 = 8, IN2 = 7, IN3 = 5, IN4 = 4, ENB = 3;\n\n// Speeds -255..255 for each side; a negative speed turns that side backward.\nvoid drive(int left, int right) {\n  left = constrain(left, -255, 255);\n  right = constrain(right, -255, 255);\n  digitalWrite(IN1, left >= 0 ? HIGH : LOW);\n  digitalWrite(IN2, left >= 0 ? LOW : HIGH);\n  digitalWrite(IN3, right >= 0 ? HIGH : LOW);\n  digitalWrite(IN4, right >= 0 ? LOW : HIGH);\n  analogWrite(ENA, abs(left));\n  analogWrite(ENB, abs(right));\n}\n\nvoid driverPins() {\n  int outs[] = {ENA, IN1, IN2, IN3, IN4, ENB};\n  for (int p : outs) pinMode(p, OUTPUT);\n}\n\n// Wheel encoders: channel A of the left wheel on D2 (an interrupt pin), B on D6; the right\n// wheel's A on D10, B on D13. Each counts 2 edges per slot on A: 20 slots give 40 counts a turn.\nconst int ENC_LA = 2, ENC_LB = 6, ENC_RA = 10, ENC_RB = 13;\nvolatile long ticksL = 0, ticksR = 0;\n\nvoid countLeft() {\n  // A changed: A equal to B means the wheel turns backward.\n  ticksL += digitalRead(ENC_LA) == digitalRead(ENC_LB) ? -1 : 1;\n}\n\n// The right encoder's A is on D10, which has no external interrupt on the Uno: the pin-change\n// interrupt of port B (PCINT2) watches it instead.\nISR(PCINT0_vect) {\n  static byte last = 0;\n  byte a = digitalRead(ENC_RA);\n  if (a != last) {\n    last = a;\n    ticksR += a == digitalRead(ENC_RB) ? -1 : 1;\n  }\n}\n\nvoid encoderPins() {\n  int ins[] = {ENC_LA, ENC_LB, ENC_RA, ENC_RB};\n  for (int p : ins) pinMode(p, INPUT);\n  attachInterrupt(digitalPinToInterrupt(ENC_LA), countLeft, CHANGE);\n  PCICR |= 1 << PCIE0;     // pin-change interrupts on port B (D8-D13)\n  PCMSK0 |= 1 << PCINT2;   // D10\n}\n\nvoid readTicks(long &l, long &r) {\n  noInterrupts();\n  l = ticksL;\n  r = ticksR;\n  interrupts();\n}\n\n// 65 mm wheels, 40 counts a turn: 0.5105 cm per count.\nconst float CM_PER_TICK = 3.14159 * 6.0 / 40;  // wrong: the wheel is 65 mm\n// The wheels are 15 cm apart centre to centre, but the wide tyres scrub in a turn and the car\n// turns as if they were about 17 cm apart. Calibrated: spin on the spot, compare the counts\n// with the angle turned (the odometry lesson shows how).\nconst float TRACK_CM = 17.0;\n// The target: 100 cm ahead and 50 cm to the left of where the car starts.\nconst float TARGET_X = 100, TARGET_Y = 50;\n\n// The pose: x forward and y to the left of the start, in cm; theta counter-clockwise, radians.\nfloat px = 0, py = 0, theta = 0;\nlong lastL = 0, lastR = 0;\n\n// One odometry update: each wheel's distance since the last update moves and turns the car.\nvoid updatePose() {\n  long l, r;\n  readTicks(l, r);\n  float dl = (l - lastL) * CM_PER_TICK;\n  float dr = (r - lastR) * CM_PER_TICK;\n  lastL = l;\n  lastR = r;\n  float d = (dl + dr) / 2;\n  float dTheta = (dr - dl) / TRACK_CM;\n  // Move along the average heading of this short step.\n  px += d * cos(theta + dTheta / 2);\n  py += d * sin(theta + dTheta / 2);\n  theta += dTheta;\n}\n\nvoid setup() {\n  Serial.begin(115200);\n  driverPins();\n  encoderPins();\n}\n\nvoid loop() {\n  updatePose();\n  float dx = TARGET_X - px, dy = TARGET_Y - py;\n  float distance = sqrt(dx * dx + dy * dy);\n  // Heading error to the target, wrapped to -pi..pi.\n  float error = atan2(dy, dx) - theta;\n  while (error > PI) error -= 2 * PI;\n  while (error < -PI) error += 2 * PI;\n  if (distance < 2) {\n    drive(0, 0);\n    Serial.println(\"arrived\");\n    while (true) {}\n  }\n  int turn = constrain(error * 300, -120, 120);\n  // Drive forward only once roughly facing the target, and slow down close to it.\n  int speed = abs(error) > 0.3 ? 0 : constrain(distance * 6, 70, 170);\n  drive(speed - turn, speed + turn);\n  static unsigned long printed = 0;\n  if (millis() - printed > 250) {\n    printed = millis();\n    Serial.print(\"x \");\n    Serial.print(px, 1);\n    Serial.print(\" y \");\n    Serial.print(py, 1);\n    Serial.print(\" theta \");\n    Serial.println(theta * 180 / PI, 1);\n  }\n  delay(5);\n}\n",
+    "robot": {
+      "version": 2,
+      "name": "2WD car with wheel encoders",
+      "bodies": [
+        {
+          "id": "chassis",
+          "at": [0, 0, 0],
+          "parts": [
+            {
+              "id": "plate",
+              "part": "chassis-2wd",
+              "at": [0, 0, 0],
+              "rot": [0, 0, 0]
+            },
+            {
+              "id": "motorL",
+              "part": "motor-tt",
+              "at": [0.04, -0.0128, -0.045],
+              "rot": [0, 0, 0],
+              "link": {
+                "motor": "m1",
+                "driver": "l298n1",
+                "channel": "A"
+              }
+            },
+            {
+              "id": "motorR",
+              "part": "motor-tt",
+              "at": [0.04, -0.0128, 0.045],
+              "rot": [180, 0, 0],
+              "link": {
+                "motor": "m2",
+                "driver": "l298n1",
+                "channel": "B"
+              }
+            },
+            {
+              "id": "caster",
+              "part": "caster-ball",
+              "at": [-0.075, -0.0233, 0],
+              "rot": [0, 0, 0]
+            },
+            {
+              "id": "pack",
+              "part": "battery-aa-4",
+              "at": [-0.045, 0.009, 0],
+              "rot": [0, 0, 0]
+            },
+            {
+              "id": "uno",
+              "part": "board-uno",
+              "at": [0.03, 0.0015, 0],
+              "rot": [0, 0, 0]
+            },
+            {
+              "id": "encLMount",
+              "part": "sensor-encoder",
+              "at": [0.0515, -0.0128, -0.058],
+              "rot": [0, 0, 0]
+            },
+            {
+              "id": "encRMount",
+              "part": "sensor-encoder",
+              "at": [0.0515, -0.0128, 0.058],
+              "rot": [0, 0, 0]
+            }
+          ],
+          "custom": []
+        },
+        {
+          "id": "left",
+          "at": [0.0515, -0.0128, -0.075],
+          "parts": [
+            {
+              "id": "wheelL",
+              "part": "wheel-65",
+              "at": [0, 0, 0],
+              "rot": [0, 0, 0]
+            }
+          ],
+          "custom": []
+        },
+        {
+          "id": "right",
+          "at": [0.0515, -0.0128, 0.075],
+          "parts": [
+            {
+              "id": "wheelR",
+              "part": "wheel-65",
+              "at": [0, 0, 0],
+              "rot": [0, 0, 0]
+            }
+          ],
+          "custom": []
+        }
+      ],
+      "joints": [
+        {
+          "id": "left",
+          "type": "revolute",
+          "parent": "chassis",
+          "child": "left",
+          "anchor": [0.0515, -0.0128, -0.075],
+          "axis": [0, 0, -1],
+          "drive": {
+            "motor": "motorL",
+            "input": "l298n1:A"
+          }
+        },
+        {
+          "id": "right",
+          "type": "revolute",
+          "parent": "chassis",
+          "child": "right",
+          "anchor": [0.0515, -0.0128, 0.075],
+          "axis": [0, 0, -1],
+          "drive": {
+            "motor": "motorR",
+            "input": "l298n1:B"
+          }
+        }
+      ],
+      "sensors": [
+        {
+          "part": "encL",
+          "kind": "encoder",
+          "position": [0, 0, 0],
+          "yaw": 0,
+          "pitch": 0,
+          "wheel": "left",
+          "noise": 1
+        },
+        {
+          "part": "encR",
+          "kind": "encoder",
+          "position": [0, 0, 0],
+          "yaw": 0,
+          "pitch": 0,
+          "wheel": "right",
+          "noise": 1
+        }
+      ],
+      "battery": {
+        "part": "pack"
+      }
+    },
+    "world": {
+      "version": 1,
+      "name": "Odometry floor",
+      "floor": {
+        "kind": "flat",
+        "size": [3, 2],
+        "color": "#ececec",
+        "lines": [
+          {
+            "points": [
+              [-0.06, 0],
+              [0.06, 0]
+            ],
+            "width": 0.01,
+            "color": "#3b82f6"
+          },
+          {
+            "points": [
+              [0, -0.06],
+              [0, 0.06]
+            ],
+            "width": 0.01,
+            "color": "#3b82f6"
+          },
+          {
+            "points": [
+              [0.94, -0.5],
+              [1.06, -0.5]
+            ],
+            "width": 0.01,
+            "color": "#dc2626"
+          },
+          {
+            "points": [
+              [1, -0.56],
+              [1, -0.44]
+            ],
+            "width": 0.01,
+            "color": "#dc2626"
+          }
+        ]
+      },
+      "spawn": {
+        "position": [0, 0],
+        "heading": 0
+      },
+      "goals": [
+        {
+          "id": "target",
+          "center": [1, -0.5],
+          "radius": 0.05,
+          "color": "#dc2626"
+        }
+      ]
+    }
+  }
+}

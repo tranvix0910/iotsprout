@@ -21,6 +21,8 @@ export const SANDBOXES: Record<string, () => WorldSpecInput> = {
   maze: () => maze(),
   "micromouse-16": () => maze({ cells: 16, goal: "center" }),
   "maze-4": () => maze({ cells: 4, seed: 3 }),
+  // The micromouse lesson's maze: small enough to explore in under a minute of simulated time.
+  "micromouse-6": () => maze({ cells: 6, seed: 4, goal: "center" }),
   "odometry-floor": odometryFloor,
   "follow-walker": followTrack,
   "gps-park": gpsPark,

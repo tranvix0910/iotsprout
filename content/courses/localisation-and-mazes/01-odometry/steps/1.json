@@ -1,0 +1,33 @@
+{
+  "runMs": 10,
+  "rules": [
+    {
+      "type": "partConnected",
+      "part": "encL",
+      "pin": "A",
+      "toNet": "uno:2",
+      "label": "The left encoder's A goes to D2"
+    },
+    {
+      "type": "partConnected",
+      "part": "encL",
+      "pin": "B",
+      "toNet": "uno:6",
+      "label": "The left encoder's B goes to D6"
+    },
+    {
+      "type": "partConnected",
+      "part": "encR",
+      "pin": "A",
+      "toNet": "uno:10",
+      "label": "The right encoder's A goes to D10"
+    },
+    {
+      "type": "partConnected",
+      "part": "encR",
+      "pin": "B",
+      "toNet": "uno:13",
+      "label": "The right encoder's B goes to D13"
+    }
+  ]
+}

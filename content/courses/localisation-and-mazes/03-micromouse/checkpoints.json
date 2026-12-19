@@ -1,0 +1,18 @@
+{
+  "runMs": 16000,
+  "world": "micromouse-6",
+  "rules": [
+    {
+      "type": "reachZone",
+      "zone": "goal",
+      "stay": true,
+      "label": "The mouse reaches the middle and stops there"
+    },
+    {
+      "type": "withinTime",
+      "zone": "goal",
+      "maxMs": 16000,
+      "label": "The mouse reaches the middle within 16 s"
+    }
+  ]
+}

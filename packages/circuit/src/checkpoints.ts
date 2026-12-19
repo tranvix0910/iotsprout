@@ -124,6 +124,7 @@ export const WORLD_RULES = [
   "stayAfloat",
   "depthHold",
   "batteryLeft",
+  "coverage",
   "stopAt",
   "followDistance",
   "visitZones",
@@ -295,6 +296,19 @@ const worldRules = [
     ...base,
     type: z.literal("batteryLeft"),
     minPercent: z.number().finite().min(0).max(100),
+  }),
+  /**
+   * A robot vacuum's score: the share of floor cells (`cell` m squares) inside goal zone `zone`
+   * that the robot's footprint (a circle of `radius` m around its centre) swept over during the
+   * run is at least `minShare`.
+   */
+  z.object({
+    ...base,
+    type: z.literal("coverage"),
+    zone: Id,
+    radius: z.number().finite().positive().max(2).default(0.085),
+    cell: z.number().finite().min(0.01).max(1).default(0.05),
+    minShare: z.number().finite().min(0).max(1),
   }),
   /**
    * Odometry: when the run ends the robot is within `maxError` m of `position` and has been
@@ -606,6 +620,8 @@ export function describeCheckpoint(rule: Checkpoint): string {
       return `The robot holds a depth of ${rule.depth} m ± ${rule.tolerance} m`;
     case "batteryLeft":
       return `At least ${rule.minPercent}% of the battery is left`;
+    case "coverage":
+      return `The robot sweeps ${Math.round(rule.minShare * 100)}% of zone "${rule.zone}"`;
     case "stopAt":
       return `The robot stops within ${rule.maxError * 100} cm of (${rule.position.join(", ")})`;
     case "followDistance":

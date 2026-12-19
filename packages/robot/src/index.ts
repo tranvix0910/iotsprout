@@ -8,6 +8,7 @@ export * from "./samples";
 export * from "./navigation";
 export * from "./spec";
 export * from "./migrate";
+export * from "./wheeled";
 export * from "./legged";
 export * from "./gait";
 export * from "./arms";

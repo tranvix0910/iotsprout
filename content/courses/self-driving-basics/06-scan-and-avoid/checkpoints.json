@@ -1,0 +1,16 @@
+{
+  "runMs": 30000,
+  "rules": [
+    {
+      "type": "noCollision",
+      "label": "The car never touches anything"
+    },
+    {
+      "type": "coverage",
+      "zone": "room",
+      "radius": 0.15,
+      "minShare": 0.2,
+      "label": "The car explores the room"
+    }
+  ]
+}

@@ -36,9 +36,12 @@ in Node tests and in `grade.worker.ts`.
 - `forces/`: `dcMotor`, `servo` (SG90, MG90S, MG996R), `stepper`, `battery`, `bldc` and the
   `servoPlugin` / `stepperPlugin` / `bldcPlugin` drivers.
 - `actuators/bridge.ts`: `actuatorBridge()`, firmware outputs to world inputs (below).
-- `sandboxes/`: `lineTrack()`, `maze({ cells, cell, seed })`, and `SANDBOXES` by id.
+- `sandboxes/`: `lineTrack()`, `maze({ cells, cell, seed })`, the wheeled-robot sandboxes of
+  T15.13 (`lineEasy`, `lineMedium`, `lineHard`, `obstacleRoom`, `corridor`, `livingRoom`,
+  `warehouse` with RFID floor tags), and `SANDBOXES` by id.
 - `rng.ts`: a seeded PRNG (mulberry32).
-- `sensors/`: the sensor bridge (T15.3). `RobotSpec.sensors` mounts circuit parts on the chassis;
+- `sensors/`: the sensor bridge (T15.3). `RobotSpec.sensors` mounts circuit parts on the chassis,
+  or on another robot body with `body` (a sonar on a servo-turned head sweeps with it);
   `sensorPlugin` feeds their sim-core devices from raycasts, floor colour, the chassis motion,
   the atmosphere, water, the geographic origin, wheels, contacts and the battery every step.
   `sensorBridge` is the worker's `BridgeFactory`. The maths is in `sensors/physics.ts`.
@@ -162,3 +165,11 @@ wheels, casters) still loads.
 - Tool marks remove no material and printed filament has no collider. The conveyor belt is a
   static collider with a friction impulse. Launcher balls are pre-created, with no spin or
   Magnus lift. The limits of each model are in its file header.
+- RFID floor tags (`WorldSpec.tags`) are read by an `rfid` mount while the reader is within the
+  tag's radius and under 5 cm above the floor. There is no read range falloff, no collision
+  between two tags in the field (the first in the list wins) and no orientation effect; the
+  card on the RC522 is a fresh MIFARE Classic 1K with that UID, so data written to one tag is
+  lost when the reader leaves it.
+- An `ir-obstacle` mount pitched below −45° is a cliff sensor: it sees the floor as well as
+  objects. It has no colour or surface dependence, so a dark rug does not look like a drop as
+  it does on some real robots.

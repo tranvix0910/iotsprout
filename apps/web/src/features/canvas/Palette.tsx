@@ -1,6 +1,6 @@
 "use client";
 import { PARTS, partDef, type PartDef, type PartGroup } from "@iotsprout/circuit";
-import { useId, useMemo, useRef, useState } from "react";
+import { memo, useId, useMemo, useRef, useState } from "react";
 import { PART_MIME } from "./Canvas";
 import { PartView } from "./PartView";
 import type { CanvasStore } from "./store";
@@ -51,7 +51,8 @@ export function filterParts(query: string, parts: PartDef[] = PLACEABLE): PartDe
  * to add it near the top left. From the search box, the arrow keys move through the results and
  * Enter adds the highlighted part.
  */
-export function Palette({ store }: { store: CanvasStore }) {
+// memo: the playground re-renders on every serial line and sim frame; ~200 part previews must not.
+export const Palette = memo(function Palette({ store }: { store: CanvasStore }) {
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
   const id = useId();
@@ -151,7 +152,7 @@ export function Palette({ store }: { store: CanvasStore }) {
       </div>
     </div>
   );
-}
+});
 
 function PaletteItem({
   def,

@@ -1,7 +1,15 @@
 {
   "title": "Self-driving basics",
   "slug": "self-driving-basics",
-  "summary": "Make a 2WD car drive itself in the 3D sandbox: follow a line with infrared sensors, steer with two motors, and pass checks that watch the car drive.",
+  "summary": "Make a 2WD car drive itself in the 3D sandbox: drive straight and turn, follow a line with three and five eyes and a PID controller, avoid obstacles with a scanning sonar, and follow a wall.",
   "level": "beginner",
-  "lessons": ["01-line-follower"]
+  "lessons": [
+    "01-drive-straight",
+    "02-turn-a-square",
+    "03-line-follower",
+    "04-five-eyes",
+    "05-pid-line",
+    "06-scan-and-avoid",
+    "07-wall-following"
+  ]
 }

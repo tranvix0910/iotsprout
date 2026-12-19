@@ -58,6 +58,7 @@ export {
   type MarsOptions,
   type MazeOptions,
 } from "./sandboxes";
+export * from "./sandboxes/wheeled";
 export * from "./forces/dcMotor";
 export * from "./forces/servo";
 export * from "./forces/stepper";

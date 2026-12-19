@@ -1,6 +1,7 @@
 import type {
   Collider,
   ColliderDesc,
+  ImpulseJoint,
   RevoluteImpulseJoint,
   RigidBody,
   World as RapierWorld,
@@ -27,6 +28,7 @@ import {
   type Primitive,
   type RobotSpec,
 } from "@iotsprout/robot";
+import { differentialPlugin } from "./forces/differential";
 import { servoPlugin, stepperPlugin } from "./forces/joints";
 import { rollerWheelPlugin, type RollerWheel } from "./forces/rollerWheel";
 import { trackPlugin, type Track } from "./forces/track";
@@ -41,6 +43,8 @@ import {
 
 /** The fixed physics step, seconds. Firmware and physics advance together in 1 ms steps. */
 export const STEP_S = 0.001;
+/** Solver iterations for robots with servo joints or closed linkages; others keep Rapier's 4. */
+export const LEG_SOLVER_ITERATIONS = 16;
 /** Floats per body in a pose buffer: position x, y, z then quaternion x, y, z, w. */
 export const POSE_STRIDE = 7;
 
@@ -98,6 +102,11 @@ export interface WorldOptions {
   plugins?: WorldPlugin[];
 }
 
+/**
+ * Collision groups of robot colliders: member of group 1, interacting with every group but 1,
+ * so a robot never collides with itself. Everything else keeps Rapier's default (all groups).
+ */
+const ROBOT_GROUPS = (0x0002 << 16) | 0xfffd;
 const IDENTITY: Quat = { x: 0, y: 0, z: 0, w: 1 };
 const v3 = (v: readonly number[]): V3 => ({ x: v[0]!, y: v[1]!, z: v[2]! });
 const q4 = (q: readonly number[]): Quat => ({ x: q[0]!, y: q[1]!, z: q[2]!, w: q[3]! });
@@ -121,6 +130,8 @@ export class World {
   readonly shafts = new Map<string, Wheel>();
   /** Rubber tracks (W7): belt state per track, driven by the track model, not a joint. */
   readonly tracks: Track[] = [];
+  /** Rapier joints built from the spec's joints, by joint id (servo and stepper joints excluded). */
+  readonly joints = new Map<string, ImpulseJoint>();
   readonly battery: Battery | undefined;
   /** Bodies by id: "chassis", wheel and caster ids, movable and scripted object ids. */
   readonly bodies = new Map<string, RigidBody>();
@@ -496,6 +507,10 @@ export class World {
         });
         continue;
       }
+      // Rapier's default 4 solver iterations let a chain of servo joints under load sag by up
+      // to 25° (measured on the hexapod) and closed linkages slip (the Jansen walker made 40%
+      // of its stride); 16 hold every leg within 2° of its set point.
+      if (def?.servo || j.loop) this.physics.numSolverIterations = LEG_SOLVER_ITERATIONS;
       // Servo and stepper plugins make their own joint.
       if (def?.servo) {
         const zero = def.servo.range / 2;
@@ -521,6 +536,7 @@ export class World {
       }
       const joint = this.physics.createImpulseJoint(data, parent, child, true);
       joint.setContactsEnabled(false);
+      this.joints.set(j.id, joint);
       const params = drive?.params ?? def?.motor;
       if (j.type === "revolute")
         this.shafts.set(j.id, {
@@ -556,6 +572,7 @@ export class World {
     }
     if (rollers.length) plugins.push(rollerWheelPlugin(rollers));
     if (this.tracks.length) plugins.push(trackPlugin(this.tracks));
+    if (r.differential) plugins.push(differentialPlugin(r.differential));
     return { chassis: bodies.get(root)!, plugins };
   }
 
@@ -591,6 +608,11 @@ export class World {
         .setFriction(friction)
         .setSensor(!prim.collide)
         .setMassProperties(mass, v3(mp.com), v3(mp.principal), q4(mp.frame));
+      // Robot bodies never touch each other (a leg folding into the body passes through it).
+      // A free body, jointed to nothing (a ballbot's ball), collides with the robot like any
+      // object, so wheels can drive it.
+      const free = bodyId !== r.bodies[0]!.id && !r.joints.some((j) => j.child === bodyId);
+      if (!free) desc.setCollisionGroups(ROBOT_GROUPS);
       // A frictionless part (a ball caster) must stay frictionless against any floor.
       if (friction === 0) desc.setFrictionCombineRule(RAPIER.CoefficientCombineRule.Min);
       this.collider(desc, body);

@@ -313,6 +313,88 @@ export const CHASSIS: MechPart[] = [
     ],
     source: "Cart-pole teaching rigs: 100 mm aluminium cart on a linear rail",
   }),
+  definePart({
+    id: "chassis-micromouse",
+    name: "Micromouse plate with skids",
+    category: "chassis",
+    mass: 0.03,
+    // Frictionless: only the two skid domes touch the floor, and they must slide.
+    friction: 0,
+    geometry: [
+      extrude(plate(0.1, 0.056, 0.012), 0.003, [0, 0, 0], { color: "#2e7d32" }),
+      // Skid domes front and back, 1 mm above the bottom of 43 mm wheels on N20 motors whose
+      // axle is 6.5 mm under the plate (21.5 + 6.5 − 6 − 1 = 21 mm under the plate centre): the
+      // wheels carry the mouse and the skids only stop it rocking.
+      ball(0.006, [0.04, -0.021, 0], { color: "#e0e0e0", weight: 0.2 }),
+      ball(0.006, [-0.04, -0.021, 0], { color: "#e0e0e0", weight: 0.2 }),
+      cyl(0.003, 0.016, [0.04, -0.009, 0], { color: BRASS, collide: false, weight: 0 }),
+      cyl(0.003, 0.016, [-0.04, -0.009, 0], { color: BRASS, collide: false, weight: 0 }),
+    ],
+    snaps: [
+      snap("motor-left", [0, -0.0015, -0.018], [0, -1, 0]),
+      snap("motor-right", [0, -0.0015, 0.018], [0, -1, 0]),
+      snap("top", [0, 0.0015, 0], [0, 1, 0]),
+      snap("front", [0.05, 0, 0], [1, 0, 0], "sensor"),
+      snap("left", [0.025, 0, -0.028], [0, 0, -1], "sensor"),
+      snap("right", [0.025, 0, 0.028], [0, 0, 1], "sensor"),
+    ],
+    source:
+      "Hobby micromouse kits: 100 × 56 mm PCB-style plate, two N20 motors, sliding skids; fits an 18 cm Micromouse cell",
+  }),
+  definePart({
+    id: "rocker-arm",
+    name: "Rocker arm (rocker-bogie)",
+    category: "chassis",
+    mass: 0.06,
+    // Pivot at the origin; the front leg runs forward and down to the front wheel axle, the
+    // back leg back and down to the bogie pivot.
+    geometry: [
+      box([0.15, 0.012, 0.012], [0.06, -0.03, 0], { rot: [0, 0, -23], color: ALU }),
+      box([0.11, 0.012, 0.012], [-0.05, -0.02, 0], { rot: [0, 0, 22], color: ALU }),
+      cyl(0.008, 0.016, [0, 0, 0], { rot: Z_AXIS, color: BLACK, weight: 0.3 }),
+    ],
+    snaps: [
+      snap("pivot", [0, 0, 0], [0, 0, 1], "hinge"),
+      snap("front-axle", [0.13, -0.06, 0], [0, 0, 1], "axle"),
+      snap("bogie", [-0.1, -0.04, 0], [0, 0, 1], "hinge"),
+    ],
+    source: "Rocker of open-source 1/10 Mars rover builds: 12 mm aluminium square tube",
+  }),
+  definePart({
+    id: "bogie-arm",
+    name: "Bogie arm (rocker-bogie)",
+    category: "chassis",
+    mass: 0.04,
+    // Pivot at the origin; two legs down to the middle and rear wheel axles.
+    geometry: [
+      box([0.09, 0.012, 0.012], [0.035, -0.01, 0], { rot: [0, 0, -13], color: ALU }),
+      box([0.09, 0.012, 0.012], [-0.035, -0.01, 0], { rot: [0, 0, 13], color: ALU }),
+      cyl(0.007, 0.016, [0, 0, 0], { rot: Z_AXIS, color: BLACK, weight: 0.3 }),
+    ],
+    snaps: [
+      snap("pivot", [0, 0, 0], [0, 0, 1], "hinge"),
+      snap("middle-axle", [0.075, -0.02, 0], [0, 0, 1], "axle"),
+      snap("rear-axle", [-0.075, -0.02, 0], [0, 0, 1], "axle"),
+    ],
+    source: "Bogie of open-source 1/10 Mars rover builds: 12 mm aluminium square tube",
+  }),
+  definePart({
+    id: "knuckle-rover",
+    name: "Rover steering knuckle",
+    category: "chassis",
+    mass: 0.015,
+    // Origin on the wheel axle, steering axis along +y; the bracket sits inboard (−z) of the
+    // wheel and holds its motor. Turn it 180° about y for a left-side wheel.
+    geometry: [
+      box([0.016, 0.05, 0.004], [0, 0.015, -0.026], { color: ALU }),
+      box([0.016, 0.004, 0.026], [0, 0.04, -0.013], { color: ALU }),
+    ],
+    snaps: [
+      snap("steer", [0, 0.042, -0.013], [0, 1, 0], "horn"),
+      snap("axle", [0, 0, -0.024], [0, 0, 1], "axle"),
+    ],
+    source: "Corner steering bracket of open-source 1/10 Mars rover builds, 2 mm aluminium",
+  }),
 ];
 
 export const WHEELS: MechPart[] = [

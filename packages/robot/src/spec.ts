@@ -149,6 +149,12 @@ export const jointSpec = z.object({
   /** Travel limits: degrees for revolute, metres for prismatic. */
   limits: z.tuple([finite, finite]).optional(),
   drive: driveSpec.optional(),
+  /**
+   * Closes a kinematic loop (a linkage such as a Jansen leg or a four-bar): the child already
+   * hangs from another joint, and this one pins it to a second body as well. Rapier solves
+   * every joint as an impulse constraint, so loops need nothing else.
+   */
+  loop: z.boolean().optional(),
 });
 export type JointSpec = z.output<typeof jointSpec>;
 
@@ -158,9 +164,16 @@ export const robotSpec = z
     name: z.string().max(100).optional(),
     /** The first body is the root (the chassis or frame). */
     bodies: z.array(bodySpec).min(1).max(64),
-    joints: z.array(jointSpec).max(64).default([]),
+    // 128: a Jansen walker's eight closed-loop legs need 73.
+    joints: z.array(jointSpec).max(128).default([]),
     /** Sensors fed from the world (T15.3). */
     sensors: z.array(sensorMount).max(32).default([]),
+    /**
+     * A rocker-bogie differential: two free revolute joints (the left and right rockers, same
+     * axis) whose angles the world holds equal and opposite, so the body pitches by their
+     * average (packages/world forces/differential.ts).
+     */
+    differential: z.object({ left: id, right: id }).optional(),
     /**
      * The pack that feeds every motor: a part instance with battery data, or params directly.
      * Without one, motors see their rated voltage (a bench supply).
@@ -259,13 +272,13 @@ export const robotSpec = z
           path: [...path, "child"],
           message: "A joint needs two different bodies",
         });
-      if (joined.has(j.child))
+      if (!j.loop && joined.has(j.child))
         ctx.addIssue({
           code: "custom",
           path: [...path, "child"],
           message: `Body "${j.child}" already has a parent joint`,
         });
-      joined.add(j.child);
+      if (!j.loop) joined.add(j.child);
       if (j.child === r.bodies[0]?.id)
         ctx.addIssue({
           code: "custom",
@@ -309,6 +322,17 @@ export const robotSpec = z
           message: "Only revolute joints can be driven",
         });
     });
+    const diff = r.differential;
+    if (diff)
+      for (const side of ["left", "right"] as const) {
+        const j = r.joints.find((x) => x.id === diff[side]);
+        if (!j || j.type !== "revolute" || j.drive)
+          ctx.addIssue({
+            code: "custom",
+            path: ["differential", side],
+            message: `"${diff[side]}" must be an undriven revolute joint`,
+          });
+      }
     const bp = r.battery?.part;
     if (bp !== undefined && !MECH_PARTS[parts.get(bp) ?? ""]?.battery)
       ctx.addIssue({

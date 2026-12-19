@@ -1,0 +1,13 @@
+{
+  "title": "Legged robots",
+  "slug": "legged-robots",
+  "summary": "Make robots walk in the 3D sandbox: servo chains, forward and inverse kinematics of 2- and 3-joint legs, the crawl, trot and tripod gaits, static stability, and Theo Jansen's one-motor linkage.",
+  "level": "intermediate",
+  "lessons": [
+    "01-otto-biped",
+    "02-quadruped-crawl",
+    "03-robot-dog-trot",
+    "04-hexapod-tripod",
+    "05-jansen-linkage"
+  ]
+}

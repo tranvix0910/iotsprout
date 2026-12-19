@@ -1,0 +1,23 @@
+{
+  "runMs": 9000,
+  "world": "mars-rocks",
+  "rules": [
+    {
+      "type": "reachZone",
+      "zone": "finish",
+      "label": "The rover crosses the finish line"
+    },
+    {
+      "type": "wheelsOnGround",
+      "minWheels": 6,
+      "minShare": 0.9,
+      "fromMs": 500,
+      "label": "All six wheels stay on the ground 90% of the time"
+    },
+    {
+      "type": "maxTilt",
+      "maxDeg": 25,
+      "label": "The rover never tilts more than 25°"
+    }
+  ]
+}

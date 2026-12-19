@@ -39,10 +39,10 @@ for (const slug of courseSlugs()) {
   const { course, lessons } = loadCourse(slug);
 
   // Each lesson test runs firmware in the simulator for a few simulated seconds: about 1 s
-  // locally, but over 5 s on a busy CI runner, so allow more than vitest's default. Balance
-  // control grades 30 simulated seconds (about 13 s locally, over 30 s on CI): allow more.
-  const timeout = slug === "balance-control" ? 120_000 : 30_000;
-  describe(`course ${slug}`, { timeout }, () => {
+  // locally, but over 5 s on a busy CI runner, so allow more than vitest's default.
+  // Graded world runs (the micromouse maze, 30 s balance runs) take over 30 s on shared CI
+  // runners.
+  describe(`course ${slug}`, { timeout: 120_000 }, () => {
     it("lists every lesson folder exactly once", () => {
       const dirs = readdirSync(join(lessons[0]!.dir, ".."), { withFileTypes: true })
         .filter((d) => d.isDirectory())
@@ -145,7 +145,8 @@ describe.runIf(COMPILER_URL)("solutions compiled by the live compiler", () => {
       it(`${slug}/${lesson.meta.slug} compiles and passes`, async () => {
         const res = await fetch(`${COMPILER_URL}/compile`, {
           method: "POST",
-          headers: { "content-type": "application/json" },
+          // A fresh connection: after a long grade the server has closed the kept-alive one.
+          headers: { "content-type": "application/json", connection: "close" },
           body: JSON.stringify({ code: lesson.solution.code, board: "arduino:avr:uno" }),
         });
         const out = (await res.json()) as { ok: boolean; hex: string; log: string };

@@ -5,5 +5,8 @@ export * from "./math";
 export * from "./params";
 export * from "./performance";
 export * from "./samples";
+export * from "./navigation";
 export * from "./spec";
 export * from "./migrate";
+export * from "./legged";
+export * from "./gait";

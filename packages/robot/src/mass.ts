@@ -2,6 +2,7 @@ import { MECH_PARTS, type MechPart, type SnapPoint } from "./catalog";
 import {
   combine,
   EMPTY_MASS,
+  volume,
   geometryMass,
   place,
   transformMass,
@@ -113,3 +114,18 @@ export function bodyPrimitives(
 
 /** The friction a part's colliders use: the part's, else its wheel's, else 0.8. */
 export const partFriction = (def: MechPart) => def.friction ?? def.wheel?.friction ?? 0.8;
+
+/**
+ * Water the robot pushes away when fully submerged, m³: every primitive's volume × its
+ * `displace` share. Fully under water it is lifted by ρ·g·V; it floats if its mass is less
+ * than ρ·V (Archimedes), which is how a ROV is trimmed.
+ */
+export function robotDisplacement(input: RobotSpecInput | RobotSpec): number {
+  const spec = robotSpec.parse(input);
+  let v = 0;
+  for (const p of placeParts(spec))
+    for (const g of p.def.geometry) if (g.shape !== "torus") v += volume(g) * g.displace;
+  for (const b of spec.bodies)
+    for (const c of b.custom) if (c.shape !== "torus") v += volume(c) * c.displace;
+  return v;
+}

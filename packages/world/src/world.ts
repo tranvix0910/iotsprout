@@ -29,6 +29,7 @@ import {
 } from "@iotsprout/robot";
 import { differentialPlugin } from "./forces/differential";
 import { servoPlugin, stepperPlugin } from "./forces/joints";
+import { marinePlugin, sheetPlugin } from "./marine";
 import {
   rampCorners,
   signalAt,
@@ -166,6 +167,7 @@ export class World {
     if (battery) this.battery = new Battery(battery);
     this.addPlugin(motorPlugin);
     for (const p of built.plugins) this.addPlugin(p);
+    if (this.spec.water) this.addPlugin(marinePlugin());
     for (const p of options.plugins ?? []) this.addPlugin(p);
   }
 
@@ -418,7 +420,8 @@ export class World {
     if (!Number.isFinite(lowest)) lowest = 0;
     const rot = yaw(this.spec.spawn.heading);
     const [px, pz] = this.spec.spawn.position;
-    const origin = { x: px, y: this.floorHeight(px, pz) - lowest, z: pz };
+    const lift = this.spec.spawn.elevation ?? 0;
+    const origin = { x: px, y: this.floorHeight(px, pz) + lift - lowest, z: pz };
 
     const wheelBodies = new Set(
       placed.filter((p) => p.def.wheel && p.def.wheel.kind !== "caster").map((p) => p.body),
@@ -484,6 +487,10 @@ export class World {
       const joint = this.physics.createImpulseJoint(data, parent, child, true);
       joint.setContactsEnabled(false);
       this.joints.set(j.id, joint);
+      const sheet = j.sheet;
+      const winch = sheet && parts.get(sheet.winch)?.servo;
+      if (sheet && winch && j.type === "revolute")
+        plugins.push(sheetPlugin(j.id, sheet.input ?? j.id, winch, sheet.maxDeg));
       const params = drive?.params ?? def?.motor;
       if (params && j.type === "revolute") {
         const rj = joint as RevoluteImpulseJoint;

@@ -54,6 +54,12 @@ export {
   maze,
   mazeOpenings,
   odometryFloor,
+  LAKE_BUOYS,
+  diveTank,
+  fishTank,
+  lake,
+  pool,
+  sailingLake,
   type MarsOptions,
   type MazeOptions,
 } from "./sandboxes";
@@ -63,6 +69,11 @@ export * from "./forces/stepper";
 export * from "./forces/battery";
 export * from "./forces/bldc";
 export * from "./forces/differential";
+export * from "./forces/buoyancy";
+export * from "./forces/thruster";
+export * from "./forces/foil";
+export * from "./forces/fin";
+export { linkInput, marinePlugin, sheetPlugin } from "./marine";
 export { actuatorBridge, actuatorInput, type ActuatorBridgeOptions } from "./actuators/bridge";
 export { headingOf, rotate, yaw, type Quat, type V3 } from "./math";
 export { createSession, type PhysicsSession, type RobotLoad } from "./session";

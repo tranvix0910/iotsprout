@@ -1,6 +1,8 @@
 import { lineTrack } from "./lineTrack";
 import { maze } from "./maze";
 import { followTrack, gpsPark, marsTerrain, odometryFloor } from "./navigation";
+export { LAKE_BUOYS, diveTank, fishTank, lake, pool, sailingLake } from "./water";
+import { diveTank, fishTank, lake, pool, sailingLake } from "./water";
 import type { WorldSpecInput } from "../worldSpec";
 
 export { lineTrack } from "./lineTrack";
@@ -27,4 +29,9 @@ export const SANDBOXES: Record<string, () => WorldSpecInput> = {
   "follow-walker": followTrack,
   "gps-park": gpsPark,
   "mars-rocks": () => marsTerrain(),
+  pool,
+  lake,
+  "sailing-lake": sailingLake,
+  "dive-tank": diveTank,
+  "fish-tank": fishTank,
 };

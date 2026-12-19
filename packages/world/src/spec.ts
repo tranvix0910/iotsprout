@@ -24,6 +24,12 @@ export {
   marsTerrain,
   maze,
   odometryFloor,
+  LAKE_BUOYS,
+  diveTank,
+  fishTank,
+  lake,
+  pool,
+  sailingLake,
 } from "./sandboxes";
 export { storedRobotSpec };
 

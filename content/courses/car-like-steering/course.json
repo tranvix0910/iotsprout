@@ -1,0 +1,12 @@
+{
+  "title": "Car-like steering and autonomous driving",
+  "slug": "car-like-steering",
+  "summary": "Steer a car the way real cars steer: Ackermann geometry and the bicycle model, a PD lane keeper, traffic lights with a colour sensor, and parallel parking with sonars, all graded in the 3D sandbox.",
+  "level": "intermediate",
+  "lessons": [
+    "01-ackermann-figure-eight",
+    "02-lane-keeping",
+    "03-traffic-lights",
+    "04-parallel-parking"
+  ]
+}

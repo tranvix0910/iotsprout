@@ -1,0 +1,26 @@
+{
+  "runMs": 10,
+  "rules": [
+    {
+      "type": "partConnected",
+      "part": "rgb1",
+      "pin": "SDA",
+      "toNet": "uno:A4",
+      "label": "The TCS34725's SDA goes to A4"
+    },
+    {
+      "type": "partConnected",
+      "part": "rgb1",
+      "pin": "SCL",
+      "toNet": "uno:A5",
+      "label": "The TCS34725's SCL goes to A5"
+    },
+    {
+      "type": "partConnected",
+      "part": "rgb1",
+      "pin": "VCC",
+      "toNet": "5V",
+      "label": "The TCS34725's VCC goes to 5V"
+    }
+  ]
+}

@@ -290,7 +290,8 @@ export const CHASSIS: MechPart[] = [
     mass: 0.008,
     geometry: [
       // The kingpin (vertical) and the stub axle (along z) the wheel turns on.
-      cyl(0.004, 0.026, [0, 0, 0], { color: ALU, collide: false }),
+      // The kingpin is its collider: it sits inside the wheel, which never touches it (joint).
+      cyl(0.004, 0.026, [0, 0, 0], { color: ALU }),
       cyl(0.0025, 0.03, [0, 0, 0.015], { rot: Z_AXIS, color: ALU, collide: false }),
       box([0.008, 0.004, 0.02], [0.012, 0.009, 0], { color: ALU, collide: false, weight: 0.5 }), // steering arm
     ],
@@ -306,7 +307,7 @@ export const CHASSIS: MechPart[] = [
     category: "structure",
     mass: 0.025,
     geometry: [
-      cyl(0.006, 0.04, [0, 0, 0], { color: ALU, collide: false }),
+      cyl(0.006, 0.04, [0, 0, 0], { color: ALU }),
       cyl(0.004, 0.045, [0, 0, 0.0225], { rot: Z_AXIS, color: ALU, collide: false }),
       box([0.012, 0.006, 0.03], [0.018, 0.014, 0], { color: ALU, collide: false, weight: 0.5 }),
     ],
@@ -323,7 +324,7 @@ export const CHASSIS: MechPart[] = [
     mass: 0.035,
     geometry: [
       cyl(0.009, 0.045, [0, 0, 0], { color: "#2c3e50", collide: false }),
-      cyl(0.0035, 0.06, [0, 0, 0], { color: ALU, collide: false, weight: 0.5 }),
+      cyl(0.0035, 0.06, [0, 0, 0], { color: ALU, weight: 0.5 }),
     ],
     snaps: [snap("top", [0, 0.03, 0], [0, 1, 0]), snap("bottom", [0, -0.03, 0], [0, -1, 0])],
     source: "1/10 big-bore oil shock with spring: 60 mm long, about 35 g",
@@ -335,7 +336,7 @@ export const CHASSIS: MechPart[] = [
     mass: 0.012,
     geometry: [
       cyl(0.006, 0.03, [0, 0, 0], { color: "#c0392b", collide: false }),
-      cyl(0.0025, 0.04, [0, 0, 0], { color: ALU, collide: false, weight: 0.5 }),
+      cyl(0.0025, 0.04, [0, 0, 0], { color: ALU, weight: 0.5 }),
     ],
     snaps: [snap("top", [0, 0.02, 0], [0, 1, 0]), snap("bottom", [0, -0.02, 0], [0, -1, 0])],
     source:

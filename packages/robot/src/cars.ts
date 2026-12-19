@@ -52,6 +52,13 @@ interface Layout {
   driverAt?: V3;
   strut: string;
   knuckle: string;
+  /**
+   * How far inboard of the wheel centre the shock and the knuckle part are drawn, m. Their
+   * colliders then touch only bodies they are jointed to (whose contacts are off): the shock
+   * overlaps its own tyre, the kingpin clears the tyre and lies inside the chassis' axle box.
+   */
+  shockIn: number;
+  knuckleIn: number;
   maxSteer: number;
   stiffness: number;
   damping: number;
@@ -101,7 +108,11 @@ function car(l: Layout, o: CarOptions): RobotSpecInput {
       // The knuckle hangs on the chassis and the strut on the knuckle, so the strut turns with
       // the steering as a MacPherson strut does. (With the strut first, the solver let the light
       // knuckle lag the servo by several degrees under load.)
-      bodies.push({ id: `${id}-knuckle`, at, parts: [{ id: `${id}-hub`, part: l.knuckle }] });
+      bodies.push({
+        id: `${id}-knuckle`,
+        at,
+        parts: [{ id: `${id}-hub`, part: l.knuckle, at: [0, 0, inward * l.knuckleIn] }],
+      });
       joints.push({
         id: `${id}-steer`,
         type: "revolute",
@@ -114,11 +125,10 @@ function car(l: Layout, o: CarOptions): RobotSpecInput {
       });
       hub = `${id}-knuckle`;
     }
-    // The shock stands inboard of the wheel, so it does not hide inside the tyre.
     bodies.push({
       id: `${id}-strut`,
       at,
-      parts: [{ id: `${id}-shock`, part: l.strut, at: [0, 0.02, inward * 0.03] }],
+      parts: [{ id: `${id}-shock`, part: l.strut, at: [0, 0.02, inward * l.shockIn] }],
     });
     joints.push({
       id: `${id}-susp`,
@@ -198,6 +208,8 @@ export function ackermannCar(o: CarOptions = {}): RobotSpecInput {
       driverAt: [-0.01, 0.022, 0],
       strut: "strut-coilover",
       knuckle: "knuckle-steering",
+      shockIn: 0.012,
+      knuckleIn: 0.02,
       maxSteer: ACKERMANN_CAR.maxSteer,
       stiffness: 400,
       damping: 6,
@@ -235,6 +247,8 @@ export function raceCar(o: CarOptions = {}): RobotSpecInput {
       boardAt: [0.02, 0.052, 0],
       strut: "strut-coilover-10",
       knuckle: "knuckle-steering-10",
+      shockIn: 0.03,
+      knuckleIn: 0.03,
       maxSteer: 25,
       stiffness: 1500,
       damping: 25,

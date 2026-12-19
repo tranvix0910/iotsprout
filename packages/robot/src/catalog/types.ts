@@ -85,6 +85,25 @@ export interface MechPart {
   rotorHead?: RotorHeadParams;
   /** Sail area, m². */
   sail?: { area: number };
+  /**
+   * A tool that marks the world (T15.17): a pen draws while its tip touches a surface, a laser
+   * dots the first surface its beam hits within `range`, a cutter grooves a surface its tip
+   * sinks into, a nozzle lays filament `width` wide. `width` is the mark's width, m.
+   */
+  tool?: { kind: "pen" | "laser" | "cutter" | "nozzle"; width: number; range?: number };
+  /** A belt conveyor: roller radius, m, and the belt's top surface height in the part frame. */
+  belt?: { rollerRadius: number; top: number; friction: number };
+  /**
+   * A flywheel launcher: flywheel radius, m, its no-load speed at full duty (rad/s), the share
+   * of rim speed a ball leaves with, and the ball (radius m, mass kg, drag coefficient).
+   */
+  launcher?: {
+    flywheelRadius: number;
+    noLoadSpeed: number;
+    spinUpS: number;
+    efficiency: number;
+    ball: { radius: number; mass: number; cd: number };
+  };
   /** Travel of a linear axis, m. */
   travel?: number;
   /** Typical current draw while running (electronics, idle servos), A. */

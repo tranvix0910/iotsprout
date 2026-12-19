@@ -1,6 +1,7 @@
 import type { PhysicsTelemetry, ReplayResult } from "@iotsprout/sim-core";
 import { replay } from "./lockstep";
 import { initPhysics } from "./rapier";
+import { newMarks } from "./forces/tools";
 import { telemetry } from "./telemetry";
 import type { AnyRobotSpecInput } from "@iotsprout/robot";
 import { World, type BodyInfo, type WorldPlugin } from "./world";
@@ -40,6 +41,8 @@ export interface PhysicsSession {
 
 export function createSession(load: RobotLoad, plugins: WorldPlugin[] = []): PhysicsSession {
   const world = new World(load.robot, load.world, { seed: load.seed, plugins });
+  // How many mark points per stroke the page has already been sent.
+  const cursor = new Map<string, number[]>();
   return {
     world,
     bodies: world.streamed,
@@ -47,7 +50,11 @@ export function createSession(load: RobotLoad, plugins: WorldPlugin[] = []): Phy
     poses: () => world.poses(),
     setInput: (id, value) => world.setInput(id, value),
     free: () => world.free(),
-    telemetry: () => telemetry(world),
+    telemetry: () => {
+      const t = telemetry(world);
+      const marks = newMarks(world, cursor);
+      return marks.length ? { ...t, marks } : t;
+    },
     async replay() {
       const steps = world.steps;
       const recording = [...world.recording];

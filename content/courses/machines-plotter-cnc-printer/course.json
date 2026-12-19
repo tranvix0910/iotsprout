@@ -1,0 +1,7 @@
+{
+  "title": "Machines: plotter, CNC and 3D printer",
+  "slug": "machines-plotter-cnc-printer",
+  "summary": "Build the machines that draw, cut and print: aim a laser with two servos, drive stepper axes with A4988 drivers, draw straight lines with Bresenham's algorithm, run G-code on a CNC router and print layer by layer.",
+  "level": "beginner",
+  "lessons": ["01-pan-tilt-laser", "02-xy-plotter", "03-cnc-and-gcode", "04-3d-printer"]
+}

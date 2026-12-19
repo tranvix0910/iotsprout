@@ -116,6 +116,11 @@ export const bodySpec = z.object({
   at: vec3.default([0, 0, 0]),
   parts: z.array(partInstance).max(64).default([]),
   custom: z.array(customShape).max(32).default([]),
+  /**
+   * The body cannot rotate, only move: what a parallelogram linkage does for a delta robot's
+   * effector (R8), so its three lower arms can be single rods on ball joints.
+   */
+  fixedRotation: z.boolean().default(false),
 });
 export type BodySpec = z.output<typeof bodySpec>;
 
@@ -129,9 +134,53 @@ export const driveSpec = z
     motor: id.optional(),
     params: dcMotorParams.optional(),
     input: id.optional(),
+    /**
+     * Prismatic joints: metres of travel per motor revolution (a GT2 belt on a 20-tooth pulley
+     * 0.04, a T8 lead screw 0.008, a rack on a pinion of radius r 2πr). Needed to drive one.
+     */
+    lead: finite.positive().max(1).optional(),
   })
   .refine((d) => d.motor ?? d.params, "A drive needs a motor part or motor params");
 export type DriveSpec = z.output<typeof driveSpec>;
+
+/**
+ * A tool that leaves a mark on the world (T15.17): a pen on paper, a laser dot, a CNC cutter's
+ * groove, a printer nozzle's filament. `part` is a part instance with a `tool` in its catalog
+ * data; its tip is that part's snap point "tip" (or the first sensor-kind snap). The tool is on
+ * while input `input` is above (or below, `on: "below"`) `threshold`; a nozzle extrudes while
+ * `input` (the extruder stepper's position) increases. Without an input the tool is always on.
+ */
+export const toolSpec = z.object({
+  part: id,
+  input: id.optional(),
+  threshold: finite.default(0.1),
+  on: z.enum(["above", "below"]).default("above"),
+  /** Overrides the catalog's reach, m (a laser pointer dots a wall metres away). */
+  range: finite.positive().max(20).optional(),
+});
+export type ToolSpec = z.output<typeof toolSpec>;
+
+/**
+ * A conveyor belt (R9): part instance `part` (a catalog part with `belt` data) whose belt
+ * surface is driven by the DC motor of `drive` through its roller; positive input runs the
+ * belt toward the part's +x.
+ */
+export const beltSpec = z.object({ part: id, drive: driveSpec });
+export type BeltSpec = z.output<typeof beltSpec>;
+
+/**
+ * A ball launcher (R10): part instance `part` (catalog `launcher` data) with `balls` balls in
+ * its magazine. The flywheels run from DC motor input `flywheel` (duty −1…1); a ball leaves
+ * each time input `trigger` rises above `threshold` (a feed servo's pulse, µs, or a duty).
+ */
+export const launcherSpec = z.object({
+  part: id,
+  flywheel: id,
+  trigger: id,
+  threshold: finite.default(1500),
+  balls: z.number().int().min(1).max(16).default(5),
+});
+export type LauncherSpec = z.output<typeof launcherSpec>;
 
 export const JOINT_TYPES = ["revolute", "prismatic", "ball", "fixed"] as const;
 
@@ -184,6 +233,14 @@ export const robotSpec = z
     bodies: z.array(bodySpec).min(1).max(64),
     // 128: a Jansen walker's eight closed-loop legs need 73.
     joints: z.array(jointSpec).max(128).default([]),
+    /**
+     * The root body is bolted to the floor (arms, plotters, CNC machines, conveyors). It still
+     * rests on the floor at the spawn point, but nothing can move it.
+     */
+    fixed: z.boolean().default(false),
+    tools: z.array(toolSpec).max(8).default([]),
+    belts: z.array(beltSpec).max(4).default([]),
+    launchers: z.array(launcherSpec).max(2).default([]),
     /** Sensors fed from the world (T15.3). */
     sensors: z.array(sensorMount).max(32).default([]),
     /**
@@ -331,8 +388,6 @@ export const robotSpec = z
             message: `"${def.id}" is not a motor, servo or stepper`,
           });
       }
-      // shortcut: prismatic drives (belt or lead-screw axes) need a lead in m/rev; add it with
-      // the plotter and printer task (T15.17).
       if (j.spring && j.type !== "prismatic")
         ctx.addIssue({
           code: "custom",
@@ -345,11 +400,48 @@ export const robotSpec = z
           path: [...path, "ackermann"],
           message: "Ackermann steering needs a servo drive",
         });
-      if (j.drive && j.type !== "revolute")
+      if (j.drive && j.type !== "revolute" && j.type !== "prismatic")
         ctx.addIssue({
           code: "custom",
           path: [...path, "drive"],
-          message: "Only revolute joints can be driven",
+          message: "Only revolute and prismatic joints can be driven",
+        });
+      if (j.drive && j.type === "prismatic") {
+        const def = MECH_PARTS[parts.get(j.drive.motor ?? "") ?? ""];
+        if (!def?.servo && !def?.stepper)
+          ctx.addIssue({
+            code: "custom",
+            path: [...path, "drive", "motor"],
+            message: "A prismatic joint is driven by a servo or stepper part",
+          });
+        if (j.drive.lead === undefined)
+          ctx.addIssue({
+            code: "custom",
+            path: [...path, "drive", "lead"],
+            message: "A driven prismatic joint needs a lead (m per revolution)",
+          });
+      }
+    });
+    const partWith = (list: { part: string }[], key: "tool" | "belt" | "launcher", name: string) =>
+      list.forEach((t, i) => {
+        const def = MECH_PARTS[parts.get(t.part) ?? ""];
+        if (!def?.[key])
+          ctx.addIssue({
+            code: "custom",
+            path: [`${name}s`, i, "part"],
+            message: `"${t.part}" is not a ${name} part`,
+          });
+      });
+    partWith(r.tools, "tool", "tool");
+    partWith(r.belts, "belt", "belt");
+    partWith(r.launchers, "launcher", "launcher");
+    r.belts.forEach((b, i) => {
+      const m = b.drive.motor;
+      if (m !== undefined && !MECH_PARTS[parts.get(m) ?? ""]?.motor)
+        ctx.addIssue({
+          code: "custom",
+          path: ["belts", i, "drive", "motor"],
+          message: `"${m}" is not a DC motor part`,
         });
     });
     r.sensors.forEach((m, i) => {

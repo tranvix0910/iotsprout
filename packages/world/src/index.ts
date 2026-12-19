@@ -36,6 +36,7 @@ export {
   signalAt,
   type Gate,
   type Ramp,
+  type Sheet,
   type Signal,
   worldSpec,
   type FloorLine,
@@ -52,6 +53,17 @@ export * from "./forces/bldc";
 export * from "./forces/steering";
 export * from "./forces/tire";
 export * from "./forces/suspension";
+export { conveyorPlugin, type BeltSpeeds } from "./forces/conveyor";
+export { AIR_DENSITY, launcherPlugin, vacuumRange } from "./forces/launcher";
+export {
+  MAX_POINTS,
+  newMarks,
+  partPoint,
+  tipSnap,
+  toolPlugin,
+  type ToolMarks,
+} from "./forces/tools";
+export { slide } from "./forces/joints";
 export * from "./forces/differential";
 export { actuatorBridge, actuatorInput, type ActuatorBridgeOptions } from "./actuators/bridge";
 export { headingOf, rotate, yaw, type Quat, type V3 } from "./math";

@@ -113,7 +113,34 @@ function wetParts(w: World): WetPart[] {
   const placed = placeParts(spec);
   const origin = new Map(spec.bodies.map((b) => [b.id, v3(b.at)]));
   const out: WetPart[] = [];
-  for (const p of placed) {
+  // Custom shapes of a body count as a part each, at the body origin, with no extra behaviour.
+  const items: {
+    id: string;
+    body: string;
+    at: number[];
+    rot: number[];
+    def: Pick<PlacedPart["def"], "geometry" | "hullDrag" | "thruster" | "foil" | "fin">;
+    part?: PlacedPart;
+  }[] = [
+    ...placed.map((p) => ({
+      id: p.instance.id,
+      body: p.body,
+      at: p.at,
+      rot: p.rot,
+      def: p.def,
+      part: p,
+    })),
+    ...spec.bodies.flatMap((b) =>
+      b.custom.map((c, i) => ({
+        id: `${b.id}:custom${i}`,
+        body: b.id,
+        at: b.at,
+        rot: [0, 0, 0, 1],
+        def: { geometry: [c] },
+      })),
+    ),
+  ];
+  for (const p of items) {
     const body = w.bodies.get(p.body);
     if (!body) continue;
     const at = sub(v3(p.at), origin.get(p.body)!);
@@ -152,7 +179,7 @@ function wetParts(w: World): WetPart[] {
     if (!probes.length) continue;
     const def = p.def;
     out.push({
-      id: p.instance.id,
+      id: p.id,
       body,
       at,
       rot,
@@ -163,7 +190,7 @@ function wetParts(w: World): WetPart[] {
       probes,
       thruster: def.thruster && {
         params: def.thruster,
-        input: linkInput(p),
+        input: p.part ? linkInput(p.part) : p.id,
         axis: v3(def.thruster.axis ?? [1, 0, 0]),
       },
       foil: def.foil,

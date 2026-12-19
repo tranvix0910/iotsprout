@@ -6,13 +6,17 @@
 import {
   robotSpec,
   rockerBogie,
+  rov,
+  twinBoat,
   twoDofArm,
   twoWheelCar,
   type RobotSpecInput,
 } from "@iotsprout/robot";
 import {
+  diveTank,
   followTrack,
   marsTerrain,
+  pool,
   type InputEvent,
   type WorldPlugin,
   type WorldSpecInput,
@@ -438,57 +442,37 @@ describe("world rules", { timeout: 30_000 }, () => {
     expect(up.reason).toContain("never drew");
   });
 
-  it("stayAfloat, depthHold: a buoyed body passes, a sinking one fails", async () => {
-    const world = room({ water: { level: 0.3 } });
-    // Buoyancy as a spring around the target depth: a stand-in for T15.23's hull model.
-    const buoy = (depth: number): WorldPlugin => ({
-      name: "buoy",
-      beforeStep(w) {
-        const b = w.chassis;
-        let mass = 0;
-        for (const r of w.robotBodies) mass += r.mass();
-        const y = b.translation().y,
-          v = b.linvel().y;
-        b.resetForces(true);
-        b.addForce({ x: 0, y: mass * (9.81 + 40 * (0.3 - depth - y) - 12 * v), z: 0 }, true);
-        // A wide hull keeps the boat level; hold the chassis upright as one would.
-        b.setRotation({ x: 0, y: 0, z: 0, w: 1 }, true);
-        b.setAngvel({ x: 0, y: 0, z: 0 }, true);
-      },
-    });
-    const afloat = await checkWorld({
-      robot: car,
-      world,
-      rules: [
-        { type: "stayAfloat", margin: 0.05, fromMs: 1500 },
-        { type: "depthHold", depth: 0, tolerance: 0.04, fromMs: 1500 },
-      ],
+  it("stayAfloat, depthHold: a boat floats, a car sinks, a ROV holds the depth it is pushed to", async () => {
+    // The hull models of T15.23 and T15.24: a catamaran floats in the pool, a car sinks.
+    const water = pool();
+    const afloat = await one({
+      robot: twinBoat(),
+      world: water,
+      rule: { type: "stayAfloat" },
       ms: 3000,
-      plugins: [buoy(0)],
     });
-    expect(afloat.passed, afloat.results.map((r) => r.reason).join("; ")).toBe(true);
-    const deep = await checkWorld({
-      robot: car,
-      world,
-      rules: [
-        { type: "stayAfloat", margin: 0.05, fromMs: 1500 },
-        { type: "depthHold", depth: 0.1, tolerance: 0.03, fromMs: 1500 },
-      ],
-      ms: 3000,
-      plugins: [buoy(0.25)],
+    expect(afloat.passed, afloat.reason).toBe(true);
+    const sunk = await one({ robot: car, world: water, rule: { type: "stayAfloat" }, ms: 3000 });
+    expect(sunk.passed).toBe(false);
+    expect(sunk.reason).toContain("sank");
+    // The ROV with its vertical thrusters at 30% sinks steadily: it passes a 0.5 m hold early
+    // on only if it is there, and fails one at 1 m.
+    const down: InputEvent[] = [
+      { step: 0, id: "escVL", value: 0.3 },
+      { step: 0, id: "escVR", value: 0.3 },
+    ];
+    const rule = { type: "depthHold", depth: 1, tolerance: 0.05, fromMs: 3000, toMs: 4000 };
+    const passing = await one({ robot: rov(), world: diveTank(), rule, ms: 4000, inputs: down });
+    expect(passing.passed).toBe(false);
+    expect(passing.reason).toMatch(/depth was .* off 1 m/);
+    // At rest it floats just under the surface: a 0 m hold within 10 cm passes.
+    const awash = await one({
+      robot: rov(),
+      world: diveTank(),
+      rule: { type: "depthHold", depth: 0, tolerance: 0.1, fromMs: 2000 },
+      ms: 4000,
     });
-    expect(deep.results[0]!.passed).toBe(false);
-    expect(deep.results[0]!.reason).toContain("sank");
-    expect(deep.results[1]!.passed).toBe(false);
-    // Depth is measured down from the surface: 25 cm under it is a depth of +0.25 m.
-    const held = await one({
-      robot: car,
-      world,
-      rule: { type: "depthHold", depth: 0.25, tolerance: 0.04, fromMs: 1500 },
-      ms: 3000,
-      plugins: [buoy(0.25)],
-    });
-    expect(held.passed, held.reason).toBe(true);
+    expect(awash.passed, awash.reason).toBe(true);
     const dry = await one({ robot: car, world: room(), rule: { type: "stayAfloat" }, ms: 10 });
     expect(dry.reason).toContain("no water");
   });

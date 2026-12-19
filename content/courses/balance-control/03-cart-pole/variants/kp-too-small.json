@@ -1,0 +1,493 @@
+{
+  "about": "Kp = 5: the cart reacts far too gently. The rod leans a little more each swing until the cart cannot catch it.",
+  "expect": "fail",
+  "failing": ["The rod stays upright (under 10\u00b0 from vertical)"],
+  "reasonIncludes": ["tilted"],
+  "warnings": [],
+  "project": {
+    "version": 1,
+    "board": "arduino-uno",
+    "parts": [
+      {
+        "id": "uno",
+        "type": "arduino-uno",
+        "x": 0,
+        "y": 220,
+        "rotation": 0,
+        "props": {}
+      },
+      {
+        "id": "tb1",
+        "type": "tb6612",
+        "x": 260,
+        "y": 0,
+        "rotation": 0,
+        "props": {}
+      },
+      {
+        "id": "encP",
+        "type": "wheel-encoder",
+        "x": 460,
+        "y": 40,
+        "rotation": 0,
+        "props": {
+          "ppr": 2000
+        }
+      },
+      {
+        "id": "encC",
+        "type": "wheel-encoder",
+        "x": 460,
+        "y": 140,
+        "rotation": 0,
+        "props": {
+          "ppr": 360
+        }
+      }
+    ],
+    "wires": [
+      {
+        "id": "w1",
+        "from": {
+          "part": "tb1",
+          "pin": "PWMA"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "5"
+        },
+        "color": "green",
+        "points": []
+      },
+      {
+        "id": "w2",
+        "from": {
+          "part": "tb1",
+          "pin": "AIN1"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "7"
+        },
+        "color": "blue",
+        "points": []
+      },
+      {
+        "id": "w3",
+        "from": {
+          "part": "tb1",
+          "pin": "AIN2"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "8"
+        },
+        "color": "orange",
+        "points": []
+      },
+      {
+        "id": "w4",
+        "from": {
+          "part": "tb1",
+          "pin": "STBY"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "4"
+        },
+        "color": "purple",
+        "points": []
+      },
+      {
+        "id": "w5",
+        "from": {
+          "part": "tb1",
+          "pin": "VM"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "VIN"
+        },
+        "color": "red",
+        "points": []
+      },
+      {
+        "id": "w6",
+        "from": {
+          "part": "tb1",
+          "pin": "VCC"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "5V"
+        },
+        "color": "red",
+        "points": []
+      },
+      {
+        "id": "w7",
+        "from": {
+          "part": "tb1",
+          "pin": "GND.1"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "GND.1"
+        },
+        "color": "black",
+        "points": []
+      },
+      {
+        "id": "w8",
+        "from": {
+          "part": "encP",
+          "pin": "VCC"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "5V"
+        },
+        "color": "red",
+        "points": []
+      },
+      {
+        "id": "w9",
+        "from": {
+          "part": "encP",
+          "pin": "GND"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "GND.2"
+        },
+        "color": "black",
+        "points": []
+      },
+      {
+        "id": "w10",
+        "from": {
+          "part": "encP",
+          "pin": "A"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "2"
+        },
+        "color": "green",
+        "points": []
+      },
+      {
+        "id": "w11",
+        "from": {
+          "part": "encP",
+          "pin": "B"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "11"
+        },
+        "color": "white",
+        "points": []
+      },
+      {
+        "id": "w12",
+        "from": {
+          "part": "encC",
+          "pin": "VCC"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "5V"
+        },
+        "color": "red",
+        "points": []
+      },
+      {
+        "id": "w13",
+        "from": {
+          "part": "encC",
+          "pin": "GND"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "GND.2"
+        },
+        "color": "black",
+        "points": []
+      },
+      {
+        "id": "w14",
+        "from": {
+          "part": "encC",
+          "pin": "A"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "3"
+        },
+        "color": "green",
+        "points": []
+      },
+      {
+        "id": "w15",
+        "from": {
+          "part": "encC",
+          "pin": "B"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "12"
+        },
+        "color": "white",
+        "points": []
+      }
+    ],
+    "code": "// Inverted pendulum on a cart: keep a free rod standing upright by driving the cart under it.\n// The pivot encoder gives the rod's angle directly, so this needs no filter: a PD loop on the\n// angle, plus a slow loop on the cart's position and speed (from a wheel encoder) that keeps\n// the cart near the middle of the track.\n// TB6612FNG channel A drives all four wheels: PWMA 5, AIN1 7, AIN2 8, STBY 4.\nconst int PWMA = 5, AIN1 = 7, AIN2 = 8, STBY = 4;\n// Pivot encoder: 2000 lines on A (pin 2) and B (pin 11), counted on both edges of A: 4000\n// counts per turn, 0.09 degrees each. Wheel encoder: A on pin 3, B on pin 12, 360 pulses per\n// wheel turn, counted on rising edges.\nconst int ENC_P_A = 2, ENC_P_B = 11, ENC_C_A = 3, ENC_C_B = 12;\nconst float P_COUNTS = 4000, C_PPR = 360, WHEEL_R = 0.0215;  // wheel radius, m\n\n// Gains: angle in degrees, rate in degrees per second, position in cm, speed in cm/s.\nfloat KP = 5, KD = 6, KX = 1, KV = 2;\nconst unsigned long DT_US = 5000;  // 200 Hz\n\nvolatile long pivotCount = 0, cartCount = 0;\nfloat lastAngle = 0, rate = 0, lastX = 0, speed = 0;\nunsigned long last = 0;\n\n// B lags A by a quarter period turning forward: right after any A edge, A and B differ.\nvoid edgeP() { pivotCount += digitalRead(ENC_P_A) != digitalRead(ENC_P_B) ? 1 : -1; }\n// On a rising A edge B is still LOW when turning forward.\nvoid edgeC() { cartCount += digitalRead(ENC_C_B) ? -1 : 1; }\n\nvoid motor(int speed) {\n  digitalWrite(AIN1, speed >= 0 ? HIGH : LOW);\n  digitalWrite(AIN2, speed >= 0 ? LOW : HIGH);\n  analogWrite(PWMA, min(abs(speed), 255));\n}\n\nvoid setup() {\n  Serial.begin(115200);\n  pinMode(PWMA, OUTPUT);\n  pinMode(AIN1, OUTPUT);\n  pinMode(AIN2, OUTPUT);\n  pinMode(STBY, OUTPUT);\n  digitalWrite(STBY, HIGH);\n  pinMode(ENC_P_B, INPUT);\n  pinMode(ENC_C_B, INPUT);\n  pinMode(ENC_P_A, INPUT);\n  attachInterrupt(digitalPinToInterrupt(ENC_P_A), edgeP, CHANGE);\n  attachInterrupt(digitalPinToInterrupt(ENC_C_A), edgeC, RISING);\n  last = micros();\n}\n\nvoid loop() {\n  if (micros() - last < DT_US) return;\n  last += DT_US;\n  float dt = DT_US / 1e6;\n\n  noInterrupts();\n  long p = pivotCount, c = cartCount;\n  interrupts();\n  // The rod starts upright, so the count is the angle from vertical (positive: tipping forward).\n  float angle = p * 360.0 / P_COUNTS;\n  float x = c * 2 * PI * WHEEL_R / C_PPR * 100;  // cart position, cm\n  rate = 0.7 * rate + 0.3 * (angle - lastAngle) / dt;\n  speed = 0.7 * speed + 0.3 * (x - lastX) / dt;\n  lastAngle = angle;\n  lastX = x;\n\n  // The rod tips forward (angle > 0): drive forward to get under it. The cart has drifted\n  // forward (x > 0): drive forward a little more, which tips the rod back; the angle loop then\n  // drives the cart back to catch it. To go back, the cart must first lean the rod back.\n  float out = KP * angle + KD * rate + KX * x + KV * speed;\n  int pwm = constrain((int)out, -255, 255);\n  if (abs(angle) > 30) pwm = 0;  // fallen: stop\n  motor(pwm);\n\n  static int n = 0;\n  if (++n % 40 == 0) {\n    Serial.print(\"angle \");\n    Serial.print(angle, 2);\n    Serial.print(\" x \");\n    Serial.println(x, 1);\n  }\n}\n",
+    "robot": {
+      "version": 2,
+      "name": "Cart-pole",
+      "bodies": [
+        {
+          "id": "cart",
+          "at": [0, 0, 0],
+          "parts": [
+            {
+              "id": "block",
+              "part": "cart-rail",
+              "at": [0, 0, 0],
+              "rot": [0, 0, 0]
+            },
+            {
+              "id": "motor-fl",
+              "part": "motor-n20",
+              "at": [0.055, -0.012, -0.03],
+              "rot": [0, 90, 0]
+            },
+            {
+              "id": "motor-fr",
+              "part": "motor-n20",
+              "at": [0.055, -0.012, 0.03],
+              "rot": [0, -90, 0]
+            },
+            {
+              "id": "motor-rl",
+              "part": "motor-n20",
+              "at": [-0.055, -0.012, -0.03],
+              "rot": [0, 90, 0]
+            },
+            {
+              "id": "motor-rr",
+              "part": "motor-n20",
+              "at": [-0.055, -0.012, 0.03],
+              "rot": [0, -90, 0]
+            },
+            {
+              "id": "pack",
+              "part": "battery-18650-2s",
+              "at": [0, -0.007, -0.02],
+              "rot": [0, 0, 0]
+            }
+          ],
+          "custom": [
+            {
+              "shape": "box",
+              "size": [0.16, 0.004, 0.1],
+              "at": [0, -0.017, 0],
+              "rot": [0, 0, 0],
+              "color": "#57534e",
+              "collide": true,
+              "weight": 1,
+              "mass": 0.08
+            }
+          ]
+        },
+        {
+          "id": "fl",
+          "at": [0.055, -0.012, -0.062],
+          "parts": [
+            {
+              "id": "wheel-fl",
+              "part": "wheel-43",
+              "at": [0, 0, 0],
+              "rot": [0, 0, 0]
+            }
+          ],
+          "custom": []
+        },
+        {
+          "id": "fr",
+          "at": [0.055, -0.012, 0.062],
+          "parts": [
+            {
+              "id": "wheel-fr",
+              "part": "wheel-43",
+              "at": [0, 0, 0],
+              "rot": [0, 0, 0]
+            }
+          ],
+          "custom": []
+        },
+        {
+          "id": "rl",
+          "at": [-0.055, -0.012, -0.062],
+          "parts": [
+            {
+              "id": "wheel-rl",
+              "part": "wheel-43",
+              "at": [0, 0, 0],
+              "rot": [0, 0, 0]
+            }
+          ],
+          "custom": []
+        },
+        {
+          "id": "rr",
+          "at": [-0.055, -0.012, 0.062],
+          "parts": [
+            {
+              "id": "wheel-rr",
+              "part": "wheel-43",
+              "at": [0, 0, 0],
+              "rot": [0, 0, 0]
+            }
+          ],
+          "custom": []
+        },
+        {
+          "id": "rod",
+          "at": [0, 0.015, 0.035],
+          "parts": [
+            {
+              "id": "rod",
+              "part": "pendulum-rod",
+              "at": [0, 0, 0],
+              "rot": [0, 0, 0]
+            }
+          ],
+          "custom": []
+        }
+      ],
+      "joints": [
+        {
+          "id": "fl",
+          "type": "revolute",
+          "parent": "cart",
+          "child": "fl",
+          "anchor": [0.055, -0.012, -0.062],
+          "axis": [0, 0, -1],
+          "drive": {
+            "motor": "motor-fl",
+            "input": "tb1:A"
+          }
+        },
+        {
+          "id": "fr",
+          "type": "revolute",
+          "parent": "cart",
+          "child": "fr",
+          "anchor": [0.055, -0.012, 0.062],
+          "axis": [0, 0, -1],
+          "drive": {
+            "motor": "motor-fr",
+            "input": "tb1:A"
+          }
+        },
+        {
+          "id": "rl",
+          "type": "revolute",
+          "parent": "cart",
+          "child": "rl",
+          "anchor": [-0.055, -0.012, -0.062],
+          "axis": [0, 0, -1],
+          "drive": {
+            "motor": "motor-rl",
+            "input": "tb1:A"
+          }
+        },
+        {
+          "id": "rr",
+          "type": "revolute",
+          "parent": "cart",
+          "child": "rr",
+          "anchor": [-0.055, -0.012, 0.062],
+          "axis": [0, 0, -1],
+          "drive": {
+            "motor": "motor-rr",
+            "input": "tb1:A"
+          }
+        },
+        {
+          "id": "pivot",
+          "type": "revolute",
+          "parent": "cart",
+          "child": "rod",
+          "anchor": [0, 0.015, 0.035],
+          "axis": [0, 0, -1]
+        }
+      ],
+      "sensors": [
+        {
+          "part": "encP",
+          "kind": "encoder",
+          "position": [0, 0, 0],
+          "yaw": 0,
+          "pitch": 0,
+          "wheel": "pivot",
+          "noise": 1
+        },
+        {
+          "part": "encC",
+          "kind": "encoder",
+          "position": [0, 0, 0],
+          "yaw": 0,
+          "pitch": 0,
+          "wheel": "fl",
+          "noise": 1
+        }
+      ],
+      "battery": {
+        "part": "pack"
+      }
+    },
+    "world": {
+      "version": 1,
+      "name": "Cart track",
+      "floor": {
+        "kind": "flat",
+        "size": [4, 1.5],
+        "lines": [
+          {
+            "points": [
+              [-1.4, 0],
+              [1.4, 0]
+            ],
+            "width": 0.019
+          }
+        ]
+      },
+      "walls": [
+        {
+          "from": [-1.5, -0.3],
+          "to": [-1.5, 0.3],
+          "height": 0.1
+        },
+        {
+          "from": [1.5, -0.3],
+          "to": [1.5, 0.3],
+          "height": 0.1
+        }
+      ],
+      "goals": [
+        {
+          "id": "middle",
+          "center": [0, 0],
+          "halfSize": [0.3, 0.3]
+        }
+      ],
+      "spawn": {
+        "position": [0, 0],
+        "heading": 0
+      }
+    }
+  }
+}

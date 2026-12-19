@@ -1,0 +1,33 @@
+{
+  "runMs": 10,
+  "rules": [
+    {
+      "type": "partConnected",
+      "part": "panel",
+      "pin": "X+",
+      "toNet": "uno:A0",
+      "label": "The panel's X+ goes to A0"
+    },
+    {
+      "type": "partConnected",
+      "part": "panel",
+      "pin": "Y+",
+      "toNet": "uno:A1",
+      "label": "The panel's Y+ goes to A1"
+    },
+    {
+      "type": "partConnected",
+      "part": "panel",
+      "pin": "X-",
+      "toNet": "uno:8",
+      "label": "The panel's X- goes to pin 8"
+    },
+    {
+      "type": "partConnected",
+      "part": "panel",
+      "pin": "Y-",
+      "toNet": "uno:9",
+      "label": "The panel's Y- goes to pin 9"
+    }
+  ]
+}

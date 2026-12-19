@@ -1,0 +1,33 @@
+{
+  "runMs": 10,
+  "rules": [
+    {
+      "type": "partConnected",
+      "part": "imu1",
+      "pin": "VCC",
+      "toNet": "5V",
+      "label": "The MPU6050's VCC goes to 5V"
+    },
+    {
+      "type": "partConnected",
+      "part": "imu1",
+      "pin": "GND",
+      "toNet": "GND",
+      "label": "The MPU6050's GND goes to GND"
+    },
+    {
+      "type": "partConnected",
+      "part": "imu1",
+      "pin": "SDA",
+      "toNet": "uno:A4",
+      "label": "The MPU6050's SDA goes to A4"
+    },
+    {
+      "type": "partConnected",
+      "part": "imu1",
+      "pin": "SCL",
+      "toNet": "uno:A5",
+      "label": "The MPU6050's SCL goes to A5"
+    }
+  ]
+}

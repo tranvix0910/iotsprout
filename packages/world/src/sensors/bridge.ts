@@ -305,7 +305,11 @@ function mount(w: World, spec: SensorMount, device: Fields, own: Set<number>): M
     }
     case "encoder": {
       if (!has("angle", "ppr")) return;
-      const wheel = w.wheels.find((x) => x.id === spec.wheel) ?? w.wheels[0];
+      // Any revolute joint: a wheel, or a free shaft such as a pendulum pivot.
+      const wheel =
+        (spec.wheel !== undefined ? w.shafts.get(spec.wheel) : undefined) ??
+        w.wheels.find((x) => x.id === spec.wheel) ??
+        w.wheels[0];
       if (!wheel) return;
       let angle = 0;
       return {
@@ -359,7 +363,9 @@ function mount(w: World, spec: SensorMount, device: Fields, own: Set<number>): M
       return {
         ...base,
         update(w) {
-          const amps = w.wheels.reduce((sum, x) => sum + Math.abs(x.current), 0);
+          const amps =
+            w.wheels.reduce((sum, x) => sum + Math.abs(x.current), 0) +
+            w.tracks.reduce((sum, x) => sum + Math.abs(x.state.current), 0);
           device.current = amps;
           device.busVoltage = w.battery ? w.battery.voltage(amps) : 7.4;
         },
@@ -377,6 +383,38 @@ function mount(w: World, spec: SensorMount, device: Fields, own: Set<number>): M
         return hit ? hit.toi : Infinity;
       };
       return { ...base, update() {} };
+    }
+    case "touch-panel": {
+      if (!has("x", "y", "touched")) return;
+      // The panel lies on top of `body` (default the root): x along the body's +x, y along its
+      // −z, both 0–1 across `size`. Whatever presses on it from outside the robot (a ball) is
+      // the touch; with several, the first contact found wins.
+      const panel = spec.body !== undefined ? w.bodies.get(spec.body) : w.chassis;
+      if (!panel) return;
+      const [sx, , sz] = spec.size ?? [0.2, 0.004, 0.2];
+      const [px, , pz] = spec.position;
+      return {
+        ...base,
+        update(w) {
+          let touch: V3 | undefined;
+          for (let i = 0; i < panel.numColliders() && !touch; i++)
+            w.physics.contactPairsWith(panel.collider(i), (other) => {
+              const body = other.parent();
+              if (touch || other.isSensor() || !body?.isDynamic() || own.has(body.handle)) return;
+              touch = body.translation();
+            });
+          device.touched = touch !== undefined;
+          if (!touch) return;
+          const t = panel.translation();
+          const local = toBody(panel.rotation(), {
+            x: touch.x - t.x,
+            y: touch.y - t.y,
+            z: touch.z - t.z,
+          });
+          device.x = Math.min(1, Math.max(0, 0.5 + (local.x - px) / sx));
+          device.y = Math.min(1, Math.max(0, 0.5 - (local.z - pz) / sz));
+        },
+      };
     }
     case "wind": {
       if (!has("speed", "direction")) return;

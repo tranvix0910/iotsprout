@@ -269,19 +269,24 @@ function probeFor(rule: WorldRule, w: World): Probe {
     case "maxTilt": {
       let worst = 0,
         worstAt = 0;
+      const body = rule.body === undefined ? w.chassis : w.bodies.get(rule.body);
+      const what = rule.body === undefined ? "The robot" : `"${rule.body}"`;
       return {
         step(w) {
-          if (w.steps < (rule.fromMs ?? 0)) return;
-          const a = attitude(w.chassis.rotation());
-          const t = Math.max(Math.abs(a.pitch), Math.abs(a.roll));
+          if (!body || w.steps < (rule.fromMs ?? 0)) return;
+          // The angle of the body's up axis from vertical: pitch and roll together.
+          const up = rotate(body.rotation(), { x: 0, y: 1, z: 0 });
+          const t = (Math.acos(Math.max(-1, Math.min(1, up.y))) * 180) / Math.PI;
           if (t > worst) [worst, worstAt] = [t, w.steps];
         },
         result: () =>
-          worst <= rule.maxDeg
-            ? ok(`The robot tilted at most ${deg(worst)}.`)
-            : fail(
-                `The robot tilted ${deg(worst)} at ${s(worstAt)} (at most ${deg(rule.maxDeg)}).`,
-              ),
+          !body
+            ? fail(`The robot has no body "${rule.body}".`)
+            : worst <= rule.maxDeg
+              ? ok(`${what} tilted at most ${deg(worst)}.`)
+              : fail(
+                  `${what} tilted ${deg(worst)} at ${s(worstAt)} (at most ${deg(rule.maxDeg)}).`,
+                ),
       };
     }
 

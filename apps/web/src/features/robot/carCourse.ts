@@ -1,4 +1,5 @@
-import type { Checkpoints } from "@iotsprout/circuit";
+import type { Checkpoints as CheckpointsSchema } from "@iotsprout/circuit";
+import type { z } from "zod";
 import { ackermannAngle } from "@iotsprout/world";
 import { laneLoopPath, PARKING } from "@iotsprout/world/spec";
 import { CAR_EXAMPLES } from "./carSamples";
@@ -16,6 +17,9 @@ import type { RobotProject } from "./samples";
  * them as JSON (GEN_CONTENT=1) and checks the files on disk still match (always), so a change
  * to a starter cannot silently leave the lessons behind.
  */
+
+/** Checkpoints as written in a lesson file (defaults filled in on load). */
+type Checkpoints = z.input<typeof CheckpointsSchema>;
 
 export interface LessonFiles {
   slug: string;

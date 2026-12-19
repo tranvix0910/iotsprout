@@ -259,7 +259,7 @@ ${
   baro
     ? `#include <Adafruit_BMP280.h>
 Adafruit_BMP280 bmp;
-float ground;  // pressure altitude at takeoff, m
+float baseAlt;  // pressure altitude at takeoff, m
 `
     : ""
 }#include <VL53L0X.h>
@@ -399,7 +399,7 @@ float height() {
 ${
   baro
     ? `  // Barometer: the change in pressure altitude since takeoff, plus the height of the sensor.
-  return bmp.readAltitude(1013.25) - ground + 0.12;`
+  return bmp.readAltitude(1013.25) - baseAlt + 0.115;`
     : `  // The downward laser measures from the sensor, 1.5 cm under the frame's centre plate. On a
   // tilted drone it reads the slant distance, so take the vertical part. Returns the height of
   // the centre plate, which is what "1 m" means here (it is 11.5 cm when the drone sits on its
@@ -423,7 +423,24 @@ void setup() {
   tof.init();
   tof.setMeasurementTimingBudget(20000);
   tof.startContinuous();
-${baro ? "  bmp.begin(0x76);\n  ground = bmp.readAltitude(1013.25);\n" : ""}${o.drop ? "  hook.attach(3);\n  hook.write(0);\n" : ""}  escBegin();
+${
+  baro
+    ? `  bmp.begin(0x76);
+  // The library starts with a 500 ms standby: one reading every half second, far too slow to
+  // fly on. 16x pressure, 2x temperature and no standby gives a reading every 44 ms at full
+  // 20-bit resolution (0.16 Pa, about 1.3 cm per count).
+  bmp.setSampling(Adafruit_BMP280::MODE_NORMAL, Adafruit_BMP280::SAMPLING_X2,
+                  Adafruit_BMP280::SAMPLING_X16, Adafruit_BMP280::FILTER_OFF,
+                  Adafruit_BMP280::STANDBY_MS_1);
+  // The ground reference: the average of 40 readings (one alone is off by up to 20 cm).
+  baseAlt = 0;
+  for (int i = 0; i < 40; i++) {
+    delay(45);
+    baseAlt += bmp.readAltitude(1013.25) / 40;
+  }
+`
+    : ""
+}${o.drop ? "  hook.attach(3);\n  hook.write(0);\n" : ""}  escBegin();
   calibrateGyro();
   delay(1500);  // ESCs arm after a second at 1000 us
   Serial.println("armed");
@@ -440,16 +457,37 @@ void loop() {
   float t = (now - start) / 1e6;
   updateAttitude(dt);
 ${gps ? "  readGps();\n" : ""}
-  // Height and climb rate, each time the sensor has a new sample (climb rate low-passed).
+${
+  baro
+    ? `  // Barometer: noisy (±15 cm sample to sample) and slow, so fuse it with the accelerometer,
+  // which knows the vertical acceleration every loop: integrate it for climb rate and height,
+  // and pull both gently toward each barometer reading (a complementary filter, again).
+  // Every accelerometer is a little off (a bias of a few mg), and integrated twice that alone
+  // would drift the height by metres, so the filter learns the bias too.
+  static float aBias = 0;
+  float aUp = (az * cos(radians(roll)) * cos(radians(pitch)) - 1) * 9.81 - aBias;  // m/s²
+  vz += aUp * dt;
+  h += vz * dt;
   static unsigned long lastSample = 0;
-  if (${baro ? "now - lastSample > 20000" : "tofNew()"}) {
+  if (now - lastSample > 44000) {
+    lastSample = now;
+    float e = height() - h;
+    h += 0.1 * e;
+    vz += 0.4 * e;
+    aBias -= 0.1 * e;
+  }
+`
+    : `  // Height and climb rate, each time the laser has a new sample (climb rate low-passed).
+  static unsigned long lastSample = 0;
+  if (tofNew()) {
     float hdt = (now - lastSample) / 1e6;
-    h = ${baro ? "0.7 * h + 0.3 * height()" : "height()"};
+    h = height();
     if (lastSample) vz = 0.6 * vz + 0.4 * (h - lastH) / hdt;
     lastH = h;
     lastSample = now;
   }
-
+`
+}
   float target = PLAN[0][1];
   for (int i = 0; i < NPLAN; i++) if (t >= PLAN[i][0]) target = PLAN[i][1];
   if (landNow) target = 0;
@@ -457,7 +495,8 @@ ${gps ? "  readGps();\n" : ""}
   sp += step;
 
   // Asked to land and within 4 cm of resting on the skids: we are down, stop the motors.
-  if (target == 0 && h < 0.155) landed = true;
+  // (The laser decides this even when the barometer flies: near the ground it is exact.)
+  ${baro ? "tofNew();\n  float ground = tofMm / 1000.0 + 0.015;\n  if (target == 0 && ground < 0.155) landed = true;" : "if (target == 0 && h < 0.155) landed = true;"}
   if (landed) {
     for (int i = 0; i < ${n}; i++) escWrite(i, 0);
     delay(4);

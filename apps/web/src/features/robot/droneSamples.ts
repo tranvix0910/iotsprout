@@ -151,9 +151,10 @@ export function gimbalProject(): RobotProject {
   return project(fcCircuit([9, 10]), gimbalSketch(), gimbalRig(), droneField("Test bench", {}, 4));
 }
 
-export function hoverProject(): RobotProject {
+/** The hover starter; `baro` adds the BMP280 the altitude lesson uses. */
+export function hoverProject(o: { baro?: boolean } = {}): RobotProject {
   return project(
-    fcCircuit([9, 10, 11, 6], [tof()]),
+    fcCircuit([9, 10, 11, 6], o.baro ? [tof(), baro()] : [tof()]),
     quadSketch({
       title: "Quadcopter: take off, hover at 1 m, land",
       plan: [
@@ -212,8 +213,6 @@ export function hexaProject(): RobotProject {
     droneField("Flying field", { rotorFailures: [{ atMs: 8000, rotor: "esc1" }] }),
   );
 }
-
-export { baro };
 
 export const DRONE_EXAMPLES: RobotExample[] = [
   {

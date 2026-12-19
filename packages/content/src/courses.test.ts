@@ -39,8 +39,10 @@ for (const slug of courseSlugs()) {
   const { course, lessons } = loadCourse(slug);
 
   // Each lesson test runs firmware in the simulator for a few simulated seconds: about 1 s
-  // locally, but over 5 s on a busy CI runner, so allow more than vitest's default.
-  describe(`course ${slug}`, { timeout: 30_000 }, () => {
+  // locally, but over 5 s on a busy CI runner, so allow more than vitest's default. Balance
+  // control grades 30 simulated seconds (about 13 s locally, over 30 s on CI): allow more.
+  const timeout = slug === "balance-control" ? 120_000 : 30_000;
+  describe(`course ${slug}`, { timeout }, () => {
     it("lists every lesson folder exactly once", () => {
       const dirs = readdirSync(join(lessons[0]!.dir, ".."), { withFileTypes: true })
         .filter((d) => d.isDirectory())

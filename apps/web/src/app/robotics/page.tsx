@@ -63,7 +63,17 @@ export default function RoboticsPage() {
                   {i + 1}. {l.title}
                 </h3>
                 <p className="mt-2 text-stone-300">{l.text}</p>
-                <ul className="mt-3 flex flex-wrap gap-2 text-sm">
+                <h4 className="mt-4 text-sm font-semibold text-stone-400">Courses, in order</h4>
+                <ol className="mt-2 flex flex-col gap-1" data-testid={`path-${l.level}`}>
+                  {coursesAt(l.level).map((c) => (
+                    <li key={c.slug}>
+                      <CourseLink slug={c.slug} title={c.title} />
+                      {c.theory && <span className="ml-2 text-xs text-stone-500">Theory</span>}
+                    </li>
+                  ))}
+                </ol>
+                <h4 className="mt-4 text-sm font-semibold text-stone-400">Robots</h4>
+                <ul className="mt-2 flex flex-wrap gap-2 text-sm">
                   {robotsByLevel(l.level).map((r) => (
                     <li key={r.id}>
                       <Link
@@ -85,23 +95,19 @@ export default function RoboticsPage() {
             Courses
           </h2>
           <p className="text-stone-400">
-            The robotics courses are being written. Each teaches the concept, the math, the wiring
-            and the code, with auto-graded runs in the sandbox.
+            Every robotics course, from beginner to advanced. The theory courses teach the maths and
+            physics in small sketches; the robot courses use it on robots in the sandbox, with
+            auto-graded runs.
           </p>
           <ul className="grid gap-3 sm:grid-cols-2">
             {ROBOT_COURSES.map((c) => (
               <li key={c.slug} className="rounded-lg border border-stone-800 p-4">
                 <h3 className="font-semibold text-stone-100">
-                  {findCourse(c.slug) ? (
-                    <Link href={`/courses/${c.slug}`} className="underline hover:text-sprout">
-                      {c.title}
-                    </Link>
-                  ) : (
-                    c.title
-                  )}
+                  <CourseLink slug={c.slug} title={c.title} />
                 </h3>
                 <p className="mt-1 text-xs text-stone-500">
-                  {c.robots.length ? robotLevelLabel(c.wave) : "Theory"}
+                  {robotLevelLabel(c.wave)}
+                  {c.theory ? " · Theory" : ""}
                   {findCourse(c.slug) ? "" : " · coming soon"}
                 </p>
                 {c.robots.length > 0 && (
@@ -126,6 +132,20 @@ export default function RoboticsPage() {
       </main>
       <SiteFooter />
     </>
+  );
+}
+
+const coursesAt = (level: string) => ROBOT_COURSES.filter((c) => robotLevel(c.wave) === level);
+
+function CourseLink({ slug, title }: { slug: string; title: string }) {
+  return findCourse(slug) ? (
+    <Link href={`/courses/${slug}`} className="underline hover:text-sprout">
+      {title}
+    </Link>
+  ) : (
+    <span>
+      {title} <span className="text-xs text-stone-500">(coming soon)</span>
+    </span>
   );
 }
 

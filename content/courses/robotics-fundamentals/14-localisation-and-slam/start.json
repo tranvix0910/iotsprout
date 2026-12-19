@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "board": "arduino-uno",
+  "parts": [
+    {
+      "id": "uno",
+      "type": "arduino-uno",
+      "x": 60,
+      "y": 260,
+      "rotation": 0,
+      "props": {}
+    }
+  ],
+  "wires": [],
+  "code": "// Localisation: a robot in a corridor of 20 cells knows the map (where the doors are) but not\n// where it is. A histogram (Markov) filter sees door / no door, moves one cell, and repeats.\n\nconst int N = 20;\nconst bool DOOR[N] = {0, 0, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0};\nfloat belief[N];\n\nconst float P_HIT = 0.9;   // the door sensor is right 90% of the time\nconst float P_MOVE = 0.8;  // a move of one cell works 80% of the time; else it stays put\n\nvoid normalise() {\n  float sum = 0;\n  for (int i = 0; i < N; i++) sum += belief[i];\n  for (int i = 0; i < N; i++) belief[i] /= sum;\n}\n\n// Measurement update (Bayes): cells that agree with what we saw get more weight.\nvoid sense(bool sawDoor) {\n  // TODO step 2: multiply each cell by how likely the reading is there\n  normalise();\n}\n\n// Motion update: shift the belief one cell, blurred by the chance the move failed.\n// The corridor wraps around, to keep the example short.\nvoid move() {\n  float next[N];\n  for (int i = 0; i < N; i++)\n    next[i] = P_MOVE * belief[(i + N - 1) % N] + (1 - P_MOVE) * belief[i];\n  for (int i = 0; i < N; i++) belief[i] = next[i];\n}\n\nint best(float &p) {\n  int b = 0;\n  for (int i = 1; i < N; i++) if (belief[i] > belief[b]) b = i;\n  p = belief[b];\n  return b;\n}\n\nvoid setup() {\n  Serial.begin(115200);\n  for (int i = 0; i < N; i++) belief[i] = 1.0 / N;  // lost: every cell equally likely\n  // The robot really starts at cell 6 and moves right each step.\n  int truth = 6;\n  for (int step = 0; step < 6; step++) {\n    sense(DOOR[truth]);\n    float p;\n    int b = best(p);\n    Serial.print(\"step \");\n    Serial.print(step);\n    Serial.print(\" best cell \");\n    Serial.print(b);\n    Serial.print(\" p \");\n    Serial.println(p, 2);\n    move();\n    truth = (truth + 1) % N;\n  }\n}\n\nvoid loop() {}\n"
+}

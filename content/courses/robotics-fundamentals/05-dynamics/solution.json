@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "board": "arduino-uno",
+  "parts": [
+    {
+      "id": "uno",
+      "type": "arduino-uno",
+      "x": 60,
+      "y": 260,
+      "rotation": 0,
+      "props": {}
+    }
+  ],
+  "wires": [],
+  "code": "// Dynamics basics: Newton's second law for a small robot, the friction limit, slopes and a\n// step-by-step (Euler) simulation of speeding up.\n\nconst float MASS = 1.2;          // robot, kg\nconst float G = 9.81;            // gravity, m/s^2\nconst float WHEEL_R = 0.0325;    // wheel radius, m (65 mm wheel)\nconst float STALL_TORQUE = 0.08; // per motor at the wheel, N*m (after its gearbox)\nconst float TOP_SPEED = 0.45;    // no-load ground speed, m/s\nconst float MU = 0.7;            // tyre grip on the floor\nconst float ROLLING = 0.03;      // rolling resistance coefficient\n\n// Drive force of both wheels at ground speed v: a DC motor's torque falls linearly with speed.\nfloat driveForce(float v) {\n  float torque = STALL_TORQUE * (1 - v / TOP_SPEED);\n  return 2 * torque / WHEEL_R;\n}\n\nvoid setup() {\n  Serial.begin(115200);\n  float f0 = driveForce(0);\n  float resist = ROLLING * MASS * G;\n  Serial.print(\"force \");\n  Serial.print(f0, 2);\n  Serial.println(\" N\");\n  Serial.print(\"accel \");\n  Serial.print((f0 - resist) / MASS, 2);\n  Serial.println(\" m/s2\");\n\n  // Wheels slip when the drive force is more than the grip, mu * m * g.\n  Serial.print(\"grip \");\n  Serial.print(MU * MASS * G, 2);\n  Serial.println(\" N\");\n\n  // Steepest slope it can climb: the motors must beat m * g * sin(slope) plus rolling.\n  float slope = degrees(asin((f0 - resist) / (MASS * G)));\n  Serial.print(\"slope \");\n  Serial.print(slope, 1);\n  Serial.println(\" deg\");\n\n  // Euler integration, 1 ms steps: a = F / m, v += a * dt, x += v * dt.\n  float v = 0, x = 0, t = 0;\n  const float dt = 0.001;\n  while (v < 0.9 * TOP_SPEED * (1 - resist / f0)) {\n    float a = (driveForce(v) - resist) / MASS;\n    v += a * dt;\n    x += v * dt;\n    t += dt;\n  }\n  Serial.print(\"90% speed after \");\n  Serial.print(t, 2);\n  Serial.print(\" s and \");\n  Serial.print(x * 100, 1);\n  Serial.println(\" cm\");\n}\n\nvoid loop() {}\n"
+}

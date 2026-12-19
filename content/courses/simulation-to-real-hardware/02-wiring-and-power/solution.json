@@ -1,0 +1,125 @@
+{
+  "version": 1,
+  "board": "arduino-uno",
+  "parts": [
+    {
+      "id": "uno",
+      "type": "arduino-uno",
+      "x": 60,
+      "y": 260,
+      "rotation": 0,
+      "props": {}
+    },
+    {
+      "id": "r1",
+      "type": "resistor",
+      "x": 190,
+      "y": 175,
+      "rotation": 0,
+      "props": {
+        "resistance": 220
+      }
+    },
+    {
+      "id": "led1",
+      "type": "led",
+      "x": 210,
+      "y": 80,
+      "rotation": 0,
+      "props": {
+        "color": "green"
+      }
+    },
+    {
+      "id": "pot",
+      "type": "potentiometer",
+      "x": 360,
+      "y": 480,
+      "rotation": 0,
+      "props": {
+        "value": 573
+      }
+    }
+  ],
+  "wires": [
+    {
+      "id": "w19",
+      "from": {
+        "part": "uno",
+        "pin": "9"
+      },
+      "to": {
+        "part": "r1",
+        "pin": "1"
+      },
+      "color": "green",
+      "points": []
+    },
+    {
+      "id": "w20",
+      "from": {
+        "part": "r1",
+        "pin": "2"
+      },
+      "to": {
+        "part": "led1",
+        "pin": "A"
+      },
+      "color": "green",
+      "points": []
+    },
+    {
+      "id": "w21",
+      "from": {
+        "part": "led1",
+        "pin": "C"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "GND.1"
+      },
+      "color": "black",
+      "points": []
+    },
+    {
+      "id": "w22",
+      "from": {
+        "part": "pot",
+        "pin": "GND"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "GND.2"
+      },
+      "color": "black",
+      "points": []
+    },
+    {
+      "id": "w23",
+      "from": {
+        "part": "pot",
+        "pin": "SIG"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "A0"
+      },
+      "color": "green",
+      "points": []
+    },
+    {
+      "id": "w24",
+      "from": {
+        "part": "pot",
+        "pin": "VCC"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "5V"
+      },
+      "color": "red",
+      "points": []
+    }
+  ],
+  "code": "// Wiring and power on a real robot: check the battery voltage through a divider on A0 and cut\n// the motors before the pack is damaged. Turn the knob to play the battery.\n//\n// The knob stands in for a 2S LiPo through a 20k/10k divider: A0 sees a third of the pack.\n\nconst int BATTERY = A0, MOTOR = 9;\nconst float DIVIDER = 3.0;      // (20k + 10k) / 10k\nconst float CUTOFF = 6.6;       // 3.3 V per cell for a 2S pack\nconst float RECOVER = 7.0;      // hysteresis: do not toggle on every small change\n\nbool low = false;\n\nfloat batteryVolts() {\n  long sum = 0;\n  for (int i = 0; i < 16; i++) sum += analogRead(BATTERY);  // average away motor noise\n  return sum / 16.0 * 5.0 / 1023 * DIVIDER;\n}\n\nvoid setup() {\n  Serial.begin(115200);\n  pinMode(MOTOR, OUTPUT);\n}\n\nvoid loop() {\n  float v = batteryVolts();\n  if (!low && v < CUTOFF) {\n    low = true;\n    Serial.println(\"LOW BATTERY: motors off\");\n  } else if (low && v > RECOVER) {\n    low = false;\n    Serial.println(\"battery ok\");\n  }\n  analogWrite(MOTOR, low ? 0 : 180);\n  static unsigned long printed = 0;\n  if (millis() - printed >= 250) {\n    printed = millis();\n    Serial.print(\"battery \");\n    Serial.print(v, 2);\n    Serial.println(\" V\");\n  }\n  delay(10);\n}\n"
+}

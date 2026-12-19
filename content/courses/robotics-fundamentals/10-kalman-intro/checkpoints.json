@@ -1,0 +1,20 @@
+{
+  "runMs": 3000,
+  "rules": [
+    {
+      "type": "serialContains",
+      "text": "step 1 gain 0.998",
+      "label": "The first gain is close to 1: trust the sensor"
+    },
+    {
+      "type": "serialContains",
+      "text": "step 100 gain 0.328",
+      "label": "The gain settles at 0.328"
+    },
+    {
+      "type": "serialContains",
+      "text": "kalman 2.4 cm",
+      "label": "The Kalman estimate is 2.4 cm RMS, half the sensor's error"
+    }
+  ]
+}

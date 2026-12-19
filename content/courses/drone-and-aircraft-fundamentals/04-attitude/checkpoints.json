@@ -1,0 +1,20 @@
+{
+  "runMs": 3000,
+  "rules": [
+    {
+      "type": "serialContains",
+      "text": "accel roll 0.0 pitch 15.0",
+      "label": "The accelerometer sees a 15° pitch"
+    },
+    {
+      "type": "serialContains",
+      "text": "gyro roll 90.0 pitch 0.0 yaw 0.0",
+      "label": "1 s at 90°/s rolls exactly 90°"
+    },
+    {
+      "type": "serialContains",
+      "text": "pitch 90: pitch 90.0",
+      "label": "At pitch 90° the Euler angles lock"
+    }
+  ]
+}

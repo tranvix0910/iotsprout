@@ -1,0 +1,23 @@
+{
+  "about": "Never adds the process noise: the filter grows over-confident and stops listening.",
+  "expect": "fail",
+  "failing": ["The gain settles at 0.328"],
+  "reasonIncludes": [],
+  "warnings": [],
+  "project": {
+    "version": 1,
+    "board": "arduino-uno",
+    "parts": [
+      {
+        "id": "uno",
+        "type": "arduino-uno",
+        "x": 60,
+        "y": 260,
+        "rotation": 0,
+        "props": {}
+      }
+    ],
+    "wires": [],
+    "code": "// A first Kalman filter: track a robot's position along a corridor by predicting from its\n// wheel speed and correcting with a noisy distance sensor, weighting each by its uncertainty.\n\nconst float DT = 0.1;\nfloat noise(float amp) { return amp * random(-1000, 1001) / 1000.0; }\n\nvoid setup() {\n  Serial.begin(115200);\n  randomSeed(3);\n\n  const float Q = 0.0004;  // process noise variance per step (wheel slip), m^2\n  const float R = 0.0025;  // measurement noise variance (sensor sd 5 cm), m^2\n\n  float x = 0, P = 1.0;    // estimate and its variance: we start very unsure\n  float truth = 0;\n  float sqRaw = 0, sqKf = 0;\n  for (int k = 1; k <= 100; k++) {\n    float v = 0.2;                         // commanded speed, m/s\n    truth += v * DT + noise(0.02);         // the robot really moves a bit more or less\n    float z = truth + noise(0.0866);       // sensor: uniform noise with sd 5 cm\n\n    // Predict: move the estimate; the uncertainty grows.\n    x += v * DT;\n    // Update: blend in the measurement by the Kalman gain.\n    float K = P / (P + R);\n    x += K * (z - x);\n    P = (1 - K) * P;\n\n    if (k == 1 || k == 100) {\n      Serial.print(\"step \");\n      Serial.print(k);\n      Serial.print(\" gain \");\n      Serial.println(K, 3);\n    }\n    if (k > 20) {\n      sqRaw += (z - truth) * (z - truth);\n      sqKf += (x - truth) * (x - truth);\n    }\n  }\n  Serial.print(\"rms sensor \");\n  Serial.print(sqrt(sqRaw / 80) * 100, 1);\n  Serial.print(\" cm, kalman \");\n  Serial.print(sqrt(sqKf / 80) * 100, 1);\n  Serial.println(\" cm\");\n}\n\nvoid loop() {}\n"
+  }
+}

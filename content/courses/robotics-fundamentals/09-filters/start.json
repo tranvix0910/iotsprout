@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "board": "arduino-uno",
+  "parts": [
+    {
+      "id": "uno",
+      "type": "arduino-uno",
+      "x": 60,
+      "y": 260,
+      "rotation": 0,
+      "props": {}
+    }
+  ],
+  "wires": [],
+  "code": "// Filters: a moving average, an exponential low-pass filter and a complementary filter that\n// fuses a drifting gyro with a noisy accelerometer to measure a tilt angle.\n\nconst float DT = 0.01;  // 100 Hz loop\n\nfloat noise(float amp) { return amp * random(-1000, 1001) / 1000.0; }\n\n// Moving average of the last N samples, with a ring buffer.\nconst int N = 8;\nfloat window[N];\nint head = 0;\nfloat movingAverage(float x) {\n  window[head] = x;\n  head = (head + 1) % N;\n  float sum = 0;\n  for (int i = 0; i < N; i++) sum += window[i];\n  return sum / N;\n}\n\nvoid setup() {\n  Serial.begin(115200);\n  randomSeed(7);\n\n  // The true tilt: 0 degrees for 1 s, then 20 degrees.\n  float gyroAngle = 0, accelAvg = 0, lowPass = 0, comp = 0;\n  const float GYRO_BIAS = 0.5;   // deg/s: a cheap gyro reads 0.5 deg/s while still\n  const float ALPHA = 0.98;      // complementary filter: trust the gyro 98% per step\n  const float BETA = 0.1;        // low-pass weight of each new accelerometer sample\n  float errComp = 0, errAccel = 0;\n  int count = 0;\n  float lastTrue = 0;\n  for (int i = 0; i < 1000; i++) {  // 10 s\n    float t = i * DT;\n    float trueAngle = t < 1 ? 0 : 20;\n    float rate = (trueAngle - lastTrue) / DT;  // the real turn rate this step\n    lastTrue = trueAngle;\n    float gyro = rate + GYRO_BIAS + noise(0.2);\n    float accel = trueAngle + noise(6);  // the accelerometer angle: right on average, noisy\n\n    gyroAngle += gyro * DT;                                  // gyro only: drifts\n    accelAvg = movingAverage(accel);                         // accelerometer, averaged\n    lowPass += BETA * (accel - lowPass);                     // exponential low-pass\n    comp = accel;  // TODO step 3: blend the gyro-integrated angle and the accelerometer\n\n    if (t >= 5) {  // error after everything settled\n      errComp += fabs(comp - trueAngle);\n      errAccel += fabs(accel - trueAngle);\n      count++;\n    }\n  }\n  Serial.print(\"gyro only \");\n  Serial.println(gyroAngle, 1);\n  Serial.print(\"moving average \");\n  Serial.println(accelAvg, 1);\n  Serial.print(\"low-pass \");\n  Serial.println(lowPass, 1);\n  Serial.print(\"complementary \");\n  Serial.println(comp, 1);\n  Serial.print(\"mean error raw \");\n  Serial.print(errAccel / count, 2);\n  Serial.print(\" complementary \");\n  Serial.println(errComp / count, 2);\n}\n\nvoid loop() {}\n"
+}

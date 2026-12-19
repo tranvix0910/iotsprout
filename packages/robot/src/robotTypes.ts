@@ -86,20 +86,27 @@ export interface RobotType {
   courses: string[];
 }
 
-/** The robotics courses in plan section 7, in learning order. Not written yet: no pages. */
+/**
+ * The robotics courses in plan section 7, in learning order from beginner to advanced: the
+ * /robotics learning path lists them in this order. Theory courses teach no robot of their own.
+ * A course without a content/courses folder yet shows as "coming soon".
+ */
 export interface RobotCourse {
   slug: string;
   title: string;
   robots: string[];
   wave: string;
+  /** Theory course: concepts and maths in sketches, used by the robot courses. */
+  theory?: boolean;
 }
 
-export const ROBOT_COURSES: RobotCourse[] = [
+const COURSES_IN_PLAN_ORDER: RobotCourse[] = [
   {
     slug: "robotics-fundamentals",
-    title: "Robotics fundamentals (theory)",
+    title: "Robotics fundamentals",
     robots: [],
-    wave: "B–E",
+    wave: "B",
+    theory: true,
   },
   {
     slug: "self-driving-basics",
@@ -146,6 +153,13 @@ export const ROBOT_COURSES: RobotCourse[] = [
     wave: "C–E",
   },
   {
+    slug: "drone-and-aircraft-fundamentals",
+    title: "Drone and aircraft fundamentals",
+    robots: [],
+    wave: "C",
+    theory: true,
+  },
+  {
     slug: "drones-first-flights",
     title: "Drones: first flights",
     robots: ["D1", "D2", "D3", "D4"],
@@ -156,6 +170,13 @@ export const ROBOT_COURSES: RobotCourse[] = [
     title: "Aircraft and helicopters",
     robots: ["D5", "D6", "D7", "D8", "D9", "D10", "D11"],
     wave: "E–F",
+  },
+  {
+    slug: "marine-fundamentals",
+    title: "Marine fundamentals",
+    robots: [],
+    wave: "D",
+    theory: true,
   },
   {
     slug: "boats-and-underwater",
@@ -177,6 +198,13 @@ export const ROBOT_COURSES: RobotCourse[] = [
   },
   { slug: "competitions", title: "Competitions", robots: ["W14"], wave: "D" },
   {
+    slug: "simulation-to-real-hardware",
+    title: "From simulation to real hardware",
+    robots: [],
+    wave: "D",
+    theory: true,
+  },
+  {
     slug: "swarms-and-machine-learning",
     title: "Swarms and machine learning",
     robots: ["A12", "D13"],
@@ -190,6 +218,11 @@ export const ROBOT_COURSES: RobotCourse[] = [
     wave: "F",
   },
 ];
+
+/** In learning order: by first wave, keeping the plan's order within a wave (sort is stable). */
+export const ROBOT_COURSES: RobotCourse[] = [...COURSES_IN_PLAN_ORDER].sort((a, b) =>
+  a.wave.trim()[0]!.localeCompare(b.wave.trim()[0]!),
+);
 
 export const ROBOT_TYPES: RobotType[] = [
   {

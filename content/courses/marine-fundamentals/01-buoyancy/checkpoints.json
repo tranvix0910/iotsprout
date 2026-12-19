@@ -1,0 +1,20 @@
+{
+  "runMs": 3000,
+  "rules": [
+    {
+      "type": "serialContains",
+      "text": "draft fresh 2.00 cm salt 1.95 cm",
+      "label": "The hull floats 2.00 cm deep (1.95 cm in sea water)"
+    },
+    {
+      "type": "serialContains",
+      "text": "max payload 5.60 kg",
+      "label": "It can carry 5.60 kg with 3 cm freeboard"
+    },
+    {
+      "type": "serialContains",
+      "text": "ROV net force 1.96 N, add 0.20 kg ballast",
+      "label": "The ROV needs 0.20 kg of ballast"
+    }
+  ]
+}

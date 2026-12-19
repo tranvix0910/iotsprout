@@ -1,0 +1,123 @@
+{
+  "runMs": 2000,
+  "inputs": [
+    {
+      "atMs": 100,
+      "part": "arm",
+      "props": {
+        "position": 1
+      }
+    },
+    {
+      "atMs": 200,
+      "part": "beat",
+      "props": {
+        "pressed": true
+      }
+    },
+    {
+      "atMs": 300,
+      "part": "beat",
+      "props": {
+        "pressed": false
+      }
+    },
+    {
+      "atMs": 400,
+      "part": "beat",
+      "props": {
+        "pressed": true
+      }
+    },
+    {
+      "atMs": 500,
+      "part": "beat",
+      "props": {
+        "pressed": false
+      }
+    },
+    {
+      "atMs": 600,
+      "part": "beat",
+      "props": {
+        "pressed": true
+      }
+    },
+    {
+      "atMs": 700,
+      "part": "beat",
+      "props": {
+        "pressed": false
+      }
+    },
+    {
+      "atMs": 800,
+      "part": "beat",
+      "props": {
+        "pressed": true
+      }
+    },
+    {
+      "atMs": 900,
+      "part": "beat",
+      "props": {
+        "pressed": false
+      }
+    },
+    {
+      "atMs": 1000,
+      "part": "beat",
+      "props": {
+        "pressed": true
+      }
+    }
+  ],
+  "rules": [
+    {
+      "type": "partConnected",
+      "part": "arm",
+      "pin": "2",
+      "toNet": "uno:2",
+      "label": "The arming switch goes to D2"
+    },
+    {
+      "type": "sequence",
+      "label": "The motor waits for a heartbeat, runs, then stops when the heartbeat ends",
+      "steps": [
+        {
+          "name": "motor off",
+          "pins": {
+            "D9": "low"
+          },
+          "minMs": 150
+        },
+        {
+          "name": "motor on",
+          "pins": {
+            "D9": "toggling"
+          },
+          "minMs": 600
+        },
+        {
+          "name": "motor off again",
+          "pins": {
+            "D9": "low"
+          },
+          "minMs": 300
+        }
+      ]
+    },
+    {
+      "type": "pinStateAfter",
+      "pin": "D9",
+      "high": false,
+      "afterMs": 1350,
+      "label": "The motor stops within 50 ms of the failsafe"
+    },
+    {
+      "type": "serialContains",
+      "text": "failsafe: no heartbeat",
+      "label": "The failsafe is reported"
+    }
+  ]
+}

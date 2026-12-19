@@ -1,0 +1,7 @@
+{
+  "title": "Marine fundamentals",
+  "slug": "marine-fundamentals",
+  "summary": "The physics of boats and underwater robots: Archimedes' buoyancy, draft and payload, hull stability and the metacentric height, and quadratic drag, added mass and the power to go faster.",
+  "level": "intermediate",
+  "lessons": ["01-buoyancy", "02-stability", "03-drag"]
+}

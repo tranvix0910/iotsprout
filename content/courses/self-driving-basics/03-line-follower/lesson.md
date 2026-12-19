@@ -13,9 +13,9 @@ goals:
   - Test a robot in the 3D sandbox and read what the grader says about its run
 ---
 
-A line follower is the classic first robot. Factories still use the same idea to move parts around on carts that follow tape on the floor. Your car has two motors, an L298N motor driver and a sensor bar with three infrared eyes under its nose. At the end of this lesson it follows a curved loop by itself, through an S-bend to the finish.
+A line follower is the classic first self-driving robot. Factories still use the same idea to move parts around on carts that follow tape on the floor. Your car has two motors, an L298N motor driver and a sensor bar with three infrared eyes under its nose. At the end of this lesson it follows a curved loop by itself, through an S-bend to the finish.
 
-The car and the track are already built. Open the **Sandbox** tab to see them in 3D. In the **Circuit** tab, the L298N is wired to the board; you will wire the line sensor and write the sketch.
+The car and the track are already built. Open the **Sandbox** tab to see them in 3D. In the **Circuit** tab, the L298N is wired to the board as in the last two lessons; you will wire the line sensor and write the sketch.
 
 ### How an infrared line sensor works
 
@@ -124,7 +124,7 @@ solution
 Your car follows the line. Some ideas to try on your own, after you check your work:
 
 - Plot the sensors: print `left`, the middle eye and `right` with `Serial.print` and open the serial plotter while the car drives.
-- Make it smoother. Instead of three fixed cases, use a **proportional** controller: compute an error (−1 when the line is left, +1 when it is right, 0 when centred) and set `drive(FAST + K * error, FAST - K * error)`. Real line followers use five or eight eyes and a PID controller; you will build one in a later lesson.
+- Make it smoother. Instead of three fixed cases, use a **proportional** controller: compute an error (−1 when the line is left, +1 when it is right, 0 when centred) and set `drive(FAST + K * error, FAST - K * error)`. Real line followers use five or eight eyes and a PID controller; you will build one in the next two lessons.
 - Remember where the line went. When all three eyes see white, keep turning the way you last turned instead of driving straight. The car then finds the line again after a tight bend.
 - Build your own track: in the Sandbox tab's world editor, draw a new line with a spline and see whether your sketch still follows it.
 

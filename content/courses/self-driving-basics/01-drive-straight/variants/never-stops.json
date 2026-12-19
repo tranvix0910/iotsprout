@@ -1,8 +1,8 @@
 {
-  "about": "The loop always drives: the car hits the wall.",
+  "about": "The loop always drives: the car runs through the stop zone and pushes against the wall.",
   "expect": "fail",
-  "failing": ["The car never touches the wall"],
-  "reasonIncludes": ["hit something"],
+  "failing": ["The car stops in the zone before the wall"],
+  "reasonIncludes": ["did not stay"],
   "project": {
     "version": 1,
     "board": "arduino-uno",

@@ -503,10 +503,11 @@ export const LESSONS: LessonDef[] = [
         ],
       },
       "never-stops": {
-        about: "The loop always drives: the car hits the wall.",
+        about:
+          "The loop always drives: the car runs through the stop zone and pushes against the wall.",
         expect: "fail",
-        failing: ["The car never touches the wall"],
-        reasonIncludes: ["hit something"],
+        failing: ["The car stops in the zone before the wall"],
+        reasonIncludes: ["did not stay"],
         edits: [["  else drive(0, 0);", "  else drive(180, 180);"]],
       },
       "slower-and-closer": {

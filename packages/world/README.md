@@ -35,6 +35,10 @@ in Node tests and in `grade.worker.ts`.
   (`robotProjectFields`, `worldSpec`, the sample sandboxes), for pages and API routes.
 - `forces/`: `dcMotor`, `servo` (SG90, MG90S, MG996R), `stepper`, `battery`, `bldc` and the
   `servoPlugin` / `stepperPlugin` / `bldcPlugin` drivers.
+- `forces/rotor.ts`, `forces/wind.ts`, `flight.ts` (T15.21): every brushless motor with a prop
+  on a robot is a rotor; `flightPlugin` spins it from its ESC's throttle and pushes its body,
+  blows the WorldSpec's wind with seeded gusts, applies body drag and runs `rotorFailures`. A
+  joint with `release` is removed once its input passes a threshold (a parcel hook).
 - `actuators/bridge.ts`: `actuatorBridge()`, firmware outputs to world inputs (below).
 - `sandboxes/`: `lineTrack()`, `maze({ cells, cell, seed })`, the wheeled-robot sandboxes of
   T15.13 (`lineEasy`, `lineMedium`, `lineHard`, `obstacleRoom`, `corridor`, `livingRoom`,
@@ -112,12 +116,14 @@ build. `world.recording` holds every input change. `replay()` re-runs it without
 
 ## Force models
 
-| Model     | Source                                        | Applied as                                                       |
-| --------- | --------------------------------------------- | ---------------------------------------------------------------- |
-| `dcMotor` | τ = k_t (V − k_e ω)/R from 4 datasheet values | velocity motor on the wheel joint (ω₀ = V/k_e, b = k_t k_e/R)    |
-| `servo`   | pulse → angle, speed rating, stall torque     | position motor at the slewed set point, torque-limited           |
-| `stepper` | step angle, holding torque, ±2-step sync rule | position motor at the field angle, slips 4 steps when overloaded |
-| `battery` | OCV(soc)·cells − I·R, coulomb counting        | supply voltage of every wheel motor                              |
+| Model     | Source                                         | Applied as                                                       |
+| --------- | ---------------------------------------------- | ---------------------------------------------------------------- |
+| `dcMotor` | τ = k_t (V − k_e ω)/R from 4 datasheet values  | velocity motor on the wheel joint (ω₀ = V/k_e, b = k_t k_e/R)    |
+| `servo`   | pulse → angle, speed rating, stall torque      | position motor at the slewed set point, torque-limited           |
+| `stepper` | step angle, holding torque, ±2-step sync rule  | position motor at the field angle, slips 4 steps when overloaded |
+| `battery` | OCV(soc)·cells − I·R, coulomb counting         | supply voltage of every wheel motor                              |
+| `rotor`   | T = k_T ω² (1 − J/J₀)·GE(z), Q = k_Q ω², lag τ | impulse at the prop along its axis, reaction torque, rotor drag  |
+| `wind`    | Gauss-Markov gusts, ½ρC_d A v\|v\| body drag   | air velocity for the rotors; drag impulse on the root body       |
 
 ## The robot
 

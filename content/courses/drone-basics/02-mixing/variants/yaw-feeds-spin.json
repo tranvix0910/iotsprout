@@ -289,7 +289,7 @@
         "points": []
       },
       {
-        "id": "w11",
+        "id": "w17",
         "from": {
           "part": "tof1",
           "pin": "VCC"
@@ -302,7 +302,7 @@
         "points": []
       },
       {
-        "id": "w12",
+        "id": "w18",
         "from": {
           "part": "tof1",
           "pin": "GND"
@@ -315,7 +315,7 @@
         "points": []
       },
       {
-        "id": "w13",
+        "id": "w19",
         "from": {
           "part": "tof1",
           "pin": "SDA"
@@ -328,7 +328,7 @@
         "points": []
       },
       {
-        "id": "w14",
+        "id": "w20",
         "from": {
           "part": "tof1",
           "pin": "SCL"

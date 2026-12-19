@@ -23,13 +23,12 @@ const part = (id: string, type: string, x: number, y: number, props: Part["props
   rotation: 0,
   props,
 });
-let wireN = 0;
 const wire = (from: string, to: string, color: string) => {
   const ref = (s: string) => {
     const [p = "", pin = ""] = s.split(/:(.*)/s);
     return { part: p, pin };
   };
-  return { id: `w${++wireN}`, from: ref(from), to: ref(to), color, points: [] };
+  return { id: "", from: ref(from), to: ref(to), color, points: [] };
 };
 
 /** An I2C module on the Nano (A4 SDA, A5 SCL), powered from 5 V. */
@@ -55,7 +54,6 @@ interface Circuit {
  * shown as the Nano's VIN), an MPU6050, and extra modules.
  */
 function fcCircuit(pins: number[], extra: Circuit[] = []): Circuit {
-  wireN = 0;
   const c: Circuit = { parts: [part("nano", "arduino-nano", 0, 260)], wires: [] };
   pins.forEach((pin, i) => {
     const id = `esc${i + 1}`;
@@ -84,7 +82,9 @@ function project(
   return {
     version: 1,
     board: "arduino-nano",
-    ...c,
+    parts: c.parts,
+    // Modules are built before the circuit they join, so number the wires here, in order.
+    wires: c.wires.map((w, i) => ({ ...w, id: `w${i + 1}` })),
     code,
     robot: robotSpec.parse(robot),
     world,

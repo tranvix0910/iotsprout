@@ -48,9 +48,10 @@ void setupCar() {
 export const FIGURE_EIGHT_SKETCH = `// Ackermann car: drive a figure eight. The servo steers the front wheels, the motor drives
 // the rear wheels through the differential. Full left for one loop, full right for the other.
 ${CAR_IO}
-// One loop of radius R = L / tan(25 deg) = 0.18 / 0.466 = 0.39 m is 2.4 m long; at about
-// 0.33 m/s (speed 140) that takes about 7.5 s.
-const unsigned long LOOP_MS = 7500;
+// One loop at 25 degrees: R = L / tan(25 deg) = 0.18 / 0.466 = 0.39 m, so 2 pi R = 2.4 m. The
+// car drives it at about 0.3 m/s (speed 140, the tyres creep a little in the turn): 8.2 s,
+// timed by trying it in the sandbox.
+const unsigned long LOOP_MS = 8200;
 
 void setup() {
   setupCar();

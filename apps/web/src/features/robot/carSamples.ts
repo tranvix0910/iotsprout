@@ -170,11 +170,20 @@ function example(
   return { id, title, summary, project: { version: 1, board: "arduino-uno", ...project } };
 }
 
-/** An open floor for the figure eight. */
+/**
+ * An open floor for the figure eight. A loop at 25° steering has a radius of
+ * 0.18 / tan 25° = 0.39 m (0.42 m measured: the tyres creep) about a centre beside the start:
+ * the left loop's centre is at z −0.42 (left of a car facing +x), the right loop's at z +0.42.
+ * Each zone sits on the far side of its loop, so only a car that drives that loop reaches it.
+ */
 const openFloor = (): WorldSpecInput => ({
   version: 1,
   name: "Car park, empty",
   floor: { kind: "flat", size: [4, 4], color: "#3a3d42", friction: 0.9 },
+  goals: [
+    { id: "left-loop", center: [-0.1, -0.83], radius: 0.15 },
+    { id: "right-loop", center: [-0.05, 0.82], radius: 0.15 },
+  ],
   spawn: { position: [0, 0], heading: 0 },
 });
 

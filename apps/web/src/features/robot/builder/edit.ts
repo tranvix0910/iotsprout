@@ -269,6 +269,8 @@ export function removePart(r: RobotSpec, id: string): RobotSpec {
 export const SENSOR_KINDS: Record<string, SensorMount["kind"]> = {
   "hc-sr04": "sonar",
   "line-sensor": "line",
+  "line-sensor-5": "line",
+  mfrc522: "rfid",
   "qtr-8": "line",
   "ir-obstacle": "ir-obstacle",
   vl53l0x: "tof",

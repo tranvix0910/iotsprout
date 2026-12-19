@@ -516,6 +516,27 @@ describe("world rules", { timeout: 30_000 }, () => {
     expect(none.reason).toContain("no battery");
   });
 
+  it("coverage: sweeping back and forth passes, one straight pass fails", async () => {
+    // A 0.6 × 0.4 m zone; the car's 8.5 cm footprint covers a 17 cm strip per pass.
+    const world = room({ goals: [{ id: "floor", center: [0.3, 0], halfSize: [0.3, 0.2] }] });
+    const rule = { type: "coverage", zone: "floor", minShare: 0.8 };
+    const lanes: [number, number][] = [];
+    for (const z of [-0.15, -0.05, 0.05, 0.15]) lanes.push([0.05, z], [0.55, z]);
+    const sweep = await one({
+      robot: car,
+      world: { ...world, spawn: { position: [0.05, -0.15], heading: 0 } },
+      rule,
+      ms: 12000,
+      plugins: [steerTo(lanes, 0.5)],
+    });
+    expect(sweep.passed, sweep.reason).toBe(true);
+    const once = await one({ robot: car, world, rule, ms: 2000, inputs: both(0.6) });
+    expect(once.passed).toBe(false);
+    expect(once.reason).toMatch(/swept only \d+%/);
+    const missing = await one({ robot: car, world: room(), rule, ms: 10 });
+    expect(missing.reason).toContain("no goal zone");
+  });
+
   it("stopAt: stopping on the target passes, stopping short or still moving fails", async () => {
     // Full duty for 0.9 s then brake: the car stops about 0.6 m ahead (as in reachZone).
     const rule = { type: "stopAt", position: [0.6, 0], maxError: 0.1 };

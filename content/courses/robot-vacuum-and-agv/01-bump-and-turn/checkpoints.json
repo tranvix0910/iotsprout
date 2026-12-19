@@ -1,0 +1,16 @@
+{
+  "runMs": 30000,
+  "rules": [
+    {
+      "type": "coverage",
+      "zone": "floor",
+      "minShare": 0.12,
+      "label": "The robot cleans an eighth of the floor in 30 s"
+    },
+    {
+      "type": "serialContains",
+      "text": "bump",
+      "label": "The robot notices a bump"
+    }
+  ]
+}

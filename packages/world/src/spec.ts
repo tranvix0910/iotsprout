@@ -30,6 +30,7 @@ export {
   raceTrack,
   street,
 } from "./sandboxes";
+export * from "./sandboxes/wheeled";
 export { storedRobotSpec };
 
 /**

@@ -30,18 +30,22 @@ const box = (size: V, at: V, color: string, mass: number) => ({
 const alu = (size: V, at: V, color = "#b8bec6") => box(size, at, color, 2700 * size[0] * size[1] * size[2]);
 
 /**
- * The parallel gripper (R3, R4, R13): a palm with an SG90 and two jaws on racks. Its rack
- * pinion moves each jaw 20 mm per servo turn (lead 0.02): write(90) leaves the jaws 32 mm
- * apart, write(180) would close them 2 × 5 mm, so a 25 mm cube is gripped at about write(150).
- * Both jaws listen to the same servo, mirrored.
+ * The parallel gripper (R3, R4, R13): a palm with an SG90 and two jaws on racks. The pinion
+ * moves each jaw 100 mm per servo turn (0.28 mm per degree), so the SG90's 0.18 N·m stall
+ * torque squeezes with at most F = T·2π/lead ≈ 11 N, about what a hobby claw grips with.
+ * write(90) leaves the pads 40 mm apart; a 25 mm cube is touched at write(117) and held
+ * firmly at write(130). Both jaws listen to the same servo, mirrored.
  */
 export const GRIPPER = {
   /** Distance from the palm's top (the wrist joint end) down to the jaws' centre, m. */
   reach: 0.04,
   /** Inner gap between the jaw pads with the servo at 90°, m. */
-  openGap: 0.032,
+  openGap: 0.04,
   /** Jaw travel per servo turn, m. */
-  lead: 0.02,
+  lead: 0.1,
+  /** Servo angles that open the jaws and hold a 25 mm cube. */
+  open: 90,
+  closed: 130,
 } as const;
 
 function gripper(palm: V, servo: string, prefix = "") {
@@ -75,7 +79,7 @@ function gripper(palm: V, servo: string, prefix = "") {
     anchor: [x, jawY, z + dir * -half] as V,
     // Positive travel closes the jaw (toward the centre line).
     axis: [0, 0, dir] as V,
-    limits: [-0.002, 0.012] as [number, number],
+    limits: [-0.002, 0.016] as [number, number],
     drive: { motor: `${prefix}grip-servo`, input: servo, lead: GRIPPER.lead },
   });
   return { bodies, joints: [jaw("l", 1), jaw("r", -1)] };
@@ -286,7 +290,7 @@ export function scaraArm(): RobotSpecInput {
         at: E,
         parts: [
           { id: "z-motor", part: "stepper-nema17", at: [fore, 0.03, 0], link: { driver: "drvZ" } },
-          { id: "z-axis", part: "axis-leadscrew-100", at: [fore + 0.02, -0.02, 0], rot: [0, 0, -90] },
+          { id: "z-axis", part: "axis-leadscrew-100", at: [fore + 0.02, 0.1, 0], rot: [0, 0, -90] },
         ],
         custom: [alu([fore + 0.03, 0.008, 0.03], [fore / 2, 0, 0])],
       },

@@ -557,10 +557,10 @@ export const GRIPPERS: MechPart[] = [
     category: "gripper",
     mass: 0.006,
     geometry: [
-      box([0.02, 0.026, 0.004], [0, 0, 0], { color: ALU }),
-      box([0.018, 0.022, 0.002], [0, 0, 0.003], { color: BLACK, weight: 0.5 }),
+      box([0.02, 0.02, 0.004], [0, 0, 0], { color: ALU }),
+      box([0.018, 0.018, 0.002], [0, 0, 0.003], { color: BLACK, weight: 0.5 }),
     ],
-    snaps: [snap("slide", [0, 0.013, 0], [0, 1, 0], "mount"), snap("pad", [0, 0, 0.004], [0, 0, 1])],
+    snaps: [snap("slide", [0, 0.01, 0], [0, 1, 0], "mount"), snap("pad", [0, 0, 0.004], [0, 0, 1])],
     source: "Sliding jaw of a parallel gripper with a rubber pad on its inner face (+z)",
     // Rubber on PLA or wood: μ ≈ 0.9–1.1 (engineering friction tables).
     friction: 1.1,

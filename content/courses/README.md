@@ -153,7 +153,7 @@ headless (`@iotsprout/grader/world`, the same lockstep as the Sandbox tab):
 | `passGates`      | it passes through `gates` (in order unless `ordered: false`)              |
 | `servoAngle`     | joint `joint` is at `angle` ± `tolerance` at `afterMs` or the end         |
 | `objectInZone`   | movable `object` is in `zone` at the end (or ever, with `atEnd: false`)   |
-| `drawingMatches` | the pen's trace matches `target` (precision and coverage)                 |
+| `drawingMatches` | the pen's trace (or `tool`'s marks) matches `target` (precision, coverage) |
 | `stayAfloat`     | it never sinks below the water level by more than `margin` or capsizes    |
 | `depthHold`      | its depth below the water stays within `tolerance` of `depth`             |
 | `batteryLeft`    | at least `minPercent` of the battery is left at the end                   |

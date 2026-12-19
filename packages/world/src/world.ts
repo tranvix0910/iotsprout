@@ -185,7 +185,10 @@ export class World {
     return this.steps;
   }
 
-  /** Hash of the chassis pose after every step so far: equal hashes mean equal trajectories. */
+  /**
+   * Hash of the chassis pose (every robot body's, for a fixed robot) after every step so far:
+   * equal hashes mean equal trajectories.
+   */
   get trajectoryHash(): number {
     return this.hash_;
   }
@@ -242,8 +245,11 @@ export class World {
     const staged = this.staged;
     this.staged = [];
     for (const [id, value] of staged) this.setInput(id, value);
-    writePose(this.chassis, this.hashBuf, 0);
-    this.hash_ = fnv1a(this.hash_, new Uint32Array(this.hashBuf.buffer));
+    // A fixed robot's root never moves: hash every robot body, so the arm's motion counts.
+    for (const b of this.robotSpec.fixed ? this.robotBodies : [this.chassis]) {
+      writePose(b, this.hashBuf, 0);
+      this.hash_ = fnv1a(this.hash_, new Uint32Array(this.hashBuf.buffer));
+    }
   }
 
   /** Runs whole steps for `ms` milliseconds. */

@@ -242,6 +242,10 @@ const worldRules = [
    * must lie within `tolerance` of the target polyline, and the trace must come within
    * `tolerance` of at least `minCoverage` of the target. The pen is always down, or down while
    * input `pen.input` (a servo pulse, a motor duty) is above or below `pen.threshold`.
+   * With `tool` (a robot tool's part id: a plotter pen, a laser, a cutter, a nozzle) the trace
+   * is that tool's marks instead, in world [x, z], so `target` is in world coordinates;
+   * `minHeight` and `maxHeight` keep only marks between those heights above the floor (one
+   * printed layer, a cut of the right depth).
    */
   z.object({
     ...base,
@@ -259,6 +263,9 @@ const worldRules = [
         down: z.enum(["above", "below"]).default("below"),
       })
       .optional(),
+    tool: Id.optional(),
+    minHeight: z.number().finite().optional(),
+    maxHeight: z.number().finite().optional(),
   }),
   /**
    * The robot stays at the water surface: its centre never sinks more than `margin` m below
@@ -544,7 +551,9 @@ export function describeCheckpoint(rule: Checkpoint): string {
     case "objectInZone":
       return `"${rule.object}" ends up in zone "${rule.zone}"`;
     case "drawingMatches":
-      return "The drawing matches the target shape";
+      return rule.tool
+        ? `What ${rule.tool} marks matches the target shape`
+        : "The drawing matches the target shape";
     case "stayAfloat":
       return "The robot stays afloat";
     case "depthHold":

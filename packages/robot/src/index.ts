@@ -11,3 +11,5 @@ export * from "./legged";
 export * from "./gait";
 export * from "./arms";
 export * from "./machines";
+export * from "./gcode";
+export * from "./kinematics";

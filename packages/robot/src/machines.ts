@@ -189,7 +189,7 @@ export function miniCnc(): RobotSpecInput {
         at: [home[0], carriageY, home[1]],
         parts: [
           { id: "z-motor", part: "stepper-nema17", at: [0, 0.04, 0.03], link: { driver: "drvZ" } },
-          { id: "z-axis", part: "axis-leadscrew-100", at: [0.0, -0.02, 0.05], rot: [0, 0, -90] },
+          { id: "z-axis", part: "axis-leadscrew-100", at: [0.0, 0.06, 0.07], rot: [0, 0, -90] },
         ],
         custom: [alu([0.05, 0.012, 0.06], [0, 0, 0.0])],
       },
@@ -386,9 +386,9 @@ export const CONVEYOR = { top: 0.07, sensorX: -0.05, pusherX: 0.1 } as const;
 /**
  * R9: a sorting conveyor. The L298N's channel A runs the JGA25 belt motor (positive duty moves
  * the belt toward +x at up to 29 rad/s × 15 mm = 0.44 m/s at 12 V). A TCS34725 looks down at
- * the belt from 15 mm above it at x = −0.05; an SG90 at x = 0.1 swings a paddle across the
- * belt (write(0) parked along the belt edge, write(90) across it), pushing a block off the far
- * side (+z) into a bin.
+ * the belt from 30 mm above it at x = −0.05; at x = 0.1 an SG90 on a rack slides a paddle
+ * across the belt: write(90) parks it at the near edge, write(180) pushes 70 mm, sweeping a
+ * block off the far side (+z) into a bin.
  */
 export function sortingConveyor(): RobotSpecInput {
   const { top, sensorX, pusherX } = CONVEYOR;
@@ -407,25 +407,28 @@ export function sortingConveyor(): RobotSpecInput {
           { id: "belt-motor", part: "motor-jga25", at: [0.25, beltY, 0.075], rot: [0, -90, 0], link: { motor: "m1", driver: "l298n1", channel: "A" } },
           // 30 mm over the belt, 5 mm over a 25 mm block's top.
           { id: "color-mount", part: "sensor-color", at: [sensorX, top + 0.03 + 0.0015, 0], rot: [0, 0, -90], link: { sensor: "color1" } },
-          { id: "pusher-servo", part: "servo-sg90", at: [pusherX, top + 0.02, -0.06], link: { motor: "servo1" } },
+          { id: "pusher-servo", part: "servo-sg90", at: [pusherX, top + 0.02, -0.09], link: { motor: "servo1" } },
           { id: "uno", part: "board-uno", at: [-0.1, 0.002, -0.15] },
         ],
         custom: [
           alu([0.012, 0.05, 0.012], [sensorX, top + 0.04, -0.06]),
           alu([0.012, 0.006, 0.06], [sensorX, top + 0.04, -0.03]),
-          // Side rail on the near side (−z) keeps blocks on the belt; the far side is open.
-          alu([0.5, 0.015, 0.004], [0, top + 0.0075, -0.044]),
+          // Side rail on the near side (−z) keeps blocks on the belt, with a gap for the pusher;
+          // the far side is open.
+          alu([0.3, 0.015, 0.004], [-0.1, top + 0.0075, -0.044]),
         ],
       },
       {
         id: "pusher",
-        at: [pusherX + 0.0057, top + 0.012, -0.06],
-        parts: [{ id: "paddle", part: "pusher-servo", at: [0, 0, 0], rot: [0, 90, 0] }],
+        at: [pusherX, top + 0.012, -0.05],
+        // The paddle's face lies along the belt; the rack behind it runs to the servo.
+        parts: [{ id: "paddle", part: "pusher-servo", at: [-0.03, 0, 0] }],
+        custom: [alu([0.008, 0.004, 0.04], [0, 0.008, -0.02])],
       },
     ],
     joints: [
-      // Paddle along −x... at write(0); 90° later it lies across the belt toward +z.
-      { id: "pusher", type: "revolute", parent: "frame", child: "pusher", anchor: [pusherX + 0.0057, top + 0.012, -0.06], axis: [0, 1, 0], limits: [-100, 100], drive: { motor: "pusher-servo", input: "servo1" } },
+      // The rack: 0.28 m per servo turn, so 90° (write(90) to write(180)) pushes 70 mm.
+      { id: "pusher", type: "prismatic", parent: "frame", child: "pusher", anchor: [pusherX, top + 0.012, -0.05], axis: [0, 0, 1], limits: [0, 0.075], drive: { motor: "pusher-servo", input: "servo1", lead: 0.28 } },
     ],
     belts: [{ part: "belt", drive: { motor: "belt-motor", input: "l298n1:A" } }],
     sensors: [{ part: "color1", kind: "color", position: [sensorX, top + 0.03, 0], pitch: -90, noise: 0 }],

@@ -3,7 +3,14 @@
  * the robot with scripted actuator inputs or a small controller plugin, so each test checks the
  * rule itself; lesson tests (packages/content) grade compiled sketches through the same probes.
  */
-import { robotSpec, twoDofArm, twoWheelCar, type RobotSpecInput } from "@iotsprout/robot";
+import {
+  PLOTTER,
+  robotSpec,
+  twoDofArm,
+  twoWheelCar,
+  xyPlotter,
+  type RobotSpecInput,
+} from "@iotsprout/robot";
 import type { InputEvent, WorldPlugin, WorldSpecInput } from "@iotsprout/world";
 import { describe, expect, it } from "vitest";
 import { checkWorld, type WorldCheck } from "./world";
@@ -513,5 +520,49 @@ describe("world rules", { timeout: 30_000 }, () => {
         ms: 1,
       }),
     ).rejects.toThrow("not a world rule");
+  });
+
+  it("drawingMatches with a tool: the plotter pen's square passes, a short side fails", async () => {
+    // A 40 mm square from the pen's home, 5 steps per mm, drawn with the pen down.
+    const [hx, hz] = PLOTTER.home;
+    const side = 0.04;
+    const target: [number, number][] = [
+      [hx, hz],
+      [hx + side, hz],
+      [hx + side, hz + side],
+      [hx, hz + side],
+    ];
+    const pulse = (deg: number) => 544 + (deg / 180) * 1856;
+    const square = (short = 1): InputEvent[] => {
+      const ev: InputEvent[] = [{ step: 0, id: "servo1", value: pulse(PLOTTER.down) }];
+      let t = 300;
+      const n = side * 5000;
+      const leg = (id: string, from: number, to: number) => {
+        for (let i = 1; i <= Math.abs(to - from); i++)
+          ev.push({ step: (t += 2), id, value: from + Math.sign(to - from) * i });
+      };
+      leg("drvX", 0, n);
+      leg("drvY", 0, n * short);
+      leg("drvX", n, 0);
+      leg("drvY", n * short, 0);
+      return ev;
+    };
+    const rule = {
+      type: "drawingMatches",
+      target,
+      closed: true,
+      tolerance: 0.002,
+      tool: "pen",
+    };
+    const world = room({
+      sheets: [{ id: "paper", center: [0, 0], size: [0.297, 0.21], top: PLOTTER.bed, thickness: 0.002 }],
+    });
+    const good = await one({ robot: xyPlotter(), world, rule, ms: 2200, inputs: square() });
+    expect(good.passed, good.reason).toBe(true);
+    const bad = await one({ robot: xyPlotter(), world, rule, ms: 2200, inputs: square(0.5) });
+    expect(bad.passed).toBe(false);
+    expect(bad.reason).toMatch(/on the target shape|covers only/);
+    const none = await one({ robot: xyPlotter(), world, rule: { ...rule, tool: "laser" }, ms: 10 });
+    expect(none.reason).toContain('no tool "laser"');
   });
 });

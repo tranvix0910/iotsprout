@@ -21,12 +21,11 @@ import type { World, WorldPlugin } from "../world";
  * strokes: polylines of [x, y, z] world points with the time they were made, a new point once
  * the tip has moved half the mark's width, a new stroke whenever the tool stops marking. They
  * are drawn on the page (pen ink on the paper, engraved grooves, layers of filament) and graded
- * by `drawingMatches` with `tool`.
+ * by `drawingMatches` with `tool`. Tools never mark their own robot.
  *
  * Known limits: marks are a record, not geometry: a groove does not remove material and
  * filament has no collider, so the next layer is laid at the nozzle wherever it is (it never
- * sags or falls) and a cutter feels no cutting force; the pen inks whatever it touches,
- * including another robot part; a tool keeps at most MAX_POINTS points.
+ * sags or falls) and a cutter feels no cutting force; a tool keeps at most MAX_POINTS points.
  */
 export interface ToolMarks {
   /** The tool's part instance id. */
@@ -100,6 +99,8 @@ export function toolPlugin(tools: ToolSpec[]): WorldPlugin {
       }
     },
     afterStep(w) {
+      // Tools mark the world, not the machine carrying them.
+      const own = new Set(w.robotBodies.map((b) => b.handle));
       tools.forEach((t, i) => {
         const marks = w.marks[i]!;
         const st = state[i]!;
@@ -129,7 +130,7 @@ export function toolPlugin(tools: ToolSpec[]): WorldPlugin {
               undefined,
               undefined,
               undefined,
-              (c) => c.parent()?.handle !== tip.body.handle && !c.isSensor(),
+              (c) => !c.isSensor() && !own.has(c.parent()?.handle ?? -1),
             );
             return hit ? add(from, scale(tip.normal, hit.timeOfImpact)) : undefined;
           };

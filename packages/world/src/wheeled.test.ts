@@ -119,9 +119,10 @@ describe("wheeled robot sensors", { timeout: 30_000 }, () => {
         lost = w.chassis.translation().x;
     }
     expect(lost).toBeDefined();
-    // The sensors sit 7 cm ahead of the centre: they see the edge with the centre ~33 cm out.
-    expect(lost!).toBeGreaterThan(0.28);
-    expect(lost!).toBeLessThan(0.36);
+    // The sensors sit 7.4 cm ahead of the centre: they see the edge with the centre ~33 cm out,
+    // 2 cm before the front caster (4.5 + 0.8 cm ahead) gets there: room to brake.
+    expect(lost!).toBeGreaterThan(0.31);
+    expect(lost!).toBeLessThan(0.34);
     w.free();
 
     const b = rig(robotVacuum(), world, [

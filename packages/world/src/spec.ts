@@ -16,7 +16,7 @@ export {
   type WorldSpec,
   type WorldSpecInput,
 } from "./worldSpec";
-export { SANDBOXES, lineTrack, maze } from "./sandboxes";
+export * from "./sandboxes";
 export { storedRobotSpec };
 
 /**

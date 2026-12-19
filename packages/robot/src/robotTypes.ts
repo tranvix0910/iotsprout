@@ -80,6 +80,8 @@ export interface RobotType {
   parts: string[];
   /** The starter project a learner builds first. */
   starter: string;
+  /** Playground example id of the ready-to-run starter (`/playground?example=<id>`), if built. */
+  example?: string;
   /** Slugs of the planned courses that teach it (see ROBOT_COURSES). */
   courses: string[];
 }
@@ -102,8 +104,14 @@ export const ROBOT_COURSES: RobotCourse[] = [
   {
     slug: "self-driving-basics",
     title: "Self-driving basics",
-    robots: ["W1", "A1", "A2", "A3"],
+    robots: ["W1", "W2", "A1", "A2", "A3"],
     wave: "B",
+  },
+  {
+    slug: "robot-vacuum-and-agv",
+    title: "Robot vacuum and warehouse AGV",
+    robots: ["W12", "W13"],
+    wave: "C–D",
   },
   {
     slug: "plotters-and-pan-tilt",
@@ -200,6 +208,7 @@ export const ROBOT_TYPES: RobotType[] = [
       "driver-l298n",
     ],
     starter: "Drive a square: forward, turn 90°, repeat",
+    example: "robot-square",
     courses: ["self-driving-basics"],
   },
   {
@@ -211,11 +220,13 @@ export const ROBOT_TYPES: RobotType[] = [
     summary:
       "Four driven wheels on a two-deck chassis. It steers like a tank, so the tyres must skid sideways to turn.",
     mechanism: "4 motors, skid steering",
-    simulation: "4 revolute joints; tyre lateral friction decides how much it skids",
+    simulation:
+      "4 motorised revolute joints, two per L298N channel; tyre friction decides how much it skids when it turns on the spot",
     boards: "U",
     parts: ["chassis-4wd", "motor-tt", "wheel-65", "battery-18650-2s", "board-uno", "driver-l298n"],
     starter: "Spin in place and measure how much the tyres skid",
-    courses: [],
+    example: "robot-4wd",
+    courses: ["self-driving-basics"],
   },
   {
     id: "W3",
@@ -415,9 +426,9 @@ export const ROBOT_TYPES: RobotType[] = [
     wave: "C",
     summary:
       "A round 2WD robot with a bumper and cliff sensors that covers a room, like a robot vacuum cleaner.",
-    mechanism: "round 2WD + bumper + cliff sensors",
+    mechanism: "round 2WD on N20 motors + front bumper on a switch + two downward IR cliff sensors",
     simulation:
-      "bumper is a contact sensor, cliff sensors are raycasts to the floor, map of swept area",
+      "the bumper is a contact box on the chassis, the cliff sensors are short raycasts to the floor, and the grader measures the share of the floor swept",
     boards: "U",
     parts: [
       "chassis-round",
@@ -426,10 +437,13 @@ export const ROBOT_TYPES: RobotType[] = [
       "caster-ball",
       "sensor-bumper",
       "sensor-ir-obstacle",
+      "battery-18650-2s",
       "board-uno",
+      "driver-l298n",
     ],
-    starter: "Clean as much of a living room as you can in 2 minutes",
-    courses: ["localisation-and-mazes"],
+    starter: "Clean the living room for a minute without falling down the stairs",
+    example: "robot-vacuum",
+    courses: ["localisation-and-mazes", "robot-vacuum-and-agv"],
   },
   {
     id: "W13",
@@ -438,12 +452,23 @@ export const ROBOT_TYPES: RobotType[] = [
     group: "W",
     wave: "D",
     summary: "An automated guided vehicle that follows a route of RFID tags on a warehouse floor.",
-    mechanism: "2WD or Mecanum + RFID or barcodes on floor",
-    simulation: "RC522 tags placed on the floor, read when the vehicle passes over",
+    mechanism: "4WD on JGA25 gear motors, a QTR-8RC line array and a down-facing RC522 RFID reader",
+    simulation:
+      "MIFARE tags lie on the floor; the RC522 model holds a card while the reader is over one, and the QTR-8 reads the painted aisle line",
     boards: "U, M",
-    parts: ["chassis-4wd", "motor-jga25", "sensor-rfid", "sensor-qtr8", "board-mega"],
-    starter: "Visit three tagged stations in order",
-    courses: [],
+    parts: [
+      "chassis-4wd",
+      "motor-jga25",
+      "wheel-65",
+      "sensor-qtr8",
+      "sensor-rfid",
+      "battery-lipo-3s-2200",
+      "board-uno",
+      "driver-l298n",
+    ],
+    starter: "Follow the aisle and report every station tag",
+    example: "robot-agv",
+    courses: ["robot-vacuum-and-agv"],
   },
   {
     id: "W14",
@@ -489,11 +514,12 @@ export const ROBOT_TYPES: RobotType[] = [
     wave: "B",
     summary:
       "The robot follows a dark line on a light floor, reading it with infrared eyes under the front of the chassis.",
-    mechanism: "2–5 IR eyes, 8-eye QTR array",
+    mechanism: "3- or 5-channel TCRT5000 bar, or an 8-eye QTR array",
     simulation: "sample the floor colour under each eye from line map",
     algorithm: "left/right compare, PID",
-    parts: ["sensor-qtr8", "sensor-line-5"],
-    starter: "Follow the oval line track with two eyes, then with PID",
+    parts: ["sensor-line-5", "sensor-qtr8"],
+    starter: "Follow the hard track's hairpins with five eyes and a PD controller",
+    example: "robot-pid-line",
     courses: ["self-driving-basics"],
   },
   {
@@ -508,7 +534,9 @@ export const ROBOT_TYPES: RobotType[] = [
     simulation: "raycasts in a 15° cone",
     algorithm: "stop, turn, pick the free direction",
     parts: ["sensor-hcsr04", "mount-sensor-servo"],
-    starter: "Wander a room for a minute without hitting anything",
+    starter:
+      "Wander the obstacle room without touching anything, looking left and right with a servo",
+    example: "robot-scanner",
     courses: ["self-driving-basics"],
   },
   {
@@ -519,11 +547,12 @@ export const ROBOT_TYPES: RobotType[] = [
     wave: "B",
     summary:
       "The robot keeps a fixed distance from a wall at its side, a first taste of feedback control.",
-    mechanism: "1–2 side HC-SR04 or VL53L0X",
+    mechanism: "a side HC-SR04 for the distance and a front one for corners",
     simulation: "horizontal raycasts",
     algorithm: "PID on distance",
-    parts: ["sensor-hcsr04", "sensor-tof"],
-    starter: "Follow a corridor wall at 15 cm",
+    parts: ["sensor-hcsr04"],
+    starter: "Follow a corridor wall at 15 cm and turn its corner",
+    example: "robot-wall",
     courses: ["self-driving-basics"],
   },
   {

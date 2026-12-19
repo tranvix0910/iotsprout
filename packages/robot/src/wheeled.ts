@@ -221,7 +221,7 @@ export function fourWheelCar(): RobotSpecInput {
 /**
  * W12, the robot vacuum: the round 170 mm chassis, two N20 motors with 43 mm wheels on the
  * centre line (so it spins in place), ball casters front and rear, a front bumper on a limit
- * switch (`bump1`), two cliff sensors looking down at the front corners (`cliffL`, `cliffR`,
+ * switch (`bump1`), two cliff sensors looking down ahead of the wheels (`cliffL`, `cliffR`,
  * IR obstacle modules) and a 2S 18650 pack.
  */
 export function robotVacuum(): RobotSpecInput {
@@ -236,6 +236,11 @@ export function robotVacuum(): RobotSpecInput {
         id: "chassis",
         parts: [
           { id: "plate", part: "chassis-round" },
+          // Casters 45 mm from the centre and 1.5 mm higher than the wheels, so the wheels carry
+          // the weight (a real vacuum's wheels are sprung for the same reason) and the robot
+          // rocks onto one caster. The cliff sensors sit at the plate's edge 30° either
+          // side of the nose, as on real robot vacuums: driving forward at any angle onto an
+          // edge, a sensor reaches it several centimetres before a wheel or caster does.
           // N20s lie along ±z with their shafts outward; the left one is turned to face −z.
           {
             id: "motorL",
@@ -251,22 +256,22 @@ export function robotVacuum(): RobotSpecInput {
             rot: [0, -90, 0],
             link: { motor: "m2", driver: "l298n1", channel: "B" },
           },
-          { id: "casterF", part: "caster-ball", at: [0.065, -0.0233, 0] },
-          { id: "casterR", part: "caster-ball", at: [-0.065, -0.0233, 0] },
+          { id: "casterF", part: "caster-ball", at: [0.045, -0.0218, 0] },
+          { id: "casterR", part: "caster-ball", at: [-0.045, -0.0218, 0] },
           { id: "pack", part: "battery-18650-2s", at: [-0.02, 0.0115, 0] },
           { id: "uno", part: "board-uno", at: [0.035, 0.0015, 0], rot: [0, 90, 0] },
           { id: "bumper", part: "sensor-bumper", at: [0.088, 0.008, 0], link: { sensor: "bump1" } },
           {
             id: "cliffLMount",
             part: "sensor-ir-obstacle",
-            at: [0.07, -0.016, -0.04],
+            at: [0.074, -0.016, -0.043],
             rot: [0, 0, -90],
             link: { sensor: "cliffL" },
           },
           {
             id: "cliffRMount",
             part: "sensor-ir-obstacle",
-            at: [0.07, -0.016, 0.04],
+            at: [0.074, -0.016, 0.043],
             rot: [0, 0, -90],
             link: { sensor: "cliffR" },
           },
@@ -282,8 +287,8 @@ export function robotVacuum(): RobotSpecInput {
     sensors: [
       // The bumper box spans the front arc; any wall or chair leg inside it presses the switch.
       { part: "bump1", kind: "bumper", position: [0.093, 0.008, 0], size: [0.016, 0.02, 0.15] },
-      { part: "cliffL", kind: "ir-obstacle", position: [0.07, -0.02, -0.04], pitch: -90 },
-      { part: "cliffR", kind: "ir-obstacle", position: [0.07, -0.02, 0.04], pitch: -90 },
+      { part: "cliffL", kind: "ir-obstacle", position: [0.074, -0.02, -0.043], pitch: -90 },
+      { part: "cliffR", kind: "ir-obstacle", position: [0.074, -0.02, 0.043], pitch: -90 },
     ] as SensorMount[],
     battery: { part: "pack" },
   };

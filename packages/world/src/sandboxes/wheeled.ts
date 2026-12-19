@@ -198,7 +198,7 @@ export function corridor(): WorldSpecInput {
 /**
  * A 3 × 2.4 m living room for the robot vacuum: a sofa along one wall, a coffee table and an
  * armchair on legs it can pass under or bump, and an open edge on the far right where the floor
- * ends at the top of the stairs (cliff sensors must stop it there). Goal zone `floor` is the
+ * ends at the top of the stairs (cliff sensors must stop it there), between two banisters. Goal zone `floor` is the
  * area to clean, for the `coverage` rule.
  */
 export function livingRoom(): WorldSpecInput {
@@ -218,6 +218,9 @@ export function livingRoom(): WorldSpecInput {
       wall([-1.5, -1.2], [1.5, -1.2], 0.3),
       wall([-1.5, 1.2], [1.5, 1.2], 0.3),
       wall([-1.5, -1.2], [-1.5, 1.2], 0.3),
+      // Banisters at both ends of the stairwell edge; the middle 1.6 m is open.
+      wall([1.5, -1.2], [1.5, -0.8], 0.3),
+      wall([1.5, 0.8], [1.5, 1.2], 0.3),
     ],
     obstacles: [
       // Sofa against the top wall.

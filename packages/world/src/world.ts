@@ -1,6 +1,7 @@
 import type {
   Collider,
   ColliderDesc,
+  PrismaticImpulseJoint,
   RevoluteImpulseJoint,
   RigidBody,
   World as RapierWorld,
@@ -26,7 +27,9 @@ import {
   type Primitive,
   type RobotSpec,
 } from "@iotsprout/robot";
+import { ackermannAngle } from "./forces/steering";
 import { servoPlugin, stepperPlugin } from "./forces/joints";
+import { tirePlugin, type Tire } from "./forces/tire";
 import {
   rampCorners,
   signalAt,
@@ -84,7 +87,11 @@ export interface Wheel {
    * it drives the robot forward.
    */
   axis: V3;
-  motor?: { actuator: string; constants: DcMotorConstants };
+  /**
+   * The motor and the share of it this joint gets: 1 for its own motor, 1/n for one of n
+   * joints on the same motor part (a differential splits one motor over its axle shafts).
+   */
+  motor?: { actuator: string; constants: DcMotorConstants; share: number };
   /** Last motor current, A. */
   current: number;
 }
@@ -130,6 +137,8 @@ export class World {
    * overlays: application point and force in the world frame, N. Cleared before each step.
    */
   readonly forces = new Map<string, { at: V3; force: V3 }>();
+  /** Wheels whose wheel kind is "tire": the tyre force model sets their grip every step. */
+  readonly tires: Tire[] = [];
   private readonly inputs = new Map<string, number>();
   private stepping = false;
   private staged: [string, number][] = [];
@@ -154,6 +163,7 @@ export class World {
     const battery = robotBattery(this.robotSpec);
     if (battery) this.battery = new Battery(battery);
     this.addPlugin(motorPlugin);
+    if (this.tires.length) this.addPlugin(tirePlugin);
     for (const p of built.plugins) this.addPlugin(p);
     for (const p of options.plugins ?? []) this.addPlugin(p);
   }
@@ -414,6 +424,7 @@ export class World {
     );
     const root = r.bodies[0]!.id;
     const bodies = new Map<string, RigidBody>();
+    const tireColliders: TireCollider[] = [];
     for (const b of r.bodies) {
       const p = rotate(rot, v3(b.at));
       const body = this.physics.createRigidBody(
@@ -424,12 +435,17 @@ export class World {
       );
       bodies.set(b.id, body);
       this.robotBodies.push(body);
-      this.buildColliders(r, b.id, body, placed, prims.get(b.id)!);
+      tireColliders.push(...this.buildColliders(r, b.id, body, placed, prims.get(b.id)!));
       this.stream(b.id, b.id === root ? "chassis" : wheelBodies.has(b.id) ? "wheel" : "link", body);
     }
 
     const plugins: WorldPlugin[] = [];
     const parts = new Map(placed.map((p) => [p.instance.id, p.def]));
+    // DC-driven joints per motor part: more than one is a differential.
+    const sharers = new Map<string, number>();
+    for (const j of r.joints)
+      if (j.drive?.motor && parts.get(j.drive.motor)?.motor)
+        sharers.set(j.drive.motor, (sharers.get(j.drive.motor) ?? 0) + 1);
     for (const j of r.joints) {
       const parent = bodies.get(j.parent)!,
         child = bodies.get(j.child)!;
@@ -446,7 +462,12 @@ export class World {
       // Servo and stepper plugins make their own joint.
       if (def?.servo) {
         const zero = def.servo.range / 2;
-        plugins.push(servoPlugin(input, def.servo, mount, zero, zero).plugin);
+        const ack = j.ackermann;
+        // A steering knuckle turns by the Ackermann angle for its side, from the servo's angle.
+        const map = ack
+          ? (deg: number) => ackermannAngle(deg, ack.wheelbase, j.anchor[2], ack.maxSteer)
+          : undefined;
+        plugins.push(servoPlugin(input, def.servo, mount, zero, zero, map).plugin);
         continue;
       }
       if (def?.stepper) {
@@ -468,6 +489,12 @@ export class World {
       }
       const joint = this.physics.createImpulseJoint(data, parent, child, true);
       joint.setContactsEnabled(false);
+      if (j.spring && j.type === "prismatic") {
+        // A suspension strut: a spring-damper pulling the child back to its rest position.
+        const pj = joint as PrismaticImpulseJoint;
+        pj.configureMotorModel(RAPIER.MotorModel.ForceBased);
+        pj.configureMotorPosition(0, j.spring.stiffness, j.spring.damping);
+      }
       const params = drive?.params ?? def?.motor;
       if (params && j.type === "revolute") {
         const rj = joint as RevoluteImpulseJoint;
@@ -478,10 +505,27 @@ export class World {
           body: child,
           joint: rj,
           axis,
-          motor: { actuator: input, constants: dcMotorConstants(params) },
+          motor: {
+            actuator: input,
+            constants: dcMotorConstants(params),
+            share: drive?.motor ? 1 / (sharers.get(drive.motor) ?? 1) : 1,
+          },
           current: 0,
         });
       }
+    }
+    // Tyres: wheel parts of kind "tire" on a revolute joint get the tyre model's grip.
+    for (const t of tireColliders) {
+      if (!r.joints.some((x) => x.child === t.body && x.type === "revolute")) continue;
+      this.tires.push({
+        id: t.part,
+        body: bodies.get(t.body)!,
+        collider: t.collider,
+        radius: t.radius,
+        peak: t.peak,
+        slip: 0,
+        grip: 0,
+      });
     }
     return { chassis: bodies.get(root)!, plugins };
   }
@@ -493,19 +537,20 @@ export class World {
     body: RigidBody,
     placed: PlacedPart[],
     prims: PlacedPrimitive[],
-  ): void {
+  ): TireCollider[] {
     // bodyPrimitives lists the parts' primitives first, in part order, then the custom shapes.
-    const masses: { mass: number; friction: number }[] = [];
+    const masses: { mass: number; friction: number; part?: PlacedPart }[] = [];
     for (const p of placed)
       if (p.body === bodyId) {
         const shares = massShares(p.def.geometry, p.def.mass);
         const friction = partFriction(p.def);
-        for (const m of shares) masses.push({ mass: m, friction });
+        for (const m of shares) masses.push({ mass: m, friction, part: p });
       }
     for (const c of r.bodies.find((b) => b.id === bodyId)!.custom)
       masses.push({ mass: c.mass, friction: c.friction ?? 0.8 });
+    const tires: TireCollider[] = [];
     prims.forEach(({ prim, at, rot }, i) => {
-      const { mass, friction } = masses[i]!;
+      const { mass, friction, part } = masses[i]!;
       const desc = shapeOf(prim);
       if (!desc || (!prim.collide && mass === 0)) return;
       const mp = principal(prim, mass);
@@ -516,9 +561,23 @@ export class World {
         .setSensor(!prim.collide)
         .setMassProperties(mass, v3(mp.com), v3(mp.principal), q4(mp.frame));
       // A frictionless part (a ball caster) must stay frictionless against any floor.
+      const wheel = part?.def.wheel;
+      const tire = wheel?.kind === "tire" && prim.collide;
+      // A frictionless part (a ball caster) must stay frictionless against any floor. A tyre's
+      // grip is the floor's friction times the tyre model's factor (forces/tire.ts).
       if (friction === 0) desc.setFrictionCombineRule(RAPIER.CoefficientCombineRule.Min);
-      this.collider(desc, body);
+      if (tire) desc.setFrictionCombineRule(RAPIER.CoefficientCombineRule.Multiply);
+      const c = this.collider(desc, body);
+      if (tire)
+        tires.push({
+          body: bodyId,
+          part: part!.instance.id,
+          collider: c,
+          radius: wheel.radius,
+          peak: wheel.friction,
+        });
     });
+    return tires;
   }
 
   private stream(id: string, kind: BodyInfo["kind"], body: RigidBody): void {
@@ -529,7 +588,20 @@ export class World {
   }
 }
 
-/** The dcMotor force model on every motorised wheel, fed by the battery when there is one. */
+interface TireCollider {
+  body: string;
+  part: string;
+  collider: Collider;
+  radius: number;
+  peak: number;
+}
+
+/**
+ * The dcMotor force model on every motorised wheel, fed by the battery when there is one. A
+ * motor shared by n joints (a differential) drives each with 1/n of its damping, so the axle
+ * shafts together get the motor's torque b·(ω₀ − ω_mean), and its current comes from the mean
+ * shaft speed.
+ */
 const motorPlugin: WorldPlugin = {
   name: "dcMotor",
   beforeStep(w) {
@@ -541,8 +613,8 @@ const motorPlugin: WorldPlugin = {
       const duty = Math.max(-1, Math.min(1, w.input(m.actuator)));
       const volts = duty * (supply ?? m.constants.ratedVolts);
       const drive = dcMotorDrive(m.constants, volts);
-      wheel.joint.configureMotorVelocity(drive.target, drive.damping);
-      wheel.current = dcMotor(m.constants, volts, w.wheelSpeed(wheel)).current;
+      wheel.joint.configureMotorVelocity(drive.target, drive.damping * m.share);
+      wheel.current = dcMotor(m.constants, volts, w.wheelSpeed(wheel)).current * m.share;
       total += Math.abs(wheel.current);
     }
     w.battery?.drain(total, STEP_S);

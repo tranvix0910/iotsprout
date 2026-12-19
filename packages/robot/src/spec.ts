@@ -143,6 +143,26 @@ export const jointSpec = z.object({
   /** Travel limits: degrees for revolute, metres for prismatic. */
   limits: z.tuple([finite, finite]).optional(),
   drive: driveSpec.optional(),
+  /**
+   * A prismatic joint as a suspension strut: a spring (N/m) and damper (N·s/m) that pull the
+   * child back to its rest position, as a coil-over shock does.
+   */
+  spring: z
+    .object({ stiffness: finite.positive().max(1e6), damping: finite.min(0).max(1e5) })
+    .optional(),
+  /**
+   * A servo-driven steering knuckle linked to the other front wheel by Ackermann geometry. The
+   * servo sets the steering angle δ of an imaginary centre wheel (the bicycle model, servo
+   * angle − range/2, positive turns left); this wheel turns to atan(L·tan δ / (L + z·tan δ)),
+   * with L the wheelbase and z the joint anchor's offset to the right of the centre line, so
+   * both front wheels roll around the same turning centre. δ is clamped to ±maxSteer degrees.
+   */
+  ackermann: z
+    .object({
+      wheelbase: finite.positive().max(10),
+      maxSteer: finite.positive().max(60).default(30),
+    })
+    .optional(),
 });
 export type JointSpec = z.output<typeof jointSpec>;
 
@@ -296,6 +316,18 @@ export const robotSpec = z
       }
       // shortcut: prismatic drives (belt or lead-screw axes) need a lead in m/rev; add it with
       // the plotter and printer task (T15.17).
+      if (j.spring && j.type !== "prismatic")
+        ctx.addIssue({
+          code: "custom",
+          path: [...path, "spring"],
+          message: "Only prismatic joints can have a spring",
+        });
+      if (j.ackermann && !MECH_PARTS[parts.get(j.drive?.motor ?? "") ?? ""]?.servo)
+        ctx.addIssue({
+          code: "custom",
+          path: [...path, "ackermann"],
+          message: "Ackermann steering needs a servo drive",
+        });
       if (j.drive && j.type !== "revolute")
         ctx.addIssue({
           code: "custom",

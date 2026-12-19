@@ -17,6 +17,39 @@ export const ROBOT_EXAMPLE_LIST = [
     summary:
       "Drive a 2WD car with the virtual transmitter (W/S, A/D) through an RC receiver's PPM on D2.",
   },
+  // Car-like robots (T15.14, T15.19): titles must match carSamples.ts (examples.test.ts).
+  {
+    id: "robot-ackermann",
+    title: "Robot: Ackermann car",
+    summary:
+      "A car with servo steering and a rear motor drives a figure eight (open the Sandbox tab).",
+  },
+  {
+    id: "robot-lane-keeping",
+    title: "Robot: lane keeping car",
+    summary: "The Ackermann car follows the white lane line around a street block with a QTR-8RC.",
+  },
+  {
+    id: "robot-traffic-lights",
+    title: "Robot: traffic lights",
+    summary:
+      "The lane keeping car stops at red lights and goes on green with a TCS34725 colour sensor.",
+  },
+  {
+    id: "robot-parking",
+    title: "Robot: parallel parking",
+    summary: "The car measures the gap between parked cars with a side sonar and reverses into it.",
+  },
+  {
+    id: "robot-race-car",
+    title: "Robot: 1/10 race car",
+    summary: "A 1/10 race car with an ESC and slipping tyres laps a track (open the Sandbox tab).",
+  },
+  {
+    id: "robot-trailer",
+    title: "Robot: car with trailer",
+    summary: "The Ackermann car tows a trailer and reverses: see how the trailer swings away.",
+  },
 ];
 
 export async function loadRobotExample(id: string): Promise<RobotProject | undefined> {

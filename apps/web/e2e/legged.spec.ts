@@ -40,12 +40,27 @@ test.describe("legged starters walk", () => {
       // Start once the robot has stood up (the sketches stand for 0.5–1 s first).
       await expect.poll(() => telemetry(page, "time"), { timeout: 60_000 }).toBeGreaterThan(1.5);
       const x0 = await telemetry(page, "x");
+      // x, pitch, roll and height in one read: on a busy CI runner each read can take a minute.
+      let last: Record<string, number> = {};
       await expect
-        .poll(async () => (await telemetry(page, "x")) - x0, { timeout: 120_000 })
+        .poll(
+          async () => {
+            last = await page.evaluate(() =>
+              Object.fromEntries(
+                ["x", "pitch", "roll", "y"].map((id) => [
+                  id,
+                  parseFloat(document.querySelector(`[data-telemetry="${id}"]`)?.textContent ?? ""),
+                ]),
+              ),
+            );
+            return last.x! - x0;
+          },
+          { timeout: 150_000 },
+        )
         .toBeGreaterThan(s.metres);
-      expect(Math.abs(await telemetry(page, "pitch"))).toBeLessThan(s.maxTilt);
-      expect(Math.abs(await telemetry(page, "roll"))).toBeLessThan(s.maxTilt);
-      expect(await telemetry(page, "y")).toBeGreaterThan(0.03);
+      expect(Math.abs(last.pitch!)).toBeLessThan(s.maxTilt);
+      expect(Math.abs(last.roll!)).toBeLessThan(s.maxTilt);
+      expect(last.y).toBeGreaterThan(0.03);
       expect(errors).toEqual([]);
     });
 });

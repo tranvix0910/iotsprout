@@ -89,6 +89,7 @@ export const sensorMount = z.object({
     "power",
     "lidar",
     "wind",
+    "touch-panel",
     "rfid",
   ]),
   position: vec3.default([0, 0, 0]),
@@ -96,12 +97,15 @@ export const sensorMount = z.object({
   body: id.optional(),
   yaw: finite.min(-360).max(360).default(0),
   pitch: finite.min(-90).max(90).default(0),
-  /** Encoder: the driven joint (wheel) it counts. */
+  /** Encoder: the revolute joint it counts (a wheel, or a free shaft such as a pendulum pivot). */
   wheel: id.optional(),
   /** Line sensors: eyes across the robot, sensor 1 on the left, and their spacing in m. */
   eyes: z.number().int().min(1).max(16).optional(),
   spacing: finite.positive().max(0.2).optional(),
-  /** Bumper: full size of the contact box, m. */
+  /**
+   * Bumper: full size of the contact box, m. Touch panel: the panel's full size, with
+   * `position` its centre in the frame of `body`, the body it covers.
+   */
   size: z
     .tuple([finite.positive().max(2), finite.positive().max(2), finite.positive().max(2)])
     .optional(),

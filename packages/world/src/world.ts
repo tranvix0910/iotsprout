@@ -10,6 +10,7 @@ import { Battery } from "./forces/battery";
 import { dcMotorConstants, dcMotorDrive, dcMotor, type DcMotorConstants } from "./forces/dcMotor";
 import { FNV_OFFSET, fnv1a } from "./hash";
 import { dot, relative, rotate, yaw, type Quat, type V3 } from "./math";
+import { cross } from "./forces/contact";
 import { RAPIER } from "./rapier";
 import { Rng } from "./rng";
 import {
@@ -33,6 +34,8 @@ import { servoPlugin, stepperPlugin } from "./forces/joints";
 import { conveyorPlugin } from "./forces/conveyor";
 import { launcherPlugin } from "./forces/launcher";
 import { toolPlugin, type ToolMarks } from "./forces/tools";
+import { rollerWheelPlugin, type RollerWheel } from "./forces/rollerWheel";
+import { trackPlugin, type Track } from "./forces/track";
 import { suspensionPlugin, type Strut } from "./forces/suspension";
 import { tirePlugin, type Tire } from "./forces/tire";
 import {
@@ -133,6 +136,10 @@ export class World {
   readonly rng: Rng;
   readonly chassis: RigidBody;
   readonly wheels: Wheel[] = [];
+  /** Every revolute joint by id, driven or free (a pendulum pivot), for encoders. */
+  readonly shafts = new Map<string, Wheel>();
+  /** Rubber tracks (W7): belt state per track, driven by the track model, not a joint. */
+  readonly tracks: Track[] = [];
   /** Rapier joints built from the spec's joints, by joint id (servo and stepper joints excluded). */
   readonly joints = new Map<string, ImpulseJoint>();
   readonly battery: Battery | undefined;
@@ -169,6 +176,8 @@ export class World {
   private readonly plugins: WorldPlugin[] = [];
   private readonly streamedBodies: RigidBody[] = [];
   private readonly scriptedPaths: { body: RigidBody; path: Path; y: number }[] = [];
+  /** Colliders of the movable objects, refreshed before every step (see step()). */
+  private readonly movableColliders: Collider[] = [];
   /** Traffic light and sign faces, recoloured from their scripts every step for sensors. */
   private readonly signalFaces: { signal: Signal; handle: number }[] = [];
   private hash_ = FNV_OFFSET;
@@ -250,6 +259,11 @@ export class World {
     this.stepping = true;
     try {
       for (const p of this.plugins) p.beforeStep?.(this);
+      // Rapier reuses a resting contact's normal while the two colliders barely move against
+      // each other, so a ball resting on a plate that tilts slowly under it would never roll.
+      // Marking the movable's collider as moved (its offset is always zero) makes Rapier
+      // compute the contact afresh each step.
+      for (const c of this.movableColliders) c.setTranslationWrtParent({ x: 0, y: 0, z: 0 });
       for (const s of this.scriptedPaths) {
         const [x, z] = s.path.at((this.steps + 1) * STEP_S);
         s.body.setNextKinematicTranslation({ x, y: s.y, z });
@@ -430,10 +444,15 @@ export class World {
     this.spec.movables.forEach((m, i) => {
       const [x, y, z] = m.position;
       const body = this.physics.createRigidBody(
-        RAPIER.RigidBodyDesc.dynamic().setTranslation(x, y, z).setRotation(yaw(m.heading)),
+        // Awake at rest too: a robot body moving under it (a tilting plate) does not wake it.
+        RAPIER.RigidBodyDesc.dynamic()
+          .setTranslation(x, y, z)
+          .setRotation(yaw(m.heading))
+          .setCanSleep(false),
       );
       const c = this.collider(shapeDesc(m).setFriction(m.friction).setMass(m.mass), body);
       this.colors.set(c.handle, m.color);
+      this.movableColliders.push(c);
       this.stream(m.id ?? `movable${i}`, "movable", body);
     });
     for (const s of this.spec.scripted) {
@@ -466,6 +485,13 @@ export class World {
     const wheelBodies = new Set(
       placed.filter((p) => p.def.wheel && p.def.wheel.kind !== "caster").map((p) => p.body),
     );
+    // Bodies carrying a roller wheel or a track: the world gives them a contact model.
+    const special = new Map(
+      placed
+        .filter((p) => p.def.wheel && ["mecanum", "omni", "track"].includes(p.def.wheel.kind))
+        .map((p) => [p.body, p.def] as const),
+    );
+    const rollers: RollerWheel[] = [];
     const root = r.bodies[0]!.id;
     const bodies = new Map<string, RigidBody>();
     const tireColliders: TireCollider[] = [];
@@ -517,6 +543,33 @@ export class World {
         lead: prismatic ? drive.lead : undefined,
         limits: prismatic && j.limits ? j.limits : undefined,
       };
+      const wheelDef = special.get(j.child);
+      if (wheelDef?.wheel?.kind === "track" && j.type === "revolute") {
+        // The track is bolted to the hull; its motor turns the belt (track.ts), not a joint.
+        this.physics
+          .createImpulseJoint(
+            RAPIER.JointData.fixed(a1, IDENTITY, a2, IDENTITY),
+            parent,
+            child,
+            true,
+          )
+          .setContactsEnabled(false);
+        const params = drive?.params ?? def?.motor;
+        this.tracks.push({
+          id: j.id,
+          body: child,
+          hull: parent,
+          colliders: collidersOf(child),
+          radius: wheelDef.wheel.radius,
+          mass: wheelDef.mass,
+          friction: wheelDef.wheel.friction,
+          // Positive drive about the axle moves the belt's lower run backward: forward travel.
+          forward: cross(axis, { x: 0, y: 1, z: 0 }),
+          motor: params ? { actuator: input, constants: dcMotorConstants(params) } : undefined,
+          state: { speed: 0, current: 0 },
+        });
+        continue;
+      }
       // Rapier's default 4 solver iterations let a chain of servo joints under load sag by up
       // to 25° (measured on the hexapod) and closed linkages slip (the Jansen walker made 40%
       // of its stride); 16 hold every leg within 2° of its set point.
@@ -566,6 +619,14 @@ export class World {
         });
       this.joints.set(j.id, joint);
       const params = drive?.params ?? def?.motor;
+      if (j.type === "revolute")
+        this.shafts.set(j.id, {
+          id: j.id,
+          body: child,
+          joint: joint as RevoluteImpulseJoint,
+          axis,
+          current: 0,
+        });
       if (params && j.type === "revolute") {
         const rj = joint as RevoluteImpulseJoint;
         rj.configureMotorModel(RAPIER.MotorModel.ForceBased);
@@ -583,7 +644,19 @@ export class World {
           current: 0,
         });
       }
+      if (wheelDef?.wheel && j.type === "revolute" && wheelDef.wheel.kind !== "track")
+        rollers.push({
+          id: j.id,
+          body: child,
+          parent,
+          axis,
+          colliders: collidersOf(child),
+          angle: wheelDef.wheel.rollerAngle ?? 90,
+          friction: wheelDef.wheel.friction,
+        });
     }
+    if (rollers.length) plugins.push(rollerWheelPlugin(rollers));
+    if (this.tracks.length) plugins.push(trackPlugin(this.tracks));
     // Tyres: wheel parts of kind "tire" on a revolute joint get the tyre model's grip.
     for (const t of tireColliders) {
       if (!r.joints.some((x) => x.child === t.body && x.type === "revolute")) continue;
@@ -621,7 +694,10 @@ export class World {
           part: p,
         });
         const shares = massShares(p.def.geometry, p.def.mass);
-        const friction = partFriction(p.def);
+        // Roller wheels and tracks get their friction from their contact model, not Rapier.
+        const kind = p.def.wheel?.kind;
+        const friction =
+          kind === "mecanum" || kind === "omni" || kind === "track" ? 0 : partFriction(p.def);
         for (const m of shares) masses.push({ mass: m, friction, part: p });
       }
     for (const c of r.bodies.find((b) => b.id === bodyId)!.custom)
@@ -639,7 +715,10 @@ export class World {
         .setSensor(!prim.collide)
         .setMassProperties(mass, v3(mp.com), v3(mp.principal), q4(mp.frame));
       // Robot bodies never touch each other (a leg folding into the body passes through it).
-      desc.setCollisionGroups(ROBOT_GROUPS);
+      // A free body, jointed to nothing (a ballbot's ball), collides with the robot like any
+      // object, so wheels can drive it.
+      const free = bodyId !== r.bodies[0]!.id && !r.joints.some((j) => j.child === bodyId);
+      if (!free) desc.setCollisionGroups(ROBOT_GROUPS);
       const wheel = part?.def.wheel;
       const tire = wheel?.kind === "tire" && prim.collide;
       // A frictionless part (a ball caster) must stay frictionless against any floor. A tyre's
@@ -675,6 +754,12 @@ export class World {
     this.streamed.push({ id, kind });
     this.streamedBodies.push(body);
   }
+}
+
+function collidersOf(body: RigidBody): Collider[] {
+  return Array.from({ length: body.numColliders() }, (_, i) => body.collider(i)).filter(
+    (c) => !c.isSensor(),
+  );
 }
 
 interface TireCollider {

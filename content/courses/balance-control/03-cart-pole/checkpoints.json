@@ -1,0 +1,69 @@
+{
+  "runMs": 20000,
+  "world": {
+    "version": 1,
+    "name": "Cart track",
+    "floor": {
+      "kind": "flat",
+      "size": [4, 1.5],
+      "lines": [
+        {
+          "points": [
+            [-1.4, 0],
+            [1.4, 0]
+          ],
+          "width": 0.019
+        }
+      ]
+    },
+    "walls": [
+      {
+        "from": [-1.5, -0.3],
+        "to": [-1.5, 0.3],
+        "height": 0.1
+      },
+      {
+        "from": [1.5, -0.3],
+        "to": [1.5, 0.3],
+        "height": 0.1
+      }
+    ],
+    "goals": [
+      {
+        "id": "middle",
+        "center": [0, 0],
+        "halfSize": [0.3, 0.3]
+      }
+    ],
+    "spawn": {
+      "position": [0, 0],
+      "heading": 0
+    }
+  },
+  "rules": [
+    {
+      "type": "partConnected",
+      "part": "encP",
+      "pin": "A",
+      "toNet": "uno:2",
+      "label": "The pivot encoder's A goes to pin 2"
+    },
+    {
+      "type": "maxTilt",
+      "body": "rod",
+      "maxDeg": 10,
+      "fromMs": 100,
+      "label": "The rod stays upright (under 10\u00b0 from vertical)"
+    },
+    {
+      "type": "noCollision",
+      "label": "The cart never hits the end walls"
+    },
+    {
+      "type": "reachZone",
+      "zone": "middle",
+      "stay": true,
+      "label": "The cart ends near the middle of the track"
+    }
+  ]
+}

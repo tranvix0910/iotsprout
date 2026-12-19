@@ -40,8 +40,9 @@ function mountAt(n: number, r: number, phaseDeg: number, i: number, y = 0.002): 
 /**
  * D1, the single-axis test rig: a 400 mm bar on a bearing 300 mm above a heavy stand, two 1104
  * motors with 3" props at the ends (left on ESC "esc1", right on "esc2") and an MPU6050 at the
- * pivot ("imu1"). The bar rolls about x: more thrust on the right motor (+z) tips the left end
- * down. Stops at ±45° stand for the bar hitting the stand. Powered from a 2S pack in the stand.
+ * pivot ("imu1"), and a 5 g clip near the right end. The bar rolls about x: more thrust on the
+ * right motor (+z) tips the left end down. Stops at ±45° stand for the bar hitting the stand.
+ * Powered from a 2S pack in the stand.
  */
 export function gimbalRig(): RobotSpecInput {
   // The bar is the root body: the IMU, the telemetry and the grader's tilt rules all read it.
@@ -59,6 +60,9 @@ export function gimbalRig(): RobotSpecInput {
           ...rotor(1, "motor-1104", "prop-3020", [0, 0.005, -0.18], "esc1"),
           ...rotor(2, "motor-1104", "prop-3020-ccw", [0, 0.005, 0.18], "esc2"),
         ],
+        // A 5 g clip near the right end: a real rig is never perfectly balanced, and this gives
+        // the controller something to fight (left alone, the bar tips right).
+        custom: [{ shape: "box", size: [0.01, 0.01, 0.01], at: [0, 0.01, 0.15], mass: 0.005 }],
       },
       {
         id: "stand",

@@ -253,11 +253,27 @@ describe("flight with a TypeScript controller", () => {
     });
     // Start tilted: hold one side harder for 1 s first.
     w.run(4000);
+    // PD alone leaves a steady lean against the 5 g trim clip; the bar does not fall.
     const roll = attitude(w.chassis.rotation()).roll;
-    expect(Math.abs(roll)).toBeLessThan(3);
+    expect(Math.abs(roll)).toBeLessThan(10);
+    expect(Math.abs(roll)).toBeGreaterThan(0.5);
     // The stand stays on the floor and the bar on its bearing.
     expect(w.bodies.get("stand")!.translation().y).toBeLessThan(0.02);
     expect(w.chassis.translation().y).toBeCloseTo(0.3, 2);
+    w.free();
+  });
+
+  it("joint limits hold: the unpowered rig bar stops at its 45° stop", () => {
+    // Regression: Rapier 0.21 ignores JointData.limits; World sets them on the joint.
+    const w = new World(gimbalRig(), field());
+    w.run(3000);
+    const tilts: number[] = [];
+    for (let i = 0; i < 2000; i++) {
+      w.step();
+      tilts.push(Math.abs(attitude(w.chassis.rotation()).roll));
+    }
+    expect(Math.max(...tilts)).toBeLessThan(47);
+    expect(Math.max(...tilts)).toBeGreaterThan(40);
     w.free();
   });
 

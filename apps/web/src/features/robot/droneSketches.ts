@@ -65,8 +65,18 @@ void mpuRead() {
 
 // Gyro offsets, measured while the drone sits still before arming.
 float gx0 = 0, gy0 = 0, gz0 = 0;
+float roll = 0, pitch = 0;          // degrees, right side down and nose up positive
 
 void calibrateGyro() {
+  // Wait until it is still: a gyro offset measured while the frame settles would be wrong for
+  // the whole flight (flight controllers refuse to arm while you move the drone, for this).
+  float last = 0;
+  for (int quiet = 0; quiet < 50;) {
+    mpuRead();
+    quiet = fabs(gx - last) < 2 && fabs(gx) < 20 ? quiet + 1 : 0;
+    last = gx;
+    delay(4);
+  }
   for (int i = 0; i < 200; i++) {
     mpuRead();
     gx0 += gx;
@@ -77,6 +87,10 @@ void calibrateGyro() {
   gx0 /= 200;
   gy0 /= 200;
   gz0 /= 200;
+  // Start the filter at the accelerometer's angle: sitting still, it is right. (A test rig
+  // rests against its stop, a drone may stand on a slope.)
+  roll = degrees(atan2(ay, az));
+  pitch = degrees(atan2(ax, az));
 }
 
 // ---------- Attitude: complementary filter ----------
@@ -85,7 +99,6 @@ void calibrateGyro() {
 // mostly the thrust, straight down its own axis, whatever the tilt). So trust the gyro and pull
 // only very slowly toward the accelerometer: 0.1% per 4 ms step is a time constant of 4 s, long
 // enough to ride through a manoeuvre, short enough to cancel gyro drift.
-float roll = 0, pitch = 0;          // degrees, right side down and nose up positive
 float rollRate, pitchRate, yawRate; // degrees/s in the same sense
 
 void updateAttitude(float dt) {

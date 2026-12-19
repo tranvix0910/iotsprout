@@ -507,13 +507,13 @@ export class World {
             : j.type === "ball"
               ? RAPIER.JointData.spherical(a1, a2)
               : RAPIER.JointData.fixed(a1, IDENTITY, a2, IDENTITY);
-      if (j.limits && (j.type === "revolute" || j.type === "prismatic")) {
-        const k = j.type === "revolute" ? Math.PI / 180 : 1;
-        data.limitsEnabled = true;
-        data.limits = [j.limits[0] * k, j.limits[1] * k];
-      }
       const joint = this.physics.createImpulseJoint(data, parent, child, true);
       joint.setContactsEnabled(false);
+      // Rapier 0.21 ignores `limits` on JointData; set them on the joint itself.
+      if (j.limits && (j.type === "revolute" || j.type === "prismatic")) {
+        const k = j.type === "revolute" ? Math.PI / 180 : 1;
+        (joint as RevoluteImpulseJoint).setLimits(j.limits[0] * k, j.limits[1] * k);
+      }
       const release = j.release;
       if (release) {
         let held = true;

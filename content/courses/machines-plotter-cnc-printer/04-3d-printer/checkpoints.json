@@ -1,0 +1,101 @@
+{
+  "world": {
+    "version": 1,
+    "name": "Build plate",
+    "floor": {
+      "kind": "flat",
+      "size": [
+        1.6,
+        1.2
+      ],
+      "color": "#d6d3d1"
+    },
+    "spawn": {
+      "position": [
+        0,
+        0
+      ],
+      "heading": 0
+    },
+    "sheets": [
+      {
+        "id": "plate",
+        "kind": "plate",
+        "center": [
+          0,
+          0.04
+        ],
+        "size": [
+          0.12,
+          0.12
+        ],
+        "top": 0.02,
+        "thickness": 0.004,
+        "color": "#30343b"
+      }
+    ]
+  },
+  "runMs": 14000,
+  "rules": [
+    {
+      "type": "partConnected",
+      "part": "drvE",
+      "pin": "STEP",
+      "toNet": "uno:12",
+      "label": "The extruder driver's STEP goes to D12"
+    },
+    {
+      "type": "drawingMatches",
+      "tool": "hotend",
+      "target": [
+        [
+          -0.010000000000000002,
+          0.03
+        ],
+        [
+          0.009999999999999995,
+          0.03
+        ],
+        [
+          0.009999999999999995,
+          0.049999999999999996
+        ],
+        [
+          -0.010000000000000002,
+          0.049999999999999996
+        ]
+      ],
+      "closed": true,
+      "tolerance": 0.0015,
+      "maxHeight": 0.020300000000000002,
+      "label": "The first layer is a 20 mm square on the plate"
+    },
+    {
+      "type": "drawingMatches",
+      "tool": "hotend",
+      "target": [
+        [
+          -0.010000000000000002,
+          0.03
+        ],
+        [
+          0.009999999999999995,
+          0.03
+        ],
+        [
+          0.009999999999999995,
+          0.049999999999999996
+        ],
+        [
+          -0.010000000000000002,
+          0.049999999999999996
+        ]
+      ],
+      "closed": true,
+      "tolerance": 0.0015,
+      "minHeight": 0.020900000000000002,
+      "maxHeight": 0.0211,
+      "label": "The fifth layer sits 0.8 mm above the first"
+    }
+  ]
+}

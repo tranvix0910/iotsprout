@@ -1,0 +1,946 @@
+{
+  "version": 1,
+  "board": "arduino-uno",
+  "parts": [
+    {
+      "id": "uno",
+      "type": "arduino-uno",
+      "x": 0,
+      "y": 200,
+      "rotation": 0,
+      "props": {}
+    },
+    {
+      "id": "servo1",
+      "type": "servo",
+      "x": 560,
+      "y": -120,
+      "rotation": 0,
+      "props": {}
+    },
+    {
+      "id": "servo2",
+      "type": "servo",
+      "x": 750,
+      "y": -120,
+      "rotation": 0,
+      "props": {}
+    },
+    {
+      "id": "servo3",
+      "type": "servo",
+      "x": 940,
+      "y": -120,
+      "rotation": 0,
+      "props": {}
+    },
+    {
+      "id": "servo4",
+      "type": "servo",
+      "x": 560,
+      "y": 10,
+      "rotation": 0,
+      "props": {}
+    },
+    {
+      "id": "drvZ",
+      "type": "a4988",
+      "x": 330,
+      "y": 40,
+      "rotation": 0,
+      "props": {
+        "stepsPerRev": 200
+      }
+    }
+  ],
+  "wires": [
+    {
+      "id": "w1",
+      "from": {
+        "part": "servo1",
+        "pin": "PWM"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "3"
+      },
+      "color": "green",
+      "points": []
+    },
+    {
+      "id": "w2",
+      "from": {
+        "part": "servo1",
+        "pin": "V+"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "5V"
+      },
+      "color": "red",
+      "points": []
+    },
+    {
+      "id": "w3",
+      "from": {
+        "part": "servo1",
+        "pin": "GND"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "GND.1"
+      },
+      "color": "black",
+      "points": []
+    },
+    {
+      "id": "w4",
+      "from": {
+        "part": "servo2",
+        "pin": "PWM"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "5"
+      },
+      "color": "green",
+      "points": []
+    },
+    {
+      "id": "w5",
+      "from": {
+        "part": "servo2",
+        "pin": "V+"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "5V"
+      },
+      "color": "red",
+      "points": []
+    },
+    {
+      "id": "w6",
+      "from": {
+        "part": "servo2",
+        "pin": "GND"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "GND.1"
+      },
+      "color": "black",
+      "points": []
+    },
+    {
+      "id": "w7",
+      "from": {
+        "part": "servo3",
+        "pin": "PWM"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "6"
+      },
+      "color": "green",
+      "points": []
+    },
+    {
+      "id": "w8",
+      "from": {
+        "part": "servo3",
+        "pin": "V+"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "5V"
+      },
+      "color": "red",
+      "points": []
+    },
+    {
+      "id": "w9",
+      "from": {
+        "part": "servo3",
+        "pin": "GND"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "GND.1"
+      },
+      "color": "black",
+      "points": []
+    },
+    {
+      "id": "w10",
+      "from": {
+        "part": "servo4",
+        "pin": "PWM"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "9"
+      },
+      "color": "green",
+      "points": []
+    },
+    {
+      "id": "w11",
+      "from": {
+        "part": "servo4",
+        "pin": "V+"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "5V"
+      },
+      "color": "red",
+      "points": []
+    },
+    {
+      "id": "w12",
+      "from": {
+        "part": "servo4",
+        "pin": "GND"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "GND.1"
+      },
+      "color": "black",
+      "points": []
+    },
+    {
+      "id": "w13",
+      "from": {
+        "part": "drvZ",
+        "pin": "STEP"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "2"
+      },
+      "color": "green",
+      "points": []
+    },
+    {
+      "id": "w15",
+      "from": {
+        "part": "drvZ",
+        "pin": "VDD"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "5V"
+      },
+      "color": "red",
+      "points": []
+    },
+    {
+      "id": "w16",
+      "from": {
+        "part": "drvZ",
+        "pin": "VMOT"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "VIN"
+      },
+      "color": "red",
+      "points": []
+    },
+    {
+      "id": "w17",
+      "from": {
+        "part": "drvZ",
+        "pin": "GND.1"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "GND.2"
+      },
+      "color": "black",
+      "points": []
+    },
+    {
+      "id": "w18",
+      "from": {
+        "part": "drvZ",
+        "pin": "GND.2"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "GND.3"
+      },
+      "color": "black",
+      "points": []
+    },
+    {
+      "id": "w19",
+      "from": {
+        "part": "drvZ",
+        "pin": "SLP"
+      },
+      "to": {
+        "part": "drvZ",
+        "pin": "RST"
+      },
+      "color": "white",
+      "points": []
+    }
+  ],
+  "code": "// SCARA arm: move a part from the left tray to the right tray.\n// Shoulder servo D3 and elbow D5 turn about vertical axes: 90 = arm straight out along x,\n// higher angles turn counter-clockwise seen from above. The A4988 on D2 (STEP) and D4 (DIR)\n// lowers the gripper on a T8 screw, 25 steps per mm; the gripper servo is on D6 and the\n// wrist servo, which turns the gripper about the vertical, on D9.\n// Links 120 mm and 100 mm; the jaws are 80 mm above the floor at the top of the screw.\n#include <Servo.h>\n\nconst float L1 = 120, L2 = 100, JAW_TOP = 80;\nconst int Z_STEP = 2, Z_DIR = 4;\nconst int OPEN = 90, CLOSED = 130;\nServo shoulder, elbow, grip, twist;\nlong z = 0;\n\n// Top view: x forward, y to the left (counter-clockwise is positive). Two-link IK with the\n// elbow bent to the right (t2 < 0): t1 is the upper arm from +x, t2 the forearm from it.\nvoid reach(float x, float y) {\n  float c2 = (x * x + y * y - L1 * L1 - L2 * L2) / (2 * L1 * L2);\n  // Step 3: solve t2 and t1, write both servos, and turn the wrist by -(t1 + t2).\n  float t2 = 0, t1 = 0;\n  shoulder.write(90 + degrees(t1));\n  elbow.write(90 + degrees(t2));\n  twist.write(90);\n  delay(1000);\n}\n\n// Put the middle of the jaws at height h mm above the floor.\nvoid jawsAt(float h) {\n  long target = lround((JAW_TOP - h) * 25);\n  digitalWrite(Z_DIR, target > z ? HIGH : LOW);\n  while (z != target) {\n    digitalWrite(Z_STEP, HIGH);\n    delayMicroseconds(2);\n    digitalWrite(Z_STEP, LOW);\n    z += target > z ? 1 : -1;\n    delay(1);\n  }\n  delay(200);\n}\n\nvoid setup() {\n  Serial.begin(115200);\n  pinMode(Z_STEP, OUTPUT);\n  pinMode(Z_DIR, OUTPUT);\n  shoulder.attach(3);\n  elbow.attach(5);\n  grip.write(OPEN);\n  grip.attach(6);\n  twist.attach(9);\n  // The trays are 20 mm high; the 20 mm part's middle is 30 mm above the floor.\n  reach(160, 80);   // over the left tray (y 80 mm to the left)\n  jawsAt(30);\n  grip.write(CLOSED);\n  delay(500);\n  jawsAt(60);       // lift clear of the tray\n  reach(160, -80);  // over the right tray\n  jawsAt(32);\n  grip.write(OPEN);\n  delay(500);\n  jawsAt(80);\n  Serial.println(\"moved\");\n}\n\nvoid loop() {}\n",
+  "robot": {
+    "version": 2,
+    "name": "SCARA arm",
+    "bodies": [
+      {
+        "id": "base",
+        "at": [
+          0,
+          0,
+          0
+        ],
+        "parts": [
+          {
+            "id": "shoulder-servo",
+            "part": "servo-mg996r",
+            "at": [
+              0,
+              0.15,
+              0
+            ],
+            "rot": [
+              0,
+              0,
+              0
+            ],
+            "link": {
+              "motor": "servo1"
+            }
+          },
+          {
+            "id": "uno",
+            "part": "board-uno",
+            "at": [
+              -0.1,
+              0.002,
+              0
+            ],
+            "rot": [
+              0,
+              0,
+              0
+            ]
+          }
+        ],
+        "custom": [
+          {
+            "shape": "box",
+            "size": [
+              0.1,
+              0.01,
+              0.1
+            ],
+            "at": [
+              0,
+              0.005,
+              0
+            ],
+            "rot": [
+              0,
+              0,
+              0
+            ],
+            "color": "#2c3e50",
+            "collide": true,
+            "weight": 1,
+            "mass": 0.27
+          },
+          {
+            "shape": "box",
+            "size": [
+              0.03,
+              0.13999999999999999,
+              0.03
+            ],
+            "at": [
+              0,
+              0.07999999999999999,
+              0
+            ],
+            "rot": [
+              0,
+              0,
+              0
+            ],
+            "color": "#b8bec6",
+            "collide": true,
+            "weight": 1,
+            "mass": 0.34019999999999995
+          }
+        ],
+        "fixedRotation": false
+      },
+      {
+        "id": "upper",
+        "at": [
+          0,
+          0.18,
+          0
+        ],
+        "parts": [
+          {
+            "id": "elbow-servo",
+            "part": "servo-mg996r",
+            "at": [
+              0.12,
+              -0.03,
+              0
+            ],
+            "rot": [
+              0,
+              0,
+              0
+            ],
+            "link": {
+              "motor": "servo2"
+            }
+          }
+        ],
+        "custom": [
+          {
+            "shape": "box",
+            "size": [
+              0.15,
+              0.008,
+              0.03
+            ],
+            "at": [
+              0.06,
+              0,
+              0
+            ],
+            "rot": [
+              0,
+              0,
+              0
+            ],
+            "color": "#b8bec6",
+            "collide": true,
+            "weight": 1,
+            "mass": 0.09720000000000001
+          }
+        ],
+        "fixedRotation": false
+      },
+      {
+        "id": "fore",
+        "at": [
+          0.12,
+          0.18,
+          0
+        ],
+        "parts": [
+          {
+            "id": "z-motor",
+            "part": "stepper-nema17",
+            "at": [
+              0.1,
+              0.03,
+              0
+            ],
+            "rot": [
+              0,
+              0,
+              0
+            ],
+            "link": {
+              "driver": "drvZ"
+            }
+          },
+          {
+            "id": "z-axis",
+            "part": "axis-leadscrew-100",
+            "at": [
+              0.12000000000000001,
+              0.1,
+              0
+            ],
+            "rot": [
+              0,
+              0,
+              -90
+            ]
+          }
+        ],
+        "custom": [
+          {
+            "shape": "box",
+            "size": [
+              0.13,
+              0.008,
+              0.03
+            ],
+            "at": [
+              0.05,
+              0,
+              0
+            ],
+            "rot": [
+              0,
+              0,
+              0
+            ],
+            "color": "#b8bec6",
+            "collide": true,
+            "weight": 1,
+            "mass": 0.08424000000000001
+          }
+        ],
+        "fixedRotation": false
+      },
+      {
+        "id": "quill",
+        "at": [
+          0.22,
+          0.18,
+          0
+        ],
+        "parts": [
+          {
+            "id": "twist-servo",
+            "part": "servo-sg90",
+            "at": [
+              0.012,
+              -0.045,
+              0
+            ],
+            "rot": [
+              0,
+              0,
+              0
+            ],
+            "link": {
+              "motor": "servo4"
+            }
+          }
+        ],
+        "custom": [
+          {
+            "shape": "box",
+            "size": [
+              0.01,
+              0.048,
+              0.01
+            ],
+            "at": [
+              0,
+              -0.024,
+              0
+            ],
+            "rot": [
+              0,
+              0,
+              0
+            ],
+            "color": "#b8bec6",
+            "collide": true,
+            "weight": 1,
+            "mass": 0.012960000000000001
+          }
+        ],
+        "fixedRotation": false
+      },
+      {
+        "id": "rotor",
+        "at": [
+          0.22,
+          0.132,
+          0
+        ],
+        "parts": [],
+        "custom": [
+          {
+            "shape": "box",
+            "size": [
+              0.02,
+              0.006,
+              0.02
+            ],
+            "at": [
+              0,
+              0,
+              0
+            ],
+            "rot": [
+              0,
+              0,
+              0
+            ],
+            "color": "#b8bec6",
+            "collide": true,
+            "weight": 1,
+            "mass": 0.0064800000000000005
+          }
+        ],
+        "fixedRotation": false
+      },
+      {
+        "id": "palm",
+        "at": [
+          0.22,
+          0.12,
+          0
+        ],
+        "parts": [
+          {
+            "id": "grip-servo",
+            "part": "servo-sg90",
+            "at": [
+              0,
+              -0.012,
+              0
+            ],
+            "rot": [
+              90,
+              0,
+              0
+            ],
+            "link": {
+              "motor": "servo3"
+            }
+          }
+        ],
+        "custom": [
+          {
+            "shape": "box",
+            "size": [
+              0.03,
+              0.006,
+              0.06
+            ],
+            "at": [
+              0,
+              -0.003,
+              0
+            ],
+            "rot": [
+              0,
+              0,
+              0
+            ],
+            "color": "#b8bec6",
+            "collide": true,
+            "weight": 1,
+            "mass": 0.02916
+          }
+        ],
+        "fixedRotation": false
+      },
+      {
+        "id": "jaw-l",
+        "at": [
+          0.22,
+          0.07999999999999999,
+          -0.024
+        ],
+        "parts": [
+          {
+            "id": "jaw-l",
+            "part": "gripper-jaw",
+            "at": [
+              0,
+              0,
+              0
+            ],
+            "rot": [
+              0,
+              0,
+              0
+            ]
+          }
+        ],
+        "custom": [],
+        "fixedRotation": false
+      },
+      {
+        "id": "jaw-r",
+        "at": [
+          0.22,
+          0.07999999999999999,
+          0.024
+        ],
+        "parts": [
+          {
+            "id": "jaw-r",
+            "part": "gripper-jaw",
+            "at": [
+              0,
+              0,
+              0
+            ],
+            "rot": [
+              0,
+              180,
+              0
+            ]
+          }
+        ],
+        "custom": [],
+        "fixedRotation": false
+      }
+    ],
+    "joints": [
+      {
+        "id": "shoulder",
+        "type": "revolute",
+        "parent": "base",
+        "child": "upper",
+        "anchor": [
+          0,
+          0.18,
+          0
+        ],
+        "axis": [
+          0,
+          1,
+          0
+        ],
+        "limits": [
+          -120,
+          120
+        ],
+        "drive": {
+          "motor": "shoulder-servo",
+          "input": "servo1"
+        }
+      },
+      {
+        "id": "elbow",
+        "type": "revolute",
+        "parent": "upper",
+        "child": "fore",
+        "anchor": [
+          0.12,
+          0.18,
+          0
+        ],
+        "axis": [
+          0,
+          1,
+          0
+        ],
+        "limits": [
+          -135,
+          135
+        ],
+        "drive": {
+          "motor": "elbow-servo",
+          "input": "servo2"
+        }
+      },
+      {
+        "id": "z",
+        "type": "prismatic",
+        "parent": "fore",
+        "child": "quill",
+        "anchor": [
+          0.22,
+          0.18,
+          0
+        ],
+        "axis": [
+          0,
+          -1,
+          0
+        ],
+        "limits": [
+          0,
+          0.1
+        ],
+        "drive": {
+          "motor": "z-motor",
+          "input": "drvZ",
+          "lead": 0.008
+        }
+      },
+      {
+        "id": "twist",
+        "type": "revolute",
+        "parent": "quill",
+        "child": "rotor",
+        "anchor": [
+          0.22,
+          0.132,
+          0
+        ],
+        "axis": [
+          0,
+          1,
+          0
+        ],
+        "limits": [
+          -90,
+          90
+        ],
+        "drive": {
+          "motor": "twist-servo",
+          "input": "servo4"
+        }
+      },
+      {
+        "id": "palm",
+        "type": "fixed",
+        "parent": "rotor",
+        "child": "palm",
+        "anchor": [
+          0.22,
+          0.12,
+          0
+        ],
+        "axis": [
+          0,
+          0,
+          1
+        ]
+      },
+      {
+        "id": "jaw-l",
+        "type": "prismatic",
+        "parent": "palm",
+        "child": "jaw-l",
+        "anchor": [
+          0.22,
+          0.07999999999999999,
+          -0.024
+        ],
+        "axis": [
+          0,
+          0,
+          1
+        ],
+        "limits": [
+          -0.002,
+          0.016
+        ],
+        "drive": {
+          "motor": "grip-servo",
+          "input": "servo3",
+          "lead": 0.1
+        }
+      },
+      {
+        "id": "jaw-r",
+        "type": "prismatic",
+        "parent": "palm",
+        "child": "jaw-r",
+        "anchor": [
+          0.22,
+          0.07999999999999999,
+          0.024
+        ],
+        "axis": [
+          0,
+          0,
+          -1
+        ],
+        "limits": [
+          -0.002,
+          0.016
+        ],
+        "drive": {
+          "motor": "grip-servo",
+          "input": "servo3",
+          "lead": 0.1
+        }
+      }
+    ],
+    "fixed": true,
+    "tools": [],
+    "belts": [],
+    "launchers": [],
+    "sensors": []
+  },
+  "world": {
+    "version": 1,
+    "name": "SCARA trays",
+    "floor": {
+      "kind": "flat",
+      "size": [
+        1.6,
+        1.2
+      ],
+      "color": "#d6d3d1"
+    },
+    "spawn": {
+      "position": [
+        0,
+        0
+      ],
+      "heading": 0
+    },
+    "movables": [
+      {
+        "id": "part",
+        "shape": "box",
+        "size": [
+          0.02,
+          0.02,
+          0.02
+        ],
+        "position": [
+          0.16,
+          0.03,
+          -0.08
+        ],
+        "mass": 0.008,
+        "color": "#f59e0b",
+        "friction": 0.8
+      }
+    ],
+    "obstacles": [
+      {
+        "shape": "box",
+        "size": [
+          0.07,
+          0.02,
+          0.07
+        ],
+        "position": [
+          0.16,
+          0.01,
+          -0.08
+        ],
+        "color": "#57534e"
+      },
+      {
+        "shape": "box",
+        "size": [
+          0.07,
+          0.02,
+          0.07
+        ],
+        "position": [
+          0.16,
+          0.01,
+          0.08
+        ],
+        "color": "#57534e"
+      }
+    ],
+    "goals": [
+      {
+        "id": "right",
+        "center": [
+          0.16,
+          0.08
+        ],
+        "halfSize": [
+          0.035,
+          0.035
+        ]
+      }
+    ]
+  }
+}

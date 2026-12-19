@@ -1,0 +1,133 @@
+{
+  "world": {
+    "version": 1,
+    "name": "Pick-and-place table",
+    "floor": {
+      "kind": "flat",
+      "size": [
+        1.6,
+        1.2
+      ],
+      "color": "#d6d3d1"
+    },
+    "spawn": {
+      "position": [
+        0,
+        0
+      ],
+      "heading": 0
+    },
+    "movables": [
+      {
+        "id": "cube",
+        "shape": "box",
+        "size": [
+          0.025,
+          0.025,
+          0.025
+        ],
+        "position": [
+          0.15,
+          0.0125,
+          0.06
+        ],
+        "mass": 0.01,
+        "color": "#d62828",
+        "friction": 0.8
+      }
+    ],
+    "obstacles": [
+      {
+        "shape": "box",
+        "size": [
+          0.08,
+          0.012,
+          0.004
+        ],
+        "position": [
+          0.15,
+          0.006,
+          -0.042
+        ],
+        "color": "#8d6e63"
+      },
+      {
+        "shape": "box",
+        "size": [
+          0.08,
+          0.012,
+          0.004
+        ],
+        "position": [
+          0.15,
+          0.006,
+          -0.118
+        ],
+        "color": "#8d6e63"
+      },
+      {
+        "shape": "box",
+        "size": [
+          0.004,
+          0.012,
+          0.08
+        ],
+        "position": [
+          0.112,
+          0.006,
+          -0.08
+        ],
+        "color": "#8d6e63"
+      },
+      {
+        "shape": "box",
+        "size": [
+          0.004,
+          0.012,
+          0.08
+        ],
+        "position": [
+          0.188,
+          0.006,
+          -0.08
+        ],
+        "color": "#8d6e63"
+      }
+    ],
+    "goals": [
+      {
+        "id": "box",
+        "center": [
+          0.15,
+          -0.08
+        ],
+        "halfSize": [
+          0.035,
+          0.035
+        ],
+        "color": "#2563eb"
+      }
+    ]
+  },
+  "runMs": 14000,
+  "rules": [
+    {
+      "type": "partConnected",
+      "part": "servo5",
+      "pin": "PWM",
+      "toNet": "uno:10",
+      "label": "The gripper servo's signal goes to D10"
+    },
+    {
+      "type": "objectInZone",
+      "object": "cube",
+      "zone": "box",
+      "label": "The cube ends up in the box"
+    },
+    {
+      "type": "serialContains",
+      "text": "placed",
+      "label": "The sketch reports the cube placed"
+    }
+  ]
+}

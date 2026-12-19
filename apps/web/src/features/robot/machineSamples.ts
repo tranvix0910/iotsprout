@@ -20,6 +20,7 @@ import type { WorldSpecInput } from "@iotsprout/world/spec";
 import {
   ARM_SKETCH,
   CNC_SKETCH,
+  CHESS_SKETCH,
   CONVEYOR_SKETCH,
   DELTA_SKETCH,
   PAN_TILT_SKETCH,
@@ -296,6 +297,63 @@ export function targetRange(): WorldSpecInput {
   };
 }
 
+/**
+ * R13: the corner of a chess board in reach of the R3 arm (files c–f, ranks 1–4, 25 mm
+ * squares, c1 at x 0.1, z −0.0375) with three white pawns and bishops on c1 and f1, as
+ * 24 mm cylinders (oversized, to fit the 25 mm gripper; real pieces are about 20 mm). Recognition is scripted: the sketch knows where each piece stands.
+ */
+export function chessCorner(): WorldSpecInput {
+  const square = (file: string, rank: number): [number, number] => [
+    0.1 + (rank - 1) * 0.025,
+    -0.0375 + (file.charCodeAt(0) - 99) * 0.025,
+  ];
+  const piece = (id: string, file: string, rank: number, h: number) => {
+    const [x, z] = square(file, rank);
+    return {
+      id,
+      shape: "cylinder" as const,
+      // 24 mm wide: the gripper holds 25 mm parts, so small pieces would slip through.
+      radius: 0.012,
+      height: h,
+      position: [x, h / 2, z] as [number, number, number],
+      mass: 0.008,
+      color: "#f5f0e1",
+      friction: 0.8,
+    };
+  };
+  const tiles = [];
+  for (const f of ["c", "d", "e", "f"])
+    for (let r = 1; r <= 4; r++)
+      if ((f.charCodeAt(0) + r) % 2 === 0) {
+        const [x, z] = square(f, r);
+        tiles.push({
+          points: [
+            [x - 0.0125, z],
+            [x + 0.0125, z],
+          ] as [number, number][],
+          width: 0.025,
+          color: "#6b4f2a",
+        });
+      }
+  const [ex, ez] = square("e", 4);
+  return flat("Chess corner", {
+    floor: { kind: "flat", size: [1.6, 1.2], color: "#e8d9b5", lines: tiles },
+    // A position from an opening: the e-pawn to move, pawns on c2 and f2 (the jaws close
+    // across the files, so a pawn right beside e2 would be squeezed too), bishops on c1, f1.
+    movables: [
+      piece("e2", "e", 2, 0.029),
+      piece("c2", "c", 2, 0.029),
+      piece("d3", "d", 3, 0.029),
+      piece("c1", "c", 1, 0.034),
+      piece("f1", "f", 1, 0.034),
+    ],
+    goals: [
+      { id: "e4", center: [ex, ez], halfSize: [0.0125, 0.0125], color: "#16a34a" },
+      { id: "c2-square", center: square("c", 2), halfSize: [0.0125, 0.0125], color: "#a8a29e" },
+    ],
+  });
+}
+
 // ---------------------------------------------------------------------------------------------
 // Projects
 
@@ -387,6 +445,9 @@ export const conveyorProject = () =>
 export const turretProject = () =>
   project([servoParts([3, 5, 6], 560), l298n(11)], TURRET_SKETCH, ballTurret(), targetRange());
 
+export const chessProject = () =>
+  project([servoParts([3, 5, 6, 9, 10])], CHESS_SKETCH, gripperArm(), chessCorner());
+
 export const MACHINE_EXAMPLES: RobotExample[] = [
   {
     id: "robot-pan-tilt",
@@ -405,6 +466,12 @@ export const MACHINE_EXAMPLES: RobotExample[] = [
     title: "Robot: 5-servo arm with gripper",
     summary: "Pick a cube by friction and place it in a box, with inverse kinematics.",
     project: armProject(),
+  },
+  {
+    id: "robot-chess",
+    title: "Robot: chess robot",
+    summary: "The 5-servo arm plays e2-e4 on a fixed board, knowing where every piece stands.",
+    project: chessProject(),
   },
   {
     id: "robot-scara",

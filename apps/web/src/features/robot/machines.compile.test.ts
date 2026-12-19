@@ -67,6 +67,15 @@ export const MACHINE_EXPECT: Record<
     rules: [{ type: "objectInZone", object: "cube", zone: "box" }],
     serial: ["gripped", "placed"],
   },
+  "robot-chess": {
+    runMs: 14_000,
+    rules: [
+      { type: "objectInZone", object: "e2", zone: "e4" },
+      // The other pieces stay where they were.
+      { type: "objectInZone", object: "c2", zone: "c2-square" },
+    ],
+    serial: ["e2-e4"],
+  },
   "robot-scara": {
     runMs: 12_000,
     rules: [{ type: "objectInZone", object: "part", zone: "right" }],

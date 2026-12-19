@@ -610,3 +610,98 @@ void setup() {
 
 void loop() {}
 `;
+
+export const CHESS_SKETCH = `// Chess robot: play the move e2-e4 with the 5-servo arm on a fixed board, no camera.
+// Only the four middle files (c-f) and the first four ranks are in reach, so the board is a
+// 4 x 4 corner of squares of 25 mm: c1's centre is at x 100 mm, z -37.5 mm; files run toward
+// +z and ranks toward +x (away from the arm). The program knows where
+// every piece starts: "scripted recognition", the board state lives in the sketch.
+// Servos: base D3, shoulder D5, elbow D6, wrist D9, gripper D10 (Servo.h, 90 = rest pose).
+// Lengths in mm: shoulder 70 above the floor, upper arm 120, forearm 120, the wrist link 30
+// and the gripper 40 from the wrist to the middle of the jaws.
+#include <Servo.h>
+
+const float SHOULDER_Y = 70, UPPER = 120, FORE = 120, WRIST = 30, REACH = 40;
+const int OPEN = 90, CLOSED = 130;
+Servo base, shoulder, elbow, wrist, grip;
+
+// Where the jaws are now (mm, robot frame: x forward, y up, z to the right).
+float cx = FORE, cy = SHOULDER_Y + UPPER - WRIST - REACH, cz = 0;
+
+// Inverse kinematics: servo angles that put the jaws at (x, y, z), gripper pointing down.
+bool solve(float x, float y, float z, float out[4]) {
+  float yaw = atan2(-z, x);                  // turn the base toward the point
+  float r = sqrt(x * x + z * z);             // distance out from the base axis
+  float h = y + WRIST + REACH - SHOULDER_Y;  // wrist joint height above the shoulder
+  float c2 = (r * r + h * h - UPPER * UPPER - FORE * FORE) / (2 * UPPER * FORE);
+  if (c2 < -1 || c2 > 1) return false;       // out of reach
+  float t2 = -acos(c2);                      // elbow up
+  float t1 = atan2(h, r) - atan2(FORE * sin(t2), UPPER + FORE * cos(t2));
+  out[0] = 90 + degrees(yaw);
+  out[1] = degrees(t1);
+  out[2] = 180 + degrees(t2);
+  out[3] = 90 - degrees(t1 + t2);            // keep the gripper vertical
+  return true;
+}
+
+// Move the jaws in a straight line to (x, y, z), 5 mm at a time.
+void moveTo(float x, float y, float z) {
+  float d = sqrt(sq(x - cx) + sq(y - cy) + sq(z - cz));
+  int n = max(1, (int)ceil(d / 5));
+  for (int i = 1; i <= n; i++) {
+    float a[4];
+    float k = (float)i / n;
+    if (!solve(cx + (x - cx) * k, cy + (y - cy) * k, cz + (z - cz) * k, a)) {
+      Serial.println("out of reach");
+      return;
+    }
+    base.write(a[0]);
+    shoulder.write(a[1]);
+    elbow.write(a[2]);
+    wrist.write(a[3]);
+    delay(40);
+  }
+  cx = x; cy = y; cz = z;
+  delay(300);
+}
+
+void gripTo(int angle) {
+  grip.write(angle);
+  delay(500);
+}
+
+// Centre of a square like "e2" in the arm's frame, mm.
+float fileZ(char file) { return -37.5 + (file - 'c') * 25; }
+float rankX(char rank) { return 100 + (rank - '1') * 25; }
+
+// Pick the piece on one square and put it on another: approach from above, grip, lift
+// over the other pieces, carry, lower, release.
+void playMove(const char *from, const char *to) {
+  float fx = rankX(from[1]), fz = fileZ(from[0]);
+  float tx = rankX(to[1]), tz = fileZ(to[0]);
+  // Jaws' height: the middle of a 29 mm pawn, and clear of the other pieces.
+  const float GRAB = 14.5, OVER = 75;
+  moveTo(fx, OVER, fz);
+  moveTo(fx, GRAB, fz);
+  gripTo(CLOSED);
+  moveTo(fx, OVER, fz);
+  moveTo(tx, OVER, tz);
+  moveTo(tx, GRAB + 1, tz);
+  gripTo(OPEN);
+  moveTo(tx, OVER, tz);
+}
+
+void setup() {
+  Serial.begin(115200);
+  base.attach(3);
+  shoulder.attach(5);
+  elbow.attach(6);
+  wrist.attach(9);
+  grip.attach(10);
+  gripTo(OPEN);
+  playMove("e2", "e4");
+  Serial.println("e2-e4");
+}
+
+void loop() {}
+`;

@@ -1,0 +1,93 @@
+{
+  "world": {
+    "version": 1,
+    "name": "Three targets",
+    "floor": {
+      "kind": "flat",
+      "size": [
+        1.6,
+        1.2
+      ],
+      "color": "#d6d3d1"
+    },
+    "spawn": {
+      "position": [
+        0,
+        0
+      ],
+      "heading": 0
+    },
+    "obstacles": [
+      {
+        "id": "t1",
+        "shape": "sphere",
+        "radius": 0.006,
+        "position": [
+          0.15,
+          0.12,
+          -0.03
+        ],
+        "color": "#16a34a"
+      },
+      {
+        "id": "t2",
+        "shape": "sphere",
+        "radius": 0.006,
+        "position": [
+          0.08,
+          0.21,
+          -0.03
+        ],
+        "color": "#16a34a"
+      },
+      {
+        "id": "t3",
+        "shape": "sphere",
+        "radius": 0.006,
+        "position": [
+          0.18,
+          0.04,
+          -0.03
+        ],
+        "color": "#16a34a"
+      }
+    ]
+  },
+  "runMs": 5000,
+  "rules": [
+    {
+      "type": "partConnected",
+      "part": "servo1",
+      "pin": "PWM",
+      "toNet": "uno:3",
+      "label": "The shoulder servo's signal goes to D3"
+    },
+    {
+      "type": "partConnected",
+      "part": "servo2",
+      "pin": "PWM",
+      "toNet": "uno:5",
+      "label": "The elbow servo's signal goes to D5"
+    },
+    {
+      "type": "servoAngle",
+      "joint": "shoulder",
+      "angle": 59.93008710245724,
+      "tolerance": 3,
+      "afterMs": 1400,
+      "label": "The shoulder reaches the first point's angle"
+    },
+    {
+      "type": "servoAngle",
+      "joint": "elbow",
+      "angle": 110.48731511472265,
+      "tolerance": 3,
+      "label": "The elbow ends at the last point's angle"
+    },
+    {
+      "type": "serialContains",
+      "text": "point 3",
+      "label": "All three points are in reach"
+    }
+  ]
+}

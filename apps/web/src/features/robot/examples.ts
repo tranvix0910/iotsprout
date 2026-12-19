@@ -86,6 +86,11 @@ export const ROBOT_EXAMPLE_LIST = [
     summary: "Pick a cube by friction and place it in a box, with inverse kinematics.",
   },
   {
+    id: "robot-chess",
+    title: "Robot: chess robot",
+    summary: "The 5-servo arm plays e2-e4 on a fixed board, knowing where every piece stands.",
+  },
+  {
     id: "robot-scara",
     title: "Robot: SCARA arm",
     summary: "Two servos in the horizontal plane and a lead-screw Z move a part between trays.",

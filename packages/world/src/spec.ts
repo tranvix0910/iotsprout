@@ -18,11 +18,15 @@ export {
 } from "./worldSpec";
 export {
   SANDBOXES,
+  followTrack,
+  gpsPark,
   laneLoopPath,
   lineTrack,
+  marsTerrain,
   maze,
-  parkingLot,
+  odometryFloor,
   PARKING,
+  parkingLot,
   raceTrack,
   street,
 } from "./sandboxes";

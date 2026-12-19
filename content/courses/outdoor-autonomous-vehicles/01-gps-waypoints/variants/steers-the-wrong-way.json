@@ -1,0 +1,469 @@
+{
+  "about": "The turn is applied the wrong way round: the rover turns away from the bearing and circles.",
+  "expect": "fail",
+  "failing": ["The rover visits the three waypoints in order"],
+  "reasonIncludes": ["never reached"],
+  "project": {
+    "version": 1,
+    "board": "arduino-uno",
+    "parts": [
+      {
+        "id": "uno",
+        "type": "arduino-uno",
+        "x": 0,
+        "y": 200,
+        "rotation": 0,
+        "props": {}
+      },
+      {
+        "id": "l298n1",
+        "type": "l298n",
+        "x": 230,
+        "y": 0,
+        "rotation": 0,
+        "props": {
+          "enaJumper": false,
+          "enbJumper": false
+        }
+      },
+      {
+        "id": "gps1",
+        "type": "gps-neo6m",
+        "x": 440,
+        "y": 0,
+        "rotation": 0,
+        "props": {}
+      },
+      {
+        "id": "compass1",
+        "type": "qmc5883l",
+        "x": 440,
+        "y": 140,
+        "rotation": 0,
+        "props": {}
+      }
+    ],
+    "wires": [
+      {
+        "id": "w1",
+        "from": {
+          "part": "l298n1",
+          "pin": "ENA"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "9"
+        },
+        "color": "green",
+        "points": []
+      },
+      {
+        "id": "w2",
+        "from": {
+          "part": "l298n1",
+          "pin": "IN1"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "8"
+        },
+        "color": "blue",
+        "points": []
+      },
+      {
+        "id": "w3",
+        "from": {
+          "part": "l298n1",
+          "pin": "IN2"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "7"
+        },
+        "color": "orange",
+        "points": []
+      },
+      {
+        "id": "w4",
+        "from": {
+          "part": "l298n1",
+          "pin": "IN3"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "5"
+        },
+        "color": "yellow",
+        "points": []
+      },
+      {
+        "id": "w5",
+        "from": {
+          "part": "l298n1",
+          "pin": "IN4"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "4"
+        },
+        "color": "white",
+        "points": []
+      },
+      {
+        "id": "w6",
+        "from": {
+          "part": "l298n1",
+          "pin": "ENB"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "3"
+        },
+        "color": "purple",
+        "points": []
+      },
+      {
+        "id": "w7",
+        "from": {
+          "part": "l298n1",
+          "pin": "12V"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "VIN"
+        },
+        "color": "red",
+        "points": []
+      },
+      {
+        "id": "w8",
+        "from": {
+          "part": "l298n1",
+          "pin": "GND"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "GND.2"
+        },
+        "color": "black",
+        "points": []
+      },
+      {
+        "id": "w9",
+        "from": {
+          "part": "gps1",
+          "pin": "VCC"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "5V"
+        },
+        "color": "red",
+        "points": []
+      },
+      {
+        "id": "w10",
+        "from": {
+          "part": "gps1",
+          "pin": "GND"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "GND.1"
+        },
+        "color": "black",
+        "points": []
+      },
+      {
+        "id": "w11",
+        "from": {
+          "part": "gps1",
+          "pin": "TX"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "0"
+        },
+        "color": "yellow",
+        "points": []
+      },
+      {
+        "id": "w12",
+        "from": {
+          "part": "gps1",
+          "pin": "RX"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "1"
+        },
+        "color": "blue",
+        "points": []
+      },
+      {
+        "id": "w13",
+        "from": {
+          "part": "compass1",
+          "pin": "VCC"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "5V"
+        },
+        "color": "red",
+        "points": []
+      },
+      {
+        "id": "w14",
+        "from": {
+          "part": "compass1",
+          "pin": "GND"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "GND.1"
+        },
+        "color": "black",
+        "points": []
+      },
+      {
+        "id": "w15",
+        "from": {
+          "part": "compass1",
+          "pin": "SDA"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "A4"
+        },
+        "color": "blue",
+        "points": []
+      },
+      {
+        "id": "w16",
+        "from": {
+          "part": "compass1",
+          "pin": "SCL"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "A5"
+        },
+        "color": "yellow",
+        "points": []
+      }
+    ],
+    "code": "// GPS rover: drive to three waypoints, steering by the compass.\nconst int ENA = 9, IN1 = 8, IN2 = 7, IN3 = 5, IN4 = 4, ENB = 3;\n\n// Speeds -255..255 for each side; a negative speed turns that side backward.\nvoid drive(int left, int right) {\n  left = constrain(left, -255, 255);\n  right = constrain(right, -255, 255);\n  digitalWrite(IN1, left >= 0 ? HIGH : LOW);\n  digitalWrite(IN2, left >= 0 ? LOW : HIGH);\n  digitalWrite(IN3, right >= 0 ? HIGH : LOW);\n  digitalWrite(IN4, right >= 0 ? LOW : HIGH);\n  analogWrite(ENA, abs(left));\n  analogWrite(ENB, abs(right));\n}\n\nvoid driverPins() {\n  int outs[] = {ENA, IN1, IN2, IN3, IN4, ENB};\n  for (int p : outs) pinMode(p, OUTPUT);\n}\n\n// GPS on Serial (TX to pin 0, 9600 baud): latitude and longitude from each $GPRMC sentence.\nfloat lat = 0, lon = 0;\nbool fix = false;\nchar line[100];\nbyte len = 0;\n\nvoid field(const char *s, int n, char *out, int size) {\n  while (n > 0 && *s) {\n    if (*s++ == ',') n--;\n  }\n  int i = 0;\n  while (*s && *s != ',' && *s != '*' && i < size - 1) out[i++] = *s++;\n  out[i] = 0;\n}\n\nfloat toDegrees(const char *value, const char *hemisphere) {\n  float v = atof(value);\n  int d = int(v / 100);\n  float deg = d + (v - d * 100) / 60;\n  return (hemisphere[0] == 'S' || hemisphere[0] == 'W') ? -deg : deg;\n}\n\nvoid handleSentence(const char *s) {\n  if (strncmp(s, \"$GPRMC\", 6) != 0) return;\n  char status[2], a[14], ns[2], b[14], ew[2];\n  field(s, 2, status, sizeof status);\n  field(s, 3, a, sizeof a);\n  field(s, 4, ns, sizeof ns);\n  field(s, 5, b, sizeof b);\n  field(s, 6, ew, sizeof ew);\n  fix = status[0] == 'A';\n  if (!fix) return;\n  lat = toDegrees(a, ns);\n  lon = toDegrees(b, ew);\n}\n\nvoid readGps() {\n  while (Serial.available()) {\n    char c = Serial.read();\n    if (c == '\\n') {\n      line[len] = 0;\n      handleSentence(line);\n      len = 0;\n    } else if (c != '\\r' && len < sizeof line - 1) {\n      line[len++] = c;\n    }\n  }\n}\n\n// QMC5883L compass on I2C (0x0D): heading in degrees clockwise from magnetic north.\n#include <Wire.h>\nconst byte QMC = 0x0D;\n\nvoid compassBegin() {\n  Wire.begin();\n  Wire.beginTransmission(QMC);\n  Wire.write(0x0B);\n  Wire.write(0x01);  // SET/RESET period\n  Wire.endTransmission();\n  Wire.beginTransmission(QMC);\n  Wire.write(0x09);\n  Wire.write(0x1D);  // continuous, 200 Hz, 8 G, OSR 512\n  Wire.endTransmission();\n}\n\nfloat compassHeading() {\n  Wire.beginTransmission(QMC);\n  Wire.write(0x00);\n  Wire.endTransmission();\n  Wire.requestFrom(QMC, (byte)6);\n  int mx = Wire.read() | (Wire.read() << 8);\n  int my = Wire.read() | (Wire.read() << 8);\n  Wire.read();\n  Wire.read();\n  float h = atan2(my, mx) * 180.0 / PI;\n  return h < 0 ? h + 360 : h;\n}\n\n// Bearing (degrees clockwise from north) and distance (m) from here to a point, on a flat-Earth\n// approximation: fine over the few hundred metres a robot drives.\nconst float EARTH_M = 6371000.0;\nfloat bearingTo(float tlat, float tlon, float &metres) {\n  float north = (tlat - lat) * PI / 180 * EARTH_M;\n  float east = (tlon - lon) * PI / 180 * EARTH_M * cos(lat * PI / 180);\n  metres = sqrt(north * north + east * east);\n  float b = atan2(east, north) * 180 / PI;\n  return b < 0 ? b + 360 : b;\n}\n\n// The shortest turn from one heading to another, -180..180 degrees (positive: turn right).\nfloat turnTo(float from, float to) {\n  float e = to - from;\n  while (e > 180) e -= 360;\n  while (e < -180) e += 360;\n  return e;\n}\n\nconst byte WAYPOINTS = 3;\nconst float WP_LAT[WAYPOINTS] = {48.8556360, 48.8556540, 48.8556090};\nconst float WP_LON[WAYPOINTS] = {2.2986410, 2.2985727, 2.2986137};\n// A waypoint counts as reached within this many metres (the GPS error is about 2.5 m).\nconst float ARRIVE_M = 0.6;\nbyte next = 0;\n\nvoid setup() {\n  Serial.begin(9600);\n  driverPins();\n  compassBegin();\n}\n\nvoid loop() {\n  readGps();\n  if (!fix) return;  // wait for the first position\n  if (next >= WAYPOINTS) {\n    drive(0, 0);\n    return;\n  }\n  float metres;\n  float bearing = bearingTo(WP_LAT[next], WP_LON[next], metres);\n  if (metres < ARRIVE_M) {\n    next++;\n    return;\n  }\n  float error = turnTo(compassHeading(), bearing);\n  int turn = constrain(error * 4, -140, 140);\n  int speed = abs(error) > 45 ? 0 : 200;\n  drive(speed - turn, speed + turn);  // wrong way round\n  delay(20);\n}\n",
+    "robot": {
+      "version": 2,
+      "name": "GPS waypoint rover",
+      "bodies": [
+        {
+          "id": "chassis",
+          "at": [0, 0, 0],
+          "parts": [
+            {
+              "id": "plate",
+              "part": "chassis-2wd",
+              "at": [0, 0, 0],
+              "rot": [0, 0, 0]
+            },
+            {
+              "id": "motorL",
+              "part": "motor-tt",
+              "at": [0.04, -0.0128, -0.045],
+              "rot": [0, 0, 0],
+              "link": {
+                "motor": "m1",
+                "driver": "l298n1",
+                "channel": "A"
+              }
+            },
+            {
+              "id": "motorR",
+              "part": "motor-tt",
+              "at": [0.04, -0.0128, 0.045],
+              "rot": [180, 0, 0],
+              "link": {
+                "motor": "m2",
+                "driver": "l298n1",
+                "channel": "B"
+              }
+            },
+            {
+              "id": "caster",
+              "part": "caster-ball",
+              "at": [-0.075, -0.0233, 0],
+              "rot": [0, 0, 0]
+            },
+            {
+              "id": "uno",
+              "part": "board-uno",
+              "at": [0.03, 0.0015, 0],
+              "rot": [0, 0, 0]
+            },
+            {
+              "id": "pack",
+              "part": "battery-lipo-2s-1000",
+              "at": [-0.045, 0.0085, 0],
+              "rot": [0, 0, 0]
+            },
+            {
+              "id": "mast",
+              "part": "mount-gps-mast",
+              "at": [-0.02, 0.0015, 0],
+              "rot": [0, 0, 0]
+            },
+            {
+              "id": "gpsMount",
+              "part": "sensor-gps",
+              "at": [-0.02, 0.1055, 0],
+              "rot": [0, 0, 0]
+            },
+            {
+              "id": "compassMount",
+              "part": "sensor-compass",
+              "at": [-0.02, 0.1115, 0],
+              "rot": [0, 0, 0]
+            }
+          ],
+          "custom": []
+        },
+        {
+          "id": "left",
+          "at": [0.0515, -0.0128, -0.075],
+          "parts": [
+            {
+              "id": "wheelL",
+              "part": "wheel-65",
+              "at": [0, 0, 0],
+              "rot": [0, 0, 0]
+            }
+          ],
+          "custom": []
+        },
+        {
+          "id": "right",
+          "at": [0.0515, -0.0128, 0.075],
+          "parts": [
+            {
+              "id": "wheelR",
+              "part": "wheel-65",
+              "at": [0, 0, 0],
+              "rot": [0, 0, 0]
+            }
+          ],
+          "custom": []
+        }
+      ],
+      "joints": [
+        {
+          "id": "left",
+          "type": "revolute",
+          "parent": "chassis",
+          "child": "left",
+          "anchor": [0.0515, -0.0128, -0.075],
+          "axis": [0, 0, -1],
+          "drive": {
+            "motor": "motorL",
+            "input": "l298n1:A"
+          }
+        },
+        {
+          "id": "right",
+          "type": "revolute",
+          "parent": "chassis",
+          "child": "right",
+          "anchor": [0.0515, -0.0128, 0.075],
+          "axis": [0, 0, -1],
+          "drive": {
+            "motor": "motorR",
+            "input": "l298n1:B"
+          }
+        }
+      ],
+      "sensors": [
+        {
+          "part": "gps1",
+          "kind": "gps",
+          "position": [-0.02, 0.1055, 0],
+          "yaw": 0,
+          "pitch": 0,
+          "noise": 0.4
+        },
+        {
+          "part": "compass1",
+          "kind": "compass",
+          "position": [-0.02, 0.1115, 0],
+          "yaw": 0,
+          "pitch": 0,
+          "noise": 1
+        }
+      ],
+      "battery": {
+        "part": "pack"
+      }
+    },
+    "world": {
+      "version": 1,
+      "name": "GPS park",
+      "floor": {
+        "kind": "flat",
+        "size": [16, 16],
+        "color": "#7fb069",
+        "friction": 0.9
+      },
+      "geoOrigin": {
+        "lat": 48.8556,
+        "lon": 2.2986,
+        "alt": 35
+      },
+      "obstacles": [
+        {
+          "shape": "cylinder",
+          "radius": 0.25,
+          "height": 2,
+          "position": [-4, 1, 2],
+          "color": "#5d4037"
+        },
+        {
+          "shape": "cylinder",
+          "radius": 0.3,
+          "height": 2,
+          "position": [5, 1, -7],
+          "color": "#5d4037"
+        },
+        {
+          "shape": "box",
+          "size": [1.5, 0.45, 0.5],
+          "position": [4, 0.225, 2],
+          "color": "#8d6e63"
+        }
+      ],
+      "goals": [
+        {
+          "id": "wp1",
+          "center": [3, -4],
+          "radius": 1,
+          "color": "#facc15"
+        },
+        {
+          "id": "wp2",
+          "center": [-2, -6],
+          "radius": 1,
+          "color": "#facc15"
+        },
+        {
+          "id": "wp3",
+          "center": [1, -1],
+          "radius": 1,
+          "color": "#facc15"
+        }
+      ],
+      "spawn": {
+        "position": [0, 0],
+        "heading": 90
+      }
+    }
+  }
+}

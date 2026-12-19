@@ -1,0 +1,33 @@
+{
+  "runMs": 10,
+  "rules": [
+    {
+      "type": "partConnected",
+      "part": "sonarL",
+      "pin": "TRIG",
+      "toNet": "uno:11",
+      "label": "The left sonar's TRIG goes to D11"
+    },
+    {
+      "type": "partConnected",
+      "part": "sonarL",
+      "pin": "ECHO",
+      "toNet": "uno:12",
+      "label": "The left sonar's ECHO goes to D12"
+    },
+    {
+      "type": "partConnected",
+      "part": "sonarR",
+      "pin": "TRIG",
+      "toNet": "uno:A0",
+      "label": "The right sonar's TRIG goes to A0"
+    },
+    {
+      "type": "partConnected",
+      "part": "sonarR",
+      "pin": "ECHO",
+      "toNet": "uno:A1",
+      "label": "The right sonar's ECHO goes to A1"
+    }
+  ]
+}

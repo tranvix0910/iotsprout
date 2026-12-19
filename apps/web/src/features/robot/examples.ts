@@ -204,6 +204,23 @@ export const ROBOT_EXAMPLE_LIST = [
     title: "Drone: hexacopter motor failure",
     summary: "A hexacopter loses a motor at 8 s, notices it and lands upright on four.",
   },
+  {
+    id: "drone-blimp",
+    title: "Drone: indoor blimp",
+    summary:
+      "A helium blimp holds 1.5 m on its laser and flies a square lap of the hall on its compass.",
+  },
+  {
+    id: "drone-tricopter",
+    title: "Drone: tricopter yaw",
+    summary: "A Y3 tricopter hovers at 1 m and turns 90° by tilting its tail motor with a servo.",
+  },
+  {
+    id: "drone-coaxial",
+    title: "Drone: coaxial hover",
+    summary:
+      "Two props on one axis: hover without spinning, yaw on the speed difference, lean by tilting the lower rotor.",
+  },
 ];
 
 export async function loadRobotExample(id: string): Promise<RobotProject | undefined> {

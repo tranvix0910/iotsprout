@@ -133,7 +133,11 @@ export function flightPlugin(rotors: RotorState[], areas: DragAreas, dt: number)
         const force = add(scale(axis, thrust), scale(inPlane, -ROTOR_DRAG * thrust));
         r.thrust = thrust;
         r.body.applyImpulseAtPoint(scale(force, dt), at, true);
-        r.body.applyTorqueImpulse(
+        // The motor's reaction twists whatever it is bolted to; a rotor on a tilting mount (a
+        // tricopter tail, a coaxial gimbal) passes it through stiff servos to the frame. Apply it
+        // to the root body directly: through a chain of joints Rapier's position correction
+        // would leak part of it into the frame's heading where no gyro sees it.
+        w.chassis.applyTorqueImpulse(
           scale(axis, r.twist * rotorTorque(r.constants, r.speed) * dt),
           true,
         );

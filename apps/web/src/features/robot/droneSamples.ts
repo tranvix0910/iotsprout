@@ -1,7 +1,23 @@
 import type { Project } from "@iotsprout/circuit";
-import { gimbalRig, hexa550, quad450, robotSpec, type RobotSpecInput } from "@iotsprout/robot";
+import {
+  blimp,
+  coaxial,
+  gimbalRig,
+  hexa550,
+  quad450,
+  robotSpec,
+  tricopter,
+  type RobotSpecInput,
+} from "@iotsprout/robot";
 import type { WorldSpecInput } from "@iotsprout/world/spec";
-import { gimbalSketch, hexaSketch, quadSketch } from "./droneSketches";
+import {
+  blimpSketch,
+  coaxSketch,
+  gimbalSketch,
+  hexaSketch,
+  quadSketch,
+  triSketch,
+} from "./droneSketches";
 import type { RobotExample, RobotProject } from "./samples";
 
 /*
@@ -214,6 +230,66 @@ export function hexaProject(): RobotProject {
   );
 }
 
+/** A servo on the Nano (signal, 5 V, ground). */
+function servoOn(id: string, pin: number, x: number, y: number): Circuit {
+  return {
+    parts: [part(id, "servo", x, y)],
+    wires: [
+      wire(`${id}:PWM`, `nano:${pin}`, "orange"),
+      wire(`${id}:V+`, "nano:5V", "red"),
+      wire(`${id}:GND`, "nano:GND.2", "black"),
+    ],
+  };
+}
+
+const compass = () => i2c("compass1", "qmc5883l", 170, -40);
+
+/**
+ * The blimp's hall, 30 m square: the lap's corners are marked on the floor about 9 m apart (a
+ * leg of 10 s at 0.75 m/s plus the wide turn) as 2 m circles.
+ */
+export function blimpHall(): WorldSpecInput {
+  return droneField(
+    "Sports hall",
+    {
+      goals: [
+        { id: "start", center: [0, 0], radius: 2, color: "#2e9e4f" },
+        { id: "c1", center: [9, -0.5], radius: 2, color: "#f1c40f" },
+        { id: "c2", center: [9, -8], radius: 2, color: "#f1c40f" },
+        { id: "c3", center: [1, -8], radius: 2, color: "#f1c40f" },
+      ],
+    },
+    30,
+  );
+}
+
+export function blimpProject(): RobotProject {
+  return project(
+    fcCircuit([9, 10], [tof(), compass(), servoOn("servo1", 3, 520, 260)]),
+    blimpSketch(),
+    blimp(),
+    blimpHall(),
+  );
+}
+
+export function triProject(): RobotProject {
+  return project(
+    fcCircuit([9, 10, 11], [tof(), servoOn("servo1", 3, 520, 260)]),
+    triSketch(),
+    tricopter(),
+    droneField("Flying field"),
+  );
+}
+
+export function coaxProject(): RobotProject {
+  return project(
+    fcCircuit([9, 10], [tof(), servoOn("servo1", 5, 520, 260), servoOn("servo2", 6, 680, 260)]),
+    coaxSketch(),
+    coaxial(),
+    droneField("Flying field"),
+  );
+}
+
 export const DRONE_EXAMPLES: RobotExample[] = [
   {
     id: "drone-gimbal-rig",
@@ -244,5 +320,25 @@ export const DRONE_EXAMPLES: RobotExample[] = [
     title: "Drone: hexacopter motor failure",
     summary: "A hexacopter loses a motor at 8 s, notices it and lands upright on four.",
     project: hexaProject(),
+  },
+  {
+    id: "drone-blimp",
+    title: "Drone: indoor blimp",
+    summary:
+      "A helium blimp holds 1.5 m on its laser and flies a square lap of the hall on its compass.",
+    project: blimpProject(),
+  },
+  {
+    id: "drone-tricopter",
+    title: "Drone: tricopter yaw",
+    summary: "A Y3 tricopter hovers at 1 m and turns 90° by tilting its tail motor with a servo.",
+    project: triProject(),
+  },
+  {
+    id: "drone-coaxial",
+    title: "Drone: coaxial hover",
+    summary:
+      "Two props on one axis: hover without spinning, yaw on the speed difference, lean by tilting the lower rotor.",
+    project: coaxProject(),
   },
 ];

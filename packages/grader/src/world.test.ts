@@ -220,6 +220,32 @@ describe("world rules", { timeout: 30_000 }, () => {
     expect(tipped.reason).toContain("tilted");
   });
 
+  it("holdHeading: driving straight passes, spinning on the spot fails", async () => {
+    const rule = { type: "holdHeading", heading: 0, tolerance: 5, fromMs: 0 };
+    const straight = await one({ robot: car, world: room(), rule, ms: 1500, inputs: both(0.8) });
+    expect(straight.passed, straight.reason).toBe(true);
+    const spin = await one({
+      robot: car,
+      world: room(),
+      rule,
+      ms: 1500,
+      inputs: [
+        { step: 0, id: "left", value: -0.8 },
+        { step: 0, id: "right", value: 0.8 },
+      ],
+    });
+    expect(spin.passed).toBe(false);
+    expect(spin.reason).toMatch(/heading was .* off 0°/);
+    // Headings wrap: a target of 180° is met by a robot facing −180°, and spawn heading 180 is it.
+    const back = await one({
+      robot: car,
+      world: room({ spawn: { position: [0, 0], heading: 180 } }),
+      rule: { ...rule, heading: -180 },
+      ms: 500,
+    });
+    expect(back.passed, back.reason).toBe(true);
+  });
+
   it("maxTilt on a body: a cart-pole rod held up passes, a free one falls and fails", async () => {
     const rule = { type: "maxTilt", maxDeg: 10, body: "rod", fromMs: 100 };
     const world = {

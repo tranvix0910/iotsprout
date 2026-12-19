@@ -3,6 +3,7 @@ import type { Vec3 } from "../math";
 import type {
   BatteryParams,
   BrushlessParams,
+  EnvelopeParams,
   DcMotorParams,
   PropParams,
   RotorHeadParams,
@@ -83,6 +84,7 @@ export interface MechPart {
   wing?: WingParams;
   surface?: SurfaceParams;
   rotorHead?: RotorHeadParams;
+  envelope?: EnvelopeParams;
   /** Sail area, m². */
   sail?: { area: number };
   /** Travel of a linear axis, m. */

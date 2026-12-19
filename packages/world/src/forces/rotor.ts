@@ -23,7 +23,9 @@ import type { BrushlessParams, PropParams } from "@iotsprout/robot";
  *   and induced drag; Mahony, Kumar and Corke, "Multirotor Aerial Vehicles", IEEE RAM 2012).
  *
  * The yaw reaction: a rotor spinning one way twists the frame the other way with Q. A prop
- * marked counter-clockwise (seen from above) twists the frame clockwise, and so on.
+ * marked counter-clockwise (seen from above) twists the frame clockwise, and so on. The twist
+ * goes to the robot's root body (flight.ts), even for a rotor on a servo-tilted mount, since
+ * stiff servos pass it straight through.
  *
  * Known limits: static C_T and C_P (no Reynolds number effects), the advance-ratio term uses
  * only the axial air speed, no vortex ring state in a fast descent (thrust is capped at 1.5 ×

@@ -109,4 +109,59 @@ describe.skipIf(!URL_)("drone starter projects", { timeout: 600_000 }, () => {
     ]);
     expect(blind.maxTilt!.passed).toBe(false);
   });
+
+  /** Every rule's verdict by label, with the reason, for readable failures. */
+  const verdicts = (r: Record<string, { passed: boolean; reason: string }>) =>
+    Object.fromEntries(Object.entries(r).map(([k, v]) => [k, `${v.passed}: ${v.reason}`]));
+  const allPass = (r: Record<string, { passed: boolean; reason: string }>) =>
+    expect(verdicts(r)).toEqual(
+      Object.fromEntries(Object.entries(r).map(([k, v]) => [k, `true: ${v.reason}`])),
+    );
+
+  it("D2: the blimp holds 1.5 m and flies a lap of the hall; steering reversed misses", async () => {
+    const rules = [
+      {
+        type: "holdAltitude",
+        altitude: 1.5,
+        tolerance: 0.25,
+        fromMs: 14000,
+        toMs: 46000,
+        label: "A",
+      },
+      { type: "visitZones", zones: ["c1", "c2", "c3", "start"], label: "L" },
+      { type: "maxTilt", maxDeg: 20, label: "T" },
+    ];
+    allPass(await check("drone-blimp", 60000, rules));
+    const wrong = await check("drone-blimp", 60000, rules, [
+      "const float STEER = 1;",
+      "const float STEER = -1;",
+    ]);
+    expect(wrong["visitZonesL"]!.passed).toBe(false);
+  });
+
+  /** The tricopter and coax yaw checks; the coax wobbles more in yaw (see its lesson). */
+  const yawRules = (tolerance: number) => [
+    { type: "holdAltitude", altitude: 1, tolerance: 0.1, fromMs: 6000, toMs: 17000, label: "A" },
+    { type: "holdHeading", heading: 0, tolerance, fromMs: 3000, toMs: 8000, label: "N" },
+    { type: "holdHeading", heading: 90, tolerance, fromMs: 14000, toMs: 17000, label: "W" },
+    { type: "maxTilt", maxDeg: 15, label: "T" },
+  ];
+
+  it("D5: the tricopter turns 90° on its tail servo and holds it; a reversed servo fails", async () => {
+    allPass(await check("drone-tricopter", 22000, yawRules(5)));
+    const wrong = await check("drone-tricopter", 22000, yawRules(5), [
+      "const float SERVO_SIGN = 1;",
+      "const float SERVO_SIGN = -1;",
+    ]);
+    expect(wrong["holdHeadingN"]!.passed && wrong["holdHeadingW"]!.passed).toBe(false);
+  });
+
+  it("D7: the coax hovers at 1 m, then yaws 90°; tilting against the lean flips it", async () => {
+    allPass(await check("drone-coaxial", 22000, yawRules(10)));
+    const wrong = await check("drone-coaxial", 22000, yawRules(10), [
+      "const float VECTOR_SIGN = 1;",
+      "const float VECTOR_SIGN = -1;",
+    ]);
+    expect(wrong["maxTiltT"]!.passed).toBe(false);
+  });
 });

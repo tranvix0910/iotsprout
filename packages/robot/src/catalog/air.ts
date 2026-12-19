@@ -538,15 +538,18 @@ export const AIR: MechPart[] = [
     category: "aero",
     mass: 0.09,
     geometry: [
-      // A long capsule envelope; nearly all its mass is the thin skin, so weight 0 + one gondola.
-      capsule(0.2, 0.8, [0, 0, 0], { rot: [0, 0, 90], color: "#dfe6e9", weight: 0 }),
-      box([0.12, 0.04, 0.05], [0, -0.22, 0], { color: CARBON }),
+      // The skin's mass sits round the envelope, so the capsule carries it; the gondola tray
+      // (weight 0) is only its shape.
+      capsule(0.2, 0.8, [0, 0, 0], { rot: [0, 0, 90], color: "#dfe6e9" }),
+      box([0.12, 0.04, 0.05], [0, -0.22, 0], { color: CARBON, weight: 0 }),
     ],
     snaps: [
       snap("gondola", [0, -0.24, 0], [0, -1, 0]),
       snap("thruster-left", [0, -0.22, -0.025], [0, 0, -1]),
       snap("thruster-right", [0, -0.22, 0.025], [0, 0, 1]),
     ],
-    source: "Indoor RC blimp: 1.2 m PE envelope, ≈ 0.12 m³ helium lifts ≈ 125 g at sea level",
+    source:
+      "Indoor RC blimp: 1.2 m × 0.4 m PE envelope (skin and tray 90 g), holding 0.13 m³ of helium (the capsule's volume) that lifts ≈ 137 g at sea level",
+    envelope: { volume: 0.13, gasDensity: 0.169, length: 1.2, diameter: 0.4 },
   }),
 ];

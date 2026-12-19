@@ -32,6 +32,7 @@ import { differentialPlugin } from "./forces/differential";
 import { ackermannAngle } from "./forces/steering";
 import { servoPlugin, stepperPlugin } from "./forces/joints";
 import { buildRotors, flightPlugin, type RotorState } from "./flight";
+import { envelopePlugin, type EnvelopeState } from "./forces/envelope";
 import { rollerWheelPlugin, type RollerWheel } from "./forces/rollerWheel";
 import { trackPlugin, type Track } from "./forces/track";
 import { suspensionPlugin, type Strut } from "./forces/suspension";
@@ -194,8 +195,9 @@ export class World {
     if (this.struts.length) this.addPlugin(suspensionPlugin(this.struts));
     for (const p of built.plugins) this.addPlugin(p);
     for (const p of options.plugins ?? []) this.addPlugin(p);
-    // Rotors and wind last: they read the throttles the actuator bridge set this step.
-    if (this.rotors.length) {
+    // Rotors and wind last: they read the throttles the actuator bridge set this step. Anything
+    // that flies (rotors or a gas envelope) feels the wind and the air's drag.
+    if (this.rotors.length || built.floats) {
       const size = built.size;
       this.addPlugin(
         flightPlugin(
@@ -458,6 +460,8 @@ export class World {
     plugins: WorldPlugin[];
     /** Size of the robot's collider bounding box along x, y, z, m. */
     size: [number, number, number];
+    /** It has a gas envelope. */
+    floats: boolean;
   } {
     const r = this.robotSpec;
     const placed = placeParts(r);
@@ -516,6 +520,21 @@ export class World {
     const plugins: WorldPlugin[] = [];
     const parts = new Map(placed.map((p) => [p.instance.id, p.def]));
     this.rotors.push(...buildRotors(r, placed, bodies));
+    // Gas envelopes (a blimp's bag) lift their body at the envelope's centre.
+    const envelopes: EnvelopeState[] = placed
+      .filter((p) => p.def.envelope)
+      .map((p) => {
+        const o = r.bodies.find((b) => b.id === p.body)!.at;
+        const q = { x: p.rot[0], y: p.rot[1], z: p.rot[2], w: p.rot[3] };
+        return {
+          id: p.instance.id,
+          params: p.def.envelope!,
+          body: bodies.get(p.body)!,
+          at: { x: p.at[0] - o[0], y: p.at[1] - o[1], z: p.at[2] - o[2] },
+          axis: rotate(q, { x: 1, y: 0, z: 0 }),
+        };
+      });
+    if (envelopes.length) plugins.push(envelopePlugin(envelopes, STEP_S));
     // DC-driven joints per motor part: more than one is a differential.
     const sharers = new Map<string, number>();
     for (const j of r.joints)
@@ -674,7 +693,7 @@ export class World {
       });
     }
     if (r.differential) plugins.push(differentialPlugin(r.differential));
-    return { chassis: bodies.get(root)!, plugins, size };
+    return { chassis: bodies.get(root)!, plugins, size, floats: envelopes.length > 0 };
   }
 
   /** Colliders of one body, each with its share of the part's mass (geometry.ts). */

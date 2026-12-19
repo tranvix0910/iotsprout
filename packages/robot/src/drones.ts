@@ -251,6 +251,7 @@ export function hexa550(): RobotSpecInput {
  * D5, a Y3 tricopter: two 2212 front motors (left CW on esc1, right CCW on esc2) and a tail
  * motor (CCW, esc3) on an MG90S ("servo1") that tilts it about the boom (x) to yaw. Tilting the
  * tail thrust sideways cancels the unbalanced torque of the three props and steers the nose.
+ * An MPU6050 ("imu1") and a downward VL53L0X ("tof1") under the centre plate.
  */
 export function tricopter(): RobotSpecInput {
   const tail: V = [-0.2, 0.002, 0];
@@ -275,6 +276,13 @@ export function tricopter(): RobotSpecInput {
           { id: "pack", part: "battery-lipo-3s-2200", at: [0.03, 0.0135, 0] },
           { id: "nano", part: "board-nano", at: [0.07, -0.007, 0] },
           { id: "imu", part: "module-mpu6050", at: [0.03, 0.0255, 0], link: { sensor: "imu1" } },
+          {
+            id: "tof",
+            part: "sensor-tof",
+            at: [0.06, -0.008, 0],
+            rot: [0, 0, -90],
+            link: { sensor: "tof1" },
+          },
         ],
       },
       {
@@ -295,16 +303,25 @@ export function tricopter(): RobotSpecInput {
         drive: { motor: "tail-servo", input: "servo1" },
       },
     ],
-    sensors: [{ part: "imu1", kind: "imu", position: [0.03, 0.0255, 0] }],
+    sensors: [
+      { part: "imu1", kind: "imu", position: [0.03, 0.0255, 0] },
+      { part: "tof1", kind: "tof", position: [0.06, -0.015, 0], pitch: -90 },
+    ],
     battery: { part: "pack" },
   };
 }
 
 /**
- * D7, a coaxial drone: one tube with a 2212 + 10" prop on top (CCW, esc1) and one below (CW,
- * esc2). Both push up; the frame yaws when one prop runs faster than the other.
+ * D7, a coaxial drone: one tube with a 2212 + 10" prop on top (CCW, esc1) and one hanging
+ * below (CW, esc2). Both push up; running one faster than the other yaws the frame, since
+ * their twists no longer cancel. The lower motor sits on a two-axis gimbal: an MG90S
+ * ("servo1") tilts it about x (roll), a second ("servo2") about z (pitch). Tilting the lower
+ * thrust off the centre of mass is how it leans (thrust vectoring). An MPU6050 ("imu1") and a
+ * downward VL53L0X ("tof1") are on the tube.
  */
 export function coaxial(): RobotSpecInput {
+  // The gimbal pivots just under the tube; the lower motor hangs from it, upside down.
+  const pivot: V = [0, -0.005, 0];
   return {
     version: ROBOT_SPEC_VERSION,
     name: "Coaxial drone",
@@ -315,28 +332,187 @@ export function coaxial(): RobotSpecInput {
           { id: "body", part: "frame-coax", at: [0, 0.06, 0] },
           { id: "skids", part: "landing-skids-450", at: [0, 0.0, 0] },
           ...rotor(1, "motor-2212", "prop-1045-ccw", [0, 0.122, 0], "esc1"),
-          // The lower motor hangs upside down under the tube; its prop still pushes up.
-          {
-            id: "motor2",
-            part: "motor-2212",
-            at: [0, -0.002, 0],
-            rot: [180, 0, 0],
-            link: { motor: "esc2", driver: "esc2" },
-          },
-          { id: "prop2", part: "prop-1045", at: [0, -0.04, 0] },
           // The pack stands up inside the tube, on the axis, so the drone does not lean.
           { id: "pack", part: "battery-lipo-3s-2200", at: [0, 0.06, 0], rot: [0, 0, 90] },
+          // The IMU lies flat on a shelf on the side of the tube, X to the nose, like a flight
+          // controller board, so the sketch reads it the same way as on the quads.
           {
             id: "imu",
             part: "module-mpu6050",
-            at: [0, 0.05, -0.032],
-            rot: [90, 0, 0],
+            at: [0, 0.05, -0.04],
             link: { sensor: "imu1" },
+          },
+          {
+            id: "tof",
+            part: "sensor-tof",
+            at: [0.032, -0.008, 0],
+            rot: [0, 0, -90],
+            link: { sensor: "tof1" },
+          },
+          { id: "nano", part: "board-nano", at: [0, 0.05, 0.032], rot: [90, 0, 0] },
+          {
+            id: "roll-servo",
+            part: "servo-mg90s",
+            at: [0, 0.01, 0.034],
+            link: { motor: "servo1" },
+          },
+          {
+            id: "pitch-servo",
+            part: "servo-mg90s",
+            at: [0, 0.01, -0.034],
+            link: { motor: "servo2" },
+          },
+        ],
+      },
+      {
+        id: "gimbal",
+        at: pivot,
+        parts: [],
+        // The gimbal's cross between the two servo axes (it does not touch anything).
+        custom: [
+          {
+            shape: "box",
+            size: [0.04, 0.004, 0.004],
+            mass: 0.006,
+            color: "#7f8c8d",
+            collide: false,
+          },
+        ],
+      },
+      {
+        id: "lower",
+        at: pivot,
+        parts: [
+          // The lower motor hangs upside down under the gimbal; its prop still pushes up.
+          {
+            id: "motor2",
+            part: "motor-2212",
+            at: [0, 0.003, 0],
+            rot: [180, 0, 0],
+            link: { motor: "esc2", driver: "esc2" },
+          },
+          { id: "prop2", part: "prop-1045", at: [0, -0.035, 0] },
+        ],
+      },
+    ],
+    joints: [
+      {
+        id: "gimbal-roll",
+        type: "revolute",
+        parent: "frame",
+        child: "gimbal",
+        anchor: pivot,
+        axis: [1, 0, 0],
+        limits: [-25, 25],
+        drive: { motor: "roll-servo", input: "servo1" },
+      },
+      {
+        id: "gimbal-pitch",
+        type: "revolute",
+        parent: "gimbal",
+        child: "lower",
+        anchor: pivot,
+        axis: [0, 0, 1],
+        limits: [-25, 25],
+        drive: { motor: "pitch-servo", input: "servo2" },
+      },
+    ],
+    sensors: [
+      { part: "imu1", kind: "imu", position: [0, 0.05, -0.04] },
+      { part: "tof1", kind: "tof", position: [0.032, -0.015, 0], pitch: -90 },
+    ],
+    battery: { part: "pack" },
+  };
+}
+
+/**
+ * D2, an indoor blimp: a 1.2 m helium envelope (0.13 m³, lifts 137 g) with a gondola under it.
+ * The gondola carries a Nano, a 1S pack, an MPU6050 ("imu1"), a QMC5883L compass ("compass1")
+ * and a downward VL53L0X ("tof1"); two 1104 motors with 3" props push it, one each side, on a
+ * tube an SG90 ("servo1") tilts about the sideways axis (z): at 90° (straight up) they lift, at
+ * 0° they push forward along +x. Left motor on ESC "esc1", right on "esc2".
+ *
+ * Trimmed about 3 g heavy, as indoor blimps are flown, so it settles slowly when the motors
+ * stop. Forward thrust together, steering by running one side faster (differential thrust),
+ * height by tilting the thrust up or down.
+ */
+export function blimp(): RobotSpecInput {
+  // The thrust tube's pivot sits under the gondola, its axis along z.
+  const pivot: V = [0, -0.27, 0];
+  return {
+    version: ROBOT_SPEC_VERSION,
+    name: "Indoor blimp",
+    bodies: [
+      {
+        id: "hull",
+        at: [0, 0.45, 0],
+        parts: [
+          { id: "envelope", part: "envelope-blimp" },
+          { id: "pack", part: "battery-lipo-1s-500", at: [0.02, -0.244, 0] },
+          { id: "nano", part: "board-nano", at: [-0.035, -0.236, 0] },
+          {
+            id: "imu",
+            part: "module-mpu6050",
+            at: [0.03, -0.236, 0.015],
+            link: { sensor: "imu1" },
+          },
+          {
+            id: "compass",
+            part: "sensor-compass",
+            at: [-0.03, -0.236, -0.015],
+            link: { sensor: "compass1" },
+          },
+          {
+            id: "tof",
+            part: "sensor-tof",
+            at: [0.05, -0.245, 0],
+            rot: [0, 0, -90],
+            link: { sensor: "tof1" },
+          },
+          {
+            id: "tilt-servo",
+            part: "servo-sg90",
+            at: [0, -0.255, 0.03],
+            link: { motor: "servo1" },
+          },
+        ],
+      },
+      {
+        id: "thrusters",
+        at: [0, 0.45 + pivot[1], 0],
+        parts: [
+          ...rotor(1, "motor-1104", "prop-3020", [0, 0, -0.16], "esc1"),
+          ...rotor(2, "motor-1104", "prop-3020-ccw", [0, 0, 0.16], "esc2"),
+        ],
+        // The carbon tube between the motors.
+        custom: [
+          {
+            shape: "cylinder",
+            radius: 0.003,
+            height: 0.3,
+            rot: [90, 0, 0],
+            mass: 0.004,
+            color: "#2b2b2b",
           },
         ],
       },
     ],
-    sensors: [{ part: "imu1", kind: "imu", position: [0, 0.05, 0] }],
+    joints: [
+      {
+        id: "tilt",
+        type: "revolute",
+        parent: "hull",
+        child: "thrusters",
+        anchor: [0, 0.45 + pivot[1], 0],
+        axis: [0, 0, 1],
+        drive: { motor: "tilt-servo", input: "servo1" },
+      },
+    ],
+    sensors: [
+      { part: "imu1", kind: "imu", position: [0.03, -0.236, 0.015] },
+      { part: "compass1", kind: "compass", position: [-0.03, -0.236, -0.015] },
+      { part: "tof1", kind: "tof", position: [0.05, -0.25, 0], pitch: -90 },
+    ],
     battery: { part: "pack" },
   };
 }

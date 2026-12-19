@@ -121,6 +121,21 @@ float pidStep(Pid &p, float e, float de, float dt) {
 }
 `;
 
+/** The downward VL53L0X, read without blocking the loop. */
+const TOF = `#include <VL53L0X.h>
+VL53L0X tof;
+float tofMm = 100;
+
+// A new range is ready every 33 ms. readRangeContinuousMillimeters() would wait for it and
+// stall the attitude loop, so look at the "sample ready" bits first and read only then.
+bool tofNew() {
+  if ((tof.readReg(0x13) & 0x07) == 0) return false;  // RESULT_INTERRUPT_STATUS
+  tofMm = tof.readReg16Bit(0x14 + 10);                // RESULT_RANGE_STATUS + 10: range in mm
+  tof.writeReg(0x0B, 0x01);                           // SYSTEM_INTERRUPT_CLEAR
+  return true;
+}
+`;
+
 /** ESC outputs: n Servo objects on the given pins, armed at 1000 µs. */
 const escs = (pins: number[]) => `
 // ---------- ESCs: 1000 us = stop, 2000 us = full throttle ----------
@@ -262,21 +277,9 @@ Adafruit_BMP280 bmp;
 float baseAlt;  // pressure altitude at takeoff, m
 `
     : ""
-}#include <VL53L0X.h>
-VL53L0X tof;
-float tofMm = 100;
-
-// A new range is ready every 33 ms. readRangeContinuousMillimeters() would wait for it and
-// stall the attitude loop, so look at the "sample ready" bits first and read only then.
-bool tofNew() {
-  if ((tof.readReg(0x13) & 0x07) == 0) return false;  // RESULT_INTERRUPT_STATUS
-  tofMm = tof.readReg16Bit(0x14 + 10);                // RESULT_RANGE_STATUS + 10: range in mm
-  tof.writeReg(0x0B, 0x01);                           // SYSTEM_INTERRUPT_CLEAR
-  return true;
-}
-${
-  gps
-    ? `
+}${TOF}${
+    gps
+      ? `
 // ---------- GPS (NEO-6M on Serial, 9600 baud): read the $GPGGA sentence ----------
 // On an AVR a double is a 4-byte float: about 7 digits, so 4851.50220 (ddmm.mmmmm) would lose
 // its last digits, which are metres. Keep whole degrees apart, and the minutes as a long in
@@ -382,8 +385,8 @@ const int NWP = ${o.waypoints!.length};
 const float WP[NWP][2] = {${o.waypoints!.map(([x, z]) => `{${x}, ${z}}`).join(", ")}};
 int wp = 0;
 `
-    : ""
-}${o.drop ? "\nServo hook;  // the parcel release servo on D3: 0 deg closed, 180 deg open\nbool dropped = false;\nfloat dropAt = 0;\n" : ""}
+      : ""
+  }${o.drop ? "\nServo hook;  // the parcel release servo on D3: 0 deg closed, 180 deg open\nbool dropped = false;\nfloat dropAt = 0;\n" : ""}
 // ---------- Tuning ----------
 const float ANGLE_KP = ${t.angleKp};  // deg/s of rotation wanted per degree of tilt error
 Pid rollRateP = {${t.rateKp}, 0, ${t.rateKd}, 0, 0};
@@ -647,3 +650,410 @@ const HEXA_DETECT = `  // A dead motor: the frame keeps tipping toward one arm a
     }
   } else suspect = 0;
 `;
+
+/** The QMC5883L compass on I2C (0x0D), read as a heading clockwise from magnetic north. */
+const COMPASS = `
+// ---------- QMC5883L compass (I2C 0x0D) ----------
+const uint8_t QMC = 0x0D;
+
+void compassBegin() {
+  Wire.beginTransmission(QMC);
+  Wire.write(0x0B);
+  Wire.write(0x01);  // SET/RESET period, as the datasheet asks
+  Wire.endTransmission();
+  Wire.beginTransmission(QMC);
+  Wire.write(0x09);
+  Wire.write(0x1D);  // continuous mode, 200 Hz, 8 gauss, oversampling 512
+  Wire.endTransmission();
+}
+
+// Degrees clockwise from north: 0 north, 90 east. Level only (a blimp hangs level).
+float compassHeading() {
+  Wire.beginTransmission(QMC);
+  Wire.write(0x00);
+  Wire.endTransmission();
+  Wire.requestFrom(QMC, (uint8_t)6);
+  int16_t mx = Wire.read() | (Wire.read() << 8);
+  int16_t my = Wire.read() | (Wire.read() << 8);
+  Wire.read();
+  Wire.read();
+  float h = degrees(atan2(my, mx));
+  return h < 0 ? h + 360 : h;
+}
+
+// The shortest turn from one heading to another, -180..180 degrees (positive: turn right).
+float turnTo(float from, float to) {
+  float e = to - from;
+  while (e > 180) e -= 360;
+  while (e < -180) e += 360;
+  return e;
+}
+`;
+
+export interface BlimpTuning {
+  /** Seconds per leg of the lap. */
+  leg: number;
+  /** Cruise throttle of both motors. */
+  cruise: number;
+  /** Heading loop: deg/s of turn wanted per degree of heading error. */
+  headingKp: number;
+  /** Turn-rate loop: throttle difference per deg/s of rate error. */
+  rateKp: number;
+  /** Sign of the steering: 1 is right (the right motor speeds up to turn left). */
+  steer: number;
+}
+
+export const BLIMP_TUNING: BlimpTuning = {
+  leg: 10,
+  cruise: 0.45,
+  headingKp: 2,
+  rateKp: 0.03,
+  steer: 1,
+};
+
+/**
+ * D2, the blimp: hold 1.5 m on the downward laser by tilting the thrust tube, and fly a square
+ * lap on the compass (east, north, west, south, then let it sink), steering by differential
+ * thrust.
+ */
+export function blimpSketch(o: Partial<BlimpTuning> = {}): string {
+  const t = { ...BLIMP_TUNING, ...o };
+  return `// Indoor blimp: hold 1.5 m and fly a square lap of the hall on the compass.
+// Two motors on a tube under the gondola (ESCs on D9 left, D10 right); an SG90 on D3 tilts the
+// tube: 90 degrees points the thrust up, 0 degrees straight forward.
+${FC_CORE}${escs([9, 10])}${TOF}${COMPASS}
+Servo tilt;
+
+// The lap: legs of LEG seconds on these compass headings, then land. A blimp turns wide, so the
+// last leg (south) runs on for another LEG and a half: it brings the blimp back over the start.
+const float LEG = ${t.leg};
+const int NLEGS = 5;
+const float LAP[NLEGS] = {90, 0, 270, 180, 180};  // east, north, west, south: a left-hand square
+const float CRUISE = ${t.cruise};
+const float HEADING_KP = ${t.headingKp};  // deg/s of turn per degree of heading error
+const float RATE_KP = ${t.rateKp};        // throttle difference per deg/s of rate error
+const float STEER = ${t.steer};           // +1: the right motor speeds up to turn left
+
+unsigned long start, last;
+float h = 0.27, vz = 0;  // envelope-centre height (m) and climb rate
+
+void setup() {
+  Serial.begin(115200);
+  Wire.begin();
+  Wire.setClock(400000);
+  mpuBegin();
+  compassBegin();
+  tof.setTimeout(50);
+  tof.init();
+  tof.setMeasurementTimingBudget(20000);
+  tof.startContinuous();
+  tilt.attach(3);
+  tilt.write(90);
+  escBegin();
+  calibrateGyro();
+  delay(1500);  // the ESCs arm after a second at minimum throttle
+  Serial.println("armed");
+  start = last = micros();
+}
+
+void loop() {
+  unsigned long now = micros();
+  float dt = (now - last) / 1e6;
+  last = now;
+  float t = (now - start) / 1e6;
+  updateAttitude(dt);
+
+  // Height of the gondola from the laser (it hangs level, so no tilt correction is needed),
+  // shown with the sensor's own height under the envelope's centre added (0.25 m): what the
+  // world calls the blimp's height is its envelope centre.
+  static unsigned long lastSample = 0;
+  static float lastH = 0.27;
+  // 8190 mm means "nothing in range" (under 3 cm, or over 2 m): keep the last height then.
+  if (tofNew() && tofMm < 8000) {
+    h = tofMm / 1000.0 + 0.25;
+    if (lastSample) vz = 0.7 * vz + 0.3 * (h - lastH) / ((now - lastSample) / 1e6);
+    lastH = h;
+    lastSample = now;
+  }
+
+  int leg = t < 2 ? -1 : (int)((t - 2) / LEG);
+  bool done = t > 2 + 5.4 * LEG;
+  if (done) {
+    // Lap over: motors off, tube up. A blimp trimmed a few grams heavy sinks gently down.
+    escWrite(0, 0);
+    escWrite(1, 0);
+    tilt.write(90);
+    static bool said = false;
+    if (!said) Serial.println("lap done, landing");
+    said = true;
+    delay(4);
+    return;
+  }
+
+  // Height: the tube's tilt decides how much of the thrust goes up. At cruise about 18 degrees
+  // holds the trim (the envelope itself also lifts as it flies a little nose up); more climbs,
+  // less sinks. The set point climbs at 0.2 m/s, and the D term damps the difference between
+  // that and the real climb rate (damping the climb itself would fight the climb all the way
+  // up, and the blimp, which coasts a long way once moving, would overshoot by half a metre).
+  // The integral learns the exact trim, once close (it would wind up during the climb).
+  static float iH = 0, sp = 0.27;
+  float step = constrain(1.5 - sp, -0.2 * dt, 0.2 * dt);
+  sp += step;
+  float e = sp - h;
+  if (fabs(e) < 0.15) iH = constrain(iH + e * dt, -3, 3);
+  float up = constrain(18 + 25 * e + 60 * (step / dt - vz) + 3 * iH, 0, 90);
+  tilt.write((int)up);
+
+  // Heading: the compass gives the error, the gyro the turn rate (yawRate: left positive).
+  float base = leg < 0 ? 0 : CRUISE;
+  float want = LAP[constrain(leg, 0, NLEGS - 1)];
+  float err = turnTo(compassHeading(), want);       // positive: turn right
+  float wantRate = constrain(-HEADING_KP * err, -40, 40);  // deg/s, left positive
+  float u = constrain(RATE_KP * (wantRate - yawRate), -0.3, 0.3);
+  escWrite(0, base - STEER * u);  // left
+  escWrite(1, base + STEER * u);  // right
+
+  static int n = 0;
+  if (++n % 250 == 0) {
+    Serial.print("leg ");
+    Serial.print(leg + 1);
+    Serial.print(" heading ");
+    Serial.println(compassHeading());
+  }
+  delay(4);
+}
+`;
+}
+
+export interface TriTuning {
+  /** Tail tilt (degrees) per deg/s of yaw-rate error, and per deg·s (integral). */
+  yawKp: number;
+  yawKi: number;
+  /** +1: the servo tilts the tail the right way; −1 is the servo mounted the other way round. */
+  servoSign: number;
+}
+
+export const TRI_TUNING: TriTuning = { yawKp: 0.3, yawKi: 0.5, servoSign: 1 };
+
+/**
+ * D5, the tricopter: hover at 1 m on the laser, hold the nose north for 8 s, then turn 90°
+ * left with the tail servo and hold that, then land. ESCs: front left D9, front right D10,
+ * tail D11; tail servo on D3.
+ */
+export function triSketch(o: Partial<TriTuning> = {}): string {
+  const t = { ...TRI_TUNING, ...o };
+  return `// Tricopter: hover at 1 m, turn 90 degrees left with the tail servo, land.
+// Front left motor on D9, front right D10, tail D11; the tail servo (MG90S) on D3 tilts the
+// tail motor sideways: 90 degrees is upright.
+${FC_CORE}${escs([9, 10, 11])}${TOF}
+Servo tail;
+
+// The tail motor is 200 mm behind the centre and the front pair 156 mm ahead, so the tail
+// carries a little more (1.11 x) for the frame to balance; pitch moves weight between them.
+const float TAIL_SHARE = 1.11;
+const float ANGLE_KP = 3;
+Pid rollRateP = {0.0012, 0, 0, 0, 0};
+Pid pitchRateP = {0.0012, 0, 0, 0, 0};
+Pid altP = {0.4, 0.3, 0.3, 1, 0};
+// Yaw: heading error -> wanted turn rate -> tail tilt. The integral learns the tilt that
+// cancels the three props' unbalanced twist (two spin one way, one the other).
+Pid yawP = {${t.yawKp}, ${t.yawKi}, 0, 50, 0};
+const float SERVO_SIGN = ${t.servoSign};
+const float HOVER = 0.42;
+
+unsigned long start, last;
+float sp, h, lastH, vz;
+float heading = 0;  // degrees turned left since take-off, from the gyro
+bool landed = false;
+
+void setup() {
+  Serial.begin(115200);
+  Wire.begin();
+  Wire.setClock(400000);
+  mpuBegin();
+  tof.setTimeout(50);
+  tof.init();
+  tof.setMeasurementTimingBudget(20000);
+  tof.startContinuous();
+  tail.attach(3);
+  tail.write(90);
+  escBegin();
+  calibrateGyro();
+  delay(1500);
+  Serial.println("armed");
+  tofNew();
+  h = lastH = sp = tofMm / 1000.0 + 0.015;
+  start = last = micros();
+}
+
+void loop() {
+  unsigned long now = micros();
+  float dt = (now - last) / 1e6;
+  last = now;
+  float t = (now - start) / 1e6;
+  updateAttitude(dt);
+  // The gyro alone keeps the heading: it drifts a little, fine for a 20 s flight.
+  heading += yawRate * dt;
+
+  static unsigned long lastSample = 0;
+  if (tofNew()) {
+    h = tofMm / 1000.0 * cos(radians(roll)) * cos(radians(pitch)) + 0.015;
+    if (lastSample) vz = 0.6 * vz + 0.4 * (h - lastH) / ((now - lastSample) / 1e6);
+    lastH = h;
+    lastSample = now;
+  }
+
+  float target = t < 18 ? 1 : 0;
+  float step = constrain(target - sp, -0.5 * dt, 0.5 * dt);
+  sp += step;
+  if (target == 0 && h < 0.155) landed = true;
+  if (landed) {
+    for (int i = 0; i < 3; i++) escWrite(i, 0);
+    tail.write(90);
+    delay(4);
+    return;
+  }
+  float thr = HOVER + pidStep(altP, sp - h, step / dt - vz, dt);
+
+  float r = pidStep(rollRateP, ANGLE_KP * (0 - roll) - rollRate, 0, dt);
+  float p = pidStep(pitchRateP, ANGLE_KP * (0 - pitch) - pitchRate, 0, dt);
+
+  // Turn 90 degrees left after 8 s.
+  float wantHeading = t < 8 ? 0 : 90;
+  float wantRate = constrain(1.5 * (wantHeading - heading), -30, 30);
+  float tiltDeg = constrain(pidStep(yawP, wantRate - yawRate, 0, dt), -25, 25);
+  tail.write((int)(90 + SERVO_SIGN * tiltDeg));
+
+  escWrite(0, thr + r + 0.6 * p);       // front left
+  escWrite(1, thr - r + 0.6 * p);       // front right
+  escWrite(2, TAIL_SHARE * thr - p);    // tail
+  static int n = 0;
+  if (++n % 250 == 0) {
+    Serial.print("heading ");
+    Serial.println(heading);
+  }
+  delay(4);
+}
+`;
+}
+
+export interface CoaxTuning {
+  /** +1 tilts the lower rotor with the lean (right, for a rotor under the centre of mass). */
+  vectorSign: number;
+  /** Throttle difference per deg/s of yaw-rate error. */
+  yawKp: number;
+}
+
+export const COAX_TUNING: CoaxTuning = { vectorSign: 1, yawKp: 0.002 };
+
+/**
+ * D7, the coaxial drone: hover at 1 m with no yaw drift, then turn 90° left by speeding up one
+ * rotor, and land. Upper rotor on D9, lower on D10; gimbal servos roll on D5, pitch on D6.
+ */
+export function coaxSketch(o: Partial<CoaxTuning> = {}): string {
+  const t = { ...COAX_TUNING, ...o };
+  return `// Coaxial drone: hover at 1 m without turning, then yaw 90 degrees left, land.
+// Upper rotor (CCW) on D9, lower rotor (CW) on D10. The lower motor hangs on a two-servo
+// gimbal: roll servo on D5, pitch servo on D6, 90 degrees is straight.
+${FC_CORE}${escs([9, 10])}${TOF}
+Servo gRoll, gPitch;
+
+// Servo.h's default range: 544 us is 0 degrees, 2400 us is 180.
+int servoUs(float deg) { return 544 + (int)(deg * (2400 - 544) / 180.0); }
+
+// The lower rotor is 9 cm under the centre of mass. Tilt its thrust toward +z (right) and it
+// pushes the bottom of the drone right, so the top leans left: to bring a right-side-down
+// lean back, tilt the gimbal *with* the lean, the opposite of what feels natural.
+const float VECTOR_SIGN = ${t.vectorSign};
+const float YAW_KP = ${t.yawKp};
+// The coax weighs 0.51 kg against the quad's 0.79 kg with the same motors, so each step of
+// throttle moves it 1.5 times as hard: the altitude gains are smaller. With the quad's gains
+// the throttle swings by ±0.2, and since the two rotors never see a new throttle at exactly
+// the same moment (Servo.h sends their pulses one after the other), the swings turn into a
+// yaw wobble.
+Pid altP = {0.25, 0.2, 0.2, 1, 0};
+// Integral: the two props never twist exactly equally (the lower one works in the upper one's
+// downwash), and the I term learns the difference. Gentle gains: the 20 ms ESC update and the
+// 50 ms motor lag make a sharp yaw loop ring.
+Pid yawP = {YAW_KP, YAW_KP, 0, 20, 0};
+const float HOVER = 0.5;
+
+unsigned long start, last;
+float sp, h, lastH, vz;
+float heading = 0;  // degrees turned left since take-off (gyro)
+bool landed = false;
+
+void setup() {
+  Serial.begin(115200);
+  Wire.begin();
+  Wire.setClock(400000);
+  mpuBegin();
+  tof.setTimeout(50);
+  tof.init();
+  tof.setMeasurementTimingBudget(20000);
+  tof.startContinuous();
+  gRoll.attach(5);
+  gPitch.attach(6);
+  gRoll.write(90);
+  gPitch.write(90);
+  escBegin();
+  calibrateGyro();
+  delay(1500);
+  Serial.println("armed");
+  tofNew();
+  h = lastH = sp = tofMm / 1000.0 + 0.015;
+  start = last = micros();
+}
+
+void loop() {
+  unsigned long now = micros();
+  float dt = (now - last) / 1e6;
+  last = now;
+  float t = (now - start) / 1e6;
+  updateAttitude(dt);
+  heading += yawRate * dt;
+
+  static unsigned long lastSample = 0;
+  if (tofNew()) {
+    h = tofMm / 1000.0 * cos(radians(roll)) * cos(radians(pitch)) + 0.015;
+    if (lastSample) vz = 0.6 * vz + 0.4 * (h - lastH) / ((now - lastSample) / 1e6);
+    lastH = h;
+    lastSample = now;
+  }
+
+  float target = t < 18 ? 1 : 0;
+  float step = constrain(target - sp, -0.5 * dt, 0.5 * dt);
+  sp += step;
+  if (target == 0 && h < 0.155) landed = true;
+  if (landed) {
+    escWrite(0, 0);
+    escWrite(1, 0);
+    delay(4);
+    return;
+  }
+  float thr = HOVER + pidStep(altP, sp - h, step / dt - vz, dt);
+
+  // Yaw: the upper rotor twists the frame clockwise, the lower one counter-clockwise. Speed
+  // the lower one up to turn left (and slow the upper one, so the total lift stays the same).
+  float wantHeading = t < 8 ? 0 : 90;
+  float wantRate = constrain(1.0 * (wantHeading - heading), -20, 20);
+  float u = constrain(pidStep(yawP, wantRate - yawRate, 0, dt), -0.15, 0.15);
+  escWrite(0, thr - u);  // upper
+  escWrite(1, thr + u);  // lower
+
+  // Attitude by thrust vectoring: a PD on the lean, out to the gimbal (degrees).
+  float gr = constrain(0.6 * roll + 0.35 * rollRate, -20, 20);
+  float gp = constrain(0.6 * pitch + 0.35 * pitchRate, -20, 20);
+  // write(degrees) only has whole degrees; on a gimbal that small a step is a visible jerk that
+  // the loop keeps hunting around. writeMicroseconds() has about 0.1 degree steps.
+  gRoll.writeMicroseconds(servoUs(90 + VECTOR_SIGN * gr));
+  gPitch.writeMicroseconds(servoUs(90 + VECTOR_SIGN * gp));
+  static int n = 0;
+  if (++n % 250 == 0) {
+    Serial.print("heading ");
+    Serial.println(heading);
+  }
+  delay(4);
+}
+`;
+}

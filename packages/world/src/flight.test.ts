@@ -5,11 +5,12 @@ import {
   quad450,
   tricopter,
   coaxial,
+  blimp,
   type RobotSpecInput,
 } from "@iotsprout/robot";
 import { attitude } from "./telemetry";
 import { rotorTargetSpeed } from "./forces/rotor";
-import { initPhysics, World, type WorldPlugin } from "./index";
+import { initPhysics, rotate, World, type WorldPlugin } from "./index";
 import type { WorldSpecInput } from "./worldSpec";
 
 /*
@@ -150,6 +151,23 @@ describe("rotor model in the world", () => {
     w.free();
   });
 
+  it("a rotor on a jointed mount twists the frame only as much as the gyro sees", () => {
+    // Regression: the coax's lower rotor hangs on a two-joint gimbal; its reaction torque used
+    // to go to the rotor's own body, and Rapier's joint correction then turned the hovering
+    // frame's heading by 12° in 8 s with no rotation rate a gyro could measure.
+    let integrated = 0;
+    const gyro: WorldPlugin = {
+      name: "gyro",
+      afterStep(w) {
+        integrated += bodyRates(w).y / 1000;
+      },
+    };
+    const w = new World(coaxial(), field(), { plugins: [coaxController(1), gyro] });
+    w.run(8000);
+    expect(Math.abs(attitude(w.chassis.rotation()).heading - integrated)).toBeLessThan(0.5);
+    w.free();
+  });
+
   it("is deterministic with wind gusts", () => {
     const run = () => {
       const r = fly(
@@ -283,14 +301,174 @@ describe("flight with a TypeScript controller", () => {
     w.free();
   });
 
-  it("D5 and D7 build and lift off at full throttle", () => {
-    for (const robot of [tricopter(), coaxial()]) {
-      const w = new World(robot, field());
-      const y0 = w.chassis.translation().y;
-      for (const r of w.rotors) w.setInput(r.input, 1);
-      w.run(600);
-      expect(w.chassis.translation().y).toBeGreaterThan(y0 + 0.3);
-      w.free();
-    }
+  it("D5: the tricopter hovers and turns 90° by tilting its tail rotor", () => {
+    const r = fly(
+      tricopter(),
+      field(),
+      triController((t) => (t > 7 ? 90 : 0)),
+      16_000,
+    );
+    const heading = attitude(r.w.chassis.rotation()).heading;
+    expect(Math.abs(heading - 90)).toBeLessThan(5);
+    expect(Math.min(...r.ys.slice(5000))).toBeGreaterThan(0.85);
+    expect(Math.max(...r.tilts.slice(1000))).toBeLessThan(10);
+    r.w.free();
+  });
+
+  it("D5: with the tail servo the wrong way round, the yaw loop spins it instead of holding", () => {
+    const r = fly(
+      tricopter(),
+      field(),
+      triController(() => 0, -1),
+      8000,
+    );
+    // Positive feedback: every heading error grows, and the tilt hits its limit.
+    expect(Math.abs((r.w.chassis.angvel().y * 180) / Math.PI)).toBeGreaterThan(30);
+    r.w.free();
+  });
+
+  it("D7: the coaxial drone hovers at 1 m on its gimballed lower rotor, holding its heading", () => {
+    const r = fly(coaxial(), field(), coaxController(1), 14_000);
+    const hold = r.ys.slice(6000);
+    expect(Math.min(...hold)).toBeGreaterThan(0.9);
+    expect(Math.max(...hold)).toBeLessThan(1.1);
+    expect(Math.max(...r.tilts.slice(1000))).toBeLessThan(8);
+    expect(Math.abs(attitude(r.w.chassis.rotation()).heading)).toBeLessThan(5);
+    r.w.free();
+  });
+
+  it("D7: tilting the gimbal against the lean (the obvious sign) flips the coax", () => {
+    const r = fly(coaxial(), field(), coaxController(-1), 6000);
+    expect(Math.max(...r.tilts)).toBeGreaterThan(45);
+    r.w.free();
+  });
+
+  it("D7: running the two rotors at different speeds turns it to a new heading", () => {
+    const r = fly(coaxial(), field(), coaxController(1, 90), 14_000);
+    expect(Math.abs(attitude(r.w.chassis.rotation()).heading - 90)).toBeLessThan(5);
+    r.w.free();
+  });
+
+  it("D2: the blimp floats near neutral, climbs on tilted-up thrust and cruises forward", () => {
+    const w = new World(blimp(), field());
+    const y0 = w.chassis.translation().y;
+    // Motors off: 3 g heavy, so it stays on the floor.
+    w.run(2000);
+    expect(w.chassis.translation().y).toBeCloseTo(y0, 2);
+    // Envelope lift shows in the force overlay: (1.225 − 0.169) · 9.81 · 0.13 = 1.347 N.
+    expect(w.forces.get("envelope")!.force.y).toBeCloseTo(1.347, 2);
+    // Thrust tube up (servo 90°): it climbs gently.
+    w.setInput("servo1", 1472);
+    for (const e of ["esc1", "esc2"]) w.setInput(e, 0.5);
+    w.run(3000);
+    expect(w.chassis.translation().y).toBeGreaterThan(y0 + 0.3);
+    // Tube tilted 45° forward: it climbs and pushes along +x at once, at a walking pace.
+    w.setInput("servo1", pulse(45));
+    const x0 = w.chassis.translation().x;
+    w.run(5000);
+    expect(w.chassis.translation().x - x0).toBeGreaterThan(1.5);
+    expect(w.chassis.linvel().x).toBeLessThan(1.2);
+    const a = attitude(w.chassis.rotation());
+    expect(Math.max(Math.abs(a.pitch), Math.abs(a.roll))).toBeLessThan(20);
+    w.free();
+  });
+
+  it("D2: the blimp steers by differential thrust, and rights itself after a push", () => {
+    const w = new World(blimp(), field());
+    w.setInput("servo1", pulse(45));
+    w.setInput("esc1", 0.6);
+    w.setInput("esc2", 0.3);
+    w.run(3000);
+    // More push on the left (−z) turns it right: the heading rate is negative.
+    expect((w.chassis.angvel().y * 180) / Math.PI).toBeLessThan(-10);
+    for (const e of ["esc1", "esc2"]) w.setInput(e, 0);
+    // A roll push: the low gondola brings it back (pendulum stability).
+    w.chassis.setAngvel({ x: 1.5, y: 0, z: 0 }, true);
+    w.run(8000);
+    expect(Math.abs(attitude(w.chassis.rotation()).roll)).toBeLessThan(5);
+    w.free();
   });
 });
+
+/** Body-frame rotation rate of the chassis, deg/s. */
+function bodyRates(w: World) {
+  const q = w.chassis.rotation();
+  const om = rotate({ x: -q.x, y: -q.y, z: -q.z, w: q.w }, w.chassis.angvel());
+  const k = 180 / Math.PI;
+  return { x: om.x * k, y: om.y * k, z: om.z * k };
+}
+
+const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
+const wrap = (d: number) => ((((d + 180) % 360) + 360) % 360) - 180;
+/** A Servo.h pulse for an angle (0–180°) on the 544–2400 µs range. */
+const pulse = (deg: number) => 544 + (clamp(deg, 0, 180) * 1856) / 180;
+
+/** Altitude PID shared by the D5 and D7 controllers: climbs to 1 m at 0.5 m/s. */
+function altitudeHold(hover: number) {
+  let sp: number | undefined;
+  let i = 0;
+  return (w: World) => {
+    const y = w.chassis.translation().y;
+    sp ??= y;
+    sp += clamp(1 - sp, -0.0005, 0.0005);
+    const e = sp - y;
+    i = clamp(i + e * 0.001, -1, 1);
+    return hover + 0.4 * e - 0.3 * w.chassis.linvel().y + 0.3 * i;
+  };
+}
+
+/**
+ * D5: roll and pitch on the three motors, yaw on the tail servo (heading → rate → tilt, with
+ * an integral that learns the tilt that cancels the three props' unbalanced twist).
+ * `servoSign` −1 mounts the servo the wrong way round.
+ */
+function triController(heading: (t: number) => number, servoSign = 1): WorldPlugin {
+  const alt = altitudeHold(0.45);
+  let iYaw = 0;
+  return {
+    name: "tri",
+    beforeStep(w) {
+      const a = attitude(w.chassis.rotation());
+      const om = bodyRates(w);
+      const thr = alt(w);
+      const roll = 0.012 * -a.roll - 0.0016 * om.x;
+      const pitch = 0.012 * -a.pitch - 0.0016 * om.z;
+      const re = clamp(1.5 * wrap(heading(w.timeS) - a.heading), -30, 30) - om.y;
+      iYaw = clamp(iYaw + re * 0.001, -50, 50);
+      const tilt = clamp(0.3 * re + 0.5 * iYaw, -25, 25);
+      // Front left, front right, tail (the tail is 1.3× as far from the centre as the front
+      // pair is ahead of it, so it carries a little more).
+      w.setInput("esc1", thr + roll + 0.6 * pitch);
+      w.setInput("esc2", thr - roll + 0.6 * pitch);
+      w.setInput("esc3", 1.11 * thr - pitch);
+      w.setInput("servo1", pulse(90 + servoSign * tilt));
+    },
+  };
+}
+
+/**
+ * D7: height on the sum of the two rotors, heading on their difference, roll and pitch by
+ * tilting the lower rotor. The lower rotor is under the centre of mass, so to bring a lean back
+ * the gimbal tilts *with* the lean (`sign` 1); −1 is the intuitive but wrong way. After 6 s it
+ * turns to `heading`.
+ */
+function coaxController(sign: number, heading = 0): WorldPlugin {
+  const alt = altitudeHold(0.5);
+  let iYaw = 0;
+  return {
+    name: "coax",
+    beforeStep(w) {
+      const a = attitude(w.chassis.rotation());
+      const om = bodyRates(w);
+      const thr = alt(w);
+      const want = w.timeS > 6 ? heading : 0;
+      const re = clamp(2 * wrap(want - a.heading), -30, 30) - om.y;
+      iYaw = clamp(iYaw + re * 0.001, -20, 20);
+      const u = clamp(0.004 * re + 0.004 * iYaw, -0.15, 0.15);
+      w.setInput("esc1", thr - u);
+      w.setInput("esc2", thr + u);
+      w.setInput("servo1", pulse(90 + sign * clamp(0.6 * a.roll + 0.35 * om.x, -20, 20)));
+      w.setInput("servo2", pulse(90 + sign * clamp(0.6 * a.pitch + 0.35 * om.z, -20, 20)));
+    },
+  };
+}

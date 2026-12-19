@@ -1,5 +1,5 @@
 ---
-title: "XY plotter: stepper axes, A4988 drivers and straight lines"
+title: "XY plotter: belt axes, A4988 drivers and straight lines"
 slug: 02-xy-plotter
 order: 2
 summary: Two NEMA 17 steppers on GT2 belts move a pen over paper; Bresenham's algorithm steps both axes together so the plotter draws a square and a star with straight lines.

@@ -327,3 +327,56 @@ export class WindSensor {
     return this.pulse ? [this.pulse] : [];
   }
 }
+
+/**
+ * A 4-wire resistive touch panel (the kind under a ball-on-plate table). Two resistive sheets
+ * face each other: the X sheet has electrodes X+ and X− at its left and right edges, the Y sheet
+ * Y+ and Y− at its top and bottom. Pressing joins the sheets at the touch point. To read X the
+ * sketch drives X+ HIGH and X− LOW (a voltage gradient across the X sheet) and reads the Y sheet
+ * on Y+ with analogRead: it sees the gradient's voltage at the touch point, x · 5 V, with x from
+ * 0 at X− to 1 at X+. Y is read the same way with the roles swapped (TI application report
+ * SBAA155, "4-wire and 8-wire resistive touch-screen controller").
+ *
+ * Here Y+ and X+ go to analog pins; the model works out what analogRead sees from the levels
+ * the sketch drives on the four pins. `x` and `y` are fractions of the panel (0–1); `touched`
+ * says whether anything presses on it.
+ *
+ * Known limits: the sheets are ideal linear resistors (real panels are 1–2 % non-linear) and
+ * the reading settles at once (a real panel needs a few µs after switching); the ADC input
+ * current is ignored; an untouched sheet reads 0 V, as with the usual pull-down; touch pressure
+ * (the Z reading) is not modelled.
+ */
+export class TouchPanel {
+  x = 0.5;
+  y = 0.5;
+  touched = false;
+
+  constructor(
+    private readonly runner: ModelRunner,
+    private readonly pins: { xp?: ArduinoPin; xm?: ArduinoPin; yp?: ArduinoPin; ym?: ArduinoPin },
+  ) {
+    const { xp, yp } = pins;
+    if (yp && runner.adcChannel(yp) !== undefined) runner.setAnalog(yp, () => this.read("x"));
+    if (xp && runner.adcChannel(xp) !== undefined) runner.setAnalog(xp, () => this.read("y"));
+  }
+
+  get drives(): ArduinoPin[] {
+    return [this.pins.xp, this.pins.yp].filter((p): p is ArduinoPin => p !== undefined);
+  }
+
+  /** Level a pin is driven to: 1 HIGH, 0 LOW, undefined while it is an input. */
+  private level(pin: ArduinoPin | undefined): number | undefined {
+    if (!pin || !this.runner.isOutput(pin)) return undefined;
+    return this.runner.readPin(pin) ? 1 : 0;
+  }
+
+  /** Volts on the sense electrode while the other sheet carries a gradient. */
+  private read(axis: "x" | "y"): number {
+    const [hi, lo] = axis === "x" ? [this.pins.xp, this.pins.xm] : [this.pins.yp, this.pins.ym];
+    const a = this.level(hi),
+      b = this.level(lo);
+    if (!this.touched || a === undefined || b === undefined) return 0;
+    const f = clamp(axis === "x" ? this.x : this.y, 0, 1);
+    return 5 * (b + (a - b) * f);
+  }
+}

@@ -1,0 +1,340 @@
+{
+  "about": "The rear driver (drv2) is not wired: only the front wheels drive, and with two mecanum wheels the car cannot strafe straight. It drifts and turns.",
+  "expect": "fail",
+  "failing": ["The car stops in the corner zone"],
+  "reasonIncludes": [],
+  "warnings": [],
+  "project": {
+    "version": 1,
+    "board": "arduino-uno",
+    "parts": [
+      {
+        "id": "uno",
+        "type": "arduino-uno",
+        "x": 0,
+        "y": 220,
+        "rotation": 0,
+        "props": {}
+      },
+      {
+        "id": "drv1",
+        "type": "l298n",
+        "x": 230,
+        "y": 0,
+        "rotation": 0,
+        "props": {
+          "enaJumper": false,
+          "enbJumper": false
+        }
+      },
+      {
+        "id": "drv2",
+        "type": "l298n",
+        "x": 480,
+        "y": 0,
+        "rotation": 0,
+        "props": {
+          "enaJumper": false,
+          "enbJumper": false
+        }
+      }
+    ],
+    "wires": [
+      {
+        "id": "w1",
+        "from": {
+          "part": "drv1",
+          "pin": "ENA"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "9"
+        },
+        "color": "green",
+        "points": []
+      },
+      {
+        "id": "w2",
+        "from": {
+          "part": "drv1",
+          "pin": "IN1"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "8"
+        },
+        "color": "blue",
+        "points": []
+      },
+      {
+        "id": "w3",
+        "from": {
+          "part": "drv1",
+          "pin": "IN2"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "7"
+        },
+        "color": "orange",
+        "points": []
+      },
+      {
+        "id": "w4",
+        "from": {
+          "part": "drv1",
+          "pin": "IN3"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "5"
+        },
+        "color": "yellow",
+        "points": []
+      },
+      {
+        "id": "w5",
+        "from": {
+          "part": "drv1",
+          "pin": "IN4"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "4"
+        },
+        "color": "white",
+        "points": []
+      },
+      {
+        "id": "w6",
+        "from": {
+          "part": "drv1",
+          "pin": "ENB"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "3"
+        },
+        "color": "purple",
+        "points": []
+      },
+      {
+        "id": "w7",
+        "from": {
+          "part": "drv1",
+          "pin": "12V"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "VIN"
+        },
+        "color": "red",
+        "points": []
+      },
+      {
+        "id": "w8",
+        "from": {
+          "part": "drv1",
+          "pin": "GND"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "GND.1"
+        },
+        "color": "black",
+        "points": []
+      }
+    ],
+    "code": "// Mecanum car: four wheels with 45-degree rollers can drive in any direction without turning.\n// Two L298N drivers: drv1 runs the front wheels (A left, B right), drv2 the rear wheels.\n// The sketch drives forward 40 cm, then strafes 40 cm to the left and stops at the corner.\n\n// One wheel: the driver's enable pin (PWM speed) and its two direction pins.\nstruct Wheel { int en, in1, in2; };\nWheel FL = {9, 8, 7}, FR = {3, 5, 4}, RL = {10, 12, 13}, RR = {11, A0, A1};\n\nvoid wheel(Wheel w, int speed) {\n  digitalWrite(w.in1, speed >= 0 ? HIGH : LOW);\n  digitalWrite(w.in2, speed >= 0 ? LOW : HIGH);\n  analogWrite(w.en, constrain(abs(speed), 0, 255));\n}\n\n// Mecanum inverse kinematics: vx forward, vy to the left, w turning left (counter-clockwise),\n// each -255..255. Every wheel adds the three motions with its own signs.\nvoid drive(int vx, int vy, int w) {\n  wheel(FL, vx - vy - w);\n  wheel(FR, vx + vy + w);\n  wheel(RL, vx + vy - w);\n  wheel(RR, vx - vy + w);\n}\n\nvoid setup() {\n  Serial.begin(115200);\n  Wheel all[] = {FL, FR, RL, RR};\n  for (Wheel w : all) {\n    pinMode(w.en, OUTPUT);\n    pinMode(w.in1, OUTPUT);\n    pinMode(w.in2, OUTPUT);\n  }\n}\n\n// At 150 of 255 the car covers about 0.4 m in 1.5 s (see the lesson's calculation).\nconst int SPEED = 150;\nconst unsigned long LEG_MS = 1500;\n\nvoid loop() {\n  Serial.println(\"forward\");\n  drive(SPEED, 0, 0);\n  delay(LEG_MS);\n  Serial.println(\"strafe left\");\n  drive(0, SPEED, 0);\n  delay(LEG_MS);\n  Serial.println(\"stop\");\n  drive(0, 0, 0);\n  while (true) {}  // done\n}\n",
+    "robot": {
+      "version": 2,
+      "name": "Mecanum car",
+      "bodies": [
+        {
+          "id": "chassis",
+          "at": [0, 0, 0],
+          "parts": [
+            {
+              "id": "plate",
+              "part": "chassis-4wd",
+              "at": [0, 0, 0],
+              "rot": [0, 0, 0]
+            },
+            {
+              "id": "motor-fl",
+              "part": "motor-jga25",
+              "at": [0.075, -0.016, -0.045],
+              "rot": [0, 90, 0]
+            },
+            {
+              "id": "motor-fr",
+              "part": "motor-jga25",
+              "at": [0.075, -0.016, 0.045],
+              "rot": [0, -90, 0]
+            },
+            {
+              "id": "motor-rl",
+              "part": "motor-jga25",
+              "at": [-0.075, -0.016, -0.045],
+              "rot": [0, 90, 0]
+            },
+            {
+              "id": "motor-rr",
+              "part": "motor-jga25",
+              "at": [-0.075, -0.016, 0.045],
+              "rot": [0, -90, 0]
+            },
+            {
+              "id": "pack",
+              "part": "battery-18650-2s",
+              "at": [0, 0.048, 0],
+              "rot": [0, 0, 0]
+            },
+            {
+              "id": "uno",
+              "part": "board-uno",
+              "at": [0.06, 0.0365, 0],
+              "rot": [0, 0, 0]
+            }
+          ],
+          "custom": []
+        },
+        {
+          "id": "fl",
+          "at": [0.075, -0.016, -0.09],
+          "parts": [
+            {
+              "id": "wheel-fl",
+              "part": "wheel-mecanum-60-right",
+              "at": [0, 0, 0],
+              "rot": [0, 0, 0]
+            }
+          ],
+          "custom": []
+        },
+        {
+          "id": "fr",
+          "at": [0.075, -0.016, 0.09],
+          "parts": [
+            {
+              "id": "wheel-fr",
+              "part": "wheel-mecanum-60-left",
+              "at": [0, 0, 0],
+              "rot": [0, 0, 0]
+            }
+          ],
+          "custom": []
+        },
+        {
+          "id": "rl",
+          "at": [-0.075, -0.016, -0.09],
+          "parts": [
+            {
+              "id": "wheel-rl",
+              "part": "wheel-mecanum-60-left",
+              "at": [0, 0, 0],
+              "rot": [0, 0, 0]
+            }
+          ],
+          "custom": []
+        },
+        {
+          "id": "rr",
+          "at": [-0.075, -0.016, 0.09],
+          "parts": [
+            {
+              "id": "wheel-rr",
+              "part": "wheel-mecanum-60-right",
+              "at": [0, 0, 0],
+              "rot": [0, 0, 0]
+            }
+          ],
+          "custom": []
+        }
+      ],
+      "joints": [
+        {
+          "id": "fl",
+          "type": "revolute",
+          "parent": "chassis",
+          "child": "fl",
+          "anchor": [0.075, -0.016, -0.09],
+          "axis": [0, 0, -1],
+          "drive": {
+            "motor": "motor-fl",
+            "input": "drv1:A"
+          }
+        },
+        {
+          "id": "fr",
+          "type": "revolute",
+          "parent": "chassis",
+          "child": "fr",
+          "anchor": [0.075, -0.016, 0.09],
+          "axis": [0, 0, -1],
+          "drive": {
+            "motor": "motor-fr",
+            "input": "drv1:B"
+          }
+        },
+        {
+          "id": "rl",
+          "type": "revolute",
+          "parent": "chassis",
+          "child": "rl",
+          "anchor": [-0.075, -0.016, -0.09],
+          "axis": [0, 0, -1],
+          "drive": {
+            "motor": "motor-rl",
+            "input": "drv2:A"
+          }
+        },
+        {
+          "id": "rr",
+          "type": "revolute",
+          "parent": "chassis",
+          "child": "rr",
+          "anchor": [-0.075, -0.016, 0.09],
+          "axis": [0, 0, -1],
+          "drive": {
+            "motor": "motor-rr",
+            "input": "drv2:B"
+          }
+        }
+      ],
+      "sensors": [],
+      "battery": {
+        "part": "pack"
+      }
+    },
+    "world": {
+      "version": 1,
+      "name": "Corner run",
+      "floor": {
+        "kind": "flat",
+        "size": [3, 3],
+        "lines": [
+          {
+            "points": [
+              [0, 0],
+              [0.54, 0],
+              [0.54, -0.51]
+            ],
+            "width": 0.019
+          }
+        ]
+      },
+      "goals": [
+        {
+          "id": "corner",
+          "center": [0.54, -0.51],
+          "radius": 0.12
+        }
+      ],
+      "spawn": {
+        "position": [0, 0],
+        "heading": 0
+      }
+    }
+  }
+}

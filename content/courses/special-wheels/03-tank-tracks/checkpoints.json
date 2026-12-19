@@ -1,0 +1,51 @@
+{
+  "runMs": 7000,
+  "rules": [
+    {
+      "type": "reachZone",
+      "zone": "top",
+      "stay": true,
+      "label": "The tank parks on top of the ramp"
+    },
+    {
+      "type": "maxTilt",
+      "maxDeg": 25,
+      "label": "The tank never tips over"
+    }
+  ],
+  "world": {
+    "version": 1,
+    "name": "Ramp yard",
+    "floor": {
+      "kind": "flat",
+      "size": [4, 3]
+    },
+    "ramps": [
+      {
+        "position": [0.8, 0],
+        "length": 0.75,
+        "width": 0.5,
+        "height": 0.2
+      }
+    ],
+    "obstacles": [
+      {
+        "shape": "box",
+        "size": [0.5, 0.2, 0.5],
+        "position": [1.425, 0.1, 0],
+        "color": "#a8a29e"
+      }
+    ],
+    "goals": [
+      {
+        "id": "top",
+        "center": [1.3, 0],
+        "halfSize": [0.25, 0.25]
+      }
+    ],
+    "spawn": {
+      "position": [0, 0],
+      "heading": 0
+    }
+  }
+}

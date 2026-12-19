@@ -1,0 +1,51 @@
+{
+  "runMs": 10000,
+  "world": {
+    "version": 1,
+    "name": "Bike track",
+    "floor": {
+      "kind": "flat",
+      "size": [20, 8],
+      "lines": [
+        {
+          "points": [
+            [-3, 0],
+            [8, 0]
+          ],
+          "width": 0.019
+        }
+      ]
+    },
+    "goals": [
+      {
+        "id": "finish",
+        "center": [2, 0],
+        "halfSize": [0.3, 1.5]
+      }
+    ],
+    "spawn": {
+      "position": [-3, 0],
+      "heading": 0
+    }
+  },
+  "rules": [
+    {
+      "type": "partConnected",
+      "part": "servo1",
+      "pin": "PWM",
+      "toNet": "uno:9",
+      "label": "The steering servo's signal goes to pin 9"
+    },
+    {
+      "type": "maxTilt",
+      "maxDeg": 10,
+      "fromMs": 500,
+      "label": "The bike stays upright (under 10° of lean)"
+    },
+    {
+      "type": "reachZone",
+      "zone": "finish",
+      "label": "The bike crosses the finish line 5 m ahead"
+    }
+  ]
+}

@@ -193,12 +193,16 @@ const worldRules = [
     fromMs: Ms.default(0),
     toMs: PositiveMs.optional(),
   }),
-  /** Pitch and roll stay within ±`maxDeg` after `fromMs`. */
+  /**
+   * Pitch and roll stay within ±`maxDeg` after `fromMs`: of the chassis, or of robot body
+   * `body` (a balanced pendulum rod, a ball-on-plate's plate) measured from upright.
+   */
   z.object({
     ...base,
     type: z.literal("maxTilt"),
     maxDeg: z.number().finite().positive().max(180),
     fromMs: Ms.optional(),
+    body: Id.optional(),
   }),
   /**
    * From `fromMs` to the end (at least `minMs` of it), the robot stays within `radius` m of
@@ -601,7 +605,9 @@ export function describeCheckpoint(rule: Checkpoint): string {
     case "holdAltitude":
       return `The robot holds ${rule.altitude} m ± ${rule.tolerance} m`;
     case "maxTilt":
-      return `The robot never tilts more than ${rule.maxDeg}°`;
+      return rule.body
+        ? `"${rule.body}" never tilts more than ${rule.maxDeg}°`
+        : `The robot never tilts more than ${rule.maxDeg}°`;
     case "hover":
       return `The robot hovers at ${rule.altitude} m within ${rule.radius} m of its spot`;
     case "passGates":

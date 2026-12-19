@@ -1,0 +1,36 @@
+{
+  "runMs": 30000,
+  "world": {
+    "version": 1,
+    "name": "Balance floor",
+    "floor": {
+      "kind": "flat",
+      "size": [4, 4]
+    },
+    "goals": [
+      {
+        "id": "spot",
+        "center": [0, 0],
+        "radius": 0.3
+      }
+    ],
+    "spawn": {
+      "position": [0, 0],
+      "heading": 0
+    }
+  },
+  "rules": [
+    {
+      "type": "maxTilt",
+      "maxDeg": 10,
+      "fromMs": 500,
+      "label": "The robot stays upright (tilt under 10\u00b0)"
+    },
+    {
+      "type": "reachZone",
+      "zone": "spot",
+      "stay": true,
+      "label": "The robot is still on its 30 cm spot at the end"
+    }
+  ]
+}

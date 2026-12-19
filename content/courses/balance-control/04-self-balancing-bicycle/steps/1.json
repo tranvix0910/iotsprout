@@ -1,0 +1,26 @@
+{
+  "runMs": 10,
+  "rules": [
+    {
+      "type": "partConnected",
+      "part": "servo1",
+      "pin": "PWM",
+      "toNet": "uno:9",
+      "label": "The steering servo's signal goes to pin 9"
+    },
+    {
+      "type": "partConnected",
+      "part": "servo1",
+      "pin": "V+",
+      "toNet": "5V",
+      "label": "The steering servo's V+ goes to 5V"
+    },
+    {
+      "type": "partConnected",
+      "part": "servo1",
+      "pin": "GND",
+      "toNet": "GND",
+      "label": "The steering servo's GND goes to GND"
+    }
+  ]
+}

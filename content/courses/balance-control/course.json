@@ -1,0 +1,14 @@
+{
+  "title": "Balance control",
+  "slug": "balance-control",
+  "summary": "Keep an unstable robot upright: model it as an inverted pendulum, fuse an accelerometer and a gyro with complementary and Kalman filters, close the loop with PID, with an LQR view of the gains and a tuning method you can repeat, then balance a bicycle by steering, a robot on a ball, and a ball on a plate.",
+  "level": "intermediate",
+  "lessons": [
+    "01-self-balancing-robot",
+    "02-kalman-filter",
+    "03-cart-pole",
+    "04-self-balancing-bicycle",
+    "05-ballbot",
+    "06-ball-on-plate"
+  ]
+}

@@ -1,0 +1,436 @@
+{
+  "about": "Kp = 1.5: the steering reacts too little. The bike leans, cannot run its wheels back under itself fast enough and drops onto a skid.",
+  "expect": "fail",
+  "failing": ["The bike stays upright (under 10° of lean)"],
+  "reasonIncludes": ["tilted"],
+  "warnings": [],
+  "project": {
+    "version": 1,
+    "board": "arduino-uno",
+    "parts": [
+      {
+        "id": "uno",
+        "type": "arduino-uno",
+        "x": 0,
+        "y": 220,
+        "rotation": 0,
+        "props": {}
+      },
+      {
+        "id": "tb1",
+        "type": "tb6612",
+        "x": 260,
+        "y": 0,
+        "rotation": 0,
+        "props": {}
+      },
+      {
+        "id": "servo1",
+        "type": "servo",
+        "x": 460,
+        "y": 0,
+        "rotation": 0,
+        "props": {}
+      },
+      {
+        "id": "imu1",
+        "type": "mpu6050",
+        "x": 460,
+        "y": 160,
+        "rotation": 0,
+        "props": {}
+      }
+    ],
+    "wires": [
+      {
+        "id": "w1",
+        "from": {
+          "part": "tb1",
+          "pin": "PWMA"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "5"
+        },
+        "color": "green",
+        "points": []
+      },
+      {
+        "id": "w2",
+        "from": {
+          "part": "tb1",
+          "pin": "AIN1"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "7"
+        },
+        "color": "blue",
+        "points": []
+      },
+      {
+        "id": "w3",
+        "from": {
+          "part": "tb1",
+          "pin": "AIN2"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "8"
+        },
+        "color": "orange",
+        "points": []
+      },
+      {
+        "id": "w4",
+        "from": {
+          "part": "tb1",
+          "pin": "STBY"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "4"
+        },
+        "color": "purple",
+        "points": []
+      },
+      {
+        "id": "w5",
+        "from": {
+          "part": "tb1",
+          "pin": "VM"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "VIN"
+        },
+        "color": "red",
+        "points": []
+      },
+      {
+        "id": "w6",
+        "from": {
+          "part": "tb1",
+          "pin": "VCC"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "5V"
+        },
+        "color": "red",
+        "points": []
+      },
+      {
+        "id": "w7",
+        "from": {
+          "part": "tb1",
+          "pin": "GND.1"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "GND.1"
+        },
+        "color": "black",
+        "points": []
+      },
+      {
+        "id": "w8",
+        "from": {
+          "part": "servo1",
+          "pin": "PWM"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "9"
+        },
+        "color": "orange",
+        "points": []
+      },
+      {
+        "id": "w9",
+        "from": {
+          "part": "servo1",
+          "pin": "V+"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "5V"
+        },
+        "color": "red",
+        "points": []
+      },
+      {
+        "id": "w10",
+        "from": {
+          "part": "servo1",
+          "pin": "GND"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "GND.2"
+        },
+        "color": "black",
+        "points": []
+      },
+      {
+        "id": "w11",
+        "from": {
+          "part": "imu1",
+          "pin": "VCC"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "5V"
+        },
+        "color": "red",
+        "points": []
+      },
+      {
+        "id": "w12",
+        "from": {
+          "part": "imu1",
+          "pin": "GND"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "GND.2"
+        },
+        "color": "black",
+        "points": []
+      },
+      {
+        "id": "w13",
+        "from": {
+          "part": "imu1",
+          "pin": "SDA"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "A4"
+        },
+        "color": "blue",
+        "points": []
+      },
+      {
+        "id": "w14",
+        "from": {
+          "part": "imu1",
+          "pin": "SCL"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "A5"
+        },
+        "color": "yellow",
+        "points": []
+      }
+    ],
+    "code": "// Self-balancing bicycle: a bike stays up by steering into its fall, as a rider does. Leaning\n// right, steer right: the wheels run back under the frame and lift it up again. The MPU6050\n// gives the lean, a PD loop on the lean turns the steering servo, and a slow loop on the\n// heading leans the bike a little to steer it back onto its course.\n#include <Wire.h>\n#include <Servo.h>\n\nconst byte MPU = 0x68;\n// TB6612FNG channel A drives the rear wheel: PWMA 5, AIN1 7, AIN2 8, STBY 4.\nconst int PWMA = 5, AIN1 = 7, AIN2 = 8, STBY = 4;\nconst int STEER_PIN = 9;  // the MG90S steering servo\nconst int SPEED = 150;    // rear wheel PWM: about 0.9 m/s\n\n// Gains: steering degrees per degree of lean, per degree per second of lean rate, and degrees\n// of wanted lean per degree of heading error.\nfloat KP = 1.5, KD = 0.4, KH = 0.3;\n// Complementary filter. While the bike turns, the accelerometer also feels the turn's\n// centripetal acceleration and reads a false lean, so trust the gyro more than on a robot\n// that stands still: 99.5%, a time constant of 1 s.\nconst float ALPHA = 0.995;\nconst unsigned long DT_US = 5000;  // 200 Hz\n\nServo steer;\nfloat roll = 0, heading = 0, biasX = 0, biasZ = 0;\nunsigned long last = 0;\n\nint16_t read16() { return Wire.read() << 8 | Wire.read(); }\n\n// Lean from the accelerometer (degrees, right side down positive), lean rate and turn rate\n// (degrees per second, turning left positive) from the gyro.\nvoid readImu(float &accRoll, float &rollRate, float &yawRate) {\n  Wire.beginTransmission(MPU);\n  Wire.write(0x3B);\n  Wire.endTransmission(false);\n  Wire.requestFrom(MPU, (byte)14);\n  int16_t ax = read16(), ay = read16(), az = read16();\n  read16();  // temperature\n  int16_t gx = read16();\n  read16();  // gyro y\n  int16_t gz = read16();\n  (void)ax;\n  accRoll = atan2((float)ay, (float)az) * 180 / PI;\n  rollRate = gx / 131.0;\n  yawRate = gz / 131.0;\n}\n\nvoid setSteer(float deg) {\n  deg = constrain(deg, -30, 30);  // the fork's end stops\n  // Servo.h: 544 us is 0 degrees, 2400 us is 180; 90 degrees (1472 us) is straight ahead.\n  steer.writeMicroseconds(1472 + deg * (2400 - 544) / 180.0);\n}\n\nvoid setup() {\n  Serial.begin(115200);\n  pinMode(PWMA, OUTPUT);\n  pinMode(AIN1, OUTPUT);\n  pinMode(AIN2, OUTPUT);\n  pinMode(STBY, OUTPUT);\n  digitalWrite(STBY, HIGH);\n  steer.attach(STEER_PIN);\n  setSteer(0);\n  Wire.begin();\n  Wire.setClock(400000);\n  Wire.beginTransmission(MPU);\n  Wire.write(0x6B);\n  Wire.write(0);  // wake up\n  Wire.endTransmission();\n  // Measure the gyro's bias while the bike stands still, then ride off.\n  float a, r, y, sx = 0, sz = 0;\n  for (int i = 0; i < 50; i++) {\n    readImu(a, r, y);\n    sx += r;\n    sz += y;\n    delay(1);\n  }\n  biasX = sx / 50;\n  biasZ = sz / 50;\n  readImu(a, r, y);\n  roll = a;\n  digitalWrite(AIN1, HIGH);\n  digitalWrite(AIN2, LOW);\n  analogWrite(PWMA, SPEED);\n  last = micros();\n}\n\nvoid loop() {\n  if (micros() - last < DT_US) return;\n  last += DT_US;\n  float dt = DT_US / 1e6;\n\n  float accRoll, rollRate, yawRate;\n  readImu(accRoll, rollRate, yawRate);\n  rollRate -= biasX;\n  yawRate -= biasZ;\n  roll = ALPHA * (roll + rollRate * dt) + (1 - ALPHA) * accRoll;\n  heading += yawRate * dt;  // degrees turned left since the start\n\n  // Turned left of the course: lean right a little, and the lean loop steers right.\n  float wantRoll = KH * heading;\n  setSteer(-(KP * (roll - wantRoll) + KD * rollRate));\n\n  static int n = 0;\n  if (++n % 40 == 0) {\n    Serial.print(\"roll \");\n    Serial.print(roll, 2);\n    Serial.print(\" heading \");\n    Serial.println(heading, 1);\n  }\n}\n",
+    "robot": {
+      "version": 2,
+      "name": "Self-balancing bicycle",
+      "bodies": [
+        {
+          "id": "frame",
+          "at": [0, 0, 0],
+          "parts": [
+            {
+              "id": "bike",
+              "part": "chassis-bike",
+              "at": [0, 0, 0],
+              "rot": [0, 0, 0]
+            },
+            {
+              "id": "motor",
+              "part": "motor-n20",
+              "at": [-0.1, 0, 0.012],
+              "rot": [0, -90, 0]
+            },
+            {
+              "id": "steer",
+              "part": "servo-mg90s",
+              "at": [0.06, 0.093, 0],
+              "rot": [0, 0, 0]
+            },
+            {
+              "id": "uno",
+              "part": "board-uno",
+              "at": [-0.02, 0.0915, 0],
+              "rot": [0, 90, 0]
+            },
+            {
+              "id": "imu",
+              "part": "module-mpu6050",
+              "at": [0.025, 0.083, 0],
+              "rot": [0, 0, 0]
+            },
+            {
+              "id": "pack",
+              "part": "battery-18650-2s",
+              "at": [0, 0.2, 0.003],
+              "rot": [0, 0, 0]
+            }
+          ],
+          "custom": [
+            {
+              "shape": "box",
+              "size": [0.01, 0.11, 0.01],
+              "at": [0, 0.135, 0],
+              "rot": [0, 0, 0],
+              "color": "#c0392b",
+              "collide": true,
+              "weight": 1,
+              "mass": 0.02
+            },
+            {
+              "shape": "box",
+              "size": [0.006, 0.006, 0.12],
+              "at": [-0.04, -0.01, 0],
+              "rot": [0, 0, 0],
+              "color": "#e5e7eb",
+              "collide": true,
+              "weight": 1,
+              "mass": 0.004
+            },
+            {
+              "shape": "box",
+              "size": [0.03, 0.006, 0.01],
+              "at": [-0.04, -0.016, -0.06],
+              "rot": [0, 0, 0],
+              "color": "#e5e7eb",
+              "collide": true,
+              "weight": 1,
+              "mass": 0.003,
+              "friction": 0
+            },
+            {
+              "shape": "box",
+              "size": [0.03, 0.006, 0.01],
+              "at": [-0.04, -0.016, 0.06],
+              "rot": [0, 0, 0],
+              "color": "#e5e7eb",
+              "collide": true,
+              "weight": 1,
+              "mass": 0.003,
+              "friction": 0
+            }
+          ]
+        },
+        {
+          "id": "fork",
+          "at": [0.11, 0.068, 0],
+          "parts": [
+            {
+              "id": "forkPart",
+              "part": "fork-bike",
+              "at": [0, 0, 0],
+              "rot": [0, 0, 0]
+            }
+          ],
+          "custom": []
+        },
+        {
+          "id": "rear",
+          "at": [-0.1, 0, 0],
+          "parts": [
+            {
+              "id": "wheelR",
+              "part": "wheel-bike-70",
+              "at": [0, 0, 0],
+              "rot": [0, 0, 0]
+            }
+          ],
+          "custom": []
+        },
+        {
+          "id": "front",
+          "at": [0.11, 0, 0],
+          "parts": [
+            {
+              "id": "wheelF",
+              "part": "wheel-bike-70",
+              "at": [0, 0, 0],
+              "rot": [0, 0, 0]
+            }
+          ],
+          "custom": []
+        }
+      ],
+      "joints": [
+        {
+          "id": "rear",
+          "type": "revolute",
+          "parent": "frame",
+          "child": "rear",
+          "anchor": [-0.1, 0, 0],
+          "axis": [0, 0, -1],
+          "drive": {
+            "motor": "motor",
+            "input": "tb1:A"
+          }
+        },
+        {
+          "id": "steer",
+          "type": "revolute",
+          "parent": "frame",
+          "child": "fork",
+          "anchor": [0.11, 0.068, 0],
+          "axis": [0, 1, 0],
+          "drive": {
+            "motor": "steer",
+            "input": "servo1"
+          }
+        },
+        {
+          "id": "front",
+          "type": "revolute",
+          "parent": "fork",
+          "child": "front",
+          "anchor": [0.11, 0, 0],
+          "axis": [0, 0, -1]
+        }
+      ],
+      "sensors": [
+        {
+          "part": "imu1",
+          "kind": "imu",
+          "position": [0.025, 0.083, 0],
+          "yaw": 0,
+          "pitch": 0,
+          "noise": 1
+        }
+      ],
+      "battery": {
+        "part": "pack"
+      }
+    },
+    "world": {
+      "version": 1,
+      "name": "Bike track",
+      "floor": {
+        "kind": "flat",
+        "size": [20, 8],
+        "lines": [
+          {
+            "points": [
+              [-3, 0],
+              [8, 0]
+            ],
+            "width": 0.019
+          }
+        ]
+      },
+      "goals": [
+        {
+          "id": "finish",
+          "center": [2, 0],
+          "halfSize": [0.3, 1.5]
+        }
+      ],
+      "spawn": {
+        "position": [-3, 0],
+        "heading": 0
+      }
+    }
+  }
+}

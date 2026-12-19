@@ -391,3 +391,26 @@ describe("RPLIDAR A1 (Slamtec protocol LR001)", () => {
     expect(l.scanning).toBe(false);
   });
 });
+
+describe("4-wire resistive touch panel", () => {
+  it("reads x and y as the voltage at the touch point, and 0 with nothing touching", () => {
+    const runner = runFixture("touch_panel");
+    const out = collectSerial(runner);
+    const panel = attachModel(runner, "touch-panel", {
+      pins: { "X+": "A0", "Y+": "A1", "X-": "D8", "Y-": "D9" },
+      props: { x: 0.25, y: 0.8, touched: true },
+    })!;
+    runner.runFor(120);
+    // x · 1023 and y · 1023 (the sheet is a linear voltage divider from the LOW to the HIGH edge).
+    const [x, y] = nums(last(out));
+    expect(x).toBeCloseTo(0.25 * 1023, -1);
+    expect(y).toBeCloseTo(0.8 * 1023, -1);
+    panel.input!("x", 0.9);
+    panel.input!("touched", true);
+    runner.runFor(120);
+    expect(nums(last(out))[0]).toBeCloseTo(0.9 * 1023, -1);
+    panel.input!("touched", false);
+    runner.runFor(120);
+    expect(nums(last(out))).toEqual([0, 0]);
+  });
+});

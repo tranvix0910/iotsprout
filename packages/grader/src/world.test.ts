@@ -646,7 +646,7 @@ describe("world rules", { timeout: 30_000 }, () => {
       [hx, hz + side],
     ];
     const pulse = (deg: number) => 544 + (deg / 180) * 1856;
-    const square = (short = 1): InputEvent[] => {
+    const square = (short = 1, liftSecond = false): InputEvent[] => {
       const ev: InputEvent[] = [{ step: 0, id: "servo1", value: pulse(PLOTTER.down) }];
       let t = 300;
       const n = side * 5000;
@@ -654,8 +654,15 @@ describe("world rules", { timeout: 30_000 }, () => {
         for (let i = 1; i <= Math.abs(to - from); i++)
           ev.push({ step: (t += 2), id, value: from + Math.sign(to - from) * i });
       };
+      // Lift or lower the pen, then wait for the servo to settle.
+      const pen = (deg: number) => {
+        ev.push({ step: (t += 300), id: "servo1", value: pulse(deg) });
+        t += 300;
+      };
       leg("drvX", 0, n);
+      if (liftSecond) pen(PLOTTER.up);
       leg("drvY", 0, n * short);
+      if (liftSecond) pen(PLOTTER.down);
       leg("drvX", n, 0);
       leg("drvY", n * short, 0);
       return ev;
@@ -677,6 +684,10 @@ describe("world rules", { timeout: 30_000 }, () => {
     const bad = await one({ robot: xyPlotter(), world, rule, ms: 2200, inputs: square(0.5) });
     expect(bad.passed).toBe(false);
     expect(bad.reason).toMatch(/on the target shape|covers only/);
+    // The pen lifted over the second side: the gap between strokes is not ink.
+    const gap = await one({ robot: xyPlotter(), world, rule, ms: 3500, inputs: square(1, true) });
+    expect(gap.passed).toBe(false);
+    expect(gap.reason).toMatch(/covers only/);
     const none = await one({ robot: xyPlotter(), world, rule: { ...rule, tool: "laser" }, ms: 10 });
     expect(none.reason).toContain('no tool "laser"');
   });

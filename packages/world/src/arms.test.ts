@@ -335,7 +335,12 @@ describe("conveyor", () => {
     const w = new World(sortingConveyor(), floor({ movables: [block(-0.2)] }));
     w.run(200);
     w.setInput("l298n1:A", 0.5);
-    w.run(1500);
+    // While it slips, friction alone speeds the block up: at most μ·g·t (0.7 × 9.81 × 10 ms).
+    w.run(10);
+    const early = w.bodies.get("b-0.2")!.linvel().x;
+    expect(early).toBeLessThan(0.7 * 9.81 * 0.01 * 1.05);
+    expect(early).toBeGreaterThan(0.7 * 9.81 * 0.01 * 0.7);
+    w.run(1490);
     const v = w.bodies.get("b-0.2")!.linvel().x;
     // JGA25 at half of 12 V with almost no load: half its 29.3 rad/s no-load speed × 15 mm.
     expect(v).toBeCloseTo(0.5 * 29.32 * 0.015, 1);

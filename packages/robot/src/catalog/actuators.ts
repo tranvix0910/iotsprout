@@ -552,6 +552,20 @@ export const GRIPPERS: MechPart[] = [
     travel: 0.04,
   }),
   definePart({
+    id: "gripper-jaw",
+    name: "Gripper jaw (rubber pad)",
+    category: "gripper",
+    mass: 0.006,
+    geometry: [
+      box([0.02, 0.026, 0.004], [0, 0, 0], { color: ALU }),
+      box([0.018, 0.022, 0.002], [0, 0, 0.003], { color: BLACK, weight: 0.5 }),
+    ],
+    snaps: [snap("slide", [0, 0.013, 0], [0, 1, 0], "mount"), snap("pad", [0, 0, 0.004], [0, 0, 1])],
+    source: "Sliding jaw of a parallel gripper with a rubber pad on its inner face (+z)",
+    // Rubber on PLA or wood: μ ≈ 0.9–1.1 (engineering friction tables).
+    friction: 1.1,
+  }),
+  definePart({
     id: "gripper-claw-sg90",
     name: "SG90 claw gripper",
     category: "gripper",
@@ -589,6 +603,7 @@ export const GRIPPERS: MechPart[] = [
     geometry: [box([0.06, 0.02, 0.003], [0.03, 0, 0], { color: PLA })],
     snaps: [snap("hub", [0, 0, 0], [0, -1, 0], "horn")],
     source: "Printed pusher paddle for a sorting conveyor",
+    friction: 0.3,
   }),
   definePart({
     id: "launcher-flywheel",
@@ -602,6 +617,15 @@ export const GRIPPERS: MechPart[] = [
     ],
     snaps: [snap("base", [0, -0.015, 0], [0, -1, 0]), snap("muzzle", [0.03, 0, 0], [1, 0, 0])],
     source: "Two-flywheel foam ball launcher with 130-size motors",
+    // 130 motors at 6 V: ~10 000 rpm no-load; a foam ball leaves at about half the rim speed.
+    // 40 mm foam ball, 3 g, sphere drag coefficient 0.47 (Hoerner, "Fluid-Dynamic Drag").
+    launcher: {
+      flywheelRadius: 0.02,
+      noLoadSpeed: 1047,
+      spinUpS: 0.4,
+      efficiency: 0.5,
+      ball: { radius: 0.02, mass: 0.003, cd: 0.47 },
+    },
   }),
 ];
 
@@ -667,6 +691,8 @@ export const LINEAR: MechPart[] = [
     ],
     source: "Desktop belt conveyor, 500 × 80 mm belt on two 30 mm rollers",
     friction: 1,
+    // Rubber belt on PLA or wood blocks: μ ≈ 0.7.
+    belt: { rollerRadius: 0.015, top: 0.005, friction: 0.7 },
     travel: 0.5,
   }),
   definePart({
@@ -693,6 +719,8 @@ export const LINEAR: MechPart[] = [
       snap("tip", [0.02, -0.05, 0], [0, -1, 0], "sensor"),
     ],
     source: "Plotter pen lift driven by an SG90",
+    // A 0.5 mm fineliner; it inks a surface within 0.3 mm of its tip (it touches the paper).
+    tool: { kind: "pen", width: 0.0008, range: 0.0003 },
   }),
   definePart({
     id: "head-hotend",
@@ -708,6 +736,8 @@ export const LINEAR: MechPart[] = [
       snap("nozzle", [0, -0.028, 0], [0, -1, 0], "sensor"),
     ],
     source: "E3D-style hot end with a 0.4 mm brass nozzle",
+    // A 0.4 mm nozzle lays a line about 0.45 mm wide; it deposits within 0.5 mm of the surface.
+    tool: { kind: "nozzle", width: 0.00045, range: 0.0005 },
   }),
   definePart({
     id: "head-laser",
@@ -723,6 +753,8 @@ export const LINEAR: MechPart[] = [
       snap("lens", [0, -0.045, 0], [0, -1, 0], "sensor"),
     ],
     source: "Diode laser module for desktop engravers",
+    // Focused to about 0.2 mm; it marks the first surface within 10 cm below the lens.
+    tool: { kind: "laser", width: 0.0004, range: 0.1 },
   }),
   definePart({
     id: "spindle-cnc",
@@ -731,13 +763,17 @@ export const LINEAR: MechPart[] = [
     mass: 0.35,
     geometry: [
       cyl(0.021, 0.07, [0, 0, 0], { color: "#7f8c8d" }),
-      cyl(0.004, 0.025, [0, -0.047, 0], { color: ALU }),
+      // The end mill cuts what it touches, so it has no collider: the cutter model marks the
+      // workpiece where the bit is below its surface.
+      cyl(0.004, 0.025, [0, -0.047, 0], { color: ALU, collide: false }),
     ],
     snaps: [
       snap("carriage", [0, 0.035, 0], [0, 1, 0]),
       snap("bit", [0, -0.06, 0], [0, -1, 0], "sensor"),
     ],
     source: "775 brushed spindle with ER11 collet",
+    // A 3.175 mm end mill; a groove shows where the tip is up to 5 mm under the surface.
+    tool: { kind: "cutter", width: 0.0032, range: 0.005 },
   }),
   definePart({
     id: "arm-delta",

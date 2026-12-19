@@ -112,6 +112,11 @@ export const bodySpec = z.object({
   at: vec3.default([0, 0, 0]),
   parts: z.array(partInstance).max(64).default([]),
   custom: z.array(customShape).max(32).default([]),
+  /**
+   * The body cannot rotate, only move: what a parallelogram linkage does for a delta robot's
+   * effector (R8), so its three lower arms can be single rods on ball joints.
+   */
+  fixedRotation: z.boolean().default(false),
 });
 export type BodySpec = z.output<typeof bodySpec>;
 
@@ -146,6 +151,8 @@ export const toolSpec = z.object({
   input: id.optional(),
   threshold: finite.default(0.1),
   on: z.enum(["above", "below"]).default("above"),
+  /** Overrides the catalog's reach, m (a laser pointer dots a wall metres away). */
+  range: finite.positive().max(20).optional(),
 });
 export type ToolSpec = z.output<typeof toolSpec>;
 

@@ -12,6 +12,7 @@ export {
   worldSpec,
   type Gate,
   type Ramp,
+  type Sheet,
   type Signal,
   type WorldSpec,
   type WorldSpecInput,

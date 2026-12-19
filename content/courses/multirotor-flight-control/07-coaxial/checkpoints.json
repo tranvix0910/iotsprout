@@ -1,0 +1,48 @@
+{
+  "runMs": 22000,
+  "rules": [
+    {
+      "type": "partConnected",
+      "part": "servo1",
+      "pin": "PWM",
+      "toNet": "nano:5",
+      "label": "The roll servo's signal goes to D5"
+    },
+    {
+      "type": "partConnected",
+      "part": "servo2",
+      "pin": "PWM",
+      "toNet": "nano:6",
+      "label": "The pitch servo's signal goes to D6"
+    },
+    {
+      "type": "holdAltitude",
+      "altitude": 1,
+      "tolerance": 0.1,
+      "fromMs": 6000,
+      "toMs": 17000,
+      "label": "The coax holds 1 m ± 10 cm"
+    },
+    {
+      "type": "holdHeading",
+      "heading": 0,
+      "tolerance": 10,
+      "fromMs": 3000,
+      "toMs": 8000,
+      "label": "It keeps its nose where it took off (± 10°)"
+    },
+    {
+      "type": "holdHeading",
+      "heading": 90,
+      "tolerance": 10,
+      "fromMs": 14000,
+      "toMs": 17000,
+      "label": "It turns 90° left and holds the new heading (± 10°)"
+    },
+    {
+      "type": "maxTilt",
+      "maxDeg": 15,
+      "label": "It never tilts more than 15°"
+    }
+  ]
+}

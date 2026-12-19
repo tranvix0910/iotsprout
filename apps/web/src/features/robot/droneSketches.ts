@@ -624,7 +624,7 @@ const HEXA_DETECT = `  // A dead motor: the frame keeps tipping toward one arm a
   // for more than the others. Score each motor by how much the tilt points at its arm.
   static unsigned long suspect = 0;
   static int dead = -1;
-  if (dead < 0 && (abs(roll) > 8 || abs(pitch) > 8)) {
+  if (dead < 0 && (abs(roll) > 6 || abs(pitch) > 6)) {
     int worst = 0;
     float best = -1e9;
     for (int i = 0; i < 6; i++) {
@@ -636,7 +636,7 @@ const HEXA_DETECT = `  // A dead motor: the frame keeps tipping toward one arm a
       }
     }
     if (!suspect) suspect = now;
-    if (now - suspect > 150000) {
+    if (now - suspect > 100000) {
       dead = worst;
       // Stop it and the motor opposite (3 arms away): the four left are a balanced quad, and a
       // quad that gives up some yaw authority still holds roll and pitch.

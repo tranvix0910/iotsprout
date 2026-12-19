@@ -1,0 +1,531 @@
+{
+  "warnings": [],
+  "reasonIncludes": [],
+  "about": "No yaw loop: the two props never twist exactly equally, so the coax drifts round and never makes its 90° turn.",
+  "expect": "fail",
+  "failing": ["It turns 90° left and holds the new heading (± 10°)"],
+  "project": {
+    "version": 1,
+    "board": "arduino-nano",
+    "parts": [
+      {
+        "id": "nano",
+        "type": "arduino-nano",
+        "x": 0,
+        "y": 260,
+        "rotation": 0,
+        "props": {}
+      },
+      {
+        "id": "esc1",
+        "type": "esc",
+        "x": 330,
+        "y": 0,
+        "rotation": 0,
+        "props": {
+          "kv": 920,
+          "volts": 11.1
+        }
+      },
+      {
+        "id": "esc2",
+        "type": "esc",
+        "x": 500,
+        "y": 0,
+        "rotation": 0,
+        "props": {
+          "kv": 920,
+          "volts": 11.1
+        }
+      },
+      {
+        "id": "imu1",
+        "type": "mpu6050",
+        "x": 0,
+        "y": 60,
+        "rotation": 0,
+        "props": {}
+      },
+      {
+        "id": "tof1",
+        "type": "vl53l0x",
+        "x": 170,
+        "y": 60,
+        "rotation": 0,
+        "props": {
+          "distance": 100
+        }
+      },
+      {
+        "id": "servo1",
+        "type": "servo",
+        "x": 520,
+        "y": 260,
+        "rotation": 0,
+        "props": {}
+      },
+      {
+        "id": "servo2",
+        "type": "servo",
+        "x": 680,
+        "y": 260,
+        "rotation": 0,
+        "props": {}
+      }
+    ],
+    "wires": [
+      {
+        "id": "w1",
+        "from": {
+          "part": "esc1",
+          "pin": "SIG"
+        },
+        "to": {
+          "part": "nano",
+          "pin": "9"
+        },
+        "color": "orange",
+        "points": []
+      },
+      {
+        "id": "w2",
+        "from": {
+          "part": "esc1",
+          "pin": "GND"
+        },
+        "to": {
+          "part": "nano",
+          "pin": "GND.2"
+        },
+        "color": "black",
+        "points": []
+      },
+      {
+        "id": "w3",
+        "from": {
+          "part": "esc1",
+          "pin": "VBAT"
+        },
+        "to": {
+          "part": "nano",
+          "pin": "VIN"
+        },
+        "color": "red",
+        "points": []
+      },
+      {
+        "id": "w4",
+        "from": {
+          "part": "esc2",
+          "pin": "SIG"
+        },
+        "to": {
+          "part": "nano",
+          "pin": "10"
+        },
+        "color": "orange",
+        "points": []
+      },
+      {
+        "id": "w5",
+        "from": {
+          "part": "esc2",
+          "pin": "GND"
+        },
+        "to": {
+          "part": "nano",
+          "pin": "GND.2"
+        },
+        "color": "black",
+        "points": []
+      },
+      {
+        "id": "w6",
+        "from": {
+          "part": "esc2",
+          "pin": "VBAT"
+        },
+        "to": {
+          "part": "nano",
+          "pin": "VIN"
+        },
+        "color": "red",
+        "points": []
+      },
+      {
+        "id": "w7",
+        "from": {
+          "part": "imu1",
+          "pin": "VCC"
+        },
+        "to": {
+          "part": "nano",
+          "pin": "5V"
+        },
+        "color": "red",
+        "points": []
+      },
+      {
+        "id": "w8",
+        "from": {
+          "part": "imu1",
+          "pin": "GND"
+        },
+        "to": {
+          "part": "nano",
+          "pin": "GND.1"
+        },
+        "color": "black",
+        "points": []
+      },
+      {
+        "id": "w9",
+        "from": {
+          "part": "imu1",
+          "pin": "SDA"
+        },
+        "to": {
+          "part": "nano",
+          "pin": "A4"
+        },
+        "color": "blue",
+        "points": []
+      },
+      {
+        "id": "w10",
+        "from": {
+          "part": "imu1",
+          "pin": "SCL"
+        },
+        "to": {
+          "part": "nano",
+          "pin": "A5"
+        },
+        "color": "yellow",
+        "points": []
+      },
+      {
+        "id": "w11",
+        "from": {
+          "part": "tof1",
+          "pin": "VCC"
+        },
+        "to": {
+          "part": "nano",
+          "pin": "5V"
+        },
+        "color": "red",
+        "points": []
+      },
+      {
+        "id": "w12",
+        "from": {
+          "part": "tof1",
+          "pin": "GND"
+        },
+        "to": {
+          "part": "nano",
+          "pin": "GND.1"
+        },
+        "color": "black",
+        "points": []
+      },
+      {
+        "id": "w13",
+        "from": {
+          "part": "tof1",
+          "pin": "SDA"
+        },
+        "to": {
+          "part": "nano",
+          "pin": "A4"
+        },
+        "color": "blue",
+        "points": []
+      },
+      {
+        "id": "w14",
+        "from": {
+          "part": "tof1",
+          "pin": "SCL"
+        },
+        "to": {
+          "part": "nano",
+          "pin": "A5"
+        },
+        "color": "yellow",
+        "points": []
+      },
+      {
+        "id": "w15",
+        "from": {
+          "part": "servo1",
+          "pin": "PWM"
+        },
+        "to": {
+          "part": "nano",
+          "pin": "5"
+        },
+        "color": "orange",
+        "points": []
+      },
+      {
+        "id": "w16",
+        "from": {
+          "part": "servo1",
+          "pin": "V+"
+        },
+        "to": {
+          "part": "nano",
+          "pin": "5V"
+        },
+        "color": "red",
+        "points": []
+      },
+      {
+        "id": "w17",
+        "from": {
+          "part": "servo1",
+          "pin": "GND"
+        },
+        "to": {
+          "part": "nano",
+          "pin": "GND.2"
+        },
+        "color": "black",
+        "points": []
+      },
+      {
+        "id": "w18",
+        "from": {
+          "part": "servo2",
+          "pin": "PWM"
+        },
+        "to": {
+          "part": "nano",
+          "pin": "6"
+        },
+        "color": "orange",
+        "points": []
+      },
+      {
+        "id": "w19",
+        "from": {
+          "part": "servo2",
+          "pin": "V+"
+        },
+        "to": {
+          "part": "nano",
+          "pin": "5V"
+        },
+        "color": "red",
+        "points": []
+      },
+      {
+        "id": "w20",
+        "from": {
+          "part": "servo2",
+          "pin": "GND"
+        },
+        "to": {
+          "part": "nano",
+          "pin": "GND.2"
+        },
+        "color": "black",
+        "points": []
+      }
+    ],
+    "code": "// Coaxial drone: hover at 1 m without turning, then yaw 90 degrees left, land.\n// Upper rotor (CCW) on D9, lower rotor (CW) on D10. The lower motor hangs on a two-servo\n// gimbal: roll servo on D5, pitch servo on D6, 90 degrees is straight.\n#include <Wire.h>\n#include <Servo.h>\n\n// A PID controller's gains and its running integral. Declared first: the Arduino IDE puts the\n// prototypes of every function near the top of the sketch, and pidStep() below needs the type.\nstruct Pid {\n  float kp, ki, kd, iMax;\n  float i;\n};\n\n// ---------- MPU6050 (I2C address 0x68): raw registers, no library ----------\nconst uint8_t MPU = 0x68;\n\nvoid mpuWrite(uint8_t reg, uint8_t v) {\n  Wire.beginTransmission(MPU);\n  Wire.write(reg);\n  Wire.write(v);\n  Wire.endTransmission();\n}\n\nvoid mpuBegin() {\n  mpuWrite(0x6B, 0);     // PWR_MGMT_1: wake up\n  mpuWrite(0x1B, 0x08);  // GYRO_CONFIG: +-500 deg/s, 65.5 counts per deg/s\n  mpuWrite(0x1C, 0x10);  // ACCEL_CONFIG: +-8 g, 4096 counts per g\n}\n\nfloat ax, ay, az;  // acceleration, g (chip axes)\nfloat gx, gy, gz;  // rotation rate, deg/s (chip axes)\n\nvoid mpuRead() {\n  Wire.beginTransmission(MPU);\n  Wire.write(0x3B);  // ACCEL_XOUT_H: 14 bytes of accel, temperature, gyro\n  Wire.endTransmission(false);\n  Wire.requestFrom(MPU, (uint8_t)14);\n  int16_t v[7];\n  for (int i = 0; i < 7; i++) {\n    uint8_t hi = Wire.read();\n    uint8_t lo = Wire.read();\n    v[i] = (int16_t)((hi << 8) | lo);\n  }\n  ax = v[0] / 4096.0;\n  ay = v[1] / 4096.0;\n  az = v[2] / 4096.0;\n  gx = v[4] / 65.5;\n  gy = v[5] / 65.5;\n  gz = v[6] / 65.5;\n}\n\n// Gyro offsets, measured while the drone sits still before arming.\nfloat gx0 = 0, gy0 = 0, gz0 = 0;\nfloat roll = 0, pitch = 0;          // degrees, right side down and nose up positive\n\nvoid calibrateGyro() {\n  // Wait until it is still: a gyro offset measured while the frame settles would be wrong for\n  // the whole flight (flight controllers refuse to arm while you move the drone, for this).\n  float last = 0;\n  for (int quiet = 0; quiet < 50;) {\n    mpuRead();\n    quiet = fabs(gx - last) < 2 && fabs(gx) < 20 ? quiet + 1 : 0;\n    last = gx;\n    delay(4);\n  }\n  for (int i = 0; i < 200; i++) {\n    mpuRead();\n    gx0 += gx;\n    gy0 += gy;\n    gz0 += gz;\n    delay(2);\n  }\n  gx0 /= 200;\n  gy0 /= 200;\n  gz0 /= 200;\n  // Start the filter at the accelerometer's angle: sitting still, it is right. (A test rig\n  // rests against its stop, a drone may stand on a slope.)\n  roll = degrees(atan2(ay, az));\n  pitch = degrees(atan2(ax, az));\n}\n\n// ---------- Attitude: complementary filter ----------\n// The gyro is smooth but drifts; the accelerometer knows where \"down\" is but is noisy, and\n// while the drone accelerates it points the wrong way (a multirotor's accelerometer feels\n// mostly the thrust, straight down its own axis, whatever the tilt). So trust the gyro and pull\n// only very slowly toward the accelerometer: 0.1% per 4 ms step is a time constant of 4 s, long\n// enough to ride through a manoeuvre, short enough to cancel gyro drift.\nfloat rollRate, pitchRate, yawRate; // degrees/s in the same sense\n\nvoid updateAttitude(float dt) {\n  mpuRead();\n  rollRate = gx - gx0;      // chip X points to the nose; right side down turns about +X\n  pitchRate = -(gy - gy0);  // chip Y points left; nose up turns about -Y\n  yawRate = gz - gz0;       // chip Z is up; turning left is positive\n  // Tilted right side down, gravity pulls the chip toward its left side (+Y).\n  float accRoll = degrees(atan2(ay, az));\n  float accPitch = degrees(atan2(ax, az));\n  roll = 0.999 * (roll + rollRate * dt) + 0.001 * accRoll;\n  pitch = 0.999 * (pitch + pitchRate * dt) + 0.001 * accPitch;\n}\n\n// ---------- PID ----------\n// Error e, its rate of change de (taken from a sensor, not differenced, so it has no kick).\nfloat pidStep(Pid &p, float e, float de, float dt) {\n  p.i = constrain(p.i + e * dt, -p.iMax, p.iMax);\n  return p.kp * e + p.ki * p.i + p.kd * de;\n}\n\n// ---------- ESCs: 1000 us = stop, 2000 us = full throttle ----------\nconst int ESC_PINS[2] = {9, 10};\nServo esc[2];\n\nvoid escBegin() {\n  for (int i = 0; i < 2; i++) {\n    esc[i].attach(ESC_PINS[i], 1000, 2000);\n    esc[i].writeMicroseconds(1000);\n  }\n}\n\n// Throttle 0..1 to each ESC.\nvoid escWrite(int i, float t) {\n  esc[i].writeMicroseconds(1000 + (int)(1000 * constrain(t, 0.0, 1.0)));\n}\n#include <VL53L0X.h>\nVL53L0X tof;\nfloat tofMm = 100;\n\n// A new range is ready every 33 ms. readRangeContinuousMillimeters() would wait for it and\n// stall the attitude loop, so look at the \"sample ready\" bits first and read only then.\nbool tofNew() {\n  if ((tof.readReg(0x13) & 0x07) == 0) return false;  // RESULT_INTERRUPT_STATUS\n  tofMm = tof.readReg16Bit(0x14 + 10);                // RESULT_RANGE_STATUS + 10: range in mm\n  tof.writeReg(0x0B, 0x01);                           // SYSTEM_INTERRUPT_CLEAR\n  return true;\n}\n\nServo gRoll, gPitch;\n\n// Servo.h's default range: 544 us is 0 degrees, 2400 us is 180.\nint servoUs(float deg) { return 544 + (int)(deg * (2400 - 544) / 180.0); }\n\n// The lower rotor is 9 cm under the centre of mass. Tilt its thrust toward +z (right) and it\n// pushes the bottom of the drone right, so the top leans left: to bring a right-side-down\n// lean back, tilt the gimbal *with* the lean, the opposite of what feels natural.\nconst float VECTOR_SIGN = 1;\nconst float YAW_KP = 0;\n// The coax weighs 0.51 kg against the quad's 0.79 kg with the same motors, so each step of\n// throttle moves it 1.5 times as hard: the altitude gains are smaller. With the quad's gains\n// the throttle swings by ±0.2, and since the two rotors never see a new throttle at exactly\n// the same moment (Servo.h sends their pulses one after the other), the swings turn into a\n// yaw wobble.\nPid altP = {0.25, 0.2, 0.2, 1, 0};\n// Integral: the two props never twist exactly equally (the lower one works in the upper one's\n// downwash), and the I term learns the difference. Gentle gains: the 20 ms ESC update and the\n// 50 ms motor lag make a sharp yaw loop ring.\nPid yawP = {YAW_KP, YAW_KP, 0, 20, 0};\nconst float HOVER = 0.5;\n\nunsigned long start, last;\nfloat sp, h, lastH, vz;\nfloat heading = 0;  // degrees turned left since take-off (gyro)\nbool landed = false;\n\nvoid setup() {\n  Serial.begin(115200);\n  Wire.begin();\n  Wire.setClock(400000);\n  mpuBegin();\n  tof.setTimeout(50);\n  tof.init();\n  tof.setMeasurementTimingBudget(20000);\n  tof.startContinuous();\n  gRoll.attach(5);\n  gPitch.attach(6);\n  gRoll.write(90);\n  gPitch.write(90);\n  escBegin();\n  calibrateGyro();\n  delay(1500);\n  Serial.println(\"armed\");\n  tofNew();\n  h = lastH = sp = tofMm / 1000.0 + 0.015;\n  start = last = micros();\n}\n\nvoid loop() {\n  unsigned long now = micros();\n  float dt = (now - last) / 1e6;\n  last = now;\n  float t = (now - start) / 1e6;\n  updateAttitude(dt);\n  heading += yawRate * dt;\n\n  static unsigned long lastSample = 0;\n  if (tofNew()) {\n    h = tofMm / 1000.0 * cos(radians(roll)) * cos(radians(pitch)) + 0.015;\n    if (lastSample) vz = 0.6 * vz + 0.4 * (h - lastH) / ((now - lastSample) / 1e6);\n    lastH = h;\n    lastSample = now;\n  }\n\n  float target = t < 18 ? 1 : 0;\n  float step = constrain(target - sp, -0.5 * dt, 0.5 * dt);\n  sp += step;\n  if (target == 0 && h < 0.155) landed = true;\n  if (landed) {\n    escWrite(0, 0);\n    escWrite(1, 0);\n    delay(4);\n    return;\n  }\n  float thr = HOVER + pidStep(altP, sp - h, step / dt - vz, dt);\n\n  // Yaw: the upper rotor twists the frame clockwise, the lower one counter-clockwise. Speed\n  // the lower one up to turn left (and slow the upper one, so the total lift stays the same).\n  float wantHeading = t < 8 ? 0 : 90;\n  float wantRate = constrain(1.0 * (wantHeading - heading), -20, 20);\n  float u = constrain(pidStep(yawP, wantRate - yawRate, 0, dt), -0.15, 0.15);\n  escWrite(0, thr - u);  // upper\n  escWrite(1, thr + u);  // lower\n\n  // Attitude by thrust vectoring: a PD on the lean, out to the gimbal (degrees).\n  float gr = constrain(0.6 * roll + 0.35 * rollRate, -20, 20);\n  float gp = constrain(0.6 * pitch + 0.35 * pitchRate, -20, 20);\n  // write(degrees) only has whole degrees; on a gimbal that small a step is a visible jerk that\n  // the loop keeps hunting around. writeMicroseconds() has about 0.1 degree steps.\n  gRoll.writeMicroseconds(servoUs(90 + VECTOR_SIGN * gr));\n  gPitch.writeMicroseconds(servoUs(90 + VECTOR_SIGN * gp));\n  static int n = 0;\n  if (++n % 250 == 0) {\n    Serial.print(\"heading \");\n    Serial.println(heading);\n  }\n  delay(4);\n}\n",
+    "robot": {
+      "version": 2,
+      "name": "Coaxial drone",
+      "bodies": [
+        {
+          "id": "frame",
+          "at": [0, 0, 0],
+          "parts": [
+            {
+              "id": "body",
+              "part": "frame-coax",
+              "at": [0, 0.06, 0],
+              "rot": [0, 0, 0]
+            },
+            {
+              "id": "skids",
+              "part": "landing-skids-450",
+              "at": [0, 0, 0],
+              "rot": [0, 0, 0]
+            },
+            {
+              "id": "motor1",
+              "part": "motor-2212",
+              "at": [0, 0.122, 0],
+              "rot": [0, 0, 0],
+              "link": {
+                "motor": "esc1",
+                "driver": "esc1"
+              }
+            },
+            {
+              "id": "prop1",
+              "part": "prop-1045-ccw",
+              "at": [0, 0, 0],
+              "rot": [0, 0, 0],
+              "mount": {
+                "to": "motor1",
+                "onto": "prop",
+                "snap": "hub"
+              }
+            },
+            {
+              "id": "pack",
+              "part": "battery-lipo-3s-2200",
+              "at": [0, 0.06, 0],
+              "rot": [0, 0, 90]
+            },
+            {
+              "id": "imu",
+              "part": "module-mpu6050",
+              "at": [0, 0.05, -0.04],
+              "rot": [0, 0, 0],
+              "link": {
+                "sensor": "imu1"
+              }
+            },
+            {
+              "id": "tof",
+              "part": "sensor-tof",
+              "at": [0.032, -0.008, 0],
+              "rot": [0, 0, -90],
+              "link": {
+                "sensor": "tof1"
+              }
+            },
+            {
+              "id": "nano",
+              "part": "board-nano",
+              "at": [0, 0.05, 0.032],
+              "rot": [90, 0, 0]
+            },
+            {
+              "id": "roll-servo",
+              "part": "servo-mg90s",
+              "at": [0, 0.01, 0.034],
+              "rot": [0, 0, 0],
+              "link": {
+                "motor": "servo1"
+              }
+            },
+            {
+              "id": "pitch-servo",
+              "part": "servo-mg90s",
+              "at": [0, 0.01, -0.034],
+              "rot": [0, 0, 0],
+              "link": {
+                "motor": "servo2"
+              }
+            }
+          ],
+          "custom": []
+        },
+        {
+          "id": "gimbal",
+          "at": [0, -0.005, 0],
+          "parts": [],
+          "custom": [
+            {
+              "shape": "box",
+              "size": [0.04, 0.004, 0.004],
+              "at": [0, 0, 0],
+              "rot": [0, 0, 0],
+              "color": "#7f8c8d",
+              "collide": false,
+              "weight": 1,
+              "mass": 0.006
+            }
+          ]
+        },
+        {
+          "id": "lower",
+          "at": [0, -0.005, 0],
+          "parts": [
+            {
+              "id": "motor2",
+              "part": "motor-2212",
+              "at": [0, 0.003, 0],
+              "rot": [180, 0, 0],
+              "link": {
+                "motor": "esc2",
+                "driver": "esc2"
+              }
+            },
+            {
+              "id": "prop2",
+              "part": "prop-1045",
+              "at": [0, -0.035, 0],
+              "rot": [0, 0, 0]
+            }
+          ],
+          "custom": []
+        }
+      ],
+      "joints": [
+        {
+          "id": "gimbal-roll",
+          "type": "revolute",
+          "parent": "frame",
+          "child": "gimbal",
+          "anchor": [0, -0.005, 0],
+          "axis": [1, 0, 0],
+          "limits": [-25, 25],
+          "drive": {
+            "motor": "roll-servo",
+            "input": "servo1"
+          }
+        },
+        {
+          "id": "gimbal-pitch",
+          "type": "revolute",
+          "parent": "gimbal",
+          "child": "lower",
+          "anchor": [0, -0.005, 0],
+          "axis": [0, 0, 1],
+          "limits": [-25, 25],
+          "drive": {
+            "motor": "pitch-servo",
+            "input": "servo2"
+          }
+        }
+      ],
+      "sensors": [
+        {
+          "part": "imu1",
+          "kind": "imu",
+          "position": [0, 0.05, -0.04],
+          "yaw": 0,
+          "pitch": 0,
+          "noise": 1
+        },
+        {
+          "part": "tof1",
+          "kind": "tof",
+          "position": [0.032, -0.015, 0],
+          "yaw": 0,
+          "pitch": -90,
+          "noise": 1
+        }
+      ],
+      "battery": {
+        "part": "pack"
+      }
+    },
+    "world": {
+      "version": 1,
+      "name": "Flying field",
+      "floor": {
+        "kind": "flat",
+        "size": [20, 20]
+      }
+    }
+  }
+}

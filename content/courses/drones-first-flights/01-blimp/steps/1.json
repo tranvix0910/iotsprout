@@ -1,0 +1,19 @@
+{
+  "runMs": 10,
+  "rules": [
+    {
+      "type": "partConnected",
+      "part": "servo1",
+      "pin": "PWM",
+      "toNet": "nano:3",
+      "label": "The tilt servo's signal goes to D3"
+    },
+    {
+      "type": "partConnected",
+      "part": "compass1",
+      "pin": "SDA",
+      "toNet": "nano:A4",
+      "label": "The compass's SDA goes to A4"
+    }
+  ]
+}

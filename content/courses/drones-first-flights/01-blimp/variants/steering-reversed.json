@@ -1,0 +1,558 @@
+{
+  "warnings": [],
+  "reasonIncludes": [],
+  "about": "Left and right swapped in the steering: every heading error turns the blimp further away, and it circles instead of flying the lap.",
+  "expect": "fail",
+  "failing": ["It flies round the three corners and back over the start"],
+  "project": {
+    "version": 1,
+    "board": "arduino-nano",
+    "parts": [
+      {
+        "id": "nano",
+        "type": "arduino-nano",
+        "x": 0,
+        "y": 260,
+        "rotation": 0,
+        "props": {}
+      },
+      {
+        "id": "esc1",
+        "type": "esc",
+        "x": 330,
+        "y": 0,
+        "rotation": 0,
+        "props": {
+          "kv": 920,
+          "volts": 11.1
+        }
+      },
+      {
+        "id": "esc2",
+        "type": "esc",
+        "x": 500,
+        "y": 0,
+        "rotation": 0,
+        "props": {
+          "kv": 920,
+          "volts": 11.1
+        }
+      },
+      {
+        "id": "imu1",
+        "type": "mpu6050",
+        "x": 0,
+        "y": 60,
+        "rotation": 0,
+        "props": {}
+      },
+      {
+        "id": "tof1",
+        "type": "vl53l0x",
+        "x": 170,
+        "y": 60,
+        "rotation": 0,
+        "props": {
+          "distance": 100
+        }
+      },
+      {
+        "id": "compass1",
+        "type": "qmc5883l",
+        "x": 170,
+        "y": -40,
+        "rotation": 0,
+        "props": {}
+      },
+      {
+        "id": "servo1",
+        "type": "servo",
+        "x": 520,
+        "y": 260,
+        "rotation": 0,
+        "props": {}
+      }
+    ],
+    "wires": [
+      {
+        "id": "w1",
+        "from": {
+          "part": "esc1",
+          "pin": "SIG"
+        },
+        "to": {
+          "part": "nano",
+          "pin": "9"
+        },
+        "color": "orange",
+        "points": []
+      },
+      {
+        "id": "w2",
+        "from": {
+          "part": "esc1",
+          "pin": "GND"
+        },
+        "to": {
+          "part": "nano",
+          "pin": "GND.2"
+        },
+        "color": "black",
+        "points": []
+      },
+      {
+        "id": "w3",
+        "from": {
+          "part": "esc1",
+          "pin": "VBAT"
+        },
+        "to": {
+          "part": "nano",
+          "pin": "VIN"
+        },
+        "color": "red",
+        "points": []
+      },
+      {
+        "id": "w4",
+        "from": {
+          "part": "esc2",
+          "pin": "SIG"
+        },
+        "to": {
+          "part": "nano",
+          "pin": "10"
+        },
+        "color": "orange",
+        "points": []
+      },
+      {
+        "id": "w5",
+        "from": {
+          "part": "esc2",
+          "pin": "GND"
+        },
+        "to": {
+          "part": "nano",
+          "pin": "GND.2"
+        },
+        "color": "black",
+        "points": []
+      },
+      {
+        "id": "w6",
+        "from": {
+          "part": "esc2",
+          "pin": "VBAT"
+        },
+        "to": {
+          "part": "nano",
+          "pin": "VIN"
+        },
+        "color": "red",
+        "points": []
+      },
+      {
+        "id": "w7",
+        "from": {
+          "part": "imu1",
+          "pin": "VCC"
+        },
+        "to": {
+          "part": "nano",
+          "pin": "5V"
+        },
+        "color": "red",
+        "points": []
+      },
+      {
+        "id": "w8",
+        "from": {
+          "part": "imu1",
+          "pin": "GND"
+        },
+        "to": {
+          "part": "nano",
+          "pin": "GND.1"
+        },
+        "color": "black",
+        "points": []
+      },
+      {
+        "id": "w9",
+        "from": {
+          "part": "imu1",
+          "pin": "SDA"
+        },
+        "to": {
+          "part": "nano",
+          "pin": "A4"
+        },
+        "color": "blue",
+        "points": []
+      },
+      {
+        "id": "w10",
+        "from": {
+          "part": "imu1",
+          "pin": "SCL"
+        },
+        "to": {
+          "part": "nano",
+          "pin": "A5"
+        },
+        "color": "yellow",
+        "points": []
+      },
+      {
+        "id": "w11",
+        "from": {
+          "part": "tof1",
+          "pin": "VCC"
+        },
+        "to": {
+          "part": "nano",
+          "pin": "5V"
+        },
+        "color": "red",
+        "points": []
+      },
+      {
+        "id": "w12",
+        "from": {
+          "part": "tof1",
+          "pin": "GND"
+        },
+        "to": {
+          "part": "nano",
+          "pin": "GND.1"
+        },
+        "color": "black",
+        "points": []
+      },
+      {
+        "id": "w13",
+        "from": {
+          "part": "tof1",
+          "pin": "SDA"
+        },
+        "to": {
+          "part": "nano",
+          "pin": "A4"
+        },
+        "color": "blue",
+        "points": []
+      },
+      {
+        "id": "w14",
+        "from": {
+          "part": "tof1",
+          "pin": "SCL"
+        },
+        "to": {
+          "part": "nano",
+          "pin": "A5"
+        },
+        "color": "yellow",
+        "points": []
+      },
+      {
+        "id": "w15",
+        "from": {
+          "part": "compass1",
+          "pin": "VCC"
+        },
+        "to": {
+          "part": "nano",
+          "pin": "5V"
+        },
+        "color": "red",
+        "points": []
+      },
+      {
+        "id": "w16",
+        "from": {
+          "part": "compass1",
+          "pin": "GND"
+        },
+        "to": {
+          "part": "nano",
+          "pin": "GND.1"
+        },
+        "color": "black",
+        "points": []
+      },
+      {
+        "id": "w17",
+        "from": {
+          "part": "compass1",
+          "pin": "SDA"
+        },
+        "to": {
+          "part": "nano",
+          "pin": "A4"
+        },
+        "color": "blue",
+        "points": []
+      },
+      {
+        "id": "w18",
+        "from": {
+          "part": "compass1",
+          "pin": "SCL"
+        },
+        "to": {
+          "part": "nano",
+          "pin": "A5"
+        },
+        "color": "yellow",
+        "points": []
+      },
+      {
+        "id": "w19",
+        "from": {
+          "part": "servo1",
+          "pin": "PWM"
+        },
+        "to": {
+          "part": "nano",
+          "pin": "3"
+        },
+        "color": "orange",
+        "points": []
+      },
+      {
+        "id": "w20",
+        "from": {
+          "part": "servo1",
+          "pin": "V+"
+        },
+        "to": {
+          "part": "nano",
+          "pin": "5V"
+        },
+        "color": "red",
+        "points": []
+      },
+      {
+        "id": "w21",
+        "from": {
+          "part": "servo1",
+          "pin": "GND"
+        },
+        "to": {
+          "part": "nano",
+          "pin": "GND.2"
+        },
+        "color": "black",
+        "points": []
+      }
+    ],
+    "code": "// Indoor blimp: hold 1.5 m and fly a square lap of the hall on the compass.\n// Two motors on a tube under the gondola (ESCs on D9 left, D10 right); an SG90 on D3 tilts the\n// tube: 90 degrees points the thrust up, 0 degrees straight forward.\n#include <Wire.h>\n#include <Servo.h>\n\n// A PID controller's gains and its running integral. Declared first: the Arduino IDE puts the\n// prototypes of every function near the top of the sketch, and pidStep() below needs the type.\nstruct Pid {\n  float kp, ki, kd, iMax;\n  float i;\n};\n\n// ---------- MPU6050 (I2C address 0x68): raw registers, no library ----------\nconst uint8_t MPU = 0x68;\n\nvoid mpuWrite(uint8_t reg, uint8_t v) {\n  Wire.beginTransmission(MPU);\n  Wire.write(reg);\n  Wire.write(v);\n  Wire.endTransmission();\n}\n\nvoid mpuBegin() {\n  mpuWrite(0x6B, 0);     // PWR_MGMT_1: wake up\n  mpuWrite(0x1B, 0x08);  // GYRO_CONFIG: +-500 deg/s, 65.5 counts per deg/s\n  mpuWrite(0x1C, 0x10);  // ACCEL_CONFIG: +-8 g, 4096 counts per g\n}\n\nfloat ax, ay, az;  // acceleration, g (chip axes)\nfloat gx, gy, gz;  // rotation rate, deg/s (chip axes)\n\nvoid mpuRead() {\n  Wire.beginTransmission(MPU);\n  Wire.write(0x3B);  // ACCEL_XOUT_H: 14 bytes of accel, temperature, gyro\n  Wire.endTransmission(false);\n  Wire.requestFrom(MPU, (uint8_t)14);\n  int16_t v[7];\n  for (int i = 0; i < 7; i++) {\n    uint8_t hi = Wire.read();\n    uint8_t lo = Wire.read();\n    v[i] = (int16_t)((hi << 8) | lo);\n  }\n  ax = v[0] / 4096.0;\n  ay = v[1] / 4096.0;\n  az = v[2] / 4096.0;\n  gx = v[4] / 65.5;\n  gy = v[5] / 65.5;\n  gz = v[6] / 65.5;\n}\n\n// Gyro offsets, measured while the drone sits still before arming.\nfloat gx0 = 0, gy0 = 0, gz0 = 0;\nfloat roll = 0, pitch = 0;          // degrees, right side down and nose up positive\n\nvoid calibrateGyro() {\n  // Wait until it is still: a gyro offset measured while the frame settles would be wrong for\n  // the whole flight (flight controllers refuse to arm while you move the drone, for this).\n  float last = 0;\n  for (int quiet = 0; quiet < 50;) {\n    mpuRead();\n    quiet = fabs(gx - last) < 2 && fabs(gx) < 20 ? quiet + 1 : 0;\n    last = gx;\n    delay(4);\n  }\n  for (int i = 0; i < 200; i++) {\n    mpuRead();\n    gx0 += gx;\n    gy0 += gy;\n    gz0 += gz;\n    delay(2);\n  }\n  gx0 /= 200;\n  gy0 /= 200;\n  gz0 /= 200;\n  // Start the filter at the accelerometer's angle: sitting still, it is right. (A test rig\n  // rests against its stop, a drone may stand on a slope.)\n  roll = degrees(atan2(ay, az));\n  pitch = degrees(atan2(ax, az));\n}\n\n// ---------- Attitude: complementary filter ----------\n// The gyro is smooth but drifts; the accelerometer knows where \"down\" is but is noisy, and\n// while the drone accelerates it points the wrong way (a multirotor's accelerometer feels\n// mostly the thrust, straight down its own axis, whatever the tilt). So trust the gyro and pull\n// only very slowly toward the accelerometer: 0.1% per 4 ms step is a time constant of 4 s, long\n// enough to ride through a manoeuvre, short enough to cancel gyro drift.\nfloat rollRate, pitchRate, yawRate; // degrees/s in the same sense\n\nvoid updateAttitude(float dt) {\n  mpuRead();\n  rollRate = gx - gx0;      // chip X points to the nose; right side down turns about +X\n  pitchRate = -(gy - gy0);  // chip Y points left; nose up turns about -Y\n  yawRate = gz - gz0;       // chip Z is up; turning left is positive\n  // Tilted right side down, gravity pulls the chip toward its left side (+Y).\n  float accRoll = degrees(atan2(ay, az));\n  float accPitch = degrees(atan2(ax, az));\n  roll = 0.999 * (roll + rollRate * dt) + 0.001 * accRoll;\n  pitch = 0.999 * (pitch + pitchRate * dt) + 0.001 * accPitch;\n}\n\n// ---------- PID ----------\n// Error e, its rate of change de (taken from a sensor, not differenced, so it has no kick).\nfloat pidStep(Pid &p, float e, float de, float dt) {\n  p.i = constrain(p.i + e * dt, -p.iMax, p.iMax);\n  return p.kp * e + p.ki * p.i + p.kd * de;\n}\n\n// ---------- ESCs: 1000 us = stop, 2000 us = full throttle ----------\nconst int ESC_PINS[2] = {9, 10};\nServo esc[2];\n\nvoid escBegin() {\n  for (int i = 0; i < 2; i++) {\n    esc[i].attach(ESC_PINS[i], 1000, 2000);\n    esc[i].writeMicroseconds(1000);\n  }\n}\n\n// Throttle 0..1 to each ESC.\nvoid escWrite(int i, float t) {\n  esc[i].writeMicroseconds(1000 + (int)(1000 * constrain(t, 0.0, 1.0)));\n}\n#include <VL53L0X.h>\nVL53L0X tof;\nfloat tofMm = 100;\n\n// A new range is ready every 33 ms. readRangeContinuousMillimeters() would wait for it and\n// stall the attitude loop, so look at the \"sample ready\" bits first and read only then.\nbool tofNew() {\n  if ((tof.readReg(0x13) & 0x07) == 0) return false;  // RESULT_INTERRUPT_STATUS\n  tofMm = tof.readReg16Bit(0x14 + 10);                // RESULT_RANGE_STATUS + 10: range in mm\n  tof.writeReg(0x0B, 0x01);                           // SYSTEM_INTERRUPT_CLEAR\n  return true;\n}\n\n// ---------- QMC5883L compass (I2C 0x0D) ----------\nconst uint8_t QMC = 0x0D;\n\nvoid compassBegin() {\n  Wire.beginTransmission(QMC);\n  Wire.write(0x0B);\n  Wire.write(0x01);  // SET/RESET period, as the datasheet asks\n  Wire.endTransmission();\n  Wire.beginTransmission(QMC);\n  Wire.write(0x09);\n  Wire.write(0x1D);  // continuous mode, 200 Hz, 8 gauss, oversampling 512\n  Wire.endTransmission();\n}\n\n// Degrees clockwise from north: 0 north, 90 east. Level only (a blimp hangs level).\nfloat compassHeading() {\n  Wire.beginTransmission(QMC);\n  Wire.write(0x00);\n  Wire.endTransmission();\n  Wire.requestFrom(QMC, (uint8_t)6);\n  int16_t mx = Wire.read() | (Wire.read() << 8);\n  int16_t my = Wire.read() | (Wire.read() << 8);\n  Wire.read();\n  Wire.read();\n  float h = degrees(atan2(my, mx));\n  return h < 0 ? h + 360 : h;\n}\n\n// The shortest turn from one heading to another, -180..180 degrees (positive: turn right).\nfloat turnTo(float from, float to) {\n  float e = to - from;\n  while (e > 180) e -= 360;\n  while (e < -180) e += 360;\n  return e;\n}\n\nServo tilt;\n\n// The lap: legs of LEG seconds on these compass headings, then land. A blimp turns wide, so the\n// last leg (south) runs on for another LEG and a half: it brings the blimp back over the start.\nconst float LEG = 10;\nconst int NLEGS = 5;\nconst float LAP[NLEGS] = {90, 0, 270, 180, 180};  // east, north, west, south: a left-hand square\nconst float CRUISE = 0.45;\nconst float HEADING_KP = 2;  // deg/s of turn per degree of heading error\nconst float RATE_KP = 0.03;        // throttle difference per deg/s of rate error\nconst float STEER = -1;           // +1: the right motor speeds up to turn left\n\nunsigned long start, last;\nfloat h = 0.27, vz = 0;  // envelope-centre height (m) and climb rate\n\nvoid setup() {\n  Serial.begin(115200);\n  Wire.begin();\n  Wire.setClock(400000);\n  mpuBegin();\n  compassBegin();\n  tof.setTimeout(50);\n  tof.init();\n  tof.setMeasurementTimingBudget(20000);\n  tof.startContinuous();\n  tilt.attach(3);\n  tilt.write(90);\n  escBegin();\n  calibrateGyro();\n  delay(1500);  // the ESCs arm after a second at minimum throttle\n  Serial.println(\"armed\");\n  start = last = micros();\n}\n\nvoid loop() {\n  unsigned long now = micros();\n  float dt = (now - last) / 1e6;\n  last = now;\n  float t = (now - start) / 1e6;\n  updateAttitude(dt);\n\n  // Height of the gondola from the laser (it hangs level, so no tilt correction is needed),\n  // shown with the sensor's own height under the envelope's centre added (0.25 m): what the\n  // world calls the blimp's height is its envelope centre.\n  static unsigned long lastSample = 0;\n  static float lastH = 0.27;\n  // 8190 mm means \"nothing in range\" (under 3 cm, or over 2 m): keep the last height then.\n  if (tofNew() && tofMm < 8000) {\n    h = tofMm / 1000.0 + 0.25;\n    if (lastSample) vz = 0.7 * vz + 0.3 * (h - lastH) / ((now - lastSample) / 1e6);\n    lastH = h;\n    lastSample = now;\n  }\n\n  int leg = t < 2 ? -1 : (int)((t - 2) / LEG);\n  bool done = t > 2 + 5.4 * LEG;\n  if (done) {\n    // Lap over: motors off, tube up. A blimp trimmed a few grams heavy sinks gently down.\n    escWrite(0, 0);\n    escWrite(1, 0);\n    tilt.write(90);\n    static bool said = false;\n    if (!said) Serial.println(\"lap done, landing\");\n    said = true;\n    delay(4);\n    return;\n  }\n\n  // Height: the tube's tilt decides how much of the thrust goes up. At cruise about 18 degrees\n  // holds the trim (the envelope itself also lifts as it flies a little nose up); more climbs,\n  // less sinks. The set point climbs at 0.2 m/s, and the D term damps the difference between\n  // that and the real climb rate (damping the climb itself would fight the climb all the way\n  // up, and the blimp, which coasts a long way once moving, would overshoot by half a metre).\n  // The integral learns the exact trim, once close (it would wind up during the climb).\n  static float iH = 0, sp = 0.27;\n  float step = constrain(1.5 - sp, -0.2 * dt, 0.2 * dt);\n  sp += step;\n  float e = sp - h;\n  if (fabs(e) < 0.15) iH = constrain(iH + e * dt, -3, 3);\n  float up = constrain(18 + 25 * e + 60 * (step / dt - vz) + 3 * iH, 0, 90);\n  tilt.write((int)up);\n\n  // Heading: the compass gives the error, the gyro the turn rate (yawRate: left positive).\n  float base = leg < 0 ? 0 : CRUISE;\n  float want = LAP[constrain(leg, 0, NLEGS - 1)];\n  float err = turnTo(compassHeading(), want);       // positive: turn right\n  float wantRate = constrain(-HEADING_KP * err, -40, 40);  // deg/s, left positive\n  float u = constrain(RATE_KP * (wantRate - yawRate), -0.3, 0.3);\n  escWrite(0, base - STEER * u);  // left\n  escWrite(1, base + STEER * u);  // right\n\n  static int n = 0;\n  if (++n % 250 == 0) {\n    Serial.print(\"leg \");\n    Serial.print(leg + 1);\n    Serial.print(\" heading \");\n    Serial.println(compassHeading());\n  }\n  delay(4);\n}\n",
+    "robot": {
+      "version": 2,
+      "name": "Indoor blimp",
+      "bodies": [
+        {
+          "id": "hull",
+          "at": [0, 0.45, 0],
+          "parts": [
+            {
+              "id": "envelope",
+              "part": "envelope-blimp",
+              "at": [0, 0, 0],
+              "rot": [0, 0, 0]
+            },
+            {
+              "id": "pack",
+              "part": "battery-lipo-1s-500",
+              "at": [0.02, -0.244, 0],
+              "rot": [0, 0, 0]
+            },
+            {
+              "id": "nano",
+              "part": "board-nano",
+              "at": [-0.035, -0.236, 0],
+              "rot": [0, 0, 0]
+            },
+            {
+              "id": "imu",
+              "part": "module-mpu6050",
+              "at": [0.03, -0.236, 0.015],
+              "rot": [0, 0, 0],
+              "link": {
+                "sensor": "imu1"
+              }
+            },
+            {
+              "id": "compass",
+              "part": "sensor-compass",
+              "at": [-0.03, -0.236, -0.015],
+              "rot": [0, 0, 0],
+              "link": {
+                "sensor": "compass1"
+              }
+            },
+            {
+              "id": "tof",
+              "part": "sensor-tof",
+              "at": [0.05, -0.245, 0],
+              "rot": [0, 0, -90],
+              "link": {
+                "sensor": "tof1"
+              }
+            },
+            {
+              "id": "tilt-servo",
+              "part": "servo-sg90",
+              "at": [0, -0.255, 0.03],
+              "rot": [0, 0, 0],
+              "link": {
+                "motor": "servo1"
+              }
+            }
+          ],
+          "custom": []
+        },
+        {
+          "id": "thrusters",
+          "at": [0, 0.18, 0],
+          "parts": [
+            {
+              "id": "motor1",
+              "part": "motor-1104",
+              "at": [0, 0, -0.16],
+              "rot": [0, 0, 0],
+              "link": {
+                "motor": "esc1",
+                "driver": "esc1"
+              }
+            },
+            {
+              "id": "prop1",
+              "part": "prop-3020",
+              "at": [0, 0, 0],
+              "rot": [0, 0, 0],
+              "mount": {
+                "to": "motor1",
+                "onto": "prop",
+                "snap": "hub"
+              }
+            },
+            {
+              "id": "motor2",
+              "part": "motor-1104",
+              "at": [0, 0, 0.16],
+              "rot": [0, 0, 0],
+              "link": {
+                "motor": "esc2",
+                "driver": "esc2"
+              }
+            },
+            {
+              "id": "prop2",
+              "part": "prop-3020-ccw",
+              "at": [0, 0, 0],
+              "rot": [0, 0, 0],
+              "mount": {
+                "to": "motor2",
+                "onto": "prop",
+                "snap": "hub"
+              }
+            }
+          ],
+          "custom": [
+            {
+              "shape": "cylinder",
+              "radius": 0.003,
+              "height": 0.3,
+              "at": [0, 0, 0],
+              "rot": [90, 0, 0],
+              "color": "#2b2b2b",
+              "collide": true,
+              "weight": 1,
+              "mass": 0.004
+            }
+          ]
+        }
+      ],
+      "joints": [
+        {
+          "id": "tilt",
+          "type": "revolute",
+          "parent": "hull",
+          "child": "thrusters",
+          "anchor": [0, 0.18, 0],
+          "axis": [0, 0, 1],
+          "drive": {
+            "motor": "tilt-servo",
+            "input": "servo1"
+          }
+        }
+      ],
+      "sensors": [
+        {
+          "part": "imu1",
+          "kind": "imu",
+          "position": [0.03, -0.236, 0.015],
+          "yaw": 0,
+          "pitch": 0,
+          "noise": 1
+        },
+        {
+          "part": "compass1",
+          "kind": "compass",
+          "position": [-0.03, -0.236, -0.015],
+          "yaw": 0,
+          "pitch": 0,
+          "noise": 1
+        },
+        {
+          "part": "tof1",
+          "kind": "tof",
+          "position": [0.05, -0.25, 0],
+          "yaw": 0,
+          "pitch": -90,
+          "noise": 1
+        }
+      ],
+      "battery": {
+        "part": "pack"
+      }
+    },
+    "world": {
+      "version": 1,
+      "name": "Sports hall",
+      "floor": {
+        "kind": "flat",
+        "size": [30, 30]
+      },
+      "goals": [
+        {
+          "id": "start",
+          "center": [0, 0],
+          "radius": 2,
+          "color": "#2e9e4f"
+        },
+        {
+          "id": "c1",
+          "center": [9, -0.5],
+          "radius": 2,
+          "color": "#f1c40f"
+        },
+        {
+          "id": "c2",
+          "center": [9, -8],
+          "radius": 2,
+          "color": "#f1c40f"
+        },
+        {
+          "id": "c3",
+          "center": [1, -8],
+          "radius": 2,
+          "color": "#f1c40f"
+        }
+      ]
+    }
+  }
+}

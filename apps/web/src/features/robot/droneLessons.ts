@@ -1,13 +1,23 @@
 import type { RobotProject } from "./samples";
 import {
+  blimpProject,
+  coaxProject,
   deliveryProject,
   gatesCourse,
   gatesProject,
   gimbalProject,
   hexaProject,
   hoverProject,
+  triProject,
 } from "./droneSamples";
-import { gimbalSketch, hexaSketch, quadSketch } from "./droneSketches";
+import {
+  blimpSketch,
+  coaxSketch,
+  gimbalSketch,
+  hexaSketch,
+  quadSketch,
+  triSketch,
+} from "./droneSketches";
 
 /*
  * The projects of the two drone courses (T15.21), built from the same builders as the starters,
@@ -523,6 +533,175 @@ function hexaLesson(): LessonFiles {
   };
 }
 
+/** The yaw checks shared by the tricopter and coax lessons. */
+function yawRules(what: string, tolerance: number) {
+  return [
+    {
+      type: "holdAltitude",
+      altitude: 1,
+      tolerance: 0.1,
+      fromMs: 6000,
+      toMs: 17000,
+      label: `The ${what} holds 1 m ± 10 cm`,
+    },
+    {
+      type: "holdHeading",
+      heading: 0,
+      tolerance,
+      fromMs: 3000,
+      toMs: 8000,
+      label: `It keeps its nose where it took off (± ${tolerance}°)`,
+    },
+    {
+      type: "holdHeading",
+      heading: 90,
+      tolerance,
+      fromMs: 14000,
+      toMs: 17000,
+      label: `It turns 90° left and holds the new heading (± ${tolerance}°)`,
+    },
+    { type: "maxTilt", maxDeg: 15, label: "It never tilts more than 15°" },
+  ];
+}
+
+/** Lesson 6: the tricopter (D5), yaw by tilting the tail rotor. */
+function triLesson(): LessonFiles {
+  const solution = triProject();
+  const start = withCode(
+    solution,
+    edit(
+      solution.code,
+      "  tail.write((int)(90 + SERVO_SIGN * tiltDeg));",
+      "  tail.write(90);  // Step 3: tilt the tail by tiltDeg: tail.write((int)(90 + SERVO_SIGN * tiltDeg))",
+    ),
+  );
+  const rules = [
+    wired("servo1", "PWM", "nano:3", "The tail servo's signal goes to D3"),
+    wired("esc3", "SIG", "nano:11", "The tail ESC's signal goes to D11"),
+    ...yawRules("tricopter", 5),
+  ];
+  return {
+    course: "multirotor-flight-control",
+    dir: "06-tricopter-yaw",
+    start,
+    solution,
+    checkpoints: { runMs: 22000, rules },
+    steps: { 1: { runMs: 10, rules: rules.slice(0, 2) } },
+    variants: {
+      "servo-reversed": {
+        about:
+          "The tail servo is mounted the other way round: every heading error makes the tail push the wrong way, and the tricopter spins instead of turning.",
+        expect: "fail",
+        failing: [
+          "It keeps its nose where it took off (± 5°)",
+          "It turns 90° left and holds the new heading (± 5°)",
+        ],
+        project: withCode(solution, triSketch({ servoSign: -1 })),
+      },
+      "no-integral": {
+        about:
+          "No integral on yaw: the tail has to stay tilted to cancel the props' unbalanced twist, and with P alone that tilt only comes from a steady turn-rate error, so the nose creeps round and is 10° off before the turn even starts.",
+        expect: "fail",
+        failing: [
+          "It keeps its nose where it took off (± 5°)",
+          "It turns 90° left and holds the new heading (± 5°)",
+        ],
+        project: withCode(solution, triSketch({ yawKi: 0 })),
+      },
+    },
+  };
+}
+
+/** Lesson 7: the coaxial drone (D7), yaw on the speed difference, lean by thrust vectoring. */
+function coaxLesson(): LessonFiles {
+  const solution = coaxProject();
+  const start = withCode(
+    solution,
+    edit(
+      solution.code,
+      "const float VECTOR_SIGN = 1;",
+      "const float VECTOR_SIGN = -1;  // Step 3: which way?",
+    ),
+  );
+  const rules = [
+    wired("servo1", "PWM", "nano:5", "The roll servo's signal goes to D5"),
+    wired("servo2", "PWM", "nano:6", "The pitch servo's signal goes to D6"),
+    ...yawRules("coax", 10),
+  ];
+  return {
+    course: "multirotor-flight-control",
+    dir: "07-coaxial",
+    start,
+    solution,
+    checkpoints: { runMs: 22000, rules },
+    steps: { 1: { runMs: 10, rules: rules.slice(0, 2) } },
+    variants: {
+      "no-yaw-loop": {
+        about:
+          "No yaw loop: the two props never twist exactly equally, so the coax drifts round and never makes its 90° turn.",
+        expect: "fail",
+        failing: ["It turns 90° left and holds the new heading (± 10°)"],
+        project: withCode(solution, coaxSketch({ yawKp: 0 })),
+      },
+    },
+  };
+}
+
+/* ---------------- Course 3: Drones: first flights ---------------- */
+
+/** The blimp's checks: height, the lap's corners, and no rolling over. */
+const BLIMP_RULES = [
+  {
+    type: "holdAltitude",
+    altitude: 1.5,
+    tolerance: 0.25,
+    fromMs: 14000,
+    toMs: 54000,
+    label: "The blimp holds 1.5 m ± 25 cm while it flies",
+  },
+  {
+    type: "visitZones",
+    zones: ["c1", "c2", "c3", "start"],
+    label: "It flies round the three corners and back over the start",
+  },
+  { type: "maxTilt", maxDeg: 20, label: "It never tilts more than 20°" },
+];
+
+/** Lesson 1: the blimp (D2). */
+function blimpLesson(): LessonFiles {
+  const solution = blimpProject();
+  const start = withCode(
+    solution,
+    edit(
+      solution.code,
+      "  float up = constrain(18 + 25 * e + 60 * (step / dt - vz) + 3 * iH, 0, 90);",
+      "  float up = 90;  // Step 3: the height loop: constrain(18 + 25 * e + 60 * (step / dt - vz) + 3 * iH, 0, 90)",
+    ),
+  );
+  const rules = [
+    wired("servo1", "PWM", "nano:3", "The tilt servo's signal goes to D3"),
+    wired("compass1", "SDA", "nano:A4", "The compass's SDA goes to A4"),
+    ...BLIMP_RULES,
+  ];
+  return {
+    course: "drones-first-flights",
+    dir: "01-blimp",
+    start,
+    solution,
+    checkpoints: { runMs: 60000, rules },
+    steps: { 1: { runMs: 10, rules: rules.slice(0, 2) } },
+    variants: {
+      "steering-reversed": {
+        about:
+          "Left and right swapped in the steering: every heading error turns the blimp further away, and it circles instead of flying the lap.",
+        expect: "fail",
+        failing: ["It flies round the three corners and back over the start"],
+        project: withCode(solution, blimpSketch({ steer: -1 })),
+      },
+    },
+  };
+}
+
 export const DRONE_LESSONS = (): LessonFiles[] => [
   rigLesson(),
   mixingLesson(),
@@ -532,4 +711,7 @@ export const DRONE_LESSONS = (): LessonFiles[] => [
   waypointsLesson(),
   deliveryLesson(),
   hexaLesson(),
+  triLesson(),
+  coaxLesson(),
+  blimpLesson(),
 ];

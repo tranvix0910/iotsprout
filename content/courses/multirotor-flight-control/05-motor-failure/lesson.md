@@ -44,11 +44,11 @@ Of the four left, 2 and 6 spin clockwise and 3 and 5 counter-clockwise, so their
 
 ### Detecting the failure
 
-The sketch does not know which motor failed; it works it out. When roll or pitch exceeds 8°, it scores each motor by how much the tilt points toward its arm:
+The sketch does not know which motor failed; it works it out. When roll or pitch exceeds 6°, it scores each motor by how much the tilt points toward its arm:
 
 score_i = −MIX[i][0] · roll − MIX[i][1] · pitch
 
-and the highest score is the low arm. If the tilt stays past 8° for 150 ms (longer than a gust), that motor is declared dead: it and its opposite are cut, yaw is dropped, the sketch prints `motor 1 failed, landing on four`, and `landNow` makes the height target 0.
+and the highest score is the low arm. If the tilt stays past 6° for 100 ms (longer than a gust), that motor is declared dead: it and its opposite are cut, yaw is dropped, the sketch prints `motor 1 failed, landing on four`, and `landNow` makes the height target 0.
 
 ## Step 1: Fly without detection
 
@@ -58,7 +58,7 @@ Run the start project. It is the same sketch with no failure check. The hexa hov
 
 ## Step 2: Read the detector
 
-The failure check runs just before the motors are written. Follow it once for motor 1 dying: the front right drops, so roll goes positive (right side down) and pitch negative (nose down). Motor 1's score is −(−0.5) · roll − 0.866 · pitch: both terms positive, the largest of all six. After 150 ms `dead = 0` (motor 1), motor 4 (`(0 + 3) % 6`) is cut too, and yaw is zeroed.
+The failure check runs just before the motors are written. Follow it once for motor 1 dying: the front right drops, so roll goes positive (right side down) and pitch negative (nose down). Motor 1's score is −(−0.5) · roll − 0.866 · pitch: both terms positive, the largest of all six. After 100 ms `dead = 0` (motor 1), motor 4 (`(0 + 3) % 6`) is cut too, and yaw is zeroed.
 
 **Hint:** `alive[i]` decides whether motor i gets its command or 0. The mixer still computes all six.
 
@@ -75,7 +75,7 @@ solution
 ### Common mistakes
 
 - **Cutting only the dead motor.** Five motors are lopsided: the hexa tips past 20° and struggles.
-- **Detecting too fast.** A gust also tips the frame; 150 ms of tilt past 8° tells a failure from a gust.
+- **Detecting too fast.** A gust also tips the frame; 100 ms of tilt past 6° tells a failure from a gust.
 - **Keeping yaw control.** On four motors, fighting yaw takes thrust from roll and pitch; give it up.
 - **Landing too fast.** A frame that is still settling needs the gentle 0.5 m/s descent.
 
@@ -110,7 +110,7 @@ solution
     - The frame keeps tipping toward that motor's arm; the motor whose arm the tilt points at is the dead one
     - It guesses motor 1
   answer: 1
-  explanation: It scores each motor by how much the tilt points at its arm and declares the best match dead after 150 ms.
+  explanation: It scores each motor by how much the tilt points at its arm and declares the best match dead after 100 ms.
 - question: Why give up yaw control after the failure?
   options:
     - Fighting yaw with four motors would take thrust that roll and pitch need; a slow spin is harmless

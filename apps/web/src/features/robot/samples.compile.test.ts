@@ -22,7 +22,83 @@ async function compile(code: string) {
   return body;
 }
 
+/** Runs a sample project for `ms` of simulated time; returns every telemetry frame. */
+async function runSample(id: string, ms: number) {
+  const { project } = ROBOT_EXAMPLES.find((e) => e.id === id)!;
+  const body = await compile(project.code);
+  let t = 0;
+  const queue: (() => void)[] = [];
+  const frames: PhysicsTelemetry[] = [];
+  let serial = "";
+  const host = new SimulationHost(
+    (m: FromWorker) => {
+      if (m.type === "error") throw new Error(m.message);
+      if (m.type === "serial") serial += m.text;
+      if (m.type === "poses" && m.telemetry) frames.push(m.telemetry);
+    },
+    { now: () => t, schedule: (fn) => queue.push(fn), budgetMs: 1e9 },
+    physicsFactory([actuatorBridge(), sensorBridge]),
+  );
+  host.handle({ type: "load", hex: body.hex, board: "uno", models: modelBindings(project) });
+  host.handle({ type: "robot", robot: project.robot, world: project.world, seed: 1 });
+  await host.robotReady;
+  for (let i = 0; i < ms / 16; i++) {
+    t += 16;
+    queue.shift()?.();
+  }
+  /** The last frame at or before simulated time `s` seconds. */
+  const at = (s: number) => frames.filter((f) => f.step <= s * 1000).at(-1)!;
+  return { frames, serial, at };
+}
+
 describe.skipIf(!URL_)("sample robot projects", { timeout: 120_000 }, () => {
+  it("the mecanum car drives forward, then strafes left without turning", async () => {
+    const { at, serial } = await runSample("robot-mecanum", 3200);
+    expect(serial).toContain("strafe left");
+    const a = at(1.5),
+      b = at(3);
+    expect(a.position[0]).toBeGreaterThan(0.25); // forward
+    expect(Math.abs(a.position[2])).toBeLessThan(0.03);
+    // Strafing left is −z in the world; x barely changes and the heading stays put.
+    expect(b.position[2] - a.position[2]).toBeLessThan(-0.25);
+    expect(Math.abs(b.position[0] - a.position[0])).toBeLessThan(0.06);
+    expect(Math.abs(b.heading)).toBeLessThan(3);
+  });
+
+  it("the kiwi drive drives forward, then spins on the spot", async () => {
+    const { at } = await runSample("robot-kiwi", 3600);
+    const a = at(2),
+      b = at(3.5);
+    expect(a.position[0]).toBeGreaterThan(0.2);
+    expect(Math.abs(a.heading)).toBeLessThan(5);
+    expect(Math.abs(b.heading - a.heading)).toBeGreaterThan(30);
+    // It slides a little while the wheels change from driving to spinning.
+    expect(Math.hypot(b.position[0] - a.position[0], b.position[2] - a.position[2])).toBeLessThan(
+      0.2,
+    );
+  });
+
+  it("the tank turns on the spot, then climbs the ramp", async () => {
+    const { at, frames, serial } = await runSample("robot-tank", 6500);
+    expect(serial).toContain("turn on the spot");
+    // One full turn in 3 s: it passes the half turn and comes back to face the ramp.
+    expect(Math.abs(at(1.6).heading)).toBeGreaterThan(120);
+    expect(Math.abs(at(3).heading)).toBeLessThan(30);
+    expect(Math.hypot(at(3).position[0], at(3).position[2])).toBeLessThan(0.05);
+    const top = Math.max(...frames.map((f) => f.position[1]));
+    expect(top).toBeGreaterThan(0.15);
+  });
+
+  it("the balancing robot stands for 30 s within 10° and stays near its spot", async () => {
+    const { frames } = await runSample("robot-balance", 30_000);
+    expect(frames.at(-1)!.step).toBeGreaterThan(29_000);
+    const late = frames.filter((f) => f.step > 500);
+    expect(Math.max(...late.map((f) => Math.abs(f.pitch)))).toBeLessThan(10);
+    expect(Math.max(...late.map((f) => Math.hypot(f.position[0], f.position[2])))).toBeLessThan(
+      0.5,
+    );
+  }, 300_000);
+
   it("the obstacle avoider drives, sees the wall and turns before touching it", async () => {
     const { project } = ROBOT_EXAMPLES[0]!;
     const body = await compile(project.code);

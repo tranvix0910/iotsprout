@@ -17,6 +17,26 @@ export const ROBOT_EXAMPLE_LIST = [
     summary:
       "Drive a 2WD car with the virtual transmitter (W/S, A/D) through an RC receiver's PPM on D2.",
   },
+  {
+    id: "robot-mecanum",
+    title: "Robot: mecanum car",
+    summary: "Four mecanum wheels drive a square without turning: forward, strafe, back, strafe.",
+  },
+  {
+    id: "robot-kiwi",
+    title: "Robot: kiwi drive",
+    summary: "Three omni wheels 120° apart drive forward, spin and slide sideways.",
+  },
+  {
+    id: "robot-tank",
+    title: "Robot: tank",
+    summary: "Two rubber tracks: turn on the spot, then climb a 15° ramp.",
+  },
+  {
+    id: "robot-balance",
+    title: "Robot: self-balancing robot",
+    summary: "An MPU6050, a complementary filter and a PID loop keep a two-wheeled robot upright.",
+  },
 ];
 
 export async function loadRobotExample(id: string): Promise<RobotProject | undefined> {

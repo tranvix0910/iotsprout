@@ -89,6 +89,26 @@ const placed = {
   friction: finite.min(0).max(5).default(0.6),
 };
 
+/**
+ * A flat sheet that tools mark (T15.17): paper on a plotter bed, a wooden workpiece under a CNC
+ * cutter or laser, a printer's build plate. A fixed box whose top face is at height `top`; the
+ * page paints pen ink, laser burns and cut grooves onto its texture.
+ */
+export const sheet = z.object({
+  id,
+  kind: z.enum(["paper", "wood", "plate"]).default("paper"),
+  /** Centre of the sheet on the floor, [x, z]. */
+  center: point2,
+  /** Side lengths [x, z], m (A4 paper is 0.297 × 0.21). */
+  size: z.tuple([positive.max(10), positive.max(10)]),
+  /** Height of the top face above the floor, m. */
+  top: finite.min(0).max(10).default(0.001),
+  thickness: positive.max(1).default(0.001),
+  color: color.default("#fbfaf5"),
+  friction: finite.min(0).max(5).default(0.6),
+});
+export type Sheet = z.output<typeof sheet>;
+
 /** A fixed obstacle. */
 export const obstacle = z.intersection(shape, z.object(placed));
 /** An object that can be pushed or picked up. */
@@ -202,6 +222,7 @@ export const worldSpec = z.object({
   ramps: z.array(ramp).max(64).default([]),
   gates: z.array(gate).max(64).default([]),
   signals: z.array(signal).max(64).default([]),
+  sheets: z.array(sheet).max(16).default([]),
   tags: z.array(floorTag).max(256).default([]),
   /** Where the robot starts: [x, z] on the floor and a heading. */
   spawn: z.object({ position: point2, heading: finite }).default({ position: [0, 0], heading: 0 }),

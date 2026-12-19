@@ -36,6 +36,7 @@ export {
   signalAt,
   type Gate,
   type Ramp,
+  type Sheet,
   type Signal,
   worldSpec,
   type FloorLine,
@@ -53,6 +54,17 @@ export * from "./forces/rotor";
 export * from "./forces/wind";
 export { buildRotors, flightPlugin, type RotorState } from "./flight";
 export * from "./forces/envelope";
+export { conveyorPlugin, type BeltSpeeds } from "./forces/conveyor";
+export { AIR_DENSITY, launcherPlugin, vacuumRange } from "./forces/launcher";
+export {
+  MAX_POINTS,
+  newMarks,
+  partPoint,
+  tipSnap,
+  toolPlugin,
+  type ToolMarks,
+} from "./forces/tools";
+export { slide } from "./forces/joints";
 export { mecanumVelocity, rollerAxis, rollerImpulse, type RollerWheel } from "./forces/rollerWheel";
 export { trackStep, type Track, type TrackState } from "./forces/track";
 export * from "./forces/steering";

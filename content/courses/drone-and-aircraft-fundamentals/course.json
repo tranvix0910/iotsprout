@@ -1,0 +1,14 @@
+{
+  "title": "Drone and aircraft fundamentals",
+  "slug": "drone-and-aircraft-fundamentals",
+  "summary": "How things fly, worked out in Arduino sketches: propeller thrust and hover throttle, brushless motors and Kv, quadcopter motor mixing, attitude with quaternions and gimbal lock, wing lift, drag and stall, and why drones need a cascaded angle and rate loop.",
+  "level": "intermediate",
+  "lessons": [
+    "01-thrust-and-props",
+    "02-motors-and-kv",
+    "03-motor-mixing",
+    "04-attitude",
+    "05-aerodynamics",
+    "06-stability-and-cascaded-control"
+  ]
+}

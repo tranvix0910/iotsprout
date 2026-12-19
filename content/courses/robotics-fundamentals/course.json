@@ -1,0 +1,22 @@
+{
+  "title": "Robotics fundamentals",
+  "slug": "robotics-fundamentals",
+  "summary": "The theory under every robot, one sketch at a time: units and coordinate frames, rotations and quaternions, wheel and arm kinematics, dynamics, DC motors and gearing, batteries, sensor noise, filters up to a first Kalman filter, PID tuning, state machines, path planning with BFS, Dijkstra and A*, and localisation.",
+  "level": "beginner",
+  "lessons": [
+    "01-units-and-frames",
+    "02-rotations-and-quaternions",
+    "03-wheeled-kinematics",
+    "04-arm-kinematics",
+    "05-dynamics",
+    "06-motors-and-gearing",
+    "07-batteries-and-power",
+    "08-sensors-and-noise",
+    "09-filters",
+    "10-kalman-intro",
+    "11-pid-and-tuning",
+    "12-state-machines",
+    "13-path-planning",
+    "14-localisation-and-slam"
+  ]
+}

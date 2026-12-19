@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "board": "arduino-uno",
+  "parts": [
+    {
+      "id": "uno",
+      "type": "arduino-uno",
+      "x": 60,
+      "y": 260,
+      "rotation": 0,
+      "props": {}
+    }
+  ],
+  "wires": [],
+  "code": "// Drag in water: quadratic drag, the top speed a thruster can reach, how long it takes to get\n// there, and why going twice as fast needs eight times the power.\n\nconst float RHO = 1000;\nconst float CD = 0.9;         // a blunt small hull\nconst float AREA = 0.012;     // frontal area under water, m^2\nconst float MASS = 2.0;\nconst float ADDED = 0.4;      // added mass: water that moves with the hull, kg\nconst float THRUST = 3.0;     // N from two small thrusters\n\nfloat drag(float v) { return 0; }  // TODO step 1: 1/2 rho Cd A v |v|\n\nvoid setup() {\n  Serial.begin(115200);\n  // Top speed: thrust = drag.\n  float vMax = sqrt(2 * THRUST / (RHO * CD * AREA));\n  Serial.print(\"top speed \");\n  Serial.print(vMax, 2);\n  Serial.println(\" m/s\");\n\n  // Speed up from rest with Euler steps; the water's added mass makes the hull feel heavier.\n  float v = 0, t = 0;\n  const float DT = 0.001;\n  while (v < 0.9 * vMax) {\n    v += (THRUST - drag(v)) / (MASS + ADDED) * DT;\n    t += DT;\n  }\n  Serial.print(\"90% after \");\n  Serial.print(t, 2);\n  Serial.println(\" s\");\n\n  // Power = drag * speed grows with v^3.\n  Serial.print(\"power at 0.3 m/s \");\n  Serial.print(drag(0.3) * 0.3, 3);\n  Serial.print(\" W, at 0.6 m/s \");\n  Serial.print(drag(0.6) * 0.6, 3);\n  Serial.println(\" W\");\n\n  // Coasting with the motors off: speed halves in a distance that depends only on the hull.\n  v = vMax;\n  float x = 0;\n  while (v > vMax / 2) {\n    v -= drag(v) / (MASS + ADDED) * DT;\n    x += v * DT;\n  }\n  Serial.print(\"coast to half speed \");\n  Serial.print(x, 2);\n  Serial.println(\" m\");\n}\n\nvoid loop() {}\n"
+}

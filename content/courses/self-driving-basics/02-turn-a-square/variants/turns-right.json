@@ -260,7 +260,8 @@
               }
             }
           ],
-          "custom": []
+          "custom": [],
+          "fixedRotation": false
         },
         {
           "id": "left",
@@ -273,7 +274,8 @@
               "rot": [0, 0, 0]
             }
           ],
-          "custom": []
+          "custom": [],
+          "fixedRotation": false
         },
         {
           "id": "right",
@@ -286,7 +288,8 @@
               "rot": [0, 0, 0]
             }
           ],
-          "custom": []
+          "custom": [],
+          "fixedRotation": false
         }
       ],
       "joints": [
@@ -315,6 +318,10 @@
           }
         }
       ],
+      "fixed": false,
+      "tools": [],
+      "belts": [],
+      "launchers": [],
       "sensors": [
         {
           "part": "sonar1",

@@ -1,0 +1,20 @@
+{
+  "runMs": 3000,
+  "rules": [
+    {
+      "type": "serialContains",
+      "text": "BFS steps 11 cost 23",
+      "label": "BFS takes the 11-step path through the mud, cost 23"
+    },
+    {
+      "type": "serialContains",
+      "text": "Dijkstra steps 21 cost 21",
+      "label": "Dijkstra goes around: 21 steps, cost 21"
+    },
+    {
+      "type": "serialContains",
+      "text": "A* steps 21 cost 21 expanded 59",
+      "label": "A* finds the same path looking at 59 cells"
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "title": "From simulation to real hardware",
+  "slug": "simulation-to-real-hardware",
+  "summary": "Take a robot from the sandbox to your desk safely: an arming switch and a failsafe, wiring and battery monitoring with a low-voltage cut-off, and tuning a controller on the real robot with step tests and logs.",
+  "level": "intermediate",
+  "lessons": ["01-safety-first", "02-wiring-and-power", "03-tuning-on-real-hardware"]
+}

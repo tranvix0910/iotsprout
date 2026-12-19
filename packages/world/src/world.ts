@@ -33,6 +33,9 @@ import { ackermannAngle } from "./forces/steering";
 import { servoPlugin, stepperPlugin } from "./forces/joints";
 import { buildRotors, flightPlugin, type RotorState } from "./flight";
 import { envelopePlugin, type EnvelopeState } from "./forces/envelope";
+import { conveyorPlugin } from "./forces/conveyor";
+import { launcherPlugin } from "./forces/launcher";
+import { toolPlugin, type ToolMarks } from "./forces/tools";
 import { rollerWheelPlugin, type RollerWheel } from "./forces/rollerWheel";
 import { trackPlugin, type Track } from "./forces/track";
 import { suspensionPlugin, type Strut } from "./forces/suspension";
@@ -57,7 +60,7 @@ export const POSE_STRIDE = 7;
 export interface BodyInfo {
   id: string;
   /** chassis: the robot's root body; wheel: a body carrying a wheel; link: any other robot body. */
-  kind: "chassis" | "wheel" | "link" | "movable" | "scripted";
+  kind: "chassis" | "wheel" | "link" | "movable" | "scripted" | "projectile";
 }
 
 /**
@@ -148,6 +151,14 @@ export class World {
   readonly streamed: BodyInfo[] = [];
   /** The robot's own bodies (root first), which its sensors must not see. */
   readonly robotBodies: RigidBody[] = [];
+  /** Colliders of each robot part instance, by instance id (belts, tools, sensors). */
+  readonly partColliders = new Map<string, Collider[]>();
+  /** Where each robot part instance sits: its body and pose in that body's frame. */
+  readonly partPoses = new Map<string, { body: RigidBody; at: V3; rot: Quat; part: PlacedPart }>();
+  /** Marks the robot's tools left (pen strokes, laser dots, cuts, filament); see forces/tools.ts. */
+  readonly marks: ToolMarks[] = [];
+  /** Conveyor belt surface speeds by part id, m/s (forces/conveyor.ts). */
+  readonly beltSpeeds = new Map<string, number>();
   /** Steps taken so far; time is steps × STEP_S. */
   steps = 0;
   /** Every input change so far, for replay. */
@@ -194,6 +205,10 @@ export class World {
     if (this.tires.length) this.addPlugin(tirePlugin);
     if (this.struts.length) this.addPlugin(suspensionPlugin(this.struts));
     for (const p of built.plugins) this.addPlugin(p);
+    if (this.robotSpec.belts.length)
+      this.addPlugin(conveyorPlugin(this.robotSpec.belts, this.beltSpeeds));
+    for (const l of this.robotSpec.launchers) this.addPlugin(launcherPlugin(l));
+    if (this.robotSpec.tools.length) this.addPlugin(toolPlugin(this.robotSpec.tools));
     for (const p of options.plugins ?? []) this.addPlugin(p);
     // Rotors and wind last: they read the throttles the actuator bridge set this step. Anything
     // that flies (rotors or a gas envelope) feels the wind and the air's drag.
@@ -217,7 +232,10 @@ export class World {
     return this.steps;
   }
 
-  /** Hash of the chassis pose after every step so far: equal hashes mean equal trajectories. */
+  /**
+   * Hash of the chassis pose (every robot body's, for a fixed robot) after every step so far:
+   * equal hashes mean equal trajectories.
+   */
   get trajectoryHash(): number {
     return this.hash_;
   }
@@ -279,8 +297,11 @@ export class World {
     const staged = this.staged;
     this.staged = [];
     for (const [id, value] of staged) this.setInput(id, value);
-    writePose(this.chassis, this.hashBuf, 0);
-    this.hash_ = fnv1a(this.hash_, new Uint32Array(this.hashBuf.buffer));
+    // A fixed robot's root never moves: hash every robot body, so the arm's motion counts.
+    for (const b of this.robotSpec.fixed ? this.robotBodies : [this.chassis]) {
+      writePose(b, this.hashBuf, 0);
+      this.hash_ = fnv1a(this.hash_, new Uint32Array(this.hashBuf.buffer));
+    }
   }
 
   /** Runs whole steps for `ms` milliseconds. */
@@ -424,6 +445,15 @@ export class World {
       this.colors.set(c.handle, signalAt(s, 0).color);
       this.signalFaces.push({ signal: s, handle: c.handle });
     }
+    for (const sh of this.spec.sheets) {
+      const c = this.fixed(
+        RAPIER.ColliderDesc.cuboid(sh.size[0] / 2, sh.thickness / 2, sh.size[1] / 2).setFriction(
+          sh.friction,
+        ),
+        { x: sh.center[0], y: sh.top - sh.thickness / 2, z: sh.center[1] },
+      );
+      this.colors.set(c.handle, sh.color);
+    }
     for (const o of this.spec.obstacles) {
       const [x, y, z] = o.position;
       const c = this.fixed(shapeDesc(o).setFriction(o.friction), { x, y, z }, yaw(o.heading));
@@ -505,12 +535,16 @@ export class World {
     const tireColliders: TireCollider[] = [];
     for (const b of r.bodies) {
       const p = rotate(rot, v3(b.at));
+      // A fixed robot (an arm, a plotter) has its root bolted to the floor where it spawns.
+      const desc =
+        r.fixed && b.id === root ? RAPIER.RigidBodyDesc.fixed() : RAPIER.RigidBodyDesc.dynamic();
       const body = this.physics.createRigidBody(
-        RAPIER.RigidBodyDesc.dynamic()
+        desc
           .setTranslation(origin.x + p.x, origin.y + p.y, origin.z + p.z)
           .setRotation(rot)
           .setCanSleep(false),
       );
+      if (b.fixedRotation) body.setEnabledRotations(false, false, false, true);
       bodies.set(b.id, body);
       this.robotBodies.push(body);
       tireColliders.push(...this.buildColliders(r, b.id, body, placed, prims.get(b.id)!));
@@ -552,7 +586,17 @@ export class World {
       const drive = j.drive;
       const def = drive?.motor ? parts.get(drive.motor) : undefined;
       const input = drive?.input ?? j.id;
-      const mount = { parent, child, anchorParent: a1, anchorChild: a2, axis };
+      // A driven prismatic joint (a belt or lead-screw axis, a rack) moves `lead` m per motor turn.
+      const prismatic = j.type === "prismatic" && drive?.lead !== undefined;
+      const mount = {
+        parent,
+        child,
+        anchorParent: a1,
+        anchorChild: a2,
+        axis,
+        lead: prismatic ? drive.lead : undefined,
+        limits: prismatic && j.limits ? j.limits : undefined,
+      };
       const wheelDef = special.get(j.child);
       if (wheelDef?.wheel?.kind === "track" && j.type === "revolute") {
         // The track is bolted to the hull; its motor turns the belt (track.ts), not a joint.
@@ -585,7 +629,7 @@ export class World {
       // of its stride); 16 hold every leg within 2° of its set point.
       if (def?.servo || j.loop) this.physics.numSolverIterations = LEG_SOLVER_ITERATIONS;
       // Servo and stepper plugins make their own joint.
-      if (def?.servo) {
+      if (def?.servo && (j.type === "revolute" || prismatic)) {
         const zero = def.servo.range / 2;
         const ack = j.ackermann;
         // A steering knuckle turns by the Ackermann angle for its side, from the servo's angle.
@@ -595,7 +639,7 @@ export class World {
         plugins.push(servoPlugin(input, def.servo, mount, zero, zero, map).plugin);
         continue;
       }
-      if (def?.stepper) {
+      if (def?.stepper && (j.type === "revolute" || prismatic)) {
         plugins.push(stepperPlugin(input, def.stepper, mount).plugin);
         continue;
       }
@@ -708,6 +752,13 @@ export class World {
     const masses: { mass: number; friction: number; part?: PlacedPart }[] = [];
     for (const p of placed)
       if (p.body === bodyId) {
+        const b = r.bodies.find((x) => x.id === bodyId)!;
+        this.partPoses.set(p.instance.id, {
+          body,
+          at: v3([p.at[0] - b.at[0], p.at[1] - b.at[1], p.at[2] - b.at[2]]),
+          rot: q4(p.rot),
+          part: p,
+        });
         const shares = massShares(p.def.geometry, p.def.mass);
         // Roller wheels and tracks get their friction from their contact model, not Rapier.
         const kind = p.def.wheel?.kind;
@@ -734,7 +785,6 @@ export class World {
       // object, so wheels can drive it.
       const free = bodyId !== r.bodies[0]!.id && !r.joints.some((j) => j.child === bodyId);
       if (!free) desc.setCollisionGroups(ROBOT_GROUPS);
-      // A frictionless part (a ball caster) must stay frictionless against any floor.
       const wheel = part?.def.wheel;
       const tire = wheel?.kind === "tire" && prim.collide;
       // A frictionless part (a ball caster) must stay frictionless against any floor. A tyre's
@@ -742,6 +792,11 @@ export class World {
       if (friction === 0) desc.setFrictionCombineRule(RAPIER.CoefficientCombineRule.Min);
       if (tire) desc.setFrictionCombineRule(RAPIER.CoefficientCombineRule.Multiply);
       const c = this.collider(desc, body);
+      if (part) {
+        const list = this.partColliders.get(part.instance.id) ?? [];
+        list.push(c);
+        this.partColliders.set(part.instance.id, list);
+      }
       if (tire)
         tires.push({
           body: bodyId,
@@ -752,6 +807,11 @@ export class World {
         });
     });
     return tires;
+  }
+
+  /** Streams a body a force model created (a launcher's balls) so the page draws it. */
+  addBody(id: string, kind: BodyInfo["kind"], body: RigidBody): void {
+    this.stream(id, kind, body);
   }
 
   private stream(id: string, kind: BodyInfo["kind"], body: RigidBody): void {

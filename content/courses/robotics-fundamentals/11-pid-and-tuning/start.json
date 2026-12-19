@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "board": "arduino-uno",
+  "parts": [
+    {
+      "id": "uno",
+      "type": "arduino-uno",
+      "x": 60,
+      "y": 260,
+      "rotation": 0,
+      "props": {}
+    }
+  ],
+  "wires": [],
+  "code": "// PID control and tuning: hold a wheel at 100 rpm. The wheel and motor are simulated here as a\n// first-order system, so you can try gains in a second instead of on a robot.\n\nconst float DT = 0.01;       // 100 Hz control loop\nconst float SETPOINT = 100;  // rpm\n\n// The plant: a motor with a 0.3 s time constant, 1.5 rpm per PWM step at steady state and a\n// friction load that eats 20 rpm.\nfloat plantRpm = 0;\nvoid plantStep(float pwm) {\n  pwm = constrain(pwm, 0, 255);\n  float target = max(0.0, 1.5 * pwm - 20);\n  plantRpm += (target - plantRpm) * DT / 0.3;\n}\n\n// One PID run; prints the overshoot, settling time and steady-state error, and returns\n// whether it meets the spec: under 5 rpm overshoot, settled within 2 rpm in 1 s.\nbool run(const char *name, float kp, float ki, float kd) {\n  plantRpm = 0;\n  float integral = 0, lastError = SETPOINT, peak = 0, settledAt = -1;\n  for (int i = 0; i < 500; i++) {  // 5 s\n    float error = SETPOINT - plantRpm;\n    integral += error * DT;\n    integral = constrain(integral, -200, 200);  // anti-windup: cap the integral\n    float derivative = (error - lastError) / DT;\n    lastError = error;\n    plantStep(kp * error + ki * integral + kd * derivative);\n    peak = max(peak, plantRpm);\n    bool inBand = fabs(plantRpm - SETPOINT) < 2;  // within 2%\n    if (inBand && settledAt < 0) settledAt = i * DT;\n    if (!inBand) settledAt = -1;\n  }\n  Serial.print(name);\n  Serial.print(\" overshoot \");\n  Serial.print(max(0.0, peak - SETPOINT), 1);\n  Serial.print(\" error \");\n  Serial.print(SETPOINT - plantRpm, 1);\n  if (settledAt >= 0) {\n    Serial.print(\" settled \");\n    Serial.println(settledAt, 2);\n  } else {\n    Serial.println(\" never settled\");\n  }\n  return peak - SETPOINT < 5 && settledAt >= 0 && settledAt <= 1.0;\n}\n\n// Your gains. Tune them until \"tuned meets the spec\" is printed.\nconst float KP = 1.0, KI = 0.0, KD = 0.0;  // TODO step 4: tune these\n\nvoid setup() {\n  Serial.begin(115200);\n  run(\"P\", 2.0, 0, 0);       // a steady error remains\n  run(\"P high\", 8.0, 0, 0);  // smaller error, but never zero\n  run(\"PI\", 2.0, 30.0, 0);   // no steady error, but it overshoots\n  run(\"PI slow\", 2.0, 4.0, 0);\n  if (run(\"tuned\", KP, KI, KD)) Serial.println(\"tuned meets the spec\");\n}\n\nvoid loop() {}\n"
+}

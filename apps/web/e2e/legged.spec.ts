@@ -74,9 +74,11 @@ test("the legged robot pages link their course and starter", async ({ page }) =>
     );
   }
   await page.goto("/robotics");
-  await expect(page.getByRole("main").locator('a[href="/courses/legged-robots"]')).toHaveText(
+  // The hub links each course twice: in the learning path and in the course list.
+  await expect(page.getByRole("main").locator('a[href="/courses/legged-robots"]')).toHaveText([
     "Legged robots",
-  );
+    "Legged robots",
+  ]);
 });
 
 test.describe("a legged lesson", () => {

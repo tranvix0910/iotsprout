@@ -1,0 +1,23 @@
+{
+  "about": "Prints the variance instead of the standard deviation (no square root).",
+  "expect": "fail",
+  "failing": ["Averaging 16 readings cuts it to about a quarter"],
+  "reasonIncludes": [],
+  "warnings": [],
+  "project": {
+    "version": 1,
+    "board": "arduino-uno",
+    "parts": [
+      {
+        "id": "uno",
+        "type": "arduino-uno",
+        "x": 60,
+        "y": 260,
+        "rotation": 0,
+        "props": {}
+      }
+    ],
+    "wires": [],
+    "code": "// Sensors and noise: simulate a noisy distance sensor, then measure its mean and standard\n// deviation and see how averaging N readings shrinks the noise by the square root of N.\n\nconst float TRUE_CM = 50.0;\n\n// One reading: the true distance plus noise. The sum of 4 uniform numbers is roughly a bell\n// curve (the central limit theorem), here with a standard deviation of about 1.15 cm.\nfloat readSensor() {\n  float noise = 0;\n  for (int i = 0; i < 4; i++) noise += random(-1000, 1001) / 1000.0;\n  return TRUE_CM + noise;\n}\n\nvoid stats(int n, int avgOf, float &mean, float &sd) {\n  float sum = 0, sumSq = 0;\n  for (int i = 0; i < n; i++) {\n    float r = 0;\n    for (int k = 0; k < avgOf; k++) r += readSensor();\n    r /= avgOf;\n    sum += r;\n    sumSq += r * r;\n  }\n  mean = sum / n;\n  sd = sumSq / n - mean * mean;\n}\n\nvoid setup() {\n  Serial.begin(115200);\n  randomSeed(42);  // the same \"random\" noise every run, so results can be compared\n  float mean, sd;\n  stats(200, 1, mean, sd);\n  Serial.print(\"single mean \");\n  Serial.print(mean, 1);\n  Serial.print(\" sd \");\n  Serial.println(sd, 1);\n\n  stats(100, 16, mean, sd);\n  Serial.print(\"avg16 mean \");\n  Serial.print(mean, 1);\n  Serial.print(\" sd \");\n  Serial.println(sd, 2);\n\n  // Quantisation: a 10-bit ADC on 5 V cannot tell apart voltages closer than one step.\n  Serial.print(\"adc step \");\n  Serial.print(5.0 / 1024 * 1000, 2);\n  Serial.println(\" mV\");\n  // An HC-SR04 echo is timed in microseconds: sound goes there and back at 343 m/s.\n  Serial.print(\"sonar cm per us \");\n  Serial.println(34300.0 / 1e6 / 2, 4);\n}\n\nvoid loop() {}\n"
+  }
+}

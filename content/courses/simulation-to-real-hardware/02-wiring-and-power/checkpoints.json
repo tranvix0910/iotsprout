@@ -1,0 +1,72 @@
+{
+  "runMs": 4000,
+  "inputs": [
+    {
+      "atMs": 1000,
+      "part": "pot",
+      "props": {
+        "value": 400
+      }
+    },
+    {
+      "atMs": 2000,
+      "part": "pot",
+      "props": {
+        "value": 460
+      }
+    },
+    {
+      "atMs": 3000,
+      "part": "pot",
+      "props": {
+        "value": 490
+      }
+    }
+  ],
+  "rules": [
+    {
+      "type": "partConnected",
+      "part": "pot",
+      "pin": "SIG",
+      "toNet": "uno:A0",
+      "label": "The battery sense line goes to A0"
+    },
+    {
+      "type": "serialContains",
+      "text": "battery 8.40 V",
+      "label": "A full pack reads 8.40 V"
+    },
+    {
+      "type": "serialContains",
+      "text": "LOW BATTERY: motors off",
+      "label": "A low pack is reported"
+    },
+    {
+      "type": "sequence",
+      "label": "Motors run, stop below 6.6 V, stay off until the pack is above 7.0 V, then run",
+      "steps": [
+        {
+          "name": "running",
+          "pins": {
+            "D9": "toggling"
+          },
+          "minMs": 800
+        },
+        {
+          "name": "cut off",
+          "pins": {
+            "D9": "low"
+          },
+          "minMs": 1800
+        },
+        {
+          "name": "running again",
+          "pins": {
+            "D9": "toggling"
+          },
+          "minMs": 500
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,101 @@
+{
+  "runMs": 2000,
+  "inputs": [
+    {
+      "atMs": 500,
+      "part": "btn",
+      "props": {
+        "pressed": true
+      }
+    },
+    {
+      "atMs": 600,
+      "part": "btn",
+      "props": {
+        "pressed": false
+      }
+    }
+  ],
+  "rules": [
+    {
+      "type": "partConnected",
+      "part": "btn",
+      "pin": "1.l",
+      "toNet": "uno:2",
+      "label": "The bumper button goes to D2"
+    },
+    {
+      "type": "sequence",
+      "label": "DRIVE, then BACKUP for about 600 ms, then TURN for about 400 ms, then DRIVE",
+      "steps": [
+        {
+          "name": "DRIVE",
+          "parts": {
+            "led1": {
+              "lit": true
+            },
+            "led2": {
+              "lit": false
+            },
+            "led3": {
+              "lit": false
+            }
+          },
+          "minMs": 400
+        },
+        {
+          "name": "BACKUP",
+          "parts": {
+            "led1": {
+              "lit": false
+            },
+            "led2": {
+              "lit": true
+            },
+            "led3": {
+              "lit": false
+            }
+          },
+          "minMs": 500,
+          "maxMs": 700
+        },
+        {
+          "name": "TURN",
+          "parts": {
+            "led1": {
+              "lit": false
+            },
+            "led2": {
+              "lit": false
+            },
+            "led3": {
+              "lit": true
+            }
+          },
+          "minMs": 300,
+          "maxMs": 500
+        },
+        {
+          "name": "DRIVE again",
+          "parts": {
+            "led1": {
+              "lit": true
+            },
+            "led2": {
+              "lit": false
+            },
+            "led3": {
+              "lit": false
+            }
+          },
+          "minMs": 200
+        }
+      ]
+    },
+    {
+      "type": "serialContains",
+      "text": "DRIVE\r\nBACKUP\r\nTURN\r\nDRIVE",
+      "label": "The states print in order"
+    }
+  ]
+}

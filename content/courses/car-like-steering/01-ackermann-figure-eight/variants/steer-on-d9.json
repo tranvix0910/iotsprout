@@ -195,7 +195,8 @@
               "rot": [0, 0, 0]
             }
           ],
-          "custom": []
+          "custom": [],
+          "fixedRotation": false
         },
         {
           "id": "fl-knuckle",
@@ -208,7 +209,8 @@
               "rot": [0, 0, 0]
             }
           ],
-          "custom": []
+          "custom": [],
+          "fixedRotation": false
         },
         {
           "id": "fl-strut",
@@ -221,7 +223,8 @@
               "rot": [0, 0, 0]
             }
           ],
-          "custom": []
+          "custom": [],
+          "fixedRotation": false
         },
         {
           "id": "fl",
@@ -234,7 +237,8 @@
               "rot": [0, 0, 0]
             }
           ],
-          "custom": []
+          "custom": [],
+          "fixedRotation": false
         },
         {
           "id": "fr-knuckle",
@@ -247,7 +251,8 @@
               "rot": [0, 0, 0]
             }
           ],
-          "custom": []
+          "custom": [],
+          "fixedRotation": false
         },
         {
           "id": "fr-strut",
@@ -260,7 +265,8 @@
               "rot": [0, 0, 0]
             }
           ],
-          "custom": []
+          "custom": [],
+          "fixedRotation": false
         },
         {
           "id": "fr",
@@ -273,7 +279,8 @@
               "rot": [0, 0, 0]
             }
           ],
-          "custom": []
+          "custom": [],
+          "fixedRotation": false
         },
         {
           "id": "rl-strut",
@@ -286,7 +293,8 @@
               "rot": [0, 0, 0]
             }
           ],
-          "custom": []
+          "custom": [],
+          "fixedRotation": false
         },
         {
           "id": "rl",
@@ -299,7 +307,8 @@
               "rot": [0, 0, 0]
             }
           ],
-          "custom": []
+          "custom": [],
+          "fixedRotation": false
         },
         {
           "id": "rr-strut",
@@ -312,7 +321,8 @@
               "rot": [0, 0, 0]
             }
           ],
-          "custom": []
+          "custom": [],
+          "fixedRotation": false
         },
         {
           "id": "rr",
@@ -325,7 +335,8 @@
               "rot": [0, 0, 0]
             }
           ],
-          "custom": []
+          "custom": [],
+          "fixedRotation": false
         }
       ],
       "joints": [
@@ -454,6 +465,10 @@
           }
         }
       ],
+      "fixed": false,
+      "tools": [],
+      "belts": [],
+      "launchers": [],
       "sensors": [],
       "battery": {
         "part": "pack"

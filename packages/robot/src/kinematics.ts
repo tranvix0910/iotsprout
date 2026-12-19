@@ -8,10 +8,7 @@
 
 /** Tip of a two-link planar arm: θ1 from +x, θ2 relative to link 1 (Craig, ch. 3). */
 export function fk2(l1: number, l2: number, t1: number, t2: number): [number, number] {
-  return [
-    l1 * Math.cos(t1) + l2 * Math.cos(t1 + t2),
-    l1 * Math.sin(t1) + l2 * Math.sin(t1 + t2),
-  ];
+  return [l1 * Math.cos(t1) + l2 * Math.cos(t1 + t2), l1 * Math.sin(t1) + l2 * Math.sin(t1 + t2)];
 }
 
 /**

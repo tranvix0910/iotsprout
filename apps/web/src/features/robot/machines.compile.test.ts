@@ -32,7 +32,10 @@ const [qx, qz] = PRINTER.tip;
 const pm = (x: number, z: number): [number, number] => [qx + x / 1000, qz + z / 1000];
 
 /** What each starter must do in its own sandbox, as world rules. */
-export const MACHINE_EXPECT: Record<string, { runMs: number; rules: unknown[]; serial?: string[] }> = {
+export const MACHINE_EXPECT: Record<
+  string,
+  { runMs: number; rules: unknown[]; serial?: string[] }
+> = {
   "robot-pan-tilt": {
     runMs: 5000,
     // The dot traces a 200 mm square on the wall's face at x 1 m: seen from above, the line

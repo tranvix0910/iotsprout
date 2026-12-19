@@ -117,7 +117,14 @@ describe("arm kinematics in the sandbox", () => {
     expect(y - ARM2.shoulderY).toBeCloseTo(fy, 2);
     // IK to (0.15, 0.06) above the shoulder.
     const [a1, a2] = ik2(ARM2.upper, ARM2.fore, 0.15, 0.06)!;
-    servos(w, { servo1: 90 + ((a1 - Math.PI / 2) * 180) / Math.PI, servo2: 90 + ((a2 + Math.PI / 2) * 180) / Math.PI }, 1000);
+    servos(
+      w,
+      {
+        servo1: 90 + ((a1 - Math.PI / 2) * 180) / Math.PI,
+        servo2: 90 + ((a2 + Math.PI / 2) * 180) / Math.PI,
+      },
+      1000,
+    );
     const [ix, iy] = tip();
     expect(ix).toBeCloseTo(0.15, 2);
     expect(iy - ARM2.shoulderY).toBeCloseTo(0.06, 2);
@@ -165,10 +172,17 @@ export function pickWorld(): WorldSpecInput {
  * (each solved by IK), as the lesson's sketch does, so the jaws never sweep through the cube.
  */
 export function pickAndPlace(w: World) {
-  let at: [number, number, number] = [ARM5.fore, ARM5.shoulderY + ARM5.upper - ARM5.wrist - GRIPPER.reach, 0];
+  let at: [number, number, number] = [
+    ARM5.fore,
+    ARM5.shoulderY + ARM5.upper - ARM5.wrist - GRIPPER.reach,
+    0,
+  ];
   let grip: number = GRIPPER.open;
   const go = (to: [number, number, number], g = grip, settle = 300) => {
-    const n = Math.max(1, Math.ceil(Math.hypot(to[0] - at[0], to[1] - at[1], to[2] - at[2]) / 0.005));
+    const n = Math.max(
+      1,
+      Math.ceil(Math.hypot(to[0] - at[0], to[1] - at[1], to[2] - at[2]) / 0.005),
+    );
     for (let i = 1; i <= n; i++) {
       const p = at.map((v, k) => v + ((to[k]! - v) * i) / n) as [number, number, number];
       const a = armServoAngles(ARM5, GRIPPER.reach, ...p)!;
@@ -201,7 +215,8 @@ describe("gripping by friction", () => {
 
   it("with slippery jaws the cube slides out (friction is what holds it)", () => {
     const w = new World(gripperArm(), pickWorld());
-    for (const id of ["jaw-l", "jaw-r"]) for (const c of w.partColliders.get(id)!) c.setFriction(0.02);
+    for (const id of ["jaw-l", "jaw-r"])
+      for (const c of w.partColliders.get(id)!) c.setFriction(0.02);
     w.bodies.get("cube")!.collider(0).setFriction(0.02);
     pickAndPlace(w);
     expect(Math.abs(pos(w, "cube").z - 0.06)).toBeLessThan(0.03);
@@ -209,7 +224,13 @@ describe("gripping by friction", () => {
   });
 });
 
-const paper = { id: "paper", center: [0, 0] as [number, number], size: [0.297, 0.21] as [number, number], top: PLOTTER.bed, thickness: 0.002 };
+const paper = {
+  id: "paper",
+  center: [0, 0] as [number, number],
+  size: [0.297, 0.21] as [number, number],
+  top: PLOTTER.bed,
+  thickness: 0.002,
+};
 
 describe("tools", () => {
   it("the pen inks only while it is down, along the path the axes take", () => {
@@ -235,7 +256,21 @@ describe("tools", () => {
   });
 
   it("the cutter marks only where the bit is below the workpiece's surface", () => {
-    const w = new World(miniCnc(), floor({ sheets: [{ id: "wood", kind: "wood", center: [0, 0], size: [0.25, 0.25], top: 0.03, thickness: 0.02 }] }));
+    const w = new World(
+      miniCnc(),
+      floor({
+        sheets: [
+          {
+            id: "wood",
+            kind: "wood",
+            center: [0, 0],
+            size: [0.25, 0.25],
+            top: 0.03,
+            thickness: 0.02,
+          },
+        ],
+      }),
+    );
     stepTo(w, "drvZ", 200, 1); // 8 mm down: still 2 mm above
     stepTo(w, "drvX", 50, 1);
     expect(w.marks[0]!.strokes).toEqual([]);
@@ -268,7 +303,10 @@ describe("tools", () => {
   });
 
   it("the laser dots the wall where the beam hits", () => {
-    const w = new World(panTilt(), floor({ walls: [{ from: [1, -1], to: [1, 1], height: 0.6, thickness: 0.02 }] }));
+    const w = new World(
+      panTilt(),
+      floor({ walls: [{ from: [1, -1], to: [1, 1], height: 0.6, thickness: 0.02 }] }),
+    );
     w.run(20);
     const first = w.marks[0]!.strokes[0]!;
     expect(first[0]).toBeCloseTo(0.99, 3);
@@ -281,7 +319,10 @@ describe("tools", () => {
 });
 
 describe("conveyor", () => {
-  const block = (x: number, color = "#d62828"): NonNullable<WorldSpecInput["movables"]>[number] => ({
+  const block = (
+    x: number,
+    color = "#d62828",
+  ): NonNullable<WorldSpecInput["movables"]>[number] => ({
     id: `b${x}`,
     shape: "box",
     size: [0.025, 0.025, 0.025],

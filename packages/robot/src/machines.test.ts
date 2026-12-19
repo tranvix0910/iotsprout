@@ -35,7 +35,9 @@ describe("G-code interpreter", () => {
 
   it("draws a square with absolute moves, pen down by M3", () => {
     const p = interpret(
-      ["G21 G90", "G0 X0 Y0", "M3", "G1 X20 F600", "G1 Y20", "G1 X0", "G1 Y0", "M5", "M2"].join("\n"),
+      ["G21 G90", "G0 X0 Y0", "M3", "G1 X20 F600", "G1 Y20", "G1 X0", "G1 Y0", "M5", "M2"].join(
+        "\n",
+      ),
     );
     expect(p.errors).toEqual([]);
     const draw = p.moves.filter((m) => m.tool);
@@ -136,7 +138,18 @@ describe("arm kinematics", () => {
 
 describe("arm and machine robots", () => {
   it("every builder gives a valid, fixed RobotSpec", () => {
-    for (const make of [planarArm, gripperArm, panTilt, scaraArm, xyPlotter, miniCnc, printer3d, deltaRobot, sortingConveyor, ballTurret]) {
+    for (const make of [
+      planarArm,
+      gripperArm,
+      panTilt,
+      scaraArm,
+      xyPlotter,
+      miniCnc,
+      printer3d,
+      deltaRobot,
+      sortingConveyor,
+      ballTurret,
+    ]) {
       const r = parseRobotSpec(make());
       expect(r.fixed, r.name).toBe(true);
     }
@@ -146,19 +159,35 @@ describe("arm and machine robots", () => {
     const base = {
       version: ROBOT_SPEC_VERSION,
       bodies: [
-        { id: "a", parts: [{ id: "m", part: "stepper-nema17" }, { id: "dc", part: "motor-tt" }] },
+        {
+          id: "a",
+          parts: [
+            { id: "m", part: "stepper-nema17" },
+            { id: "dc", part: "motor-tt" },
+          ],
+        },
         { id: "b" },
       ],
     };
     const joint = (drive: object) => ({
       ...base,
-      joints: [{ id: "j", type: "prismatic", parent: "a", child: "b", anchor: [0, 0, 0], axis: [1, 0, 0], drive }],
+      joints: [
+        {
+          id: "j",
+          type: "prismatic",
+          parent: "a",
+          child: "b",
+          anchor: [0, 0, 0],
+          axis: [1, 0, 0],
+          drive,
+        },
+      ],
     });
     expect(robotSpec.safeParse(joint({ motor: "m", lead: 0.04 })).success).toBe(true);
     expect(robotSpec.safeParse(joint({ motor: "m" })).error?.issues[0]?.message).toMatch(/lead/);
-    expect(robotSpec.safeParse(joint({ motor: "dc", lead: 0.04 })).error?.issues[0]?.message).toMatch(
-      /servo or stepper/,
-    );
+    expect(
+      robotSpec.safeParse(joint({ motor: "dc", lead: 0.04 })).error?.issues[0]?.message,
+    ).toMatch(/servo or stepper/);
     expect(
       robotSpec.safeParse({ ...base, tools: [{ part: "m" }] }).error?.issues[0]?.message,
     ).toMatch(/not a tool/);

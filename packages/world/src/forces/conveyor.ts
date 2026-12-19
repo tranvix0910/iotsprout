@@ -99,14 +99,18 @@ export function conveyorPlugin(belts: BeltSpec[], speeds: BeltSpeeds = new Map()
           const slip = Math.hypot(t.x, t.y, t.z);
           if (slip < 1e-9) return;
           const j = Math.min(m * slip, b.friction * m * g * STEP_S);
-          ob.applyImpulse({ x: (-t.x / slip) * j, y: (-t.y / slip) * j, z: (-t.z / slip) * j }, true);
+          ob.applyImpulse(
+            { x: (-t.x / slip) * j, y: (-t.y / slip) * j, z: (-t.z / slip) * j },
+            true,
+          );
           reaction += (dot(t, dir) / slip) * j;
         });
         // dcMotor's torque k_t·(V − k_e·ω)/R as drive − b·ω, with ω taken at the new step:
         // J·(ω′ − ω) = (k_t·V/R − b·ω′)·Δt + r·(friction impulse the objects put on the belt).
         const drive = (c.kt * volts) / c.resistance;
         const damping = (c.kt * c.ke) / c.resistance;
-        b.omega = (J_EFF * b.omega + drive * STEP_S + b.radius * reaction) / (J_EFF + damping * STEP_S);
+        b.omega =
+          (J_EFF * b.omega + drive * STEP_S + b.radius * reaction) / (J_EFF + damping * STEP_S);
         speeds.set(b.spec.part, b.omega * b.radius);
       }
     },

@@ -203,7 +203,8 @@ export function staticWorld(spec: WorldSpec, light: boolean): THREE.Group {
 
 /** A launcher's foam ball (R10): 40 mm, bright so it shows in flight. */
 const ballGeo = new THREE.SphereGeometry(0.02, 16, 12);
-export const projectileMesh = (light: boolean) => new THREE.Mesh(ballGeo, material("#facc15", light));
+export const projectileMesh = (light: boolean) =>
+  new THREE.Mesh(ballGeo, material("#facc15", light));
 
 /** Meshes for the world's moving bodies, by the ids the worker streams. */
 export function worldBodies(spec: WorldSpec, light: boolean): Map<string, THREE.Object3D> {

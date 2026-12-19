@@ -52,7 +52,14 @@ export * from "./forces/battery";
 export * from "./forces/bldc";
 export { conveyorPlugin, type BeltSpeeds } from "./forces/conveyor";
 export { AIR_DENSITY, launcherPlugin, vacuumRange } from "./forces/launcher";
-export { MAX_POINTS, newMarks, partPoint, tipSnap, toolPlugin, type ToolMarks } from "./forces/tools";
+export {
+  MAX_POINTS,
+  newMarks,
+  partPoint,
+  tipSnap,
+  toolPlugin,
+  type ToolMarks,
+} from "./forces/tools";
 export { slide } from "./forces/joints";
 export { actuatorBridge, actuatorInput, type ActuatorBridgeOptions } from "./actuators/bridge";
 export { headingOf, rotate, yaw, type Quat, type V3 } from "./math";

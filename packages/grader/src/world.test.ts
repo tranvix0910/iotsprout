@@ -555,7 +555,9 @@ describe("world rules", { timeout: 30_000 }, () => {
       tool: "pen",
     };
     const world = room({
-      sheets: [{ id: "paper", center: [0, 0], size: [0.297, 0.21], top: PLOTTER.bed, thickness: 0.002 }],
+      sheets: [
+        { id: "paper", center: [0, 0], size: [0.297, 0.21], top: PLOTTER.bed, thickness: 0.002 },
+      ],
     });
     const good = await one({ robot: xyPlotter(), world, rule, ms: 2200, inputs: square() });
     expect(good.passed, good.reason).toBe(true);

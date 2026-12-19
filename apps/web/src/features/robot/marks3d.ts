@@ -28,7 +28,20 @@ function traceMesh(t: ToolTrace): THREE.Mesh | undefined {
         // A single laser dot: a small square.
         const [x, y, z] = s as [number, number, number];
         const k = pos.length / 3;
-        pos.push(x - w, y + h, z - w, x + w, y + h, z - w, x + w, y + h, z + w, x - w, y + h, z + w);
+        pos.push(
+          x - w,
+          y + h,
+          z - w,
+          x + w,
+          y + h,
+          z - w,
+          x + w,
+          y + h,
+          z + w,
+          x - w,
+          y + h,
+          z + w,
+        );
         idx.push(k, k + 2, k + 1, k, k + 3, k + 2);
       }
       continue;
@@ -50,10 +63,36 @@ function traceMesh(t: ToolTrace): THREE.Mesh | undefined {
         nz = dx * (w / 2);
       const k = pos.length / 3;
       // Top face of a flat strip (a bead also gets its two sides).
-      pos.push(ax + nx, ay + h, az + nz, ax - nx, ay + h, az - nz, bx + nx, by + h, bz + nz, bx - nx, by + h, bz - nz);
+      pos.push(
+        ax + nx,
+        ay + h,
+        az + nz,
+        ax - nx,
+        ay + h,
+        az - nz,
+        bx + nx,
+        by + h,
+        bz + nz,
+        bx - nx,
+        by + h,
+        bz - nz,
+      );
       idx.push(k, k + 2, k + 1, k + 1, k + 2, k + 3);
       if (bead) {
-        pos.push(ax + nx, ay, az + nz, ax - nx, ay, az - nz, bx + nx, by, bz + nz, bx - nx, by, bz - nz);
+        pos.push(
+          ax + nx,
+          ay,
+          az + nz,
+          ax - nx,
+          ay,
+          az - nz,
+          bx + nx,
+          by,
+          bz + nz,
+          bx - nx,
+          by,
+          bz - nz,
+        );
         idx.push(k, k + 4, k + 6, k, k + 6, k + 2, k + 1, k + 3, k + 7, k + 1, k + 7, k + 5);
       }
     }
@@ -66,7 +105,11 @@ function traceMesh(t: ToolTrace): THREE.Mesh | undefined {
   const m = new THREE.Mesh(
     g,
     bead
-      ? new THREE.MeshStandardMaterial({ color: INK.nozzle, roughness: 0.5, side: THREE.DoubleSide })
+      ? new THREE.MeshStandardMaterial({
+          color: INK.nozzle,
+          roughness: 0.5,
+          side: THREE.DoubleSide,
+        })
       : new THREE.MeshBasicMaterial({ color: INK[t.kind] ?? "#111111", side: THREE.DoubleSide }),
   );
   m.name = `marks:${t.tool}`;

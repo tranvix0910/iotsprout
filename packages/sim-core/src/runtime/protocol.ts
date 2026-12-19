@@ -124,7 +124,12 @@ export interface PhysicsTelemetry {
    * Tool marks added since the previous frame (pen ink, laser dots, cuts, filament): per tool,
    * the strokes that grew, as [x, y, z, ms] points appended to stroke `id`.
    */
-  marks?: { tool: string; kind: string; width: number; strokes: { id: number; points: number[] }[] }[];
+  marks?: {
+    tool: string;
+    kind: string;
+    width: number;
+    strokes: { id: number; points: number[] }[];
+  }[];
   /** Conveyor belt speeds by part id, m/s. */
   belts?: Record<string, number>;
 }

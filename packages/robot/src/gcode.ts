@@ -80,7 +80,16 @@ export function interpret(source: string, options: GcodeOptions = {}): GcodeProg
   const rapid = options.rapid ?? 3000;
   const seg = options.arcSegment ?? 0.5;
   const home = options.home ?? { x: 0, y: 0, z: 0 };
-  const s: MachineState = { x: 0, y: 0, z: 0, e: 0, feed: 600, absolute: true, tool: false, hotend: 0 };
+  const s: MachineState = {
+    x: 0,
+    y: 0,
+    z: 0,
+    e: 0,
+    feed: 600,
+    absolute: true,
+    tool: false,
+    hotend: 0,
+  };
   let unit = 1;
   const moves: Move[] = [];
   const dwells: GcodeProgram["dwells"] = [];
@@ -153,7 +162,14 @@ export function interpret(source: string, options: GcodeOptions = {}): GcodeProg
     const from = pos();
     const to = target();
     if (motion === 0 || motion === 1) {
-      moves.push({ from, to, feed: motion === 0 ? rapid : s.feed, rapid: motion === 0, tool: s.tool, line });
+      moves.push({
+        from,
+        to,
+        feed: motion === 0 ? rapid : s.feed,
+        rapid: motion === 0,
+        tool: s.tool,
+        line,
+      });
     } else {
       // Arc about the centre (x + I, y + J): clockwise for G2, counter-clockwise for G3.
       const cx = from.x + (one("I") ?? 0),

@@ -380,11 +380,7 @@ export const robotSpec = z
           });
       }
     });
-    const partWith = (
-      list: { part: string }[],
-      key: "tool" | "belt" | "launcher",
-      name: string,
-    ) =>
+    const partWith = (list: { part: string }[], key: "tool" | "belt" | "launcher", name: string) =>
       list.forEach((t, i) => {
         const def = MECH_PARTS[parts.get(t.part) ?? ""];
         if (!def?.[key])

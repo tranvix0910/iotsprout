@@ -118,7 +118,8 @@ export function toolPlugin(tools: ToolSpec[]): WorldPlugin {
           enabled = w.steps - st.flowed <= FLOW_MS;
         } else if (t.input !== undefined)
           enabled =
-            Number.isFinite(value) && (t.on === "above" ? value > t.threshold : value < t.threshold);
+            Number.isFinite(value) &&
+            (t.on === "above" ? value > t.threshold : value < t.threshold);
         st.input = value;
         if (tip && enabled) {
           const cast = (from: V3, len: number) => {
@@ -136,7 +137,8 @@ export function toolPlugin(tools: ToolSpec[]): WorldPlugin {
           };
           if (marks.kind === "nozzle") point = tip.at;
           else if (marks.kind === "laser") point = cast(tip.at, range);
-          else if (marks.kind === "pen") point = cast(add(tip.at, scale(tip.normal, -range)), 2 * range);
+          else if (marks.kind === "pen")
+            point = cast(add(tip.at, scale(tip.normal, -range)), 2 * range);
           // The cutter: the surface lies between `range` above the tip and the tip itself.
           else if (cast(add(tip.at, scale(tip.normal, -range)), range)) point = tip.at;
         }
@@ -178,4 +180,3 @@ export function newMarks(
   }
   return out;
 }
-

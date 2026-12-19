@@ -27,7 +27,8 @@ const box = (size: V, at: V, color: string, mass: number) => ({
 });
 
 /** Aluminium (2700 kg/m³) box of the given size, for brackets and plates. */
-const alu = (size: V, at: V, color = "#b8bec6") => box(size, at, color, 2700 * size[0] * size[1] * size[2]);
+const alu = (size: V, at: V, color = "#b8bec6") =>
+  box(size, at, color, 2700 * size[0] * size[1] * size[2]);
 
 /**
  * The parallel gripper (R3, R4, R13): a palm with an SG90 and two jaws on racks. The pinion
@@ -57,7 +58,15 @@ function gripper(palm: V, servo: string, prefix = "") {
     {
       id: `${prefix}palm`,
       at: palm,
-      parts: [{ id: `${prefix}grip-servo`, part: "servo-sg90", at: [0, -0.012, 0] as V, rot: [90, 0, 0] as V, link: { motor: servo } }],
+      parts: [
+        {
+          id: `${prefix}grip-servo`,
+          part: "servo-sg90",
+          at: [0, -0.012, 0] as V,
+          rot: [90, 0, 0] as V,
+          link: { motor: servo },
+        },
+      ],
       custom: [alu([0.03, 0.006, 0.06], [0, -0.003, 0])],
     },
     {
@@ -116,7 +125,12 @@ export function gripperArm(): RobotSpecInput {
         parts: [
           { id: "base", part: "base-turntable", at: [0, 0.01, 0] },
           // The base servo stands inside the turntable, its horn under the turret plate.
-          { id: "yaw-servo", part: "servo-mg996r", at: [-0.0102, 0.0212, 0], link: { motor: "servo1" } },
+          {
+            id: "yaw-servo",
+            part: "servo-mg996r",
+            at: [-0.0102, 0.0212, 0],
+            link: { motor: "servo1" },
+          },
           { id: "uno", part: "board-uno", at: [-0.09, 0.002, 0] },
         ],
       },
@@ -124,16 +138,31 @@ export function gripperArm(): RobotSpecInput {
         id: "turret",
         at: [0, 0.045, 0],
         parts: [
-          { id: "shoulder-servo", part: "servo-mg996r", at: [0, sy - 0.045, -0.022], rot: [90, 0, 0], link: { motor: "servo2" } },
+          {
+            id: "shoulder-servo",
+            part: "servo-mg996r",
+            at: [0, sy - 0.045, -0.022],
+            rot: [90, 0, 0],
+            link: { motor: "servo2" },
+          },
         ],
-        custom: [alu([0.06, 0.006, 0.06], [0, 0, 0], "#2c3e50"), alu([0.04, 0.035, 0.004], [0, 0.0175, 0.012])],
+        custom: [
+          alu([0.06, 0.006, 0.06], [0, 0, 0], "#2c3e50"),
+          alu([0.04, 0.035, 0.004], [0, 0.0175, 0.012]),
+        ],
       },
       {
         id: "upper",
         at: S,
         parts: [
           { id: "upper-link", part: "link-120", rot: [0, 0, 90] },
-          { id: "elbow-servo", part: "servo-mg996r", at: [0, upper, -0.02], rot: [90, 0, 0], link: { motor: "servo3" } },
+          {
+            id: "elbow-servo",
+            part: "servo-mg996r",
+            at: [0, upper, -0.02],
+            rot: [90, 0, 0],
+            link: { motor: "servo3" },
+          },
         ],
       },
       {
@@ -141,17 +170,59 @@ export function gripperArm(): RobotSpecInput {
         at: E,
         parts: [
           { id: "fore-link", part: "link-120" },
-          { id: "wrist-servo", part: "servo-sg90", at: [fore, 0, -0.012], rot: [90, 0, 0], link: { motor: "servo4" } },
+          {
+            id: "wrist-servo",
+            part: "servo-sg90",
+            at: [fore, 0, -0.012],
+            rot: [90, 0, 0],
+            link: { motor: "servo4" },
+          },
         ],
       },
       { id: "wrist", at: W, custom: [alu([0.012, wrist, 0.004], [0, -wrist / 2, 0])] },
       ...g.bodies,
     ],
     joints: [
-      { id: "yaw", type: "revolute", parent: "base", child: "turret", anchor: [0, 0.045, 0], axis: [0, 1, 0], limits: [-90, 90], drive: { motor: "yaw-servo", input: "servo1" } },
-      { id: "shoulder", type: "revolute", parent: "turret", child: "upper", anchor: S, axis: [0, 0, 1], limits: [-90, 90], drive: { motor: "shoulder-servo", input: "servo2" } },
-      { id: "elbow", type: "revolute", parent: "upper", child: "fore", anchor: E, axis: [0, 0, 1], limits: [-90, 90], drive: { motor: "elbow-servo", input: "servo3" } },
-      { id: "wrist", type: "revolute", parent: "fore", child: "wrist", anchor: W, axis: [0, 0, 1], limits: [-90, 90], drive: { motor: "wrist-servo", input: "servo4" } },
+      {
+        id: "yaw",
+        type: "revolute",
+        parent: "base",
+        child: "turret",
+        anchor: [0, 0.045, 0],
+        axis: [0, 1, 0],
+        limits: [-90, 90],
+        drive: { motor: "yaw-servo", input: "servo1" },
+      },
+      {
+        id: "shoulder",
+        type: "revolute",
+        parent: "turret",
+        child: "upper",
+        anchor: S,
+        axis: [0, 0, 1],
+        limits: [-90, 90],
+        drive: { motor: "shoulder-servo", input: "servo2" },
+      },
+      {
+        id: "elbow",
+        type: "revolute",
+        parent: "upper",
+        child: "fore",
+        anchor: E,
+        axis: [0, 0, 1],
+        limits: [-90, 90],
+        drive: { motor: "elbow-servo", input: "servo3" },
+      },
+      {
+        id: "wrist",
+        type: "revolute",
+        parent: "fore",
+        child: "wrist",
+        anchor: W,
+        axis: [0, 0, 1],
+        limits: [-90, 90],
+        drive: { motor: "wrist-servo", input: "servo4" },
+      },
       { id: "palm", type: "fixed", parent: "wrist", child: "palm", anchor: P },
       ...g.joints,
     ],
@@ -178,17 +249,32 @@ export function planarArm(): RobotSpecInput {
       {
         id: "base",
         parts: [
-          { id: "shoulder-servo", part: "servo-mg996r", at: [0, sy - 0.0234, -0.022], rot: [90, 0, 0], link: { motor: "servo1" } },
+          {
+            id: "shoulder-servo",
+            part: "servo-mg996r",
+            at: [0, sy - 0.0234, -0.022],
+            rot: [90, 0, 0],
+            link: { motor: "servo1" },
+          },
           { id: "uno", part: "board-uno", at: [-0.1, 0.002, 0] },
         ],
-        custom: [alu([0.1, 0.008, 0.08], [0, 0.004, 0], "#2c3e50"), alu([0.04, sy - 0.008, 0.006], [0, (sy + 0.008) / 2, -0.004])],
+        custom: [
+          alu([0.1, 0.008, 0.08], [0, 0.004, 0], "#2c3e50"),
+          alu([0.04, sy - 0.008, 0.006], [0, (sy + 0.008) / 2, -0.004]),
+        ],
       },
       {
         id: "upper",
         at: S,
         parts: [
           { id: "upper-link", part: "link-120", rot: [0, 0, 90] },
-          { id: "elbow-servo", part: "servo-sg90", at: [0, upper, -0.012], rot: [90, 0, 0], link: { motor: "servo2" } },
+          {
+            id: "elbow-servo",
+            part: "servo-sg90",
+            at: [0, upper, -0.012],
+            rot: [90, 0, 0],
+            link: { motor: "servo2" },
+          },
         ],
       },
       {
@@ -197,13 +283,37 @@ export function planarArm(): RobotSpecInput {
         parts: [{ id: "fore-link", part: "link-80" }],
         custom: [
           alu([0.03, 0.003, 0.009], [0.085, 0, 0]),
-          { shape: "sphere" as const, radius: 0.005, at: [fore, 0, 0] as V, color: "#e74c3c", mass: 0.001 },
+          {
+            shape: "sphere" as const,
+            radius: 0.005,
+            at: [fore, 0, 0] as V,
+            color: "#e74c3c",
+            mass: 0.001,
+          },
         ],
       },
     ],
     joints: [
-      { id: "shoulder", type: "revolute", parent: "base", child: "upper", anchor: S, axis: [0, 0, 1], limits: [-90, 90], drive: { motor: "shoulder-servo", input: "servo1" } },
-      { id: "elbow", type: "revolute", parent: "upper", child: "fore", anchor: E, axis: [0, 0, 1], limits: [-135, 135], drive: { motor: "elbow-servo", input: "servo2" } },
+      {
+        id: "shoulder",
+        type: "revolute",
+        parent: "base",
+        child: "upper",
+        anchor: S,
+        axis: [0, 0, 1],
+        limits: [-90, 90],
+        drive: { motor: "shoulder-servo", input: "servo1" },
+      },
+      {
+        id: "elbow",
+        type: "revolute",
+        parent: "upper",
+        child: "fore",
+        anchor: E,
+        axis: [0, 0, 1],
+        limits: [-135, 135],
+        drive: { motor: "elbow-servo", input: "servo2" },
+      },
     ],
   };
 }
@@ -237,7 +347,13 @@ export function panTilt(): RobotSpecInput {
         at: [0, 0.035, 0],
         parts: [
           { id: "plate", part: "plate-pan-tilt", at: [0, 0.001, 0] },
-          { id: "tilt-servo", part: "servo-sg90", at: [0, tiltY - 0.035, -0.012], rot: [90, 0, 0], link: { motor: "servo2" } },
+          {
+            id: "tilt-servo",
+            part: "servo-sg90",
+            at: [0, tiltY - 0.035, -0.012],
+            rot: [90, 0, 0],
+            link: { motor: "servo2" },
+          },
         ],
       },
       {
@@ -248,8 +364,26 @@ export function panTilt(): RobotSpecInput {
       },
     ],
     joints: [
-      { id: "pan", type: "revolute", parent: "base", child: "pan", anchor: [0, 0.035, 0], axis: [0, 1, 0], limits: [-90, 90], drive: { motor: "pan-servo", input: "servo1" } },
-      { id: "tilt", type: "revolute", parent: "pan", child: "tilt", anchor: [0, tiltY, 0], axis: [0, 0, 1], limits: [-60, 60], drive: { motor: "tilt-servo", input: "servo2" } },
+      {
+        id: "pan",
+        type: "revolute",
+        parent: "base",
+        child: "pan",
+        anchor: [0, 0.035, 0],
+        axis: [0, 1, 0],
+        limits: [-90, 90],
+        drive: { motor: "pan-servo", input: "servo1" },
+      },
+      {
+        id: "tilt",
+        type: "revolute",
+        parent: "pan",
+        child: "tilt",
+        anchor: [0, tiltY, 0],
+        axis: [0, 0, 1],
+        limits: [-60, 60],
+        drive: { motor: "tilt-servo", input: "servo2" },
+      },
     ],
     tools: [{ part: "laser", range: 5 }],
   };
@@ -283,15 +417,30 @@ export function scaraArm(): RobotSpecInput {
       {
         id: "base",
         parts: [
-          { id: "shoulder-servo", part: "servo-mg996r", at: [0, y - 0.03, 0], link: { motor: "servo1" } },
+          {
+            id: "shoulder-servo",
+            part: "servo-mg996r",
+            at: [0, y - 0.03, 0],
+            link: { motor: "servo1" },
+          },
           { id: "uno", part: "board-uno", at: [-0.1, 0.002, 0] },
         ],
-        custom: [alu([0.1, 0.01, 0.1], [0, 0.005, 0], "#2c3e50"), alu([0.03, y - 0.04, 0.03], [0, (y - 0.04) / 2 + 0.01, 0])],
+        custom: [
+          alu([0.1, 0.01, 0.1], [0, 0.005, 0], "#2c3e50"),
+          alu([0.03, y - 0.04, 0.03], [0, (y - 0.04) / 2 + 0.01, 0]),
+        ],
       },
       {
         id: "upper",
         at: [0, y, 0],
-        parts: [{ id: "elbow-servo", part: "servo-mg996r", at: [upper, -0.03, 0], link: { motor: "servo2" } }],
+        parts: [
+          {
+            id: "elbow-servo",
+            part: "servo-mg996r",
+            at: [upper, -0.03, 0],
+            link: { motor: "servo2" },
+          },
+        ],
         custom: [alu([upper + 0.03, 0.008, 0.03], [upper / 2, 0, 0])],
       },
       {
@@ -306,17 +455,60 @@ export function scaraArm(): RobotSpecInput {
       {
         id: "quill",
         at: Z,
-        parts: [{ id: "twist-servo", part: "servo-sg90", at: [0.012, -0.045, 0], link: { motor: "servo4" } }],
+        parts: [
+          {
+            id: "twist-servo",
+            part: "servo-sg90",
+            at: [0.012, -0.045, 0],
+            link: { motor: "servo4" },
+          },
+        ],
         custom: [alu([0.01, 0.048, 0.01], [0, -0.024, 0])],
       },
       { id: "rotor", at: R, custom: [alu([0.02, 0.006, 0.02], [0, 0, 0])] },
       ...g.bodies,
     ],
     joints: [
-      { id: "shoulder", type: "revolute", parent: "base", child: "upper", anchor: [0, y, 0], axis: [0, 1, 0], limits: [-120, 120], drive: { motor: "shoulder-servo", input: "servo1" } },
-      { id: "elbow", type: "revolute", parent: "upper", child: "fore", anchor: E, axis: [0, 1, 0], limits: [-135, 135], drive: { motor: "elbow-servo", input: "servo2" } },
-      { id: "z", type: "prismatic", parent: "fore", child: "quill", anchor: Z, axis: [0, -1, 0], limits: [0, 0.1], drive: { motor: "z-motor", input: "drvZ", lead } },
-      { id: "twist", type: "revolute", parent: "quill", child: "rotor", anchor: R, axis: [0, 1, 0], limits: [-90, 90], drive: { motor: "twist-servo", input: "servo4" } },
+      {
+        id: "shoulder",
+        type: "revolute",
+        parent: "base",
+        child: "upper",
+        anchor: [0, y, 0],
+        axis: [0, 1, 0],
+        limits: [-120, 120],
+        drive: { motor: "shoulder-servo", input: "servo1" },
+      },
+      {
+        id: "elbow",
+        type: "revolute",
+        parent: "upper",
+        child: "fore",
+        anchor: E,
+        axis: [0, 1, 0],
+        limits: [-135, 135],
+        drive: { motor: "elbow-servo", input: "servo2" },
+      },
+      {
+        id: "z",
+        type: "prismatic",
+        parent: "fore",
+        child: "quill",
+        anchor: Z,
+        axis: [0, -1, 0],
+        limits: [0, 0.1],
+        drive: { motor: "z-motor", input: "drvZ", lead },
+      },
+      {
+        id: "twist",
+        type: "revolute",
+        parent: "quill",
+        child: "rotor",
+        anchor: R,
+        axis: [0, 1, 0],
+        limits: [-90, 90],
+        drive: { motor: "twist-servo", input: "servo4" },
+      },
       { id: "palm", type: "fixed", parent: "rotor", child: "palm", anchor: P },
       ...g.joints,
     ],

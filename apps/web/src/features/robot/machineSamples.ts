@@ -62,7 +62,11 @@ function servoParts(pins: number[], x = 330): { parts: Part[]; wires: ReturnType
   pins.forEach((pin, i) => {
     const id = `servo${i + 1}`;
     parts.push(part(id, "servo", x + (i % 3) * 190, Math.floor(i / 3) * 130 - 120));
-    wires.push(wire(`${id}:PWM`, `uno:${pin}`), wire(`${id}:V+`, "uno:5V", "red"), wire(`${id}:GND`, "uno:GND.1", "black"));
+    wires.push(
+      wire(`${id}:PWM`, `uno:${pin}`),
+      wire(`${id}:V+`, "uno:5V", "red"),
+      wire(`${id}:GND`, "uno:GND.1", "black"),
+    );
   });
   return { parts, wires };
 }
@@ -112,7 +116,15 @@ function project(
     parts.push(...p.parts);
     wires.push(...p.wires);
   }
-  return { version: 1, board: "arduino-uno", parts, wires, code, robot: robotSpec.parse(robot), world };
+  return {
+    version: 1,
+    board: "arduino-uno",
+    parts,
+    wires,
+    code,
+    robot: robotSpec.parse(robot),
+    world,
+  };
 }
 
 const flat = (name: string, extra: Partial<WorldSpecInput> = {}): WorldSpecInput => ({
@@ -142,10 +154,30 @@ export function pickTable(): WorldSpecInput {
     ],
     // The box: a low tray with walls around the goal zone.
     obstacles: [
-      { shape: "box", size: [0.08, 0.012, 0.004], position: [0.15, 0.006, -0.042], color: "#8d6e63" },
-      { shape: "box", size: [0.08, 0.012, 0.004], position: [0.15, 0.006, -0.118], color: "#8d6e63" },
-      { shape: "box", size: [0.004, 0.012, 0.08], position: [0.112, 0.006, -0.08], color: "#8d6e63" },
-      { shape: "box", size: [0.004, 0.012, 0.08], position: [0.188, 0.006, -0.08], color: "#8d6e63" },
+      {
+        shape: "box",
+        size: [0.08, 0.012, 0.004],
+        position: [0.15, 0.006, -0.042],
+        color: "#8d6e63",
+      },
+      {
+        shape: "box",
+        size: [0.08, 0.012, 0.004],
+        position: [0.15, 0.006, -0.118],
+        color: "#8d6e63",
+      },
+      {
+        shape: "box",
+        size: [0.004, 0.012, 0.08],
+        position: [0.112, 0.006, -0.08],
+        color: "#8d6e63",
+      },
+      {
+        shape: "box",
+        size: [0.004, 0.012, 0.08],
+        position: [0.188, 0.006, -0.08],
+        color: "#8d6e63",
+      },
     ],
     goals: [{ id: "box", center: [0.15, -0.08], halfSize: [0.035, 0.035], color: "#2563eb" }],
   });
@@ -168,7 +200,9 @@ export function touchTargets(): WorldSpecInput {
 export function laserWall(): WorldSpecInput {
   return flat("Laser wall", {
     floor: { kind: "flat", size: [2.4, 1.6], color: "#d6d3d1" },
-    walls: [{ from: [1.01, -0.6], to: [1.01, 0.6], height: 0.6, thickness: 0.02, color: "#f5f5f4" }],
+    walls: [
+      { from: [1.01, -0.6], to: [1.01, 0.6], height: 0.6, thickness: 0.02, color: "#f5f5f4" },
+    ],
   });
 }
 

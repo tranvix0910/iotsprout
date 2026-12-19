@@ -60,12 +60,18 @@ export function launcherPlugin(spec: LauncherSpec): WorldPlugin {
       const rising = Number.isFinite(t) && t > spec.threshold && !(trigger > spec.threshold);
       trigger = t;
       if (rising && fired < balls.length) {
-        const muzzle = partPoint(w, spec.part, { at: [0.035 + def.ball.radius, 0, 0], normal: [1, 0, 0] })!;
+        const muzzle = partPoint(w, spec.part, {
+          at: [0.035 + def.ball.radius, 0, 0],
+          normal: [1, 0, 0],
+        })!;
         const v0 = def.efficiency * omega * def.flywheelRadius;
         const b = balls[fired++]!;
         b.setEnabled(true);
         b.setTranslation(muzzle.at, true);
-        b.setLinvel({ x: muzzle.normal.x * v0, y: muzzle.normal.y * v0, z: muzzle.normal.z * v0 }, true);
+        b.setLinvel(
+          { x: muzzle.normal.x * v0, y: muzzle.normal.y * v0, z: muzzle.normal.z * v0 },
+          true,
+        );
         // The ball's kinetic energy comes out of the flywheels: ½·J·ω² drops by ½·m·v₀².
         const e = 0.5 * FLYWHEEL_J * omega * omega - 0.5 * def.ball.mass * v0 * v0;
         omega = Math.sqrt(Math.max(0, (2 * e) / FLYWHEEL_J));
@@ -91,4 +97,5 @@ export function launcherPlugin(spec: LauncherSpec): WorldPlugin {
 }
 
 /** Vacuum range of a projectile, m: v₀²·sin(2θ)/g (θ in radians). */
-export const vacuumRange = (v0: number, theta: number, g = 9.81) => (v0 * v0 * Math.sin(2 * theta)) / g;
+export const vacuumRange = (v0: number, theta: number, g = 9.81) =>
+  (v0 * v0 * Math.sin(2 * theta)) / g;

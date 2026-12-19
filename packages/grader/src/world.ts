@@ -464,7 +464,9 @@ function probeFor(rule: WorldRule, w: World): Probe {
             }
           }
           if (trace.length < 2)
-            return fail(rule.tool ? `${rule.tool} never marked anything.` : "The pen never drew anything.");
+            return fail(
+              rule.tool ? `${rule.tool} never marked anything.` : "The pen never drew anything.",
+            );
           const near = trace.filter(([x, z]) => distanceToPolyline(target, x, z) <= rule.tolerance);
           const precision = near.length / trace.length;
           // Points along the target every half tolerance; each must have ink near it.

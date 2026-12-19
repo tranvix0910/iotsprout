@@ -109,12 +109,16 @@ build. `world.recording` holds every input change. `replay()` re-runs it without
 
 ## Force models
 
-| Model     | Source                                        | Applied as                                                       |
-| --------- | --------------------------------------------- | ---------------------------------------------------------------- |
-| `dcMotor` | τ = k_t (V − k_e ω)/R from 4 datasheet values | velocity motor on the wheel joint (ω₀ = V/k_e, b = k_t k_e/R)    |
-| `servo`   | pulse → angle, speed rating, stall torque     | position motor at the slewed set point, torque-limited           |
-| `stepper` | step angle, holding torque, ±2-step sync rule | position motor at the field angle, slips 4 steps when overloaded |
-| `battery` | OCV(soc)·cells − I·R, coulomb counting        | supply voltage of every wheel motor                              |
+| Model           | Source                                        | Applied as                                                       |
+| --------------- | --------------------------------------------- | ---------------------------------------------------------------- |
+| `dcMotor`       | τ = k_t (V − k_e ω)/R from 4 datasheet values | velocity motor on the wheel joint (ω₀ = V/k_e, b = k_t k_e/R)    |
+| `servo`         | pulse → angle, speed rating, stall torque     | position motor at the slewed set point, torque-limited           |
+| `stepper`       | step angle, holding torque, ±2-step sync rule | position motor at the field angle, slips 4 steps when overloaded |
+| `battery`       | OCV(soc)·cells − I·R, coulomb counting        | supply voltage of every wheel motor                              |
+| prismatic drive | servo or stepper through `lead` m/turn        | x = θ/g, k_x = k_θ·g², F = T·g with g = 2π/lead                  |
+| `conveyor`      | DC motor belt speed, Coulomb friction         | tangential impulse on bodies touching the belt top               |
+| `launcher`      | first-order flywheel, v0 = η·ω·r              | ball impulse, quadratic drag, rolling resistance on the floor    |
+| `tools`         | tip ray to a sheet within the tool range      | strokes of [x, y, z, ms] points (no material removed)            |
 
 ## The robot
 
@@ -155,3 +159,6 @@ wheels, casters) still loads.
 - In lockstep, AVR `millis` can end a few cycles past a whole ms, because `runFor` stops on an
   instruction boundary.
 - The ESP32 runs in QEMU on the server and is not in lockstep (T15.30).
+- Tool marks remove no material and printed filament has no collider. The conveyor belt is a
+  static collider with a friction impulse. Launcher balls are pre-created, with no spin or
+  Magnus lift. The limits of each model are in its file header.

@@ -223,11 +223,11 @@ export function livingRoom(): WorldSpecInput {
       wall([1.5, 0.8], [1.5, 1.2], 0.3),
     ],
     obstacles: [
-      // Sofa against the top wall.
+      // Sofa against the top wall, with a gap to the left wall a robot can leave by.
       {
         shape: "box",
-        size: [1.4, 0.35, 0.5],
-        position: [-0.4, 0.175, -0.93],
+        size: [1.2, 0.35, 0.45],
+        position: [-0.2, 0.175, -0.955],
         color: "#475569",
       },
       // Coffee table top (high enough to drive under) on four legs.

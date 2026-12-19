@@ -248,19 +248,18 @@ export const VACUUM_SKETCH = `// Robot vacuum: drive forward; when the bumper hi
 ${DRIVE}
 
 const int BUMP = 2, CLIFF_L = A0, CLIFF_R = A1;
-int bumps = 0;
 
 void escape(int backMs, bool left) {
   drive(0, 0);  // brake first: the L298N shorts the motor, which stops it fastest
   delay(60);
   drive(-160, -160);
   delay(backMs);
-  // Turn for 250-700 ms: a different angle each time.
-  int turnMs = 250 + (bumps * 137) % 450;
+  // Turn for 200-900 ms (about 50-230 degrees): a different angle each time. random() is
+  // the Arduino's pseudo-random generator; the same seed gives the same run every time.
+  int turnMs = random(200, 900);
   if (left) drive(-170, 170);
   else drive(170, -170);
   delay(turnMs);
-  bumps++;
 }
 
 void setup() {
@@ -269,6 +268,7 @@ void setup() {
   pinMode(BUMP, INPUT_PULLUP);
   pinMode(CLIFF_L, INPUT);
   pinMode(CLIFF_R, INPUT);
+  randomSeed(42);
 }
 
 void loop() {
@@ -279,7 +279,7 @@ void loop() {
     escape(400, cliffR);  // turn away from the side that saw the edge
   } else if (digitalRead(BUMP) == LOW) {
     Serial.println("bump");
-    escape(250, bumps % 2 == 0);
+    escape(250, random(2) == 0);
   } else {
     drive(140, 140);
   }

@@ -117,6 +117,8 @@ export class World {
   readonly rng: Rng;
   readonly chassis: RigidBody;
   readonly wheels: Wheel[] = [];
+  /** Every revolute joint by id, driven or free (a pendulum pivot), for encoders. */
+  readonly shafts = new Map<string, Wheel>();
   /** Rubber tracks (W7): belt state per track, driven by the track model, not a joint. */
   readonly tracks: Track[] = [];
   readonly battery: Battery | undefined;
@@ -508,6 +510,14 @@ export class World {
       const joint = this.physics.createImpulseJoint(data, parent, child, true);
       joint.setContactsEnabled(false);
       const params = drive?.params ?? def?.motor;
+      if (j.type === "revolute")
+        this.shafts.set(j.id, {
+          id: j.id,
+          body: child,
+          joint: joint as RevoluteImpulseJoint,
+          axis,
+          current: 0,
+        });
       if (params && j.type === "revolute") {
         const rj = joint as RevoluteImpulseJoint;
         rj.configureMotorModel(RAPIER.MotorModel.ForceBased);

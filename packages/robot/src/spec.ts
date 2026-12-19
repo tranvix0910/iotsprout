@@ -92,7 +92,7 @@ export const sensorMount = z.object({
   position: vec3.default([0, 0, 0]),
   yaw: finite.min(-360).max(360).default(0),
   pitch: finite.min(-90).max(90).default(0),
-  /** Encoder: the driven joint (wheel) it counts. */
+  /** Encoder: the revolute joint it counts (a wheel, or a free shaft such as a pendulum pivot). */
   wheel: id.optional(),
   /** Line sensors: eyes across the robot, sensor 1 on the left, and their spacing in m. */
   eyes: z.number().int().min(1).max(16).optional(),

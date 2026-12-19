@@ -89,6 +89,16 @@ describe.skipIf(!URL_)("sample robot projects", { timeout: 120_000 }, () => {
     expect(top).toBeGreaterThan(0.15);
   });
 
+  it("the cart-pole holds its rod upright for 20 s and stays between the walls", async () => {
+    const { frames, serial } = await runSample("robot-cartpole", 20_000);
+    expect(frames.at(-1)!.step).toBeGreaterThan(19_000);
+    // The sketch prints the rod angle it reads from the pivot encoder.
+    const angles = [...serial.matchAll(/angle (-?[\d.]+)/g)].map((m) => Math.abs(Number(m[1])));
+    expect(angles.length).toBeGreaterThan(50);
+    expect(Math.max(...angles)).toBeLessThan(10);
+    expect(Math.max(...frames.map((f) => Math.abs(f.position[0])))).toBeLessThan(1.3);
+  }, 300_000);
+
   it("the balancing robot stands for 30 s within 10° and stays near its spot", async () => {
     const { frames } = await runSample("robot-balance", 30_000);
     expect(frames.at(-1)!.step).toBeGreaterThan(29_000);

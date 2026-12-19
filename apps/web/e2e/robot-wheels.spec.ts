@@ -109,12 +109,31 @@ test.describe("special wheels and balancing starters", () => {
   });
 });
 
+test.describe("cart-pole starter", () => {
+  test.skip(!process.env.COMPILER_URL, "needs COMPILER_URL (the compiler service)");
+  test.setTimeout(300_000);
+
+  test("holds the rod upright for 8 s", async ({ page }) => {
+    const errors = await openAndRun(page, "cart-pendulum", "robot-cartpole");
+    const serial = page.getByTestId("serial");
+    await window(page, 0, 8, ["x"]);
+    // The sketch prints the rod angle from the pivot encoder 5 times a second.
+    const angles = [...(await serial.innerText()).matchAll(/angle (-?[\d.]+)/g)].map((m) =>
+      Math.abs(Number(m[1])),
+    );
+    expect(angles.length).toBeGreaterThan(20);
+    expect(Math.max(...angles)).toBeLessThan(10);
+    expect(errors).toEqual([]);
+  });
+});
+
 test("robot pages in scope open their starters and link their courses", async ({ page }) => {
   for (const [slug, example, course] of [
     ["mecanum-vehicle", "robot-mecanum", "special-wheels"],
     ["kiwi-drive", "robot-kiwi", "special-wheels"],
     ["tracked-vehicle", "robot-tank", "special-wheels"],
     ["self-balancing-robot", "robot-balance", "balance-control"],
+    ["cart-pendulum", "robot-cartpole", "balance-control"],
   ]) {
     await page.goto(`/robotics/${slug}`);
     await expect(page.getByTestId("open-starter")).toHaveAttribute(

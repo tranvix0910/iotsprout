@@ -1,11 +1,12 @@
 import type { Project } from "@iotsprout/circuit";
-import { balanceBot, kiwiDrive, mecanumCar, robotSpec, tank } from "@iotsprout/robot";
+import { balanceBot, cartPendulum, kiwiDrive, mecanumCar, robotSpec, tank } from "@iotsprout/robot";
 import type { WorldSpecInput } from "@iotsprout/world/spec";
 import type { RobotExample, RobotProject } from "./samples";
 
 /*
  * Starter projects for the special-wheel and balancing robots (T15.15, T15.18), opened from
- * their /robotics pages: W5 mecanum car, W6 kiwi drive, W7 tank and W9 self-balancing robot.
+ * their /robotics pages: W5 mecanum car, W6 kiwi drive, W7 tank, W9 self-balancing robot and
+ * R11 cart-pole.
  * Each has the circuit, the RobotSpec from @iotsprout/robot, a sandbox and a sketch that runs
  * as is. The sketches are also lesson solutions (content/courses/special-wheels and
  * balance-control); samples.compile.test.ts and e2e/robot-wheels.spec.ts run them.
@@ -252,6 +253,86 @@ void loop() {
 }
 `;
 
+export const CARTPOLE_SKETCH = `// Inverted pendulum on a cart: keep a free rod standing upright by driving the cart under it.
+// The pivot encoder gives the rod's angle directly, so this needs no filter: a PD loop on the
+// angle, plus a slow loop on the cart's position and speed (from a wheel encoder) that keeps
+// the cart near the middle of the track.
+// TB6612FNG channel A drives all four wheels: PWMA 5, AIN1 7, AIN2 8, STBY 4.
+const int PWMA = 5, AIN1 = 7, AIN2 = 8, STBY = 4;
+// Pivot encoder: 2000 lines on A (pin 2) and B (pin 11), counted on both edges of A: 4000
+// counts per turn, 0.09 degrees each. Wheel encoder: A on pin 3, B on pin 12, 360 pulses per
+// wheel turn, counted on rising edges.
+const int ENC_P_A = 2, ENC_P_B = 11, ENC_C_A = 3, ENC_C_B = 12;
+const float P_COUNTS = 4000, C_PPR = 360, WHEEL_R = 0.0215;  // wheel radius, m
+
+// Gains: angle in degrees, rate in degrees per second, position in cm, speed in cm/s.
+float KP = 60, KD = 6, KX = 1, KV = 2;
+const unsigned long DT_US = 5000;  // 200 Hz
+
+volatile long pivotCount = 0, cartCount = 0;
+float lastAngle = 0, rate = 0, lastX = 0, speed = 0;
+unsigned long last = 0;
+
+// B lags A by a quarter period turning forward: right after any A edge, A and B differ.
+void edgeP() { pivotCount += digitalRead(ENC_P_A) != digitalRead(ENC_P_B) ? 1 : -1; }
+// On a rising A edge B is still LOW when turning forward.
+void edgeC() { cartCount += digitalRead(ENC_C_B) ? -1 : 1; }
+
+void motor(int speed) {
+  digitalWrite(AIN1, speed >= 0 ? HIGH : LOW);
+  digitalWrite(AIN2, speed >= 0 ? LOW : HIGH);
+  analogWrite(PWMA, min(abs(speed), 255));
+}
+
+void setup() {
+  Serial.begin(115200);
+  pinMode(PWMA, OUTPUT);
+  pinMode(AIN1, OUTPUT);
+  pinMode(AIN2, OUTPUT);
+  pinMode(STBY, OUTPUT);
+  digitalWrite(STBY, HIGH);
+  pinMode(ENC_P_B, INPUT);
+  pinMode(ENC_C_B, INPUT);
+  pinMode(ENC_P_A, INPUT);
+  attachInterrupt(digitalPinToInterrupt(ENC_P_A), edgeP, CHANGE);
+  attachInterrupt(digitalPinToInterrupt(ENC_C_A), edgeC, RISING);
+  last = micros();
+}
+
+void loop() {
+  if (micros() - last < DT_US) return;
+  last += DT_US;
+  float dt = DT_US / 1e6;
+
+  noInterrupts();
+  long p = pivotCount, c = cartCount;
+  interrupts();
+  // The rod starts upright, so the count is the angle from vertical (positive: tipping forward).
+  float angle = p * 360.0 / P_COUNTS;
+  float x = c * 2 * PI * WHEEL_R / C_PPR * 100;  // cart position, cm
+  rate = 0.7 * rate + 0.3 * (angle - lastAngle) / dt;
+  speed = 0.7 * speed + 0.3 * (x - lastX) / dt;
+  lastAngle = angle;
+  lastX = x;
+
+  // The rod tips forward (angle > 0): drive forward to get under it. The cart has drifted
+  // forward (x > 0): drive forward a little more, which tips the rod back; the angle loop then
+  // drives the cart back to catch it. To go back, the cart must first lean the rod back.
+  float out = KP * angle + KD * rate + KX * x + KV * speed;
+  int pwm = constrain((int)out, -255, 255);
+  if (abs(angle) > 30) pwm = 0;  // fallen: stop
+  motor(pwm);
+
+  static int n = 0;
+  if (++n % 40 == 0) {
+    Serial.print("angle ");
+    Serial.print(angle, 2);
+    Serial.print(" x ");
+    Serial.println(x, 1);
+  }
+}
+`;
+
 type Part = Project["parts"][0];
 const part = (id: string, type: string, x: number, y: number, props: Part["props"] = {}): Part => ({
   id,
@@ -440,6 +521,70 @@ export function balanceProject(): RobotProject {
   };
 }
 
+/** A 3 m track between two walls, for the cart-pole: the walls stand in for the rail's ends. */
+export function cartTrack(): WorldSpecInput {
+  const wall = (x: number) => ({
+    from: [x, -0.3] as [number, number],
+    to: [x, 0.3] as [number, number],
+    height: 0.1,
+  });
+  return {
+    version: 1,
+    name: "Cart track",
+    floor: {
+      kind: "flat",
+      size: [4, 1.5],
+      lines: [
+        {
+          points: [
+            [-1.4, 0],
+            [1.4, 0],
+          ],
+          width: 0.019,
+        },
+      ],
+    },
+    walls: [wall(-1.5), wall(1.5)],
+    goals: [{ id: "middle", center: [0, 0], halfSize: [0.3, 0.3] }],
+    spawn: { position: [0, 0], heading: 0 },
+  };
+}
+
+export function cartPoleProject(): RobotProject {
+  return {
+    version: 1,
+    board: "arduino-uno",
+    parts: [
+      part("uno", "arduino-uno", 0, 220),
+      part("tb1", "tb6612", 260, 0),
+      // The pivot encoder: a 2000-line optical encoder on the rod's shaft.
+      part("encP", "wheel-encoder", 460, 40, { ppr: 2000 }),
+      // A Hall encoder on one wheel motor: 360 counts per wheel turn.
+      part("encC", "wheel-encoder", 460, 140, { ppr: 360 }),
+    ],
+    wires: wires(
+      "tb1:PWMA uno:5",
+      "tb1:AIN1 uno:7 blue",
+      "tb1:AIN2 uno:8 orange",
+      "tb1:STBY uno:4 purple",
+      "tb1:VM uno:VIN red",
+      "tb1:VCC uno:5V red",
+      "tb1:GND.1 uno:GND.1 black",
+      "encP:VCC uno:5V red",
+      "encP:GND uno:GND.2 black",
+      "encP:A uno:2",
+      "encP:B uno:11 white",
+      "encC:VCC uno:5V red",
+      "encC:GND uno:GND.2 black",
+      "encC:A uno:3",
+      "encC:B uno:12 white",
+    ),
+    code: CARTPOLE_SKETCH,
+    robot: robotSpec.parse(cartPendulum()),
+    world: cartTrack(),
+  };
+}
+
 export const SPECIAL_EXAMPLES: RobotExample[] = [
   {
     id: "robot-mecanum",
@@ -464,5 +609,12 @@ export const SPECIAL_EXAMPLES: RobotExample[] = [
     title: "Robot: self-balancing robot",
     summary: "An MPU6050, a complementary filter and a PID loop keep a two-wheeled robot upright.",
     project: balanceProject(),
+  },
+  {
+    id: "robot-cartpole",
+    title: "Robot: inverted pendulum on a cart",
+    summary:
+      "A cart drives under a free rod to keep it upright, with a PD loop on the pivot encoder.",
+    project: cartPoleProject(),
   },
 ];

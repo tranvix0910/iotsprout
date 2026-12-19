@@ -37,6 +37,12 @@ export const ROBOT_EXAMPLE_LIST = [
     title: "Robot: self-balancing robot",
     summary: "An MPU6050, a complementary filter and a PID loop keep a two-wheeled robot upright.",
   },
+  {
+    id: "robot-cartpole",
+    title: "Robot: inverted pendulum on a cart",
+    summary:
+      "A cart drives under a free rod to keep it upright, with a PD loop on the pivot encoder.",
+  },
 ];
 
 export async function loadRobotExample(id: string): Promise<RobotProject | undefined> {

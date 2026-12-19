@@ -305,7 +305,11 @@ function mount(w: World, spec: SensorMount, device: Fields, own: Set<number>): M
     }
     case "encoder": {
       if (!has("angle", "ppr")) return;
-      const wheel = w.wheels.find((x) => x.id === spec.wheel) ?? w.wheels[0];
+      // Any revolute joint: a wheel, or a free shaft such as a pendulum pivot.
+      const wheel =
+        (spec.wheel !== undefined ? w.shafts.get(spec.wheel) : undefined) ??
+        w.wheels.find((x) => x.id === spec.wheel) ??
+        w.wheels[0];
       if (!wheel) return;
       let angle = 0;
       return {
@@ -359,7 +363,9 @@ function mount(w: World, spec: SensorMount, device: Fields, own: Set<number>): M
       return {
         ...base,
         update(w) {
-          const amps = w.wheels.reduce((sum, x) => sum + Math.abs(x.current), 0);
+          const amps =
+            w.wheels.reduce((sum, x) => sum + Math.abs(x.current), 0) +
+            w.tracks.reduce((sum, x) => sum + Math.abs(x.state.current), 0);
           device.current = amps;
           device.busVoltage = w.battery ? w.battery.voltage(amps) : 7.4;
         },

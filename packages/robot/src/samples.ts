@@ -388,7 +388,90 @@ export function balanceBot(): RobotSpecInput {
   };
 }
 
+/**
+ * R11, an inverted pendulum on a cart: the aluminium cart block on a 160 × 100 mm base with
+ * four N20 gear motors and 43 mm wheels, all on a TB6612FNG's channel A so the cart only drives
+ * straight along x. A 300 mm rod hangs on a free pivot at the cart's right side and starts
+ * upright. Encoders count the pivot ("encP", 1000 pulses per turn) and a wheel ("encC").
+ *
+ * shortcut: the classic rig runs the cart on a rail with a belt; here the cart drives on the
+ * floor, which behaves the same along x (the lesson sandbox has walls instead of rail ends).
+ * A belt-driven rail needs driven prismatic joints (T15.17).
+ */
+export function cartPendulum(): RobotSpecInput {
+  const y = -0.012,
+    wx = 0.055,
+    wz = 0.062;
+  const corners: [string, number, number][] = [
+    ["fl", wx, -wz],
+    ["fr", wx, wz],
+    ["rl", -wx, -wz],
+    ["rr", -wx, wz],
+  ];
+  const pivot: V = [0, 0.015, 0.035];
+  return {
+    version: ROBOT_SPEC_VERSION,
+    name: "Cart-pole",
+    bodies: [
+      {
+        id: "cart",
+        parts: [
+          { id: "block", part: "cart-rail" },
+          ...corners.map(([c, x, z]) => ({
+            id: `motor-${c}`,
+            part: "motor-n20",
+            at: [x, y, Math.sign(z) * 0.03] as V,
+            rot: [0, z < 0 ? 90 : -90, 0] as V,
+          })),
+          { id: "pack", part: "battery-18650-2s", at: [0, -0.007, -0.02] },
+        ],
+        custom: [
+          {
+            shape: "box",
+            size: [0.16, 0.004, 0.1],
+            at: [0, -0.017, 0],
+            mass: 0.08,
+            color: "#57534e",
+          },
+        ],
+      },
+      ...corners.map(([c, x, z]) => ({
+        id: c,
+        at: [x, y, z] as V,
+        parts: [{ id: `wheel-${c}`, part: "wheel-43" }],
+      })),
+      { id: "rod", at: pivot, parts: [{ id: "rod", part: "pendulum-rod" }] },
+    ],
+    joints: [
+      ...corners.map(([c, x, z]) => ({
+        id: c,
+        type: "revolute" as const,
+        parent: "cart",
+        child: c,
+        anchor: [x, y, z] as V,
+        axis: [0, 0, -1] as V,
+        drive: { motor: `motor-${c}`, input: "tb1:A" },
+      })),
+      // Positive pivot angle: the rod tips towards +x (forward), seen from the right side.
+      {
+        id: "pivot",
+        type: "revolute",
+        parent: "cart",
+        child: "rod",
+        anchor: pivot,
+        axis: [0, 0, -1],
+      },
+    ],
+    sensors: [
+      { part: "encP", kind: "encoder", wheel: "pivot" },
+      { part: "encC", kind: "encoder", wheel: "fl" },
+    ],
+    battery: { part: "pack" },
+  };
+}
+
 export const SAMPLE_ROBOTS = {
+  cartPendulum,
   balanceBot,
   twoWheelCar,
   quadX250,

@@ -977,18 +977,23 @@ export const ROBOT_TYPES: RobotType[] = [
     wave: "C",
     summary:
       "A cart on a rail keeps a free pendulum standing upright: the classic control textbook problem.",
-    mechanism: "1 motor + encoder",
-    simulation: "cart on a rail, pendulum on a free joint",
+    mechanism:
+      "a four-wheel cart on one motor channel, a free rod on a pivot with a 2000-line encoder, and a wheel encoder for the cart's position",
+    simulation:
+      "the cart drives straight between two end walls (standing in for a rail's ends); the rod is a free revolute joint whose angle the pivot encoder counts",
     boards: "U",
     parts: [
-      "rail-cart-1m",
       "cart-rail",
       "pendulum-rod",
-      "motor-jga25",
+      "motor-n20",
+      "wheel-43",
       "sensor-encoder",
+      "battery-18650-2s",
       "board-uno",
+      "driver-tb6612",
     ],
-    starter: "Swing the pendulum up and hold it",
+    starter: "Hold the rod upright for 20 seconds with a PD loop",
+    example: "robot-cartpole",
     courses: ["balance-control"],
   },
   {

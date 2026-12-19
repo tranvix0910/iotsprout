@@ -1,0 +1,33 @@
+{
+  "runMs": 10,
+  "rules": [
+    {
+      "type": "partConnected",
+      "part": "encP",
+      "pin": "VCC",
+      "toNet": "5V",
+      "label": "The pivot encoder's VCC goes to 5V"
+    },
+    {
+      "type": "partConnected",
+      "part": "encP",
+      "pin": "GND",
+      "toNet": "GND",
+      "label": "The pivot encoder's GND goes to GND"
+    },
+    {
+      "type": "partConnected",
+      "part": "encP",
+      "pin": "A",
+      "toNet": "uno:2",
+      "label": "The pivot encoder's A goes to pin 2"
+    },
+    {
+      "type": "partConnected",
+      "part": "encP",
+      "pin": "B",
+      "toNet": "uno:11",
+      "label": "The pivot encoder's B goes to pin 11"
+    }
+  ]
+}

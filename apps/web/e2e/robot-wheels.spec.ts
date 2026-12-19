@@ -79,9 +79,16 @@ test.describe("special wheels and balancing starters", () => {
     const fwd = await window(page, 0.3, 1.8, ["x", "z", "heading"]);
     expect(fwd.at(-1)!.v.x! - fwd[0]!.v.x!).toBeGreaterThan(0.2);
     for (const s of fwd) expect(Math.abs(s.v.heading!)).toBeLessThan(5);
+    // A slow CI page may catch only a few samples of the spin leg, close together, so check
+    // the turn rate over the samples it got, with the heading unwrapped: it spins about 400°/s, so the total turn modulo 360° can read as almost nothing.
     const spin = await window(page, 2.3, 3.4, ["x", "z", "heading"]);
-    const turned = spin.at(-1)!.v.heading! - spin[0]!.v.heading!;
-    expect(Math.abs(((turned + 540) % 360) - 180)).toBeGreaterThan(30);
+    let turned = 0;
+    for (let i = 1; i < spin.length; i++)
+      turned += ((spin[i]!.v.heading! - spin[i - 1]!.v.heading! + 540) % 360) - 180;
+    const dt = spin.at(-1)!.t - spin[0]!.t;
+    console.log(`kiwi spin: ${turned.toFixed(1)} deg in ${dt.toFixed(2)} s`);
+    expect(dt).toBeGreaterThan(0);
+    expect(Math.abs(turned) / dt).toBeGreaterThan(100);
     const a = spin[0]!.v,
       b = spin.at(-1)!.v;
     expect(Math.hypot(b.x! - a.x!, b.z! - a.z!)).toBeLessThan(0.1);

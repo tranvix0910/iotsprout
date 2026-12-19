@@ -1,0 +1,20 @@
+{
+  "runMs": 3000,
+  "rules": [
+    {
+      "type": "serialContains",
+      "text": "speed 0.41 m/s",
+      "label": "The wheel speed is 0.41 m/s"
+    },
+    {
+      "type": "serialContains",
+      "text": "obstacle 1.43 0.75",
+      "label": "The obstacle is at (1.43, 0.75) in the world"
+    },
+    {
+      "type": "serialContains",
+      "text": "goal 1.12 -0.07",
+      "label": "The goal is at (1.12, -0.07) in the robot's frame"
+    }
+  ]
+}

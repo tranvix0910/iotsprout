@@ -1,0 +1,20 @@
+{
+  "runMs": 6000,
+  "rules": [
+    {
+      "type": "serialContains",
+      "text": "single mean 49.9 sd 1.2",
+      "label": "One reading has a standard deviation of 1.2 cm"
+    },
+    {
+      "type": "serialContains",
+      "text": "avg16 mean 50.0 sd 0.27",
+      "label": "Averaging 16 readings cuts it to about a quarter"
+    },
+    {
+      "type": "serialContains",
+      "text": "adc step 4.88 mV",
+      "label": "One ADC step is 4.88 mV"
+    }
+  ]
+}

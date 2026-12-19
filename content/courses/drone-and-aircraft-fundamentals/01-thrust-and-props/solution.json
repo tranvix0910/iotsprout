@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "board": "arduino-uno",
+  "parts": [
+    {
+      "id": "uno",
+      "type": "arduino-uno",
+      "x": 60,
+      "y": 260,
+      "rotation": 0,
+      "props": {}
+    }
+  ],
+  "wires": [],
+  "code": "// Thrust and propellers: how much thrust a propeller makes at a given speed, the throttle a\n// quadcopter needs to hover, and the ideal power to hover from momentum theory.\n\nconst float RHO = 1.225;   // air density at sea level, kg/m^3\nconst float G = 9.81;\nconst float CT = 0.11;     // thrust coefficient of a 5 inch 3-blade prop (from a thrust test)\nconst float D = 0.127;     // prop diameter, m (5 inch)\nconst float MASS = 0.60;   // whole drone, kg\nconst int ROTORS = 4;\nconst float MAX_RPM = 30000;\n\n// Thrust of one prop: T = Ct * rho * n^2 * D^4, with n in revolutions per SECOND.\nfloat thrust(float rpm) {\n  float n = rpm / 60;\n  return CT * RHO * n * n * pow(D, 4);\n}\n\nvoid setup() {\n  Serial.begin(115200);\n  float tMax = thrust(MAX_RPM);\n  Serial.print(\"max thrust per motor \");\n  Serial.print(tMax, 2);\n  Serial.print(\" N (\");\n  Serial.print(tMax / G * 1000, 0);\n  Serial.println(\" g)\");\n\n  float weight = MASS * G;\n  Serial.print(\"thrust to weight \");\n  Serial.println(ROTORS * tMax / weight, 1);\n\n  // Hover: each rotor carries a quarter of the weight. Thrust grows with rpm^2, so the hover\n  // rpm is the max rpm times the square root of the thrust share.\n  float share = weight / ROTORS / tMax;\n  Serial.print(\"hover rpm \");\n  Serial.print(MAX_RPM * sqrt(share), 0);\n  Serial.print(\" (\");\n  Serial.print(100 * sqrt(share), 0);\n  Serial.println(\"% of max)\");\n\n  // Ideal hover power of one rotor: P = T^1.5 / sqrt(2 rho A).\n  float A = PI * D * D / 4;\n  float t = weight / ROTORS;\n  float p = pow(t, 1.5) / sqrt(2 * RHO * A);\n  Serial.print(\"ideal hover power \");\n  Serial.print(p * ROTORS, 1);\n  Serial.println(\" W\");\n}\n\nvoid loop() {}\n"
+}

@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "board": "arduino-uno",
+  "parts": [
+    {
+      "id": "uno",
+      "type": "arduino-uno",
+      "x": 60,
+      "y": 260,
+      "rotation": 0,
+      "props": {}
+    }
+  ],
+  "wires": [],
+  "code": "// Brushless motors and Kv: rpm from voltage, the torque constant, current and power of a drone\n// motor, and why a bigger battery voltage needs a lower-Kv motor.\n\nconst float KV = 2300;        // rpm per volt, no load\nconst float R_MOTOR = 0.08;   // winding resistance, ohm\nconst float I_NO_LOAD = 1.0;  // A\n\nvoid setup() {\n  Serial.begin(115200);\n  // A LiPo cell is 4.2 V full, 3.7 V nominal. 4S = 4 cells in series.\n  float v = 4 * 3.7;\n  Serial.print(\"4S no-load rpm \");\n  Serial.println(KV * v, 0);\n\n  // Kt (N*m per A) is set by Kv: Kt = 60 / (2 pi Kv). High Kv = fast but weak per amp.\n  float kt = 0.001;  // TODO step 2: Kt = 60 / (2 pi Kv)\n  Serial.print(\"Kt \");\n  Serial.print(kt * 1000, 2);\n  Serial.println(\" mNm/A\");\n\n  // Under load the prop needs 0.04 N*m: the current that makes that torque.\n  float load = 0.04;\n  float current = load / kt + I_NO_LOAD;\n  Serial.print(\"current \");\n  Serial.print(current, 1);\n  Serial.println(\" A\");\n\n  // Back-EMF: the voltage left for spinning is the battery minus I * R.\n  float rpm = KV * (v - current * R_MOTOR);\n  Serial.print(\"loaded rpm \");\n  Serial.println(rpm, 0);\n\n  // Efficiency: mechanical power out over electrical power in.\n  float pOut = load * rpm * 2 * PI / 60;\n  float pIn = v * current;\n  Serial.print(\"efficiency \");\n  Serial.print(100 * pOut / pIn, 0);\n  Serial.println(\" %\");\n\n  // Same prop speed on 6S: Kv = rpm / V.\n  Serial.print(\"6S Kv for the same rpm \");\n  Serial.println(KV * 4 / 6, 0);\n}\n\nvoid loop() {}\n"
+}

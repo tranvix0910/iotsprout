@@ -1,0 +1,20 @@
+{
+  "runMs": 3000,
+  "rules": [
+    {
+      "type": "serialContains",
+      "text": "max thrust per motor 8.76 N",
+      "label": "Each motor makes 8.76 N at full speed"
+    },
+    {
+      "type": "serialContains",
+      "text": "thrust to weight 6.0",
+      "label": "Thrust to weight is 6.0"
+    },
+    {
+      "type": "serialContains",
+      "text": "hover rpm 12293 (41% of max)",
+      "label": "It hovers at 12293 rpm, 41% of max"
+    }
+  ]
+}

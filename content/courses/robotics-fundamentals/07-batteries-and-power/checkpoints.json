@@ -1,0 +1,25 @@
+{
+  "runMs": 3000,
+  "rules": [
+    {
+      "type": "serialContains",
+      "text": "runtime 148 min",
+      "label": "The runtime is 148 minutes"
+    },
+    {
+      "type": "serialContains",
+      "text": "pack 7.4 V 4000 mAh 29.6 Wh",
+      "label": "A 2S2P pack is 7.4 V, 4000 mAh, 29.6 Wh"
+    },
+    {
+      "type": "serialContains",
+      "text": "sag 0.20 V",
+      "label": "Stalled motors sag the pack by 0.20 V"
+    },
+    {
+      "type": "serialContains",
+      "text": "battery 8.40 V",
+      "label": "The divider reading is 8.40 V"
+    }
+  ]
+}

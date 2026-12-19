@@ -1,0 +1,20 @@
+{
+  "runMs": 3000,
+  "rules": [
+    {
+      "type": "serialContains",
+      "text": "top speed 0.75 m/s",
+      "label": "Two thrusters push the hull to 0.75 m/s"
+    },
+    {
+      "type": "serialContains",
+      "text": "90% after 0.88 s",
+      "label": "It reaches 90% after 0.88 s"
+    },
+    {
+      "type": "serialContains",
+      "text": "power at 0.3 m/s 0.146 W, at 0.6 m/s 1.166 W",
+      "label": "Twice the speed needs eight times the power"
+    }
+  ]
+}

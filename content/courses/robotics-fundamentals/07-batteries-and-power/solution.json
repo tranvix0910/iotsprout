@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "board": "arduino-uno",
+  "parts": [
+    {
+      "id": "uno",
+      "type": "arduino-uno",
+      "x": 60,
+      "y": 260,
+      "rotation": 0,
+      "props": {}
+    }
+  ],
+  "wires": [],
+  "code": "// Batteries and power: runtime, series and parallel packs, voltage sag and how a voltage\n// divider lets the Arduino measure a battery higher than 5 V.\n\nvoid setup() {\n  Serial.begin(115200);\n\n  // Runtime: capacity / current. Use only 80% so the cells are not run flat.\n  const float CAPACITY_MAH = 2000;\n  const float CURRENT_MA = 650;  // two motors + Arduino + sensors, on average\n  float hours = CAPACITY_MAH * 0.8 / CURRENT_MA;\n  Serial.print(\"runtime \");\n  Serial.print(hours * 60, 0);\n  Serial.println(\" min\");\n\n  // 2S2P pack of 3.7 V 2000 mAh cells: series adds voltage, parallel adds capacity.\n  const int SERIES = 2, PARALLEL = 2;\n  Serial.print(\"pack \");\n  Serial.print(3.7 * SERIES, 1);\n  Serial.print(\" V \");\n  Serial.print(2000 * PARALLEL);\n  Serial.print(\" mAh \");\n  Serial.print(3.7 * SERIES * 2.0 * PARALLEL, 1);\n  Serial.println(\" Wh\");\n\n  // Voltage sag: every cell has an internal resistance; the pack voltage drops by I * R.\n  const float R_CELL = 0.05;                        // ohm per cell\n  float rPack = R_CELL * SERIES / PARALLEL;         // series adds, parallel divides\n  float stallCurrent = 4.0;                         // both motors stalled, A\n  Serial.print(\"sag \");\n  Serial.print(stallCurrent * rPack, 2);\n  Serial.print(\" V, pack at \");\n  Serial.print(8.4 - stallCurrent * rPack, 2);\n  Serial.println(\" V\");\n\n  // A divider of 20k (top) and 10k (bottom) gives the pin 1/3 of the battery voltage.\n  const float R_TOP = 20000, R_BOTTOM = 10000;\n  float ratio = R_BOTTOM / (R_TOP + R_BOTTOM);\n  int adc = 573;  // a reading from analogRead(A0)\n  float pinVolts = adc * 5.0 / 1023;\n  Serial.print(\"battery \");\n  Serial.print(pinVolts / ratio, 2);\n  Serial.println(\" V\");\n  Serial.print(\"divider current \");\n  Serial.print(8.4 / (R_TOP + R_BOTTOM) * 1e6, 0);\n  Serial.println(\" uA\");\n}\n\nvoid loop() {}\n"
+}

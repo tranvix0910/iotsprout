@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "board": "arduino-uno",
+  "parts": [
+    {
+      "id": "uno",
+      "type": "arduino-uno",
+      "x": 60,
+      "y": 260,
+      "rotation": 0,
+      "props": {}
+    }
+  ],
+  "wires": [],
+  "code": "// Attitude: roll and pitch from the accelerometer, gimbal lock with Euler angles, and turning\n// gyro rates into an orientation quaternion that never locks.\n\nstruct Quat { float w, x, y, z; };\n\nQuat mul(Quat a, Quat b) {\n  return {a.w * b.w - a.x * b.x - a.y * b.y - a.z * b.z,\n          a.w * b.x + a.x * b.w + a.y * b.z - a.z * b.y,\n          a.w * b.y - a.x * b.z + a.y * b.w + a.z * b.x,\n          a.w * b.z + a.x * b.y - a.y * b.x + a.z * b.w};\n}\n\nQuat normalise(Quat q) {\n  float n = sqrt(q.w * q.w + q.x * q.x + q.y * q.y + q.z * q.z);\n  return {q.w / n, q.x / n, q.y / n, q.z / n};\n}\n\n// Euler angles (roll, pitch, yaw in degrees, aerospace z-y-x order) of a quaternion.\nvoid toEuler(Quat q, float &roll, float &pitch, float &yaw) {\n  roll = degrees(atan2(2 * (q.w * q.x + q.y * q.z), 1 - 2 * (q.x * q.x + q.y * q.y)));\n  float s = constrain(2 * (q.w * q.y - q.z * q.x), -1, 1);\n  pitch = degrees(asin(s));\n  yaw = degrees(atan2(2 * (q.w * q.z + q.x * q.y), 1 - 2 * (q.y * q.y + q.z * q.z)));\n}\n\nvoid setup() {\n  Serial.begin(115200);\n  // Still on a slope, the accelerometer feels only gravity, in g: x forward, y right, z down.\n  float ax = -0.259, ay = 0.0, az = 0.966;\n  float roll = degrees(atan2(ay, az));\n  float pitch = degrees(atan2(-ax, sqrt(ay * ay + az * az)));\n  Serial.print(\"accel roll \");\n  Serial.print(roll, 1);\n  Serial.print(\" pitch \");\n  Serial.println(pitch, 1);\n\n  // Integrate a gyro: 90 deg/s about the body x axis for 1 s, in 1000 small steps.\n  // Each step multiplies by a tiny rotation q_dot = 0.5 * q * (0, wx, wy, wz).\n  Quat q = {1, 0, 0, 0};\n  const float DT = 0.001;\n  float wx = radians(90), wy = 0, wz = 0;\n  for (int i = 0; i < 1000; i++) {\n    // TODO step 3: multiply q by a tiny rotation built from the gyro rates\n  }\n  float r, p, y;\n  toEuler(q, r, p, y);\n  Serial.print(\"gyro roll \");\n  Serial.print(r, 1);\n  Serial.print(\" pitch \");\n  Serial.print(p, 1);\n  Serial.print(\" yaw \");\n  Serial.println(y, 1);\n\n  // Gimbal lock: at pitch 90 degrees, roll and yaw turn about the same axis. Two different\n  // quaternions give the same pitch and only their difference roll - yaw is defined.\n  float h = radians(45);\n  Quat up = {cos(h), 0, sin(h), 0};  // pitch +90\n  toEuler(up, r, p, y);\n  Serial.print(\"pitch 90: pitch \");\n  Serial.print(p, 1);\n  Serial.println(\" (roll and yaw share one axis)\");\n}\n\nvoid loop() {}\n"
+}

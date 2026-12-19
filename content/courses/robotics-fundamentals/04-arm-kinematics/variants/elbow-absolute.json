@@ -1,0 +1,23 @@
+{
+  "about": "Treats the elbow angle as absolute instead of relative to the first link.",
+  "expect": "fail",
+  "failing": ["Angles 30° and 45° put the tip at (10.73, 12.73)"],
+  "reasonIncludes": [],
+  "warnings": [],
+  "project": {
+    "version": 1,
+    "board": "arduino-uno",
+    "parts": [
+      {
+        "id": "uno",
+        "type": "arduino-uno",
+        "x": 60,
+        "y": 260,
+        "rotation": 0,
+        "props": {}
+      }
+    ],
+    "wires": [],
+    "code": "// Arm kinematics: forward kinematics (joint angles to tip position) and inverse kinematics\n// (tip position to joint angles) of a two-link planar arm.\n\nconst float L1 = 10.0, L2 = 8.0;  // link lengths, cm\n\n// Forward: shoulder angle a1 and elbow angle a2 (degrees, a2 relative to the first link).\nvoid forwardKin(float a1, float a2, float &x, float &y) {\n  float t1 = radians(a1), t12 = radians(a2);\n  x = L1 * cos(t1) + L2 * cos(t12);\n  y = L1 * sin(t1) + L2 * sin(t12);\n}\n\n// Inverse, elbow-down solution. Returns false when the point is out of reach.\nbool inverseKin(float x, float y, float &a1, float &a2) {\n  float c2 = (x * x + y * y - L1 * L1 - L2 * L2) / (2 * L1 * L2);  // law of cosines\n  if (c2 < -1 || c2 > 1) return false;\n  float t2 = acos(c2);\n  float t1 = atan2(y, x) - atan2(L2 * sin(t2), L1 + L2 * cos(t2));\n  a1 = degrees(t1);\n  a2 = degrees(t2);\n  return true;\n}\n\nvoid setup() {\n  Serial.begin(115200);\n  float x, y;\n  forwardKin(30, 45, x, y);\n  Serial.print(\"tip \");\n  Serial.print(x, 2);\n  Serial.print(\" \");\n  Serial.println(y, 2);\n\n  float a1 = 0, a2 = 0;\n  if (inverseKin(12, 6, a1, a2)) {\n    Serial.print(\"ik \");\n    Serial.print(a1, 1);\n    Serial.print(\" \");\n    Serial.println(a2, 1);\n  }\n  // Check: forward kinematics of the answer lands back on the target.\n  forwardKin(a1, a2, x, y);\n  Serial.print(\"check \");\n  Serial.print(x, 2);\n  Serial.print(\" \");\n  Serial.println(y, 2);\n\n  if (!inverseKin(20, 0, a1, a2)) Serial.println(\"(20, 0) is unreachable\");\n}\n\nvoid loop() {}\n"
+  }
+}

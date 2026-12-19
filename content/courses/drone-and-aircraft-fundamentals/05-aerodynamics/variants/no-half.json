@@ -1,0 +1,23 @@
+{
+  "about": "Forgets the 1/2 in dynamic pressure: the stall speed is too low.",
+  "expect": "fail",
+  "failing": ["The plane stalls below 7.3 m/s"],
+  "reasonIncludes": [],
+  "warnings": [],
+  "project": {
+    "version": 1,
+    "board": "arduino-uno",
+    "parts": [
+      {
+        "id": "uno",
+        "type": "arduino-uno",
+        "x": 60,
+        "y": 260,
+        "rotation": 0,
+        "props": {}
+      }
+    ],
+    "wires": [],
+    "code": "// Aerodynamics of a small plane: lift and drag from the wing's coefficients, stall speed,\n// glide ratio and the thrust needed for level flight.\n\nconst float RHO = 1.225;\nconst float G = 9.81;\nconst float MASS = 1.0;       // kg\nconst float S = 0.25;         // wing area, m^2 (1 m span, 25 cm chord)\nconst float SPAN = 1.0;       // m\nconst float CL_MAX = 1.2;     // just before the stall\nconst float CD0 = 0.03;       // drag with no lift (body, tail, wheels)\nconst float E = 0.8;          // span efficiency\n\n// Lift L = 1/2 rho v^2 S Cl.\nfloat lift(float v, float cl) { return 0.5 * RHO * v * v * S * cl; }\n\nvoid setup() {\n  Serial.begin(115200);\n  float w = MASS * G;\n  // Stall speed: the slowest speed where max lift still equals the weight.\n  float vStall = sqrt(w / (RHO * S * CL_MAX));\n  Serial.print(\"stall speed \");\n  Serial.print(vStall, 1);\n  Serial.println(\" m/s\");\n\n  // Cruise at 12 m/s: the Cl that holds the weight, and the drag that goes with it.\n  float v = 12;\n  float cl = 2 * w / (RHO * v * v * S);\n  float ar = SPAN * SPAN / S;                  // aspect ratio\n  float cd = CD0 + cl * cl / (PI * E * ar);    // drag polar: parasite + induced\n  float drag = 0.5 * RHO * v * v * S * cd;\n  Serial.print(\"cruise Cl \");\n  Serial.print(cl, 2);\n  Serial.print(\" Cd \");\n  Serial.print(cd, 3);\n  Serial.print(\" drag \");\n  Serial.print(drag, 2);\n  Serial.println(\" N\");\n  Serial.print(\"lift check \");\n  Serial.print(lift(v, cl), 2);\n  Serial.println(\" N\");\n\n  // Glide ratio L/D: how many metres forward per metre down with the motor off.\n  Serial.print(\"L/D \");\n  Serial.println(cl / cd, 1);\n\n  // Best L/D happens where induced drag equals parasite drag.\n  float clBest = sqrt(CD0 * PI * E * ar);\n  Serial.print(\"best L/D \");\n  Serial.print(clBest / (2 * CD0), 1);\n  Serial.print(\" at \");\n  Serial.print(sqrt(2 * w / (RHO * S * clBest)), 1);\n  Serial.println(\" m/s\");\n}\n\nvoid loop() {}\n"
+  }
+}

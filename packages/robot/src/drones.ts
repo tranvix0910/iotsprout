@@ -44,18 +44,11 @@ function mountAt(n: number, r: number, phaseDeg: number, i: number, y = 0.002): 
  * down. Stops at ±45° stand for the bar hitting the stand. Powered from a 2S pack in the stand.
  */
 export function gimbalRig(): RobotSpecInput {
+  // The bar is the root body: the IMU, the telemetry and the grader's tilt rules all read it.
   return {
     version: ROBOT_SPEC_VERSION,
     name: "Single-axis test rig",
     bodies: [
-      {
-        id: "stand",
-        parts: [
-          { id: "stand", part: "rig-gimbal-stand" },
-          { id: "pack", part: "battery-lipo-2s-1000", at: [0.1, 0.027, 0] },
-          { id: "nano", part: "board-nano", at: [-0.08, 0.02, 0] },
-        ],
-      },
       {
         id: "bar",
         at: [0, 0.3, 0],
@@ -67,19 +60,28 @@ export function gimbalRig(): RobotSpecInput {
           ...rotor(2, "motor-1104", "prop-3020-ccw", [0, 0.005, 0.18], "esc2"),
         ],
       },
+      {
+        id: "stand",
+        parts: [
+          { id: "stand", part: "rig-gimbal-stand" },
+          { id: "pack", part: "battery-lipo-2s-1000", at: [0.1, 0.027, 0] },
+          { id: "nano", part: "board-nano", at: [-0.08, 0.02, 0] },
+        ],
+      },
     ],
     joints: [
       {
         id: "pivot",
         type: "revolute",
-        parent: "stand",
-        child: "bar",
+        parent: "bar",
+        child: "stand",
         anchor: [0, 0.3, 0],
         axis: [1, 0, 0],
         limits: [-45, 45],
       },
     ],
-    sensors: [{ part: "imu1", kind: "imu", position: [0, 0.3, 0] }],
+    // Sensor positions are relative to the root body's origin.
+    sensors: [{ part: "imu1", kind: "imu", position: [0, 0.005, 0] }],
     battery: { part: "pack" },
   };
 }
@@ -89,6 +91,11 @@ export interface QuadOptions {
   altitude?: boolean;
   /** Add a NEO-6M GPS ("gps1") and a QMC5883L compass ("compass1"). */
   gps?: boolean;
+  /**
+   * Noise scale of the GPS mount: 1 is the NEO-6M's 2.5 m CEP; 0.04 (10 cm) stands for an
+   * RTK-corrected fix, which flying through 1.2 m gates needs.
+   */
+  gpsNoise?: number;
   /** Add a release servo ("servo1") with a 100 g parcel hanging under the frame. */
   parcel?: boolean;
   name?: string;
@@ -152,7 +159,7 @@ export function quad450(o: QuadOptions = {}): RobotSpecInput {
       },
     );
     sensors.push(
-      { part: "gps1", kind: "gps", position: [-0.06, 0.008, 0] },
+      { part: "gps1", kind: "gps", position: [-0.06, 0.008, 0], noise: o.gpsNoise ?? 1 },
       { part: "compass1", kind: "compass", position: [-0.06, 0.01, -0.04] },
     );
   }

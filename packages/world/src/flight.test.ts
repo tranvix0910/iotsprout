@@ -241,7 +241,7 @@ describe("flight with a TypeScript controller", () => {
         {
           name: "rig",
           beforeStep(w) {
-            const bar = w.bodies.get("bar")!;
+            const bar = w.chassis;
             const roll = attitude(bar.rotation()).roll;
             const rate = (bar.angvel().x * 180) / Math.PI;
             const u = 0.01 * (0 - roll) - 0.002 * rate;
@@ -253,10 +253,11 @@ describe("flight with a TypeScript controller", () => {
     });
     // Start tilted: hold one side harder for 1 s first.
     w.run(4000);
-    const roll = attitude(w.bodies.get("bar")!.rotation()).roll;
+    const roll = attitude(w.chassis.rotation()).roll;
     expect(Math.abs(roll)).toBeLessThan(3);
-    // The stand stays on the floor.
-    expect(w.chassis.translation().y).toBeLessThan(0.02);
+    // The stand stays on the floor and the bar on its bearing.
+    expect(w.bodies.get("stand")!.translation().y).toBeLessThan(0.02);
+    expect(w.chassis.translation().y).toBeCloseTo(0.3, 2);
     w.free();
   });
 

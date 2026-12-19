@@ -1,6 +1,7 @@
 import type { Project } from "@iotsprout/circuit";
 import { robotSpec, twoWheelCar, type RobotSpec, type RobotSpecInput } from "@iotsprout/robot";
 import type { WorldSpecInput } from "@iotsprout/world/spec";
+import { DRONE_EXAMPLES } from "./droneSamples";
 import { LEGGED_EXAMPLES } from "./leggedSamples";
 
 /** A project with its robot and sandbox, as a saved robot project stores them. */
@@ -316,4 +317,5 @@ export const ROBOT_EXAMPLES: RobotExample[] = [
     },
   },
   ...LEGGED_EXAMPLES,
+  ...DRONE_EXAMPLES,
 ];

@@ -16,7 +16,8 @@ async function run(id: string, ms: number, until?: (serial: string) => boolean) 
   const { project } = NAVIGATION_EXAMPLES.find((e) => e.id === id)!;
   const res = await fetch(new URL("/compile", URL_), {
     method: "POST",
-    headers: { "content-type": "application/json" },
+    // A fresh connection: after a minutes-long run the server has closed the kept-alive one.
+    headers: { "content-type": "application/json", connection: "close" },
     body: JSON.stringify({ code: project.code, board: "arduino:avr:uno" }),
   });
   const body = (await res.json()) as { ok: boolean; hex: string; log: string };

@@ -17,6 +17,115 @@ export const ROBOT_EXAMPLE_LIST = [
     summary:
       "Drive a 2WD car with the virtual transmitter (W/S, A/D) through an RC receiver's PPM on D2.",
   },
+  // Car-like robots (T15.14, T15.19): titles must match carSamples.ts (examples.test.ts).
+  {
+    id: "robot-ackermann",
+    title: "Robot: Ackermann car",
+    summary:
+      "A car with servo steering and a rear motor drives a figure eight (open the Sandbox tab).",
+  },
+  {
+    id: "robot-lane-keeping",
+    title: "Robot: lane keeping car",
+    summary: "The Ackermann car follows the white lane line around a street block with a QTR-8RC.",
+  },
+  {
+    id: "robot-traffic-lights",
+    title: "Robot: traffic lights",
+    summary:
+      "The lane keeping car stops at red lights and goes on green with a TCS34725 colour sensor.",
+  },
+  {
+    id: "robot-parking",
+    title: "Robot: parallel parking",
+    summary: "The car measures the gap between parked cars with a side sonar and reverses into it.",
+  },
+  {
+    id: "robot-race-car",
+    title: "Robot: 1/10 race car",
+    summary: "A 1/10 race car with an ESC and slipping tyres laps a track (open the Sandbox tab).",
+  },
+  {
+    id: "robot-trailer",
+    title: "Robot: car with trailer",
+    summary: "The Ackermann car tows a trailer and reverses: see how the trailer swings away.",
+  },
+  {
+    id: "robot-mecanum",
+    title: "Robot: mecanum car",
+    summary: "Four mecanum wheels drive a square without turning: forward, strafe, back, strafe.",
+  },
+  {
+    id: "robot-kiwi",
+    title: "Robot: kiwi drive",
+    summary: "Three omni wheels 120° apart drive forward, spin and slide sideways.",
+  },
+  {
+    id: "robot-tank",
+    title: "Robot: tank",
+    summary: "Two rubber tracks: turn on the spot, then climb a 15° ramp.",
+  },
+  {
+    id: "robot-balance",
+    title: "Robot: self-balancing robot",
+    summary: "An MPU6050, a complementary filter and a PID loop keep a two-wheeled robot upright.",
+  },
+  {
+    id: "robot-cartpole",
+    title: "Robot: inverted pendulum on a cart",
+    summary:
+      "A cart drives under a free rod to keep it upright, with a PD loop on the pivot encoder.",
+  },
+  {
+    id: "robot-bicycle",
+    title: "Robot: self-balancing bicycle",
+    summary: "A bike that stays up by steering into its fall, with an MPU6050 and a PD loop.",
+  },
+  {
+    id: "robot-ballbot",
+    title: "Robot: ballbot",
+    summary: "Three omni wheels roll a ball under the robot to keep it standing on top.",
+  },
+  {
+    id: "robot-ball-plate",
+    title: "Robot: ball on plate",
+    summary: "Two servos tilt a plate to hold a steel ball in the centre, read by a touch panel.",
+  },
+  {
+    id: "robot-square",
+    title: "Robot: 2WD car drives a square",
+    summary: "The classic first program: forward, turn 90°, four times, on a practice floor.",
+  },
+  {
+    id: "robot-4wd",
+    title: "Robot: 4WD skid-steer car",
+    summary: "Four driven wheels: drive, then spin in place both ways and see the tyres skid.",
+  },
+  {
+    id: "robot-pid-line",
+    title: "Robot: PID line follower (5 eyes)",
+    summary: "A 5-channel sensor bar and a PD controller follow the hard track's hairpins.",
+  },
+  {
+    id: "robot-scanner",
+    title: "Robot: obstacle avoider with a scanning sonar",
+    summary: "An HC-SR04 on a servo looks left and right and the car turns toward open space.",
+  },
+  {
+    id: "robot-wall",
+    title: "Robot: wall follower",
+    summary: "A side sonar and a PD controller keep the wall on the right at 15 cm.",
+  },
+  {
+    id: "robot-vacuum",
+    title: "Robot: robot vacuum",
+    summary: "A round robot bumps around a living room and stops at the top of the stairs.",
+  },
+  {
+    id: "robot-agv",
+    title: "Robot: warehouse AGV",
+    summary: "A 4WD AGV follows the aisle line and reads the RFID tag at every station.",
+  },
   {
     id: "robot-micromouse",
     title: "Robot: Micromouse (flood fill)",

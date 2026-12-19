@@ -1,7 +1,8 @@
 import type { PhysicsTelemetry } from "@iotsprout/sim-core";
 import { headingOf, rotate, type Quat, type V3 } from "./math";
 import { RAPIER } from "./rapier";
-import { mountQuat, mul, reflectance } from "./sensors/physics";
+import { mountPose } from "./sensors/bridge";
+import { mountQuat, reflectance } from "./sensors/physics";
 import type { World } from "./world";
 import { floorColorAt } from "./worldSpec";
 
@@ -52,10 +53,13 @@ export function telemetry(w: World): PhysicsTelemetry {
   const own = new Set(w.robotBodies.map((b) => b.handle));
   const sensors: PhysicsTelemetry["sensors"] = [];
   for (const s of w.robotSpec.sensors) {
-    const at = add(t, rotate(q, { x: s.position[0], y: s.position[1], z: s.position[2] }));
+    const pose = mountPose(w, s, mountQuat(s.yaw, s.pitch));
+    const at = pose.at;
     const range = RAY_RANGE[s.kind];
     if (range !== undefined) {
-      const dir = rotate(mul(q, mountQuat(s.yaw, s.pitch)), { x: 1, y: 0, z: 0 });
+      const dir = rotate(pose.q, { x: 1, y: 0, z: 0 });
+      // A down-pointing IR sensor is a cliff sensor: it sees the floor (as in the bridge).
+      const floor = s.kind === "tof" || s.kind === "color" || s.pitch < -45;
       const hit = w.physics.castRay(
         new RAPIER.Ray(at, dir),
         range,
@@ -67,7 +71,7 @@ export function telemetry(w: World): PhysicsTelemetry {
         (col) => {
           const body = col.parent();
           if (body && own.has(body.handle)) return false;
-          return s.kind === "tof" || s.kind === "color" || col.handle !== w.floorCollider.handle;
+          return floor || col.handle !== w.floorCollider.handle;
         },
       );
       const len = hit ? hit.timeOfImpact : range;

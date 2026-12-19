@@ -104,8 +104,14 @@ export const ROBOT_COURSES: RobotCourse[] = [
   {
     slug: "self-driving-basics",
     title: "Self-driving basics",
-    robots: ["W1", "A1", "A2", "A3"],
+    robots: ["W1", "W2", "A1", "A2", "A3"],
     wave: "B",
+  },
+  {
+    slug: "robot-vacuum-and-agv",
+    title: "Robot vacuum and warehouse AGV",
+    robots: ["W12", "W13"],
+    wave: "C–D",
   },
   {
     slug: "plotters-and-pan-tilt",
@@ -115,15 +121,15 @@ export const ROBOT_COURSES: RobotCourse[] = [
   },
   {
     slug: "car-like-steering",
-    title: "Car-like steering",
-    robots: ["W3", "A10", "A11"],
+    title: "Car-like steering and autonomous driving",
+    robots: ["W3", "W4", "W11", "A10", "A11"],
     wave: "B–D",
   },
   { slug: "robot-arms", title: "Robot arms", robots: ["R2", "R3", "R9"], wave: "C" },
   {
     slug: "balance-control",
     title: "Balance control (PID)",
-    robots: ["W9", "R11", "R12", "D1"],
+    robots: ["W9", "W10", "W15", "R11", "R12", "D1"],
     wave: "C–D",
   },
   {
@@ -213,6 +219,7 @@ export const ROBOT_TYPES: RobotType[] = [
       "driver-l298n",
     ],
     starter: "Drive a square: forward, turn 90°, repeat",
+    example: "robot-square",
     courses: ["self-driving-basics"],
   },
   {
@@ -224,11 +231,13 @@ export const ROBOT_TYPES: RobotType[] = [
     summary:
       "Four driven wheels on a two-deck chassis. It steers like a tank, so the tyres must skid sideways to turn.",
     mechanism: "4 motors, skid steering",
-    simulation: "4 revolute joints; tyre lateral friction decides how much it skids",
+    simulation:
+      "4 motorised revolute joints, two per L298N channel; tyre friction decides how much it skids when it turns on the spot",
     boards: "U",
     parts: ["chassis-4wd", "motor-tt", "wheel-65", "battery-18650-2s", "board-uno", "driver-l298n"],
     starter: "Spin in place and measure how much the tyres skid",
-    courses: [],
+    example: "robot-4wd",
+    courses: ["self-driving-basics"],
   },
   {
     id: "W3",
@@ -238,19 +247,24 @@ export const ROBOT_TYPES: RobotType[] = [
     wave: "B",
     summary:
       "A small car that steers its front wheels with a servo, like a real car, and drives the rear wheels with one motor.",
-    mechanism: "1 steering servo + 1 drive motor via a diff",
-    simulation: "steering joints follow the servo angle, Ackermann geometry, spring suspension",
+    mechanism:
+      "1 SG90 steering servo on D10 turns both front knuckles; 1 JGA25 gear motor on an L298N drives the rear axle through a differential",
+    simulation:
+      "each front knuckle is a servo joint at its exact Ackermann angle for the servo's bicycle-model angle; one motor shared by both rear axle joints (a differential); a coil-over spring and damper at each corner; tyre grip from the simplified Pacejka model",
     boards: "U",
     parts: [
       "chassis-ackermann",
       "servo-sg90",
+      "knuckle-steering",
+      "strut-coilover",
       "motor-jga25",
-      "wheel-65",
+      "wheel-rc-65",
       "battery-18650-2s",
       "board-uno",
       "driver-l298n",
     ],
     starter: "Drive a figure eight with the steering servo",
+    example: "robot-ackermann",
     courses: ["car-like-steering"],
   },
   {
@@ -262,19 +276,23 @@ export const ROBOT_TYPES: RobotType[] = [
     summary:
       "A 1/10 scale race car with a brushless motor and ESC, in the style of the F1TENTH competition. Fast enough that tyres slip in corners.",
     mechanism: "Ackermann + brushless ESC",
-    simulation: "like W3, plus ESC and a tyre model with slip (simplified Pacejka)",
-    boards: "U, E",
+    simulation:
+      "like W3 at 1/10 scale; the tyres follow the simplified Pacejka curve, so past about 0.9 g of cornering they slide and the car runs wide",
+    boards: "U",
     parts: [
       "chassis-race",
       "motor-hub-rc540",
       "esc-30a",
       "servo-mg996r",
+      "knuckle-steering-10",
+      "strut-coilover-10",
       "wheel-rc-110",
       "battery-lipo-2s-1000",
       "board-uno",
     ],
     starter: "Lap a track while keeping the tyres inside their grip",
-    courses: [],
+    example: "robot-race-car",
+    courses: ["car-like-steering"],
   },
   {
     id: "W5",
@@ -284,20 +302,22 @@ export const ROBOT_TYPES: RobotType[] = [
     wave: "C",
     summary:
       "Four mecanum wheels with 45° rollers let this vehicle drive sideways and diagonally without turning.",
-    mechanism: "4 wheels with 45° rollers, moves sideways",
+    mechanism:
+      "4 gear motors with 45° roller wheels in an X seen from above, on two L298N drivers; each wheel's speed is a mix of forward, sideways and turning",
     simulation:
-      "wheels are cylinders; friction force split along the roller direction (custom force)",
-    boards: "M",
+      "the wheels are frictionless cylinders; a roller model applies the floor's friction only along the axis of the roller that touches the floor, so the wheel slides freely across it",
+    boards: "U, M",
     parts: [
       "chassis-4wd",
       "wheel-mecanum-60-left",
       "wheel-mecanum-60-right",
       "motor-jga25",
       "battery-18650-2s",
-      "board-mega",
+      "board-uno",
       "driver-l298n",
     ],
-    starter: "Strafe left and right, then drive a diagonal",
+    starter: "Drive a square without turning: forward, strafe, back, strafe",
+    example: "robot-mecanum",
     courses: ["special-wheels"],
   },
   {
@@ -308,11 +328,20 @@ export const ROBOT_TYPES: RobotType[] = [
     wave: "C",
     summary:
       "Three omni wheels 120° apart: the vehicle can move in any direction and rotate at the same time.",
-    mechanism: "3 omni wheels 120° apart",
-    simulation: "like W5, rollers at 90°",
+    mechanism: "3 N20 gear motors with omni wheels 120° apart, on two L298N drivers",
+    simulation:
+      "like W5 with the rollers along the rim (90°): each wheel grips only in its rolling direction and slides freely along its axle",
     boards: "U",
-    parts: ["chassis-round", "motor-n20", "wheel-omni-58", "battery-18650-2s", "board-uno"],
-    starter: "Drive a circle while always facing north",
+    parts: [
+      "chassis-round",
+      "motor-n20",
+      "wheel-omni-58",
+      "battery-18650-2s",
+      "board-uno",
+      "driver-l298n",
+    ],
+    starter: "Drive forward, spin on the spot, then slide sideways",
+    example: "robot-kiwi",
     courses: ["special-wheels"],
   },
   {
@@ -323,9 +352,9 @@ export const ROBOT_TYPES: RobotType[] = [
     wave: "C",
     summary:
       "A tank with two rubber tracks. Tracks spread the weight and grip loose ground, at the cost of skidding when turning.",
-    mechanism: "2 motors, 2 tracks",
+    mechanism: "2 gear motors, one per rubber track, on an L298N; turns by skid steering",
     simulation:
-      "5–7 hidden load wheels per side; the track is drawn with a texture scrolling at speed",
+      "each track's contact strip has its own belt speed from the motor model; friction pushes the belt forward and resists sliding sideways, which is what makes a tank turn slowly",
     boards: "U",
     parts: [
       "chassis-tank",
@@ -336,6 +365,7 @@ export const ROBOT_TYPES: RobotType[] = [
       "driver-l298n",
     ],
     starter: "Turn on the spot and climb a ramp",
+    example: "robot-tank",
     courses: ["special-wheels"],
   },
   {
@@ -373,19 +403,23 @@ export const ROBOT_TYPES: RobotType[] = [
     wave: "C",
     summary:
       "A two-wheeled robot that stands upright by driving its wheels under its centre of mass, like balancing a broom on your hand.",
-    mechanism: "2 motors + MPU6050 + encoders",
-    simulation: "inverted pendulum: tall body, centre of mass above the wheel axle",
+    mechanism:
+      "2 gear motors on a TB6612FNG, an MPU6050 for the tilt and two wheel encoders for speed and position",
+    simulation:
+      "an inverted pendulum: a 140 mm tower with the battery on top, its centre of mass above the wheel axle; no caster, so it falls unless the sketch balances it",
     boards: "U",
     parts: [
       "chassis-balance",
       "motor-jga25",
       "wheel-85",
       "module-mpu6050",
+      "sensor-encoder",
       "battery-18650-2s",
       "board-uno",
       "driver-tb6612",
     ],
-    starter: "Stand still for 10 seconds with a PID loop",
+    starter: "Stand still for 30 seconds with a complementary filter and a PID loop",
+    example: "robot-balance",
     courses: ["balance-control"],
   },
   {
@@ -396,12 +430,24 @@ export const ROBOT_TYPES: RobotType[] = [
     wave: "E",
     summary:
       "A robot balancing on a single ball, driven by three omni wheels pressing on the top of the ball.",
-    mechanism: "3 omni wheels driving a ball",
-    simulation: "the ball is its own body; omni wheels touch the ball",
-    boards: "M",
-    parts: ["ball-ballbot", "wheel-omni-58", "motor-jga25", "battery-lipo-3s-2200", "board-mega"],
-    starter: "Balance on the ball and then roll to a spot",
-    courses: [],
+    mechanism:
+      "3 JGA25 gear motors with omni wheels pressing on a 200 mm ball, 120° apart, on two L298N drivers; an MPU6050 on the deck",
+    simulation:
+      "the ball is a free body of the robot; the omni wheels' roller model pushes on it (not on the floor), so turning the wheels rolls the ball under the deck",
+    boards: "U, M",
+    parts: [
+      "ball-ballbot",
+      "chassis-round",
+      "wheel-omni-58",
+      "motor-jga25",
+      "module-mpu6050",
+      "battery-lipo-3s-2200",
+      "board-uno",
+      "driver-l298n",
+    ],
+    starter: "Stand on the ball for 10 seconds with two lean loops mixed into three wheels",
+    example: "robot-ballbot",
+    courses: ["balance-control"],
   },
   {
     id: "W11",
@@ -412,7 +458,8 @@ export const ROBOT_TYPES: RobotType[] = [
     summary:
       "An Ackermann car towing a trailer on a ball hitch. Reversing with a trailer is a classic control puzzle.",
     mechanism: "Ackermann + towed trailer",
-    simulation: "ball joint hitch, reversing-with-trailer lesson",
+    simulation:
+      "the W3 car plus a trailer body on a ball joint at the hitch and two free-rolling wheels; reversing, the trailer swings away from the steering (it jackknifes without feedback)",
     boards: "U",
     parts: [
       "chassis-ackermann",
@@ -420,10 +467,12 @@ export const ROBOT_TYPES: RobotType[] = [
       "hitch-ball",
       "servo-sg90",
       "motor-jga25",
+      "wheel-rc-65",
       "board-uno",
     ],
-    starter: "Reverse the trailer into a bay",
-    courses: [],
+    starter: "Reverse with a trailer and watch it swing out",
+    example: "robot-trailer",
+    courses: ["car-like-steering"],
   },
   {
     id: "W12",
@@ -433,9 +482,9 @@ export const ROBOT_TYPES: RobotType[] = [
     wave: "C",
     summary:
       "A round 2WD robot with a bumper and cliff sensors that covers a room, like a robot vacuum cleaner.",
-    mechanism: "round 2WD + bumper + cliff sensors",
+    mechanism: "round 2WD on N20 motors + front bumper on a switch + two downward IR cliff sensors",
     simulation:
-      "bumper is a contact sensor, cliff sensors are raycasts to the floor, map of swept area",
+      "the bumper is a contact box on the chassis, the cliff sensors are short raycasts to the floor, and the grader measures the share of the floor swept",
     boards: "U",
     parts: [
       "chassis-round",
@@ -444,10 +493,13 @@ export const ROBOT_TYPES: RobotType[] = [
       "caster-ball",
       "sensor-bumper",
       "sensor-ir-obstacle",
+      "battery-18650-2s",
       "board-uno",
+      "driver-l298n",
     ],
-    starter: "Clean as much of a living room as you can in 2 minutes",
-    courses: ["localisation-and-mazes"],
+    starter: "Clean the living room for a minute without falling down the stairs",
+    example: "robot-vacuum",
+    courses: ["localisation-and-mazes", "robot-vacuum-and-agv"],
   },
   {
     id: "W13",
@@ -456,12 +508,23 @@ export const ROBOT_TYPES: RobotType[] = [
     group: "W",
     wave: "D",
     summary: "An automated guided vehicle that follows a route of RFID tags on a warehouse floor.",
-    mechanism: "2WD or Mecanum + RFID or barcodes on floor",
-    simulation: "RC522 tags placed on the floor, read when the vehicle passes over",
+    mechanism: "4WD on JGA25 gear motors, a QTR-8RC line array and a down-facing RC522 RFID reader",
+    simulation:
+      "MIFARE tags lie on the floor; the RC522 model holds a card while the reader is over one, and the QTR-8 reads the painted aisle line",
     boards: "U, M",
-    parts: ["chassis-4wd", "motor-jga25", "sensor-rfid", "sensor-qtr8", "board-mega"],
-    starter: "Visit three tagged stations in order",
-    courses: [],
+    parts: [
+      "chassis-4wd",
+      "motor-jga25",
+      "wheel-65",
+      "sensor-qtr8",
+      "sensor-rfid",
+      "battery-lipo-3s-2200",
+      "board-uno",
+      "driver-l298n",
+    ],
+    starter: "Follow the aisle and report every station tag",
+    example: "robot-agv",
+    courses: ["robot-vacuum-and-agv"],
   },
   {
     id: "W14",
@@ -492,12 +555,25 @@ export const ROBOT_TYPES: RobotType[] = [
     group: "W",
     wave: "E",
     summary: "A two-wheel bicycle that stays upright by steering into its fall, as a rider does.",
-    mechanism: "1 steering servo + motor + MPU6050",
-    simulation: "balances by steering, single-track two-wheel model",
+    mechanism:
+      "an N20 gear motor on the rear wheel (TB6612FNG), an MG90S servo on the steering fork and an MPU6050 on the frame",
+    simulation:
+      "a single-track frame on two knife-edge wheels: steering into the lean runs the wheels back under the centre of mass; two skids catch it at 15° of lean",
     boards: "U",
-    parts: ["chassis-bike", "fork-bike", "wheel-bike-70", "servo-mg90s", "motor-n20", "board-uno"],
+    parts: [
+      "chassis-bike",
+      "fork-bike",
+      "wheel-bike-70",
+      "servo-mg90s",
+      "motor-n20",
+      "module-mpu6050",
+      "battery-18650-2s",
+      "board-uno",
+      "driver-tb6612",
+    ],
     starter: "Ride straight for 5 m without falling",
-    courses: [],
+    example: "robot-bicycle",
+    courses: ["balance-control"],
   },
   {
     id: "A1",
@@ -507,11 +583,12 @@ export const ROBOT_TYPES: RobotType[] = [
     wave: "B",
     summary:
       "The robot follows a dark line on a light floor, reading it with infrared eyes under the front of the chassis.",
-    mechanism: "2–5 IR eyes, 8-eye QTR array",
+    mechanism: "3- or 5-channel TCRT5000 bar, or an 8-eye QTR array",
     simulation: "sample the floor colour under each eye from line map",
     algorithm: "left/right compare, PID",
-    parts: ["sensor-qtr8", "sensor-line-5"],
-    starter: "Follow the oval line track with two eyes, then with PID",
+    parts: ["sensor-line-5", "sensor-qtr8"],
+    starter: "Follow the hard track's hairpins with five eyes and a PD controller",
+    example: "robot-pid-line",
     courses: ["self-driving-basics"],
   },
   {
@@ -526,7 +603,9 @@ export const ROBOT_TYPES: RobotType[] = [
     simulation: "raycasts in a 15° cone",
     algorithm: "stop, turn, pick the free direction",
     parts: ["sensor-hcsr04", "mount-sensor-servo"],
-    starter: "Wander a room for a minute without hitting anything",
+    starter:
+      "Wander the obstacle room without touching anything, looking left and right with a servo",
+    example: "robot-scanner",
     courses: ["self-driving-basics"],
   },
   {
@@ -537,11 +616,12 @@ export const ROBOT_TYPES: RobotType[] = [
     wave: "B",
     summary:
       "The robot keeps a fixed distance from a wall at its side, a first taste of feedback control.",
-    mechanism: "1–2 side HC-SR04 or VL53L0X",
+    mechanism: "a side HC-SR04 for the distance and a front one for corners",
     simulation: "horizontal raycasts",
     algorithm: "PID on distance",
-    parts: ["sensor-hcsr04", "sensor-tof"],
-    starter: "Follow a corridor wall at 15 cm",
+    parts: ["sensor-hcsr04"],
+    starter: "Follow a corridor wall at 15 cm and turn its corner",
+    example: "robot-wall",
     courses: ["self-driving-basics"],
   },
   {
@@ -652,11 +732,15 @@ export const ROBOT_TYPES: RobotType[] = [
     group: "A",
     wave: "D",
     summary: "The car recognises the colour of traffic lights and signs and obeys them.",
-    mechanism: "virtual camera or TCS34725 colour sensor",
-    simulation: "scripted signs and traffic lights",
-    algorithm: "colour recognition, stop on red",
-    parts: ["sensor-color", "sensor-camera"],
+    mechanism: "TCS34725 colour sensor looking at the roadside lights, on the W3 lane-keeping car",
+    simulation:
+      "a street block with two intersections, traffic lights on a red 4 s, green 5 s, yellow 1 s script and a stop sign; the colour sensor reads the lamp's colour within 5 cm",
+    algorithm:
+      "colour ratios (R > 2B for red or yellow, G > 2R for green), a remembered waiting state",
+    boards: "U",
+    parts: ["sensor-color", "sensor-qtr8", "mount-standoff"],
     starter: "Stop at a red light and go on green",
+    example: "robot-traffic-lights",
     courses: ["car-like-steering"],
   },
   {
@@ -666,11 +750,15 @@ export const ROBOT_TYPES: RobotType[] = [
     group: "A",
     wave: "D",
     summary: "The car measures a gap between parked cars and reverses into it.",
-    mechanism: "side and rear HC-SR04",
-    simulation: "car park with parked cars",
-    algorithm: "find a gap, reverse along a path",
+    mechanism: "side and rear HC-SR04 on the W3 car",
+    simulation:
+      "a parking lot with a curb, parked cars and a marked 65 cm space; sonar rays find the gap, the grader checks the car ends in the space without touching anything",
+    algorithm:
+      "time the gap at a known speed, then two timed reversing arcs on full lock (a state machine)",
+    boards: "U",
     parts: ["sensor-hcsr04"],
     starter: "Parallel park between two cars",
+    example: "robot-parking",
     courses: ["car-like-steering"],
   },
   {
@@ -1025,18 +1113,23 @@ export const ROBOT_TYPES: RobotType[] = [
     wave: "C",
     summary:
       "A cart on a rail keeps a free pendulum standing upright: the classic control textbook problem.",
-    mechanism: "1 motor + encoder",
-    simulation: "cart on a rail, pendulum on a free joint",
+    mechanism:
+      "a four-wheel cart on one motor channel, a free rod on a pivot with a 2000-line encoder, and a wheel encoder for the cart's position",
+    simulation:
+      "the cart drives straight between two end walls (standing in for a rail's ends); the rod is a free revolute joint whose angle the pivot encoder counts",
     boards: "U",
     parts: [
-      "rail-cart-1m",
       "cart-rail",
       "pendulum-rod",
-      "motor-jga25",
+      "motor-n20",
+      "wheel-43",
       "sensor-encoder",
+      "battery-18650-2s",
       "board-uno",
+      "driver-tb6612",
     ],
-    starter: "Swing the pendulum up and hold it",
+    starter: "Hold the rod upright for 20 seconds with a PD loop",
+    example: "robot-cartpole",
     courses: ["balance-control"],
   },
   {
@@ -1046,11 +1139,14 @@ export const ROBOT_TYPES: RobotType[] = [
     group: "R",
     wave: "D",
     summary: "Two servos tilt a plate to roll a ball to a target spot and hold it there.",
-    mechanism: "2 servos tilt a plate + position sensor",
-    simulation: "ball rolls on the tilted plate",
+    mechanism:
+      "2 MG996R servos tilt a 200 mm plate on a gimbal; a 4-wire resistive touch panel on the plate reads where the ball rests",
+    simulation:
+      "a heavy base with the plate on two servo-driven axes; the steel ball is a loose sphere that rolls on it, and the touch panel model reports its contact point",
     boards: "U",
     parts: ["plate-ball", "ball-steel-25", "servo-mg996r", "board-uno"],
-    starter: "Hold the ball in the centre",
+    starter: "Roll the ball to the centre and hold it there",
+    example: "robot-ball-plate",
     courses: ["balance-control"],
   },
   {

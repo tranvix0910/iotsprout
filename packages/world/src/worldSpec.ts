@@ -105,6 +105,20 @@ export const goalZone = z.object({
 });
 
 /**
+ * An RFID tag (a MIFARE Classic 1K sticker) lying on the floor, as warehouse AGVs use to know
+ * where they are. A down-facing RC522 reader (sensor kind `rfid`) reads it while the reader is
+ * within `radius` of the tag's centre and less than 5 cm above it.
+ */
+export const floorTag = z.object({
+  /** 4-byte UID, as 8 hex digits ("DEADBEEF"). */
+  uid: z.string().regex(/^[0-9a-fA-F]{8}$/),
+  position: point2,
+  /** Read radius, m: an RC522 reads a 25 mm sticker from about 3 cm. */
+  radius: positive.max(0.2).default(0.03),
+  color: color.default("#2563eb"),
+});
+
+/**
  * A wedge to drive up: it rises from 0 at its back edge to `height` at its front edge, `length`
  * long along its heading and `width` wide. `position` is the centre of its footprint.
  */
@@ -188,6 +202,7 @@ export const worldSpec = z.object({
   ramps: z.array(ramp).max(64).default([]),
   gates: z.array(gate).max(64).default([]),
   signals: z.array(signal).max(64).default([]),
+  tags: z.array(floorTag).max(256).default([]),
   /**
    * Where the robot starts: [x, z] on the floor and a heading. `elevation` lifts the robot's
    * lowest point that far above the floor (a boat put in at the waterline), default 0.
@@ -225,6 +240,7 @@ export type GoalZone = z.output<typeof goalZone>;
 export type Ramp = z.output<typeof ramp>;
 export type Gate = z.output<typeof gate>;
 export type Signal = z.output<typeof signal>;
+export type FloorTag = z.output<typeof floorTag>;
 
 /** Points per spline span: smooth enough for a 19 mm tape at robot scale. */
 const SPLINE_STEPS = 8;

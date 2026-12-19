@@ -1,5 +1,5 @@
 import type { Collider } from "@dimforge/rapier3d-compat";
-import { partDevice, type Engine } from "@iotsprout/sim-core";
+import { MifareClassic1k, parseUid, partDevice, type Engine } from "@iotsprout/sim-core";
 import type { V3, Quat } from "../math";
 import { rotate } from "../math";
 import { RAPIER } from "../rapier";
@@ -64,11 +64,20 @@ interface State {
 const add = (a: V3, b: V3): V3 => ({ x: a.x + b.x, y: a.y + b.y, z: a.z + b.z });
 const scale = (a: V3, k: number): V3 => ({ x: a.x * k, y: a.y * k, z: a.z * k });
 
-/** World pose of a point and orientation on the chassis. */
-function mountPose(w: World, m: SensorMount, rot: Quat): { at: V3; q: Quat } {
-  const t = w.chassis.translation();
-  const q = w.chassis.rotation();
-  const p = rotate(q, { x: m.position[0], y: m.position[1], z: m.position[2] });
+/**
+ * World pose of a sensor: its body (the chassis unless `body` names another, such as a servo
+ * head) and its position in the robot frame at rest, taken relative to that body's rest origin.
+ */
+export function mountPose(w: World, m: SensorMount, rot: Quat): { at: V3; q: Quat } {
+  const body = (m.body && w.bodies.get(m.body)) || w.chassis;
+  const o = (m.body && w.robotSpec.bodies.find((b) => b.id === m.body)?.at) || [0, 0, 0];
+  const t = body.translation();
+  const q = body.rotation();
+  const p = rotate(q, {
+    x: m.position[0] - o[0],
+    y: m.position[1] - o[1],
+    z: m.position[2] - o[2],
+  });
   return { at: add(t, p), q: mul(q, rot) };
 }
 
@@ -156,17 +165,19 @@ function mount(w: World, spec: SensorMount, device: Fields, own: Set<number>): M
         ...base,
         update(w) {
           const { at, q } = mountPose(w, spec, rot);
-          const hit = cast(w, own, at, forward(q), 0.4, false);
+          // Pointed down (pitch below −45°) it is a cliff sensor and sees the floor too.
+          const hit = cast(w, own, at, forward(q), 0.4, spec.pitch < -45);
           device.distance = hit ? hit.toi * 100 : Infinity;
         },
       };
     }
     case "line": {
-      // A QTR array (reflectance per eye, 9.525 mm apart) or the 3-channel TCRT5000 tracker
-      // (`setLine`, channels about 15 mm apart).
+      // A QTR array (reflectance per eye, 9.525 mm apart) or a 3- or 5-channel TCRT5000
+      // tracker (`setLine`, channels about 15 mm apart).
       const qtr = device.reflectance instanceof Float64Array ? device.reflectance : undefined;
       if (!qtr && typeof device.setLine !== "function") return;
-      const eyes = spec.eyes ?? (qtr ? 8 : 3);
+      const channels = typeof device.channels === "number" ? device.channels : 3;
+      const eyes = spec.eyes ?? (qtr ? 8 : channels);
       const spacing = spec.spacing ?? (qtr ? 0.009525 : 0.015);
       return {
         ...base,
@@ -308,7 +319,11 @@ function mount(w: World, spec: SensorMount, device: Fields, own: Set<number>): M
     }
     case "encoder": {
       if (!has("angle", "ppr")) return;
-      const wheel = w.wheels.find((x) => x.id === spec.wheel) ?? w.wheels[0];
+      // Any revolute joint: a wheel, or a free shaft such as a pendulum pivot.
+      const wheel =
+        (spec.wheel !== undefined ? w.shafts.get(spec.wheel) : undefined) ??
+        w.wheels.find((x) => x.id === spec.wheel) ??
+        w.wheels[0];
       if (!wheel) return;
       let angle = 0;
       return {
@@ -362,7 +377,9 @@ function mount(w: World, spec: SensorMount, device: Fields, own: Set<number>): M
       return {
         ...base,
         update(w) {
-          const amps = w.wheels.reduce((sum, x) => sum + Math.abs(x.current), 0);
+          const amps =
+            w.wheels.reduce((sum, x) => sum + Math.abs(x.current), 0) +
+            w.tracks.reduce((sum, x) => sum + Math.abs(x.state.current), 0);
           device.current = amps;
           device.busVoltage = w.battery ? w.battery.voltage(amps) : 7.4;
         },
@@ -380,6 +397,62 @@ function mount(w: World, spec: SensorMount, device: Fields, own: Set<number>): M
         return hit ? hit.toi : Infinity;
       };
       return { ...base, update() {} };
+    }
+    case "touch-panel": {
+      if (!has("x", "y", "touched")) return;
+      // The panel lies on top of `body` (default the root): x along the body's +x, y along its
+      // −z, both 0–1 across `size`. Whatever presses on it from outside the robot (a ball) is
+      // the touch; with several, the first contact found wins.
+      const panel = spec.body !== undefined ? w.bodies.get(spec.body) : w.chassis;
+      if (!panel) return;
+      const [sx, , sz] = spec.size ?? [0.2, 0.004, 0.2];
+      const [px, , pz] = spec.position;
+      return {
+        ...base,
+        update(w) {
+          let touch: V3 | undefined;
+          for (let i = 0; i < panel.numColliders() && !touch; i++)
+            w.physics.contactPairsWith(panel.collider(i), (other) => {
+              const body = other.parent();
+              if (touch || other.isSensor() || !body?.isDynamic() || own.has(body.handle)) return;
+              touch = body.translation();
+            });
+          device.touched = touch !== undefined;
+          if (!touch) return;
+          const t = panel.translation();
+          const local = toBody(panel.rotation(), {
+            x: touch.x - t.x,
+            y: touch.y - t.y,
+            z: touch.z - t.z,
+          });
+          device.x = Math.min(1, Math.max(0, 0.5 + (local.x - px) / sx));
+          device.y = Math.min(1, Math.max(0, 0.5 - (local.z - pz) / sz));
+        },
+      };
+    }
+    case "rfid": {
+      // An RC522 facing down: a floor tag is on its antenna while the reader is within the
+      // tag's radius and less than 5 cm above the floor. The first such tag in the list wins.
+      // sim-core's Mfrc522 always has an own `card` (the model sets it when attached).
+      if (!("card" in device)) return;
+      let current: string | undefined;
+      return {
+        ...base,
+        update(w) {
+          const { at } = mountPose(w, spec, rot);
+          const h = at.y - w.floorHeight(at.x, at.z);
+          const tag =
+            h < 0.05
+              ? w.spec.tags.find(
+                  (t) => Math.hypot(at.x - t.position[0], at.z - t.position[1]) <= t.radius,
+                )
+              : undefined;
+          const uid = tag?.uid.toUpperCase();
+          if (uid === current) return;
+          current = uid;
+          device.card = uid ? new MifareClassic1k(parseUid(uid)!) : undefined;
+        },
+      };
     }
     case "wind": {
       if (!has("speed", "direction")) return;
@@ -402,7 +475,15 @@ function mount(w: World, spec: SensorMount, device: Fields, own: Set<number>): M
 }
 
 /** Mounts whose devices update every step; the others every SLOW_MS. */
-const SLOW = new Set<SensorMount["kind"]>(["gps", "barometer", "color", "depth", "wind", "power"]);
+const SLOW = new Set<SensorMount["kind"]>([
+  "gps",
+  "barometer",
+  "color",
+  "depth",
+  "wind",
+  "power",
+  "rfid",
+]);
 
 /**
  * The sensor bridge as a world plugin. `deviceOf(part)` finds the device model attached for a

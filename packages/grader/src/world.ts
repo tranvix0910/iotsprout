@@ -269,19 +269,24 @@ function probeFor(rule: WorldRule, w: World): Probe {
     case "maxTilt": {
       let worst = 0,
         worstAt = 0;
+      const body = rule.body === undefined ? w.chassis : w.bodies.get(rule.body);
+      const what = rule.body === undefined ? "The robot" : `"${rule.body}"`;
       return {
         step(w) {
-          if (w.steps < (rule.fromMs ?? 0)) return;
-          const a = attitude(w.chassis.rotation());
-          const t = Math.max(Math.abs(a.pitch), Math.abs(a.roll));
+          if (!body || w.steps < (rule.fromMs ?? 0)) return;
+          // The angle of the body's up axis from vertical: pitch and roll together.
+          const up = rotate(body.rotation(), { x: 0, y: 1, z: 0 });
+          const t = (Math.acos(Math.max(-1, Math.min(1, up.y))) * 180) / Math.PI;
           if (t > worst) [worst, worstAt] = [t, w.steps];
         },
         result: () =>
-          worst <= rule.maxDeg
-            ? ok(`The robot tilted at most ${deg(worst)}.`)
-            : fail(
-                `The robot tilted ${deg(worst)} at ${s(worstAt)} (at most ${deg(rule.maxDeg)}).`,
-              ),
+          !body
+            ? fail(`The robot has no body "${rule.body}".`)
+            : worst <= rule.maxDeg
+              ? ok(`${what} tilted at most ${deg(worst)}.`)
+              : fail(
+                  `${what} tilted ${deg(worst)} at ${s(worstAt)} (at most ${deg(rule.maxDeg)}).`,
+                ),
       };
     }
 
@@ -491,6 +496,60 @@ function probeFor(rule: WorldRule, w: World): Probe {
           if (sank !== undefined) return fail(`The robot sank below the surface at ${s(sank)}.`);
           if (capsized !== undefined) return fail(`The robot capsized at ${s(capsized)}.`);
           return ok("The robot stayed afloat and upright.");
+        },
+      };
+    }
+
+    case "coverage": {
+      const goal = w.spec.goals.find((g) => g.id === rule.zone);
+      // The zone's bounding box in cells; a cell counts when its centre is inside the zone.
+      const r = goal ? (goal.halfSize ?? [goal.radius ?? 0, goal.radius ?? 0]) : [0, 0];
+      const x0 = (goal?.center[0] ?? 0) - r[0]!,
+        z0 = (goal?.center[1] ?? 0) - r[1]!;
+      const nx = Math.ceil((2 * r[0]!) / rule.cell),
+        nz = Math.ceil((2 * r[1]!) / rule.cell);
+      const inZone = new Uint8Array(nx * nz);
+      const swept = new Uint8Array(nx * nz);
+      let cells = 0;
+      for (let i = 0; i < nx; i++)
+        for (let j = 0; j < nz; j++) {
+          const cx = x0 + (i + 0.5) * rule.cell,
+            cz = z0 + (j + 0.5) * rule.cell;
+          if (goal && inGoal(goal, cx, cz)) {
+            inZone[i * nz + j] = 1;
+            cells++;
+          }
+        }
+      let covered = 0;
+      const reach = Math.ceil(rule.radius / rule.cell);
+      return {
+        step(w) {
+          if (!goal || w.steps % SAMPLE_MS) return;
+          const c = chassis(w);
+          const ci = Math.floor((c.x - x0) / rule.cell),
+            cj = Math.floor((c.z - z0) / rule.cell);
+          for (let i = ci - reach; i <= ci + reach; i++)
+            for (let j = cj - reach; j <= cj + reach; j++) {
+              if (i < 0 || j < 0 || i >= nx || j >= nz) continue;
+              const k = i * nz + j;
+              if (!inZone[k] || swept[k]) continue;
+              const cx = x0 + (i + 0.5) * rule.cell,
+                cz = z0 + (j + 0.5) * rule.cell;
+              if (Math.hypot(cx - c.x, cz - c.z) <= rule.radius) {
+                swept[k] = 1;
+                covered++;
+              }
+            }
+        },
+        result() {
+          if (!goal) return fail(`The sandbox has no goal zone "${rule.zone}".`);
+          const share = cells ? covered / cells : 0;
+          const pct = `${Math.round(share * 100)}%`;
+          return share >= rule.minShare
+            ? ok(`The robot swept ${pct} of "${rule.zone}".`)
+            : fail(
+                `The robot swept only ${pct} of "${rule.zone}" (needs ${Math.round(rule.minShare * 100)}%). Turn by different angles so it does not repeat the same path.`,
+              );
         },
       };
     }

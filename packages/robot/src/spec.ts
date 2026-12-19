@@ -65,9 +65,10 @@ export const customShape = primitive.and(
 /**
  * Where a sensor sits on the robot and which circuit part (sim-core device model) it feeds.
  * The sensor bridge (packages/world/src/sensors/bridge.ts) reads the world for each mount and
- * sets the device's inputs. `position` is in the robot frame on the root body; `yaw` turns the
+ * sets the device's inputs. `position` is in the robot frame at rest; `yaw` turns the
  * sensor about +y (0 faces forward, positive to the left) and `pitch` tilts it (positive up,
- * −90 looks straight down).
+ * −90 looks straight down). `body` (default the root body) is the body the sensor moves with,
+ * e.g. a sonar on a servo-turned head that sweeps with the servo.
  */
 export const sensorMount = z.object({
   part: id,
@@ -88,16 +89,23 @@ export const sensorMount = z.object({
     "power",
     "lidar",
     "wind",
+    "touch-panel",
+    "rfid",
   ]),
   position: vec3.default([0, 0, 0]),
+  /** The robot body the sensor is fixed to; the root body when absent. */
+  body: id.optional(),
   yaw: finite.min(-360).max(360).default(0),
   pitch: finite.min(-90).max(90).default(0),
-  /** Encoder: the driven joint (wheel) it counts. */
+  /** Encoder: the revolute joint it counts (a wheel, or a free shaft such as a pendulum pivot). */
   wheel: id.optional(),
   /** Line sensors: eyes across the robot, sensor 1 on the left, and their spacing in m. */
   eyes: z.number().int().min(1).max(16).optional(),
   spacing: finite.positive().max(0.2).optional(),
-  /** Bumper: full size of the contact box, m. */
+  /**
+   * Bumper: full size of the contact box, m. Touch panel: the panel's full size, with
+   * `position` its centre in the frame of `body`, the body it covers.
+   */
   size: z
     .tuple([finite.positive().max(2), finite.positive().max(2), finite.positive().max(2)])
     .optional(),
@@ -143,6 +151,26 @@ export const jointSpec = z.object({
   /** Travel limits: degrees for revolute, metres for prismatic. */
   limits: z.tuple([finite, finite]).optional(),
   drive: driveSpec.optional(),
+  /**
+   * A prismatic joint as a suspension strut: a spring (N/m) and damper (N·s/m) that pull the
+   * child back to its rest position, as a coil-over shock does.
+   */
+  spring: z
+    .object({ stiffness: finite.positive().max(1e6), damping: finite.min(0).max(1e5) })
+    .optional(),
+  /**
+   * A servo-driven steering knuckle linked to the other front wheel by Ackermann geometry. The
+   * servo sets the steering angle δ of an imaginary centre wheel (the bicycle model, servo
+   * angle − range/2, positive turns left); this wheel turns to atan(L·tan δ / (L + z·tan δ)),
+   * with L the wheelbase and z the joint anchor's offset to the right of the centre line, so
+   * both front wheels roll around the same turning centre. δ is clamped to ±maxSteer degrees.
+   */
+  ackermann: z
+    .object({
+      wheelbase: finite.positive().max(10),
+      maxSteer: finite.positive().max(60).default(30),
+    })
+    .optional(),
   /**
    * Closes a kinematic loop (a linkage such as a Jansen leg or a four-bar): the child already
    * hangs from another joint, and this one pins it to a second body as well. Rapier solves
@@ -318,6 +346,18 @@ export const robotSpec = z
       }
       // shortcut: prismatic drives (belt or lead-screw axes) need a lead in m/rev; add it with
       // the plotter and printer task (T15.17).
+      if (j.spring && j.type !== "prismatic")
+        ctx.addIssue({
+          code: "custom",
+          path: [...path, "spring"],
+          message: "Only prismatic joints can have a spring",
+        });
+      if (j.ackermann && !MECH_PARTS[parts.get(j.drive?.motor ?? "") ?? ""]?.servo)
+        ctx.addIssue({
+          code: "custom",
+          path: [...path, "ackermann"],
+          message: "Ackermann steering needs a servo drive",
+        });
       if (j.drive && j.type !== "revolute")
         ctx.addIssue({
           code: "custom",
@@ -339,6 +379,14 @@ export const robotSpec = z
           code: "custom",
           path: ["joints", i, "sheet", "winch"],
           message: `"${j.sheet.winch}" is not a servo or winch part`,
+        });
+    });
+    r.sensors.forEach((m, i) => {
+      if (m.body !== undefined && !bodies.has(m.body))
+        ctx.addIssue({
+          code: "custom",
+          path: ["sensors", i, "body"],
+          message: `Unknown body "${m.body}"`,
         });
     });
     const diff = r.differential;

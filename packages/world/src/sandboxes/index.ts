@@ -1,5 +1,15 @@
 import { lineTrack } from "./lineTrack";
 import { maze } from "./maze";
+import { parkingLot, raceTrack, street } from "./roads";
+import {
+  corridor,
+  lineEasy,
+  lineHard,
+  lineMedium,
+  livingRoom,
+  obstacleRoom,
+  warehouse,
+} from "./wheeled";
 import { followTrack, gpsPark, marsTerrain, odometryFloor } from "./navigation";
 export { LAKE_BUOYS, diveTank, fishTank, lake, pool, sailingLake } from "./water";
 import { diveTank, fishTank, lake, pool, sailingLake } from "./water";
@@ -7,6 +17,8 @@ import type { WorldSpecInput } from "../worldSpec";
 
 export { lineTrack } from "./lineTrack";
 export { maze, mazeOpenings, type MazeOptions } from "./maze";
+export { laneLoopPath, parkingLot, PARKING, raceTrack, raceTrackCentre, street } from "./roads";
+export * from "./wheeled";
 export {
   FOLLOW_PATH,
   PARK_WAYPOINTS,
@@ -29,6 +41,16 @@ export const SANDBOXES: Record<string, () => WorldSpecInput> = {
   "follow-walker": followTrack,
   "gps-park": gpsPark,
   "mars-rocks": () => marsTerrain(),
+  street,
+  "parking-lot": parkingLot,
+  "race-track": raceTrack,
+  "line-easy": lineEasy,
+  "line-medium": lineMedium,
+  "line-hard": lineHard,
+  "obstacle-room": obstacleRoom,
+  corridor,
+  "living-room": livingRoom,
+  warehouse,
   pool,
   lake,
   "sailing-lake": sailingLake,

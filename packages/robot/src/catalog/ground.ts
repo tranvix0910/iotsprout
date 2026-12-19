@@ -224,14 +224,18 @@ export const CHASSIS: MechPart[] = [
     category: "chassis",
     mass: 0.2,
     geometry: [
-      capsule(0.006, 0.2, [0, 0.05, 0], { rot: [0, 0, 90], color: "#c0392b" }),
-      capsule(0.006, 0.09, [-0.06, 0.02, 0], { rot: [0, 0, 30], color: "#c0392b" }),
-      box([0.08, 0.004, 0.04], [0, 0.06, 0], { color: ACRYLIC }),
+      // The top tube runs above the wheels and stops short of the front one, so the frame
+      // never rests on its own front wheel.
+      capsule(0.006, 0.16, [0, 0.07, 0], { rot: [0, 0, 90], color: "#c0392b" }),
+      capsule(0.006, 0.09, [-0.06, 0.035, 0], { rot: [0, 0, 40], color: "#c0392b" }),
+      // The head tube the steering fork turns in, above the front wheel.
+      capsule(0.006, 0.012, [0.11, 0.077, 0], { color: "#c0392b", collide: false, weight: 0 }),
+      box([0.08, 0.004, 0.04], [0, 0.079, 0], { color: ACRYLIC }),
     ],
     snaps: [
-      snap("fork", [0.11, 0.05, 0], [1, 0, 0], "hinge"),
+      snap("fork", [0.11, 0.068, 0], [1, 0, 0], "hinge"),
       snap("rear-axle", [-0.1, 0, 0], [-1, 0, 0], "axle"),
-      snap("top", [0, 0.062, 0], [0, 1, 0]),
+      snap("top", [0, 0.081, 0], [0, 1, 0]),
     ],
     source: "Single-track robot bicycle builds, about 300 mm wheelbase",
   }),
@@ -282,6 +286,65 @@ export const CHASSIS: MechPart[] = [
       snap("ball", [0.006, 0, 0], [1, 0, 0], "hinge"),
     ],
     source: "12 mm hitch ball for scale trailers",
+  }),
+  definePart({
+    id: "knuckle-steering",
+    name: "Steering knuckle (1/16)",
+    category: "structure",
+    mass: 0.008,
+    geometry: [
+      // The kingpin (vertical) and the stub axle (along z) the wheel turns on.
+      // The kingpin is its collider: it sits inside the wheel, which never touches it (joint).
+      cyl(0.004, 0.026, [0, 0, 0], { color: ALU }),
+      cyl(0.0025, 0.03, [0, 0, 0.015], { rot: Z_AXIS, color: ALU, collide: false }),
+      box([0.008, 0.004, 0.02], [0.012, 0.009, 0], { color: ALU, collide: false, weight: 0.5 }), // steering arm
+    ],
+    snaps: [
+      snap("kingpin", [0, 0.013, 0], [0, 1, 0], "hinge"),
+      snap("axle", [0, 0, 0.03], [0, 0, 1], "axle"),
+    ],
+    source: "Aluminium steering knuckle (C-hub) of a 1/16 RC car, 8 g; the kingpin turns about y",
+  }),
+  definePart({
+    id: "knuckle-steering-10",
+    name: "Steering knuckle (1/10)",
+    category: "structure",
+    mass: 0.025,
+    geometry: [
+      cyl(0.006, 0.04, [0, 0, 0], { color: ALU }),
+      cyl(0.004, 0.045, [0, 0, 0.0225], { rot: Z_AXIS, color: ALU, collide: false }),
+      box([0.012, 0.006, 0.03], [0.018, 0.014, 0], { color: ALU, collide: false, weight: 0.5 }),
+    ],
+    snaps: [
+      snap("kingpin", [0, 0.02, 0], [0, 1, 0], "hinge"),
+      snap("axle", [0, 0, 0.045], [0, 0, 1], "axle"),
+    ],
+    source: "Aluminium C-hub and steering knuckle pair of a 1/10 touring car, about 25 g per side",
+  }),
+  definePart({
+    id: "strut-coilover-10",
+    name: "Big-bore shock (1/10)",
+    category: "structure",
+    mass: 0.035,
+    geometry: [
+      cyl(0.009, 0.045, [0, 0, 0], { color: "#2c3e50", collide: false }),
+      cyl(0.0035, 0.06, [0, 0, 0], { color: ALU, weight: 0.5 }),
+    ],
+    snaps: [snap("top", [0, 0.03, 0], [0, 1, 0]), snap("bottom", [0, -0.03, 0], [0, -1, 0])],
+    source: "1/10 big-bore oil shock with spring: 60 mm long, about 35 g",
+  }),
+  definePart({
+    id: "strut-coilover",
+    name: "Coil-over shock (1/16)",
+    category: "structure",
+    mass: 0.012,
+    geometry: [
+      cyl(0.006, 0.03, [0, 0, 0], { color: "#c0392b", collide: false }),
+      cyl(0.0025, 0.04, [0, 0, 0], { color: ALU, weight: 0.5 }),
+    ],
+    snaps: [snap("top", [0, 0.02, 0], [0, 1, 0]), snap("bottom", [0, -0.02, 0], [0, -1, 0])],
+    source:
+      "1/16 RC oil shock with a spring: 40 mm long, about 12 g; the spring rate and damping are set on the joint",
   }),
   definePart({
     id: "shell-sphere",
@@ -402,7 +465,6 @@ export const WHEELS: MechPart[] = [
       ["wheel-43", "43 mm N20 wheel", 0.0215, 0.019, 0.01, "#f5f5f5", 1.0],
       ["wheel-85", "85 mm rubber wheel", 0.0425, 0.038, 0.06, "#555555", 1.0],
       ["wheel-rover-80", "80 mm rover wheel", 0.04, 0.035, 0.05, "#888888", 0.9],
-      ["wheel-bike-70", "70 mm bicycle wheel", 0.035, 0.008, 0.015, "#cccccc", 1.0],
     ] as const
   ).map(([id, name, r, w, mass, hub, friction]) =>
     definePart({
@@ -422,6 +484,25 @@ export const WHEELS: MechPart[] = [
       wheel: { kind: "plain", radius: r, width: w, friction },
     }),
   ),
+  definePart({
+    id: "wheel-bike-70",
+    name: "70 mm bicycle wheel",
+    category: "wheel",
+    mass: 0.015,
+    geometry: [
+      // A bicycle tyre is round in section and touches the floor at a point, so it gives no
+      // support against leaning: it collides as a 1.5 mm disc; the 8 mm tyre is drawn only.
+      cyl(0.035, 0.0015, [0, 0, 0], { rot: Z_AXIS, color: RUBBER }),
+      cyl(0.035, 0.008, [0, 0, 0], { rot: Z_AXIS, color: RUBBER, collide: false, weight: 0 }),
+      cyl(0.019, 0.0082, [0, 0, 0], { rot: Z_AXIS, color: "#cccccc", collide: false, weight: 0 }),
+    ],
+    snaps: [
+      snap("hub-left", [0, 0, -0.004], [0, 0, -1], "axle"),
+      snap("hub-right", [0, 0, 0.004], [0, 0, 1], "axle"),
+    ],
+    source: "70 mm robot bicycle wheel with an 8 mm round-section tyre",
+    wheel: { kind: "plain", radius: 0.035, width: 0.008, friction: 1.0 },
+  }),
   definePart({
     id: "wheel-rc-110",
     name: "1/10 RC tyre (110 mm)",

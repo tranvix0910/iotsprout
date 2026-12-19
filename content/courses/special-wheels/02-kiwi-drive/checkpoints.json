@@ -1,0 +1,46 @@
+{
+  "runMs": 4500,
+  "world": {
+    "version": 1,
+    "name": "Kiwi course",
+    "floor": {
+      "kind": "flat",
+      "size": [5, 5],
+      "lines": [
+        {
+          "points": [
+            [0, 0],
+            [1.6, 0],
+            [1.6, -1.7]
+          ],
+          "width": 0.019
+        }
+      ]
+    },
+    "goals": [
+      {
+        "id": "corner",
+        "center": [1.6, -1.7],
+        "radius": 0.2
+      }
+    ],
+    "spawn": {
+      "position": [0, 0],
+      "heading": 0
+    }
+  },
+  "rules": [
+    {
+      "type": "reachZone",
+      "zone": "corner",
+      "stay": true,
+      "label": "The robot reaches the far corner"
+    },
+    {
+      "type": "pathError",
+      "maxMean": 0.12,
+      "minDistance": 2.5,
+      "label": "The robot follows the two legs of the line"
+    }
+  ]
+}

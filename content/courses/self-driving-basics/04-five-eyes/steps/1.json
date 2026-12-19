@@ -1,0 +1,40 @@
+{
+  "runMs": 10,
+  "rules": [
+    {
+      "type": "partConnected",
+      "part": "line1",
+      "pin": "OUT1",
+      "toNet": "uno:A0",
+      "label": "OUT1 goes to A0"
+    },
+    {
+      "type": "partConnected",
+      "part": "line1",
+      "pin": "OUT2",
+      "toNet": "uno:A1",
+      "label": "OUT2 goes to A1"
+    },
+    {
+      "type": "partConnected",
+      "part": "line1",
+      "pin": "OUT3",
+      "toNet": "uno:A2",
+      "label": "OUT3 goes to A2"
+    },
+    {
+      "type": "partConnected",
+      "part": "line1",
+      "pin": "OUT4",
+      "toNet": "uno:A3",
+      "label": "OUT4 goes to A3"
+    },
+    {
+      "type": "partConnected",
+      "part": "line1",
+      "pin": "OUT5",
+      "toNet": "uno:A4",
+      "label": "OUT5 goes to A4"
+    }
+  ]
+}

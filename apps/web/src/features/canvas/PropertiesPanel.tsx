@@ -319,6 +319,10 @@ export const SLIDERS: Record<string, Slider[]> = {
     ["speed", "Wind speed", 0, 100, 0.5, "km/h"],
     ["direction", "Wind from", 0, 337.5, 22.5, "°"],
   ],
+  "touch-panel": [
+    ["x", "Touch X", 0, 1, 0.01, ""],
+    ["y", "Touch Y", 0, 1, 0.01, ""],
+  ],
   "rc-receiver": [
     ["ch1", "Channel 1 (roll)", 1000, 2000, 5, "µs"],
     ["ch2", "Channel 2 (pitch)", 1000, 2000, 5, "µs"],
@@ -399,8 +403,8 @@ function ModelInputs({
           Tilted
         </label>
       )}
-      {part.type === "line-sensor" &&
-        [1, 2, 3].map((n) => (
+      {(part.type === "line-sensor" || part.type === "line-sensor-5") &&
+        (part.type === "line-sensor" ? [1, 2, 3] : [1, 2, 3, 4, 5]).map((n) => (
           <label key={n} className="flex items-center gap-2 text-stone-300">
             <input
               type="checkbox"
@@ -456,6 +460,17 @@ function ModelInputs({
             className="accent-sprout"
           />
           Pressed
+        </label>
+      )}
+      {part.type === "touch-panel" && (
+        <label className="flex items-center gap-2 text-stone-300">
+          <input
+            type="checkbox"
+            checked={part.props.touched === true}
+            onChange={(e) => set("touched", e.target.checked)}
+            className="accent-sprout"
+          />
+          Touched
         </label>
       )}
       {part.type === "rc-receiver" && (

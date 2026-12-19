@@ -7,7 +7,14 @@ import { INA219_I2C_ADDRESS, Ina219 } from "./ina219";
 import { Lidar } from "./lidar";
 import { MS5837_I2C_ADDRESS, Ms5837, pressureAtDepth } from "./ms5837";
 import { RcReceiver } from "./rcReceiver";
-import { IrObstacleSensor, LimitSwitch, QtrArray, WheelEncoder, WindSensor } from "./robotSensors";
+import {
+  IrObstacleSensor,
+  LimitSwitch,
+  QtrArray,
+  TouchPanel,
+  WheelEncoder,
+  WindSensor,
+} from "./robotSensors";
 import { TCS34725_I2C_ADDRESS, Tcs34725 } from "./tcs34725";
 import { VL53L0X_I2C_ADDRESS, Vl53l0x } from "./vl53l0x";
 import { VL53L1X_I2C_ADDRESS, Vl53l1x } from "./vl53l1x";
@@ -283,6 +290,27 @@ export function roomRange(deg: number, hx: number, hy: number): number {
  * Device models by the name in a part definition's `model` field. Each factory attaches the
  * device to the runner (pins, I2C address or SPI bus) from the part's wiring and props.
  */
+/** An n-channel TCRT5000 line tracker: props line1..lineN for outputs OUT1..OUTN. */
+function lineTracker(runner: ModelRunner, b: ModelBinding, n: number): ModelInstance {
+  const names = Array.from({ length: n }, (_, i) => `OUT${i + 1}`);
+  const outs = names.map((name) => boardPin(b, name));
+  const sensor = new LineSensor(runner, outs);
+  names.forEach((_, i) => sensor.setLine(i, b.props[`line${i + 1}`] === true));
+  return {
+    device: sensor,
+    drives: defined(...outs),
+    input: (name, value) => {
+      const m = /^line(\d)$/.exec(name);
+      if (m && typeof value === "boolean") sensor.setLine(Number(m[1]) - 1, value);
+    },
+    // Each channel's LED lights while its sensor sees white ground (output LOW).
+    view: () => ({
+      ledPower: true,
+      ...Object.fromEntries(names.map((_, i) => [`ledSignal${i + 1}`, !sensor.onLine(i)])),
+    }),
+  };
+}
+
 export const DEVICE_MODELS: Record<string, Factory> = {
   "seven-segment-mux": (runner, b) => {
     const segments = Object.fromEntries(
@@ -420,25 +448,9 @@ export const DEVICE_MODELS: Record<string, Factory> = {
     };
   },
   // 3-channel TCRT5000 line tracker: props line1..line3 for outputs OUT1..OUT3.
-  "line-sensor": (runner, b) => {
-    const names = ["OUT1", "OUT2", "OUT3"];
-    const outs = names.map((n) => boardPin(b, n));
-    const sensor = new LineSensor(runner, outs);
-    names.forEach((_, i) => sensor.setLine(i, b.props[`line${i + 1}`] === true));
-    return {
-      device: sensor,
-      drives: defined(...outs),
-      input: (name, value) => {
-        const m = /^line([1-3])$/.exec(name);
-        if (m && typeof value === "boolean") sensor.setLine(Number(m[1]) - 1, value);
-      },
-      // Each channel's LED lights while its sensor sees white ground (output LOW).
-      view: () => ({
-        ledPower: true,
-        ...Object.fromEntries(names.map((_, i) => [`ledSignal${i + 1}`, !sensor.onLine(i)])),
-      }),
-    };
-  },
+  "line-sensor": (runner, b) => lineTracker(runner, b, 3),
+  // The 5-channel bar: the same channels, OUT1..OUT5.
+  "line-sensor-5": (runner, b) => lineTracker(runner, b, 5),
   "hc-sr04": (runner, b) => {
     const trig = boardPin(b, "TRIG");
     const echo = boardPin(b, "ECHO");
@@ -1142,6 +1154,26 @@ export const DEVICE_MODELS: Record<string, Factory> = {
           enc.angle = enc.angle + clamp(v, -10, 10) * 2 * Math.PI;
       },
       view: () => ({ wheelAngle: ((enc.angle * 180) / Math.PI) % 360 }),
+    };
+  },
+  "touch-panel": (runner, b) => {
+    const panel = new TouchPanel(runner, {
+      xp: analogPin(b, "X+"),
+      xm: boardPin(b, "X-"),
+      yp: analogPin(b, "Y+"),
+      ym: boardPin(b, "Y-"),
+    });
+    panel.x = clamp(num(b.props.x, 0.5), 0, 1);
+    panel.y = clamp(num(b.props.y, 0.5), 0, 1);
+    panel.touched = b.props.touched === true;
+    return {
+      device: panel,
+      drives: panel.drives,
+      input: (name, value) => {
+        if (name === "touched" && typeof value === "boolean") panel.touched = value;
+        else numbers(panel, { x: [0, 1], y: [0, 1] })(name, value);
+      },
+      view: () => ({ dotX: panel.x, dotY: panel.y, touched: panel.touched }),
     };
   },
   "limit-switch": (runner, b) => {

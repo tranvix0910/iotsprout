@@ -1,0 +1,438 @@
+{
+  "version": 1,
+  "board": "arduino-uno",
+  "parts": [
+    {
+      "id": "uno",
+      "type": "arduino-uno",
+      "x": 0,
+      "y": 220,
+      "rotation": 0,
+      "props": {}
+    },
+    {
+      "id": "tb1",
+      "type": "tb6612",
+      "x": 260,
+      "y": 0,
+      "rotation": 0,
+      "props": {}
+    },
+    {
+      "id": "imu1",
+      "type": "mpu6050",
+      "x": 460,
+      "y": 20,
+      "rotation": 0,
+      "props": {}
+    },
+    {
+      "id": "encL",
+      "type": "wheel-encoder",
+      "x": 460,
+      "y": 130,
+      "rotation": 0,
+      "props": {
+        "ppr": 360
+      }
+    },
+    {
+      "id": "encR",
+      "type": "wheel-encoder",
+      "x": 460,
+      "y": 220,
+      "rotation": 0,
+      "props": {
+        "ppr": 360
+      }
+    }
+  ],
+  "wires": [
+    {
+      "id": "w1",
+      "from": {
+        "part": "tb1",
+        "pin": "PWMA"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "5"
+      },
+      "color": "green",
+      "points": []
+    },
+    {
+      "id": "w2",
+      "from": {
+        "part": "tb1",
+        "pin": "AIN1"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "7"
+      },
+      "color": "blue",
+      "points": []
+    },
+    {
+      "id": "w3",
+      "from": {
+        "part": "tb1",
+        "pin": "AIN2"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "8"
+      },
+      "color": "orange",
+      "points": []
+    },
+    {
+      "id": "w4",
+      "from": {
+        "part": "tb1",
+        "pin": "PWMB"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "6"
+      },
+      "color": "green",
+      "points": []
+    },
+    {
+      "id": "w5",
+      "from": {
+        "part": "tb1",
+        "pin": "BIN1"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "9"
+      },
+      "color": "yellow",
+      "points": []
+    },
+    {
+      "id": "w6",
+      "from": {
+        "part": "tb1",
+        "pin": "BIN2"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "10"
+      },
+      "color": "white",
+      "points": []
+    },
+    {
+      "id": "w7",
+      "from": {
+        "part": "tb1",
+        "pin": "STBY"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "4"
+      },
+      "color": "purple",
+      "points": []
+    },
+    {
+      "id": "w8",
+      "from": {
+        "part": "tb1",
+        "pin": "VM"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "VIN"
+      },
+      "color": "red",
+      "points": []
+    },
+    {
+      "id": "w9",
+      "from": {
+        "part": "tb1",
+        "pin": "VCC"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "5V"
+      },
+      "color": "red",
+      "points": []
+    },
+    {
+      "id": "w10",
+      "from": {
+        "part": "tb1",
+        "pin": "GND.1"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "GND.1"
+      },
+      "color": "black",
+      "points": []
+    },
+    {
+      "id": "w11",
+      "from": {
+        "part": "encL",
+        "pin": "VCC"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "5V"
+      },
+      "color": "red",
+      "points": []
+    },
+    {
+      "id": "w12",
+      "from": {
+        "part": "encL",
+        "pin": "GND"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "GND.2"
+      },
+      "color": "black",
+      "points": []
+    },
+    {
+      "id": "w13",
+      "from": {
+        "part": "encL",
+        "pin": "A"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "2"
+      },
+      "color": "green",
+      "points": []
+    },
+    {
+      "id": "w14",
+      "from": {
+        "part": "encL",
+        "pin": "B"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "11"
+      },
+      "color": "white",
+      "points": []
+    },
+    {
+      "id": "w15",
+      "from": {
+        "part": "encR",
+        "pin": "VCC"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "5V"
+      },
+      "color": "red",
+      "points": []
+    },
+    {
+      "id": "w16",
+      "from": {
+        "part": "encR",
+        "pin": "GND"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "GND.2"
+      },
+      "color": "black",
+      "points": []
+    },
+    {
+      "id": "w17",
+      "from": {
+        "part": "encR",
+        "pin": "A"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "3"
+      },
+      "color": "green",
+      "points": []
+    },
+    {
+      "id": "w18",
+      "from": {
+        "part": "encR",
+        "pin": "B"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "12"
+      },
+      "color": "white",
+      "points": []
+    }
+  ],
+  "code": "// Self-balancing robot. Fill in the steps of the lesson:\n//   Step 2: read the tilt from the MPU6050 (readImu)\n//   Step 3: fuse accelerometer and gyro with a complementary filter\n//   Step 4: drive the wheels with the PD loop and the encoder loop\n#include <Wire.h>\n\nconst byte MPU = 0x68;\nconst int PWMA = 5, AIN1 = 7, AIN2 = 8, PWMB = 6, BIN1 = 9, BIN2 = 10, STBY = 4;\n\nvoid setup() {\n  Serial.begin(115200);\n  int outs[] = {PWMA, AIN1, AIN2, PWMB, BIN1, BIN2, STBY};\n  for (int p : outs) pinMode(p, OUTPUT);\n  digitalWrite(STBY, HIGH);\n}\n\nvoid loop() {\n  // Nothing balances the robot yet: it falls over.\n}\n",
+  "robot": {
+    "version": 2,
+    "name": "Self-balancing robot",
+    "bodies": [
+      {
+        "id": "chassis",
+        "at": [0, 0, 0],
+        "parts": [
+          {
+            "id": "tower",
+            "part": "chassis-balance",
+            "at": [0, 0, 0],
+            "rot": [0, 0, 0]
+          },
+          {
+            "id": "motorL",
+            "part": "motor-jga25",
+            "at": [0, -0.016, -0.025],
+            "rot": [0, 90, 0]
+          },
+          {
+            "id": "motorR",
+            "part": "motor-jga25",
+            "at": [0, -0.016, 0.025],
+            "rot": [0, -90, 0]
+          },
+          {
+            "id": "uno",
+            "part": "board-uno",
+            "at": [0, 0.0735, 0],
+            "rot": [0, 90, 0]
+          },
+          {
+            "id": "imu",
+            "part": "module-mpu6050",
+            "at": [0, 0.075, 0.04],
+            "rot": [0, 0, 0]
+          },
+          {
+            "id": "pack",
+            "part": "battery-18650-2s",
+            "at": [0, 0.152, 0],
+            "rot": [0, 90, 0]
+          }
+        ],
+        "custom": []
+      },
+      {
+        "id": "left",
+        "at": [0, -0.016, -0.075],
+        "parts": [
+          {
+            "id": "wheelL",
+            "part": "wheel-85",
+            "at": [0, 0, 0],
+            "rot": [0, 0, 0]
+          }
+        ],
+        "custom": []
+      },
+      {
+        "id": "right",
+        "at": [0, -0.016, 0.075],
+        "parts": [
+          {
+            "id": "wheelR",
+            "part": "wheel-85",
+            "at": [0, 0, 0],
+            "rot": [0, 0, 0]
+          }
+        ],
+        "custom": []
+      }
+    ],
+    "joints": [
+      {
+        "id": "left",
+        "type": "revolute",
+        "parent": "chassis",
+        "child": "left",
+        "anchor": [0, -0.016, -0.075],
+        "axis": [0, 0, -1],
+        "drive": {
+          "motor": "motorL",
+          "input": "tb1:A"
+        }
+      },
+      {
+        "id": "right",
+        "type": "revolute",
+        "parent": "chassis",
+        "child": "right",
+        "anchor": [0, -0.016, 0.075],
+        "axis": [0, 0, -1],
+        "drive": {
+          "motor": "motorR",
+          "input": "tb1:B"
+        }
+      }
+    ],
+    "sensors": [
+      {
+        "part": "imu1",
+        "kind": "imu",
+        "position": [0, 0.075, 0.04],
+        "yaw": 0,
+        "pitch": 0,
+        "noise": 1
+      },
+      {
+        "part": "encL",
+        "kind": "encoder",
+        "position": [0, 0, 0],
+        "yaw": 0,
+        "pitch": 0,
+        "wheel": "left",
+        "noise": 1
+      },
+      {
+        "part": "encR",
+        "kind": "encoder",
+        "position": [0, 0, 0],
+        "yaw": 0,
+        "pitch": 0,
+        "wheel": "right",
+        "noise": 1
+      }
+    ],
+    "battery": {
+      "part": "pack"
+    }
+  },
+  "world": {
+    "version": 1,
+    "name": "Balance floor",
+    "floor": {
+      "kind": "flat",
+      "size": [4, 4]
+    },
+    "goals": [
+      {
+        "id": "spot",
+        "center": [0, 0],
+        "radius": 0.3
+      }
+    ],
+    "spawn": {
+      "position": [0, 0],
+      "heading": 0
+    }
+  }
+}

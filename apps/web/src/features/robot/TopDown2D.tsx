@@ -73,6 +73,12 @@ export function TopDown2D({
           ctx.fill();
         }
       }
+      for (const t of spec.tags) {
+        ctx.fillStyle = t.color;
+        ctx.beginPath();
+        ctx.arc(X(t.position[0]), Z(t.position[1]), Math.max(t.radius * k, 2), 0, Math.PI * 2);
+        ctx.fill();
+      }
       for (const r of spec.ramps) {
         const c = rampCorners(r);
         ctx.fillStyle = r.color;

@@ -4,6 +4,7 @@
  * rule itself; lesson tests (packages/content) grade compiled sketches through the same probes.
  */
 import {
+  cartPendulum,
   robotSpec,
   rockerBogie,
   rov,
@@ -221,6 +222,42 @@ describe("world rules", { timeout: 30_000 }, () => {
     const tipped = await one({ robot: car, world, rule, ms: 1500, inputs: both(1) });
     expect(tipped.passed, tipped.reason).toBe(false);
     expect(tipped.reason).toContain("tilted");
+  });
+
+  it("maxTilt on a body: a cart-pole rod held up passes, a free one falls and fails", async () => {
+    const rule = { type: "maxTilt", maxDeg: 10, body: "rod", fromMs: 100 };
+    const world = {
+      version: 1 as const,
+      floor: { kind: "flat" as const, size: [6, 2] as [number, number] },
+    };
+    // A PD controller in TypeScript: drive the cart under the rod.
+    const pd: WorldPlugin = {
+      name: "pd",
+      beforeStep(w) {
+        if (w.steps % 5) return;
+        const cart = w.bodies.get("cart")!,
+          rod = w.bodies.get("rod")!;
+        const q = rod.rotation();
+        const tip = 2 * Math.atan2(-q.z, q.w); // rod angle about −z, forward positive
+        const rate = -(rod.angvel().z - cart.angvel().z);
+        const x = cart.translation().x,
+          v = cart.linvel().x;
+        const u = (60 * (tip * 57.3) + 6 * (rate * 57.3) + 100 * x + 200 * v) / 255;
+        w.setInput("tb1:A", Math.max(-1, Math.min(1, u)));
+      },
+    };
+    const held = await one({ robot: cartPendulum(), world, rule, ms: 3000, plugins: [pd] });
+    expect(held.passed, held.reason).toBe(true);
+    const free = await one({ robot: cartPendulum(), world, rule, ms: 3000 });
+    expect(free.passed).toBe(false);
+    expect(free.reason).toMatch(/"rod" tilted/);
+    const none = await one({
+      robot: cartPendulum(),
+      world,
+      rule: { ...rule, body: "pole" },
+      ms: 10,
+    });
+    expect(none.reason).toContain('no body "pole"');
   });
 
   it("holdAltitude, hover: a held body passes, a dropped one fails", async () => {
@@ -498,6 +535,27 @@ describe("world rules", { timeout: 30_000 }, () => {
       ms: 10,
     });
     expect(none.reason).toContain("no battery");
+  });
+
+  it("coverage: sweeping back and forth passes, one straight pass fails", async () => {
+    // A 0.6 × 0.4 m zone; the car's 8.5 cm footprint covers a 17 cm strip per pass.
+    const world = room({ goals: [{ id: "floor", center: [0.3, 0], halfSize: [0.3, 0.2] }] });
+    const rule = { type: "coverage", zone: "floor", minShare: 0.8 };
+    const lanes: [number, number][] = [];
+    for (const z of [-0.15, -0.05, 0.05, 0.15]) lanes.push([0.05, z], [0.55, z]);
+    const sweep = await one({
+      robot: car,
+      world: { ...world, spawn: { position: [0.05, -0.15], heading: 0 } },
+      rule,
+      ms: 12000,
+      plugins: [steerTo(lanes, 0.5)],
+    });
+    expect(sweep.passed, sweep.reason).toBe(true);
+    const once = await one({ robot: car, world, rule, ms: 2000, inputs: both(0.6) });
+    expect(once.passed).toBe(false);
+    expect(once.reason).toMatch(/swept only \d+%/);
+    const missing = await one({ robot: car, world: room(), rule, ms: 10 });
+    expect(missing.reason).toContain("no goal zone");
   });
 
   it("stopAt: stopping on the target passes, stopping short or still moving fails", async () => {

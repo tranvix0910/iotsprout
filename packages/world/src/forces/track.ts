@@ -164,11 +164,14 @@ export function trackPlugin(tracks: Track[]): WorldPlugin {
           amps += Math.abs(t.state.current);
         }
         if (per.length) {
-          const mid = per.reduce((a, p) => ({ x: a.x + p.c.at.x, y: a.y + p.c.at.y, z: a.z + p.c.at.z }), {
-            x: 0,
-            y: 0,
-            z: 0,
-          });
+          const mid = per.reduce(
+            (a, p) => ({ x: a.x + p.c.at.x, y: a.y + p.c.at.y, z: a.z + p.c.at.z }),
+            {
+              x: 0,
+              y: 0,
+              z: 0,
+            },
+          );
           w.forces.set(`track:${t.id}`, {
             at: scale(mid, 1 / per.length),
             force: scale(fwd, applied / STEP_S),

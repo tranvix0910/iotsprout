@@ -171,4 +171,229 @@ export function twoDofArm(): RobotSpecInput {
   };
 }
 
-export const SAMPLE_ROBOTS = { twoWheelCar, quadX250, twoDofArm } as const;
+type V = [number, number, number];
+
+/**
+ * W5, a mecanum vehicle: the 4WD plate, four JGA25 gear motors with their shafts out to the
+ * sides and four 60 mm mecanum wheels, rollers in an "X" seen from above (front-left and
+ * rear-right at −45°, the other two at +45°), so `mecanumVelocity` in packages/world gives its
+ * motion. Two L298Ns: front wheels on drv1 (A left, B right), rear wheels on drv2. Each joint
+ * listens to its driver channel (`drv1:A`...), and every wheel turns forward for a positive drive.
+ */
+export function mecanumCar(): RobotSpecInput {
+  const lx = 0.075,
+    wz = 0.09,
+    y = -0.016;
+  const corners: [string, number, number, "left" | "right", string][] = [
+    ["fl", lx, -wz, "right", "drv1:A"],
+    ["fr", lx, wz, "left", "drv1:B"],
+    ["rl", -lx, -wz, "left", "drv2:A"],
+    ["rr", -lx, wz, "right", "drv2:B"],
+  ];
+  return {
+    version: ROBOT_SPEC_VERSION,
+    name: "Mecanum car",
+    bodies: [
+      {
+        id: "chassis",
+        parts: [
+          { id: "plate", part: "chassis-4wd" },
+          ...corners.map(([c, x, z]) => ({
+            id: `motor-${c}`,
+            part: "motor-jga25",
+            at: [x, y, Math.sign(z) * 0.045] as V,
+            // Shaft (+x on the part) turned to point out of the side.
+            rot: [0, z < 0 ? 90 : -90, 0] as V,
+          })),
+          { id: "pack", part: "battery-18650-2s", at: [0, 0.048, 0] },
+          { id: "uno", part: "board-uno", at: [0.06, 0.0365, 0] },
+        ],
+      },
+      ...corners.map(([c, x, z, hand]) => ({
+        id: c,
+        at: [x, y, z] as V,
+        parts: [{ id: `wheel-${c}`, part: `wheel-mecanum-60-${hand}` }],
+      })),
+    ],
+    joints: corners.map(([c, x, z, , input]) => ({
+      id: c,
+      type: "revolute" as const,
+      parent: "chassis",
+      child: c,
+      anchor: [x, y, z] as V,
+      axis: [0, 0, -1] as V,
+      drive: { motor: `motor-${c}`, input },
+    })),
+    battery: { part: "pack" },
+  };
+}
+
+/**
+ * W6, a kiwi drive: the round plate with three N20 motors and 58 mm omni wheels 120° apart,
+ * wheel 1 at the front (rolling sideways, to the right), wheels 2 and 3 behind at ±120°. A
+ * positive drive turns each wheel counter-clockwise about the robot seen from above, so all
+ * three forward spin the robot to the left on the spot. Wheels on drv1:A, drv1:B and drv2:A.
+ */
+export function kiwiDrive(): RobotSpecInput {
+  const R = 0.08,
+    y = -0.007;
+  const wheels: [string, number, string][] = [
+    ["w1", 0, "drv1:A"],
+    ["w2", 120, "drv1:B"],
+    ["w3", 240, "drv2:A"],
+  ];
+  const pos = (deg: number, r: number): V => {
+    const a = (deg * Math.PI) / 180;
+    // Angle measured counter-clockwise from +x seen from above: towards −z.
+    return [r * Math.cos(a), y, -r * Math.sin(a)];
+  };
+  return {
+    version: ROBOT_SPEC_VERSION,
+    name: "Kiwi drive",
+    bodies: [
+      {
+        id: "chassis",
+        parts: [
+          { id: "plate", part: "chassis-round" },
+          ...wheels.map(([w, deg]) => ({
+            id: `motor-${w}`,
+            part: "motor-n20",
+            at: pos(deg, 0.05),
+            // The N20's shaft (+x) points out along the wheel's radius.
+            rot: [0, deg, 0] as V,
+          })),
+          { id: "pack", part: "battery-18650-2s", at: [-0.01, 0.0115, 0], rot: [0, 90, 0] },
+          { id: "uno", part: "board-uno", at: [0.035, 0.0015, 0] },
+        ],
+      },
+      ...wheels.map(([w, deg]) => ({
+        id: w,
+        at: pos(deg, R),
+        // The wheel's axle (part z) along the radius.
+        parts: [{ id: `wheel-${w}`, part: "wheel-omni-58", rot: [0, deg + 90, 0] as V }],
+      })),
+    ],
+    joints: wheels.map(([w, deg, input]) => {
+      const [x, , z] = pos(deg, 1);
+      return {
+        id: w,
+        type: "revolute" as const,
+        parent: "chassis",
+        child: w,
+        anchor: pos(deg, R),
+        // Inward along the radius: positive rolls the wheel counter-clockwise about the centre.
+        axis: [-x, 0, -z] as V,
+        drive: { motor: `motor-${w}`, input },
+      };
+    }),
+    battery: { part: "pack" },
+  };
+}
+
+/**
+ * W7, a tank: the tracked chassis with two 200 mm rubber tracks, each driven by a JGA25 gear
+ * motor in the hull. Left track on the L298N's channel A, right on B. The tracks are fixed to
+ * the hull; the track model moves their belts (packages/world/src/forces/track.ts).
+ */
+export function tank(): RobotSpecInput {
+  // The tracks hang 12 mm below the hull's centre: 19 mm of ground clearance under the hull.
+  const y = -0.012;
+  return {
+    version: ROBOT_SPEC_VERSION,
+    name: "Tank",
+    bodies: [
+      {
+        id: "hull",
+        parts: [
+          { id: "hull", part: "chassis-tank" },
+          { id: "motorL", part: "motor-jga25", at: [0.04, 0, -0.025], rot: [0, 90, 0] },
+          { id: "motorR", part: "motor-jga25", at: [0.04, 0, 0.025], rot: [0, -90, 0] },
+          { id: "pack", part: "battery-18650-2s", at: [-0.03, 0.0335, 0] },
+          { id: "uno", part: "board-uno", at: [0.05, 0.0245, 0] },
+        ],
+      },
+      { id: "left", at: [0, y, -0.075], parts: [{ id: "trackL", part: "track-200" }] },
+      { id: "right", at: [0, y, 0.075], parts: [{ id: "trackR", part: "track-200" }] },
+    ],
+    joints: [
+      {
+        id: "left",
+        type: "revolute",
+        parent: "hull",
+        child: "left",
+        anchor: [0, y, -0.075],
+        axis: [0, 0, -1],
+        drive: { motor: "motorL", input: "l298n1:A" },
+      },
+      {
+        id: "right",
+        type: "revolute",
+        parent: "hull",
+        child: "right",
+        anchor: [0, y, 0.075],
+        axis: [0, 0, -1],
+        drive: { motor: "motorR", input: "l298n1:B" },
+      },
+    ],
+    battery: { part: "pack" },
+  };
+}
+
+/**
+ * W9, a two-wheel self-balancing robot: the three-deck tower on two JGA25 motors with 85 mm
+ * wheels, the 2S 18650 pack on the top deck (a high centre of mass falls more slowly, so it is
+ * easier to balance), the Uno and the MPU6050 on the middle deck. No caster: it stands only
+ * while the sketch balances it. Motors on a TB6612FNG, left on channel A, right on B. Two
+ * encoders count the wheels.
+ */
+export function balanceBot(): RobotSpecInput {
+  const y = -0.016,
+    z = 0.075;
+  return {
+    version: ROBOT_SPEC_VERSION,
+    name: "Self-balancing robot",
+    bodies: [
+      {
+        id: "chassis",
+        parts: [
+          { id: "tower", part: "chassis-balance" },
+          { id: "motorL", part: "motor-jga25", at: [0, y, -0.025], rot: [0, 90, 0] },
+          { id: "motorR", part: "motor-jga25", at: [0, y, 0.025], rot: [0, -90, 0] },
+          { id: "uno", part: "board-uno", at: [0, 0.0735, 0], rot: [0, 90, 0] },
+          { id: "imu", part: "module-mpu6050", at: [0, 0.075, 0.04] },
+          { id: "pack", part: "battery-18650-2s", at: [0, 0.152, 0], rot: [0, 90, 0] },
+        ],
+      },
+      { id: "left", at: [0, y, -z], parts: [{ id: "wheelL", part: "wheel-85" }] },
+      { id: "right", at: [0, y, z], parts: [{ id: "wheelR", part: "wheel-85" }] },
+    ],
+    joints: (["left", "right"] as const).map((id) => ({
+      id,
+      type: "revolute" as const,
+      parent: "chassis",
+      child: id,
+      anchor: [0, y, id === "left" ? -z : z] as V,
+      axis: [0, 0, -1] as V,
+      drive: {
+        motor: id === "left" ? "motorL" : "motorR",
+        input: `tb1:${id === "left" ? "A" : "B"}`,
+      },
+    })),
+    sensors: [
+      { part: "imu1", kind: "imu", position: [0, 0.075, 0.04] },
+      { part: "encL", kind: "encoder", wheel: "left" },
+      { part: "encR", kind: "encoder", wheel: "right" },
+    ],
+    battery: { part: "pack" },
+  };
+}
+
+export const SAMPLE_ROBOTS = {
+  balanceBot,
+  twoWheelCar,
+  quadX250,
+  twoDofArm,
+  mecanumCar,
+  kiwiDrive,
+  tank,
+} as const;

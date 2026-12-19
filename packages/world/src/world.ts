@@ -9,6 +9,7 @@ import { Battery } from "./forces/battery";
 import { dcMotorConstants, dcMotorDrive, dcMotor, type DcMotorConstants } from "./forces/dcMotor";
 import { FNV_OFFSET, fnv1a } from "./hash";
 import { dot, relative, rotate, yaw, type Quat, type V3 } from "./math";
+import { cross } from "./forces/contact";
 import { RAPIER } from "./rapier";
 import { Rng } from "./rng";
 import {
@@ -27,6 +28,8 @@ import {
   type RobotSpec,
 } from "@iotsprout/robot";
 import { servoPlugin, stepperPlugin } from "./forces/joints";
+import { rollerWheelPlugin, type RollerWheel } from "./forces/rollerWheel";
+import { trackPlugin, type Track } from "./forces/track";
 import {
   rampCorners,
   signalAt,
@@ -114,6 +117,8 @@ export class World {
   readonly rng: Rng;
   readonly chassis: RigidBody;
   readonly wheels: Wheel[] = [];
+  /** Rubber tracks (W7): belt state per track, driven by the track model, not a joint. */
+  readonly tracks: Track[] = [];
   readonly battery: Battery | undefined;
   /** Bodies by id: "chassis", wheel and caster ids, movable and scripted object ids. */
   readonly bodies = new Map<string, RigidBody>();
@@ -412,6 +417,13 @@ export class World {
     const wheelBodies = new Set(
       placed.filter((p) => p.def.wheel && p.def.wheel.kind !== "caster").map((p) => p.body),
     );
+    // Bodies carrying a roller wheel or a track: the world gives them a contact model.
+    const special = new Map(
+      placed
+        .filter((p) => p.def.wheel && ["mecanum", "omni", "track"].includes(p.def.wheel.kind))
+        .map((p) => [p.body, p.def] as const),
+    );
+    const rollers: RollerWheel[] = [];
     const root = r.bodies[0]!.id;
     const bodies = new Map<string, RigidBody>();
     for (const b of r.bodies) {
@@ -443,6 +455,33 @@ export class World {
       const def = drive?.motor ? parts.get(drive.motor) : undefined;
       const input = drive?.input ?? j.id;
       const mount = { parent, child, anchorParent: a1, anchorChild: a2, axis };
+      const wheelDef = special.get(j.child);
+      if (wheelDef?.wheel?.kind === "track" && j.type === "revolute") {
+        // The track is bolted to the hull; its motor turns the belt (track.ts), not a joint.
+        this.physics
+          .createImpulseJoint(
+            RAPIER.JointData.fixed(a1, IDENTITY, a2, IDENTITY),
+            parent,
+            child,
+            true,
+          )
+          .setContactsEnabled(false);
+        const params = drive?.params ?? def?.motor;
+        this.tracks.push({
+          id: j.id,
+          body: child,
+          hull: parent,
+          colliders: collidersOf(child),
+          radius: wheelDef.wheel.radius,
+          mass: wheelDef.mass,
+          friction: wheelDef.wheel.friction,
+          // Positive drive about the axle moves the belt's lower run backward: forward travel.
+          forward: cross(axis, { x: 0, y: 1, z: 0 }),
+          motor: params ? { actuator: input, constants: dcMotorConstants(params) } : undefined,
+          state: { speed: 0, current: 0 },
+        });
+        continue;
+      }
       // Servo and stepper plugins make their own joint.
       if (def?.servo) {
         const zero = def.servo.range / 2;
@@ -482,7 +521,19 @@ export class World {
           current: 0,
         });
       }
+      if (wheelDef?.wheel && j.type === "revolute" && wheelDef.wheel.kind !== "track")
+        rollers.push({
+          id: j.id,
+          body: child,
+          parent,
+          axis,
+          colliders: collidersOf(child),
+          angle: wheelDef.wheel.rollerAngle ?? 90,
+          friction: wheelDef.wheel.friction,
+        });
     }
+    if (rollers.length) plugins.push(rollerWheelPlugin(rollers));
+    if (this.tracks.length) plugins.push(trackPlugin(this.tracks));
     return { chassis: bodies.get(root)!, plugins };
   }
 
@@ -499,7 +550,10 @@ export class World {
     for (const p of placed)
       if (p.body === bodyId) {
         const shares = massShares(p.def.geometry, p.def.mass);
-        const friction = partFriction(p.def);
+        // Roller wheels and tracks get their friction from their contact model, not Rapier.
+        const kind = p.def.wheel?.kind;
+        const friction =
+          kind === "mecanum" || kind === "omni" || kind === "track" ? 0 : partFriction(p.def);
         for (const m of shares) masses.push({ mass: m, friction });
       }
     for (const c of r.bodies.find((b) => b.id === bodyId)!.custom)
@@ -527,6 +581,12 @@ export class World {
     this.streamed.push({ id, kind });
     this.streamedBodies.push(body);
   }
+}
+
+function collidersOf(body: RigidBody): Collider[] {
+  return Array.from({ length: body.numColliders() }, (_, i) => body.collider(i)).filter(
+    (c) => !c.isSensor(),
+  );
 }
 
 /** The dcMotor force model on every motorised wheel, fed by the battery when there is one. */

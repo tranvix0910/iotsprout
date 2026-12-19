@@ -288,6 +288,65 @@ export const CHASSIS: MechPart[] = [
     source: "12 mm hitch ball for scale trailers",
   }),
   definePart({
+    id: "knuckle-steering",
+    name: "Steering knuckle (1/16)",
+    category: "structure",
+    mass: 0.008,
+    geometry: [
+      // The kingpin (vertical) and the stub axle (along z) the wheel turns on.
+      // The kingpin is its collider: it sits inside the wheel, which never touches it (joint).
+      cyl(0.004, 0.026, [0, 0, 0], { color: ALU }),
+      cyl(0.0025, 0.03, [0, 0, 0.015], { rot: Z_AXIS, color: ALU, collide: false }),
+      box([0.008, 0.004, 0.02], [0.012, 0.009, 0], { color: ALU, collide: false, weight: 0.5 }), // steering arm
+    ],
+    snaps: [
+      snap("kingpin", [0, 0.013, 0], [0, 1, 0], "hinge"),
+      snap("axle", [0, 0, 0.03], [0, 0, 1], "axle"),
+    ],
+    source: "Aluminium steering knuckle (C-hub) of a 1/16 RC car, 8 g; the kingpin turns about y",
+  }),
+  definePart({
+    id: "knuckle-steering-10",
+    name: "Steering knuckle (1/10)",
+    category: "structure",
+    mass: 0.025,
+    geometry: [
+      cyl(0.006, 0.04, [0, 0, 0], { color: ALU }),
+      cyl(0.004, 0.045, [0, 0, 0.0225], { rot: Z_AXIS, color: ALU, collide: false }),
+      box([0.012, 0.006, 0.03], [0.018, 0.014, 0], { color: ALU, collide: false, weight: 0.5 }),
+    ],
+    snaps: [
+      snap("kingpin", [0, 0.02, 0], [0, 1, 0], "hinge"),
+      snap("axle", [0, 0, 0.045], [0, 0, 1], "axle"),
+    ],
+    source: "Aluminium C-hub and steering knuckle pair of a 1/10 touring car, about 25 g per side",
+  }),
+  definePart({
+    id: "strut-coilover-10",
+    name: "Big-bore shock (1/10)",
+    category: "structure",
+    mass: 0.035,
+    geometry: [
+      cyl(0.009, 0.045, [0, 0, 0], { color: "#2c3e50", collide: false }),
+      cyl(0.0035, 0.06, [0, 0, 0], { color: ALU, weight: 0.5 }),
+    ],
+    snaps: [snap("top", [0, 0.03, 0], [0, 1, 0]), snap("bottom", [0, -0.03, 0], [0, -1, 0])],
+    source: "1/10 big-bore oil shock with spring: 60 mm long, about 35 g",
+  }),
+  definePart({
+    id: "strut-coilover",
+    name: "Coil-over shock (1/16)",
+    category: "structure",
+    mass: 0.012,
+    geometry: [
+      cyl(0.006, 0.03, [0, 0, 0], { color: "#c0392b", collide: false }),
+      cyl(0.0025, 0.04, [0, 0, 0], { color: ALU, weight: 0.5 }),
+    ],
+    snaps: [snap("top", [0, 0.02, 0], [0, 1, 0]), snap("bottom", [0, -0.02, 0], [0, -1, 0])],
+    source:
+      "1/16 RC oil shock with a spring: 40 mm long, about 12 g; the spring rate and damping are set on the joint",
+  }),
+  definePart({
     id: "shell-sphere",
     name: "Sphere robot shell (120 mm)",
     category: "chassis",

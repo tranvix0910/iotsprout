@@ -86,6 +86,11 @@ export interface PropParams {
   ct: number;
   /** Static power coefficient. */
   cp: number;
+  /**
+   * Turns counter-clockwise seen from above (a "reverse" or "R" prop). Default clockwise. The
+   * frame feels the opposite twist, which is what a multirotor yaws with.
+   */
+  ccw?: boolean;
 }
 
 /** A water thruster (motor, propeller and duct as one unit), from its bollard-pull figures. */

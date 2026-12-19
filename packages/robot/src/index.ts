@@ -9,3 +9,4 @@ export * from "./spec";
 export * from "./migrate";
 export * from "./legged";
 export * from "./gait";
+export * from "./drones";

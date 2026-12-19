@@ -27,6 +27,7 @@ import {
   type RobotSpec,
 } from "@iotsprout/robot";
 import { servoPlugin, stepperPlugin } from "./forces/joints";
+import { buildRotors, flightPlugin, type RotorState } from "./flight";
 import {
   rampCorners,
   signalAt,
@@ -137,6 +138,10 @@ export class World {
    * overlays: application point and force in the world frame, N. Cleared before each step.
    */
   readonly forces = new Map<string, { at: V3; force: V3 }>();
+  /** Rotors (brushless motor + prop pairs) of the robot, with their speed and thrust. */
+  readonly rotors: RotorState[] = [];
+  /** Air velocity this step (steady wind + gust), m/s, world frame. */
+  wind: V3 = { x: 0, y: 0, z: 0 };
   private readonly inputs = new Map<string, number>();
   private stepping = false;
   private staged: [string, number][] = [];
@@ -163,6 +168,17 @@ export class World {
     this.addPlugin(motorPlugin);
     for (const p of built.plugins) this.addPlugin(p);
     for (const p of options.plugins ?? []) this.addPlugin(p);
+    // Rotors and wind last: they read the throttles the actuator bridge set this step.
+    if (this.rotors.length) {
+      const size = built.size;
+      this.addPlugin(
+        flightPlugin(
+          this.rotors,
+          { x: size[1] * size[2], y: size[0] * size[2], z: size[0] * size[1] },
+          STEP_S,
+        ),
+      );
+    }
   }
 
   get timeS(): number {
@@ -401,16 +417,34 @@ export class World {
     }
   }
 
-  private buildRobot(): { chassis: RigidBody; plugins: WorldPlugin[] } {
+  private buildRobot(): {
+    chassis: RigidBody;
+    plugins: WorldPlugin[];
+    /** Size of the robot's collider bounding box along x, y, z, m. */
+    size: [number, number, number];
+  } {
     const r = this.robotSpec;
     const placed = placeParts(r);
     const prims = new Map(r.bodies.map((b) => [b.id, bodyPrimitives(r, b.id, placed)]));
     // Lift the robot so its lowest collider touches the floor.
     let lowest = Infinity;
+    const lo = [Infinity, Infinity, Infinity],
+      hi = [-Infinity, -Infinity, -Infinity];
     for (const b of r.bodies)
       for (const p of prims.get(b.id)!)
-        if (p.prim.collide)
-          lowest = Math.min(lowest, b.at[1] + primitiveBounds(p.prim, p.at, p.rot).min[1]);
+        if (p.prim.collide) {
+          const bb = primitiveBounds(p.prim, p.at, p.rot);
+          lowest = Math.min(lowest, b.at[1] + bb.min[1]);
+          for (let k = 0; k < 3; k++) {
+            lo[k] = Math.min(lo[k]!, b.at[k]! + bb.min[k]!);
+            hi[k] = Math.max(hi[k]!, b.at[k]! + bb.max[k]!);
+          }
+        }
+    const size = [0, 1, 2].map((k) => (hi[k]! > lo[k]! ? hi[k]! - lo[k]! : 0)) as [
+      number,
+      number,
+      number,
+    ];
     if (!Number.isFinite(lowest)) lowest = 0;
     const rot = yaw(this.spec.spawn.heading);
     const [px, pz] = this.spec.spawn.position;
@@ -437,6 +471,7 @@ export class World {
 
     const plugins: WorldPlugin[] = [];
     const parts = new Map(placed.map((p) => [p.instance.id, p.def]));
+    this.rotors.push(...buildRotors(r, placed, bodies));
     for (const j of r.joints) {
       const parent = bodies.get(j.parent)!,
         child = bodies.get(j.child)!;
@@ -479,6 +514,18 @@ export class World {
       }
       const joint = this.physics.createImpulseJoint(data, parent, child, true);
       joint.setContactsEnabled(false);
+      const release = j.release;
+      if (release) {
+        let held = true;
+        plugins.push({
+          name: `release:${j.id}`,
+          beforeStep: (w) => {
+            if (!held || !(w.input(release.input, -Infinity) > release.above)) return;
+            held = false;
+            w.physics.removeImpulseJoint(joint, true);
+          },
+        });
+      }
       const params = drive?.params ?? def?.motor;
       if (params && j.type === "revolute") {
         const rj = joint as RevoluteImpulseJoint;
@@ -494,7 +541,7 @@ export class World {
         });
       }
     }
-    return { chassis: bodies.get(root)!, plugins };
+    return { chassis: bodies.get(root)!, plugins, size };
   }
 
   /** Colliders of one body, each with its share of the part's mass (geometry.ts). */

@@ -149,6 +149,11 @@ export const jointSpec = z.object({
    * every joint as an impulse constraint, so loops need nothing else.
    */
   loop: z.boolean().optional(),
+  /**
+   * A latch that lets go: the joint is removed for good once world input `input` (a servo pulse
+   * in µs, for example) goes above `above`. A delivery drone's parcel hangs on one.
+   */
+  release: z.object({ input: id, above: finite }).optional(),
 });
 export type JointSpec = z.output<typeof jointSpec>;
 

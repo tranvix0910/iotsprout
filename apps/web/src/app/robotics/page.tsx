@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
+import { findCourse } from "@/features/lessons/catalog";
 import {
   LEVELS,
   ROBOT_COURSES,
@@ -90,11 +91,18 @@ export default function RoboticsPage() {
           <ul className="grid gap-3 sm:grid-cols-2">
             {ROBOT_COURSES.map((c) => (
               <li key={c.slug} className="rounded-lg border border-stone-800 p-4">
-                <h3 className="font-semibold text-stone-100">{c.title}</h3>
+                <h3 className="font-semibold text-stone-100">
+                  {findCourse(c.slug) ? (
+                    <Link href={`/courses/${c.slug}`} className="underline hover:text-sprout">
+                      {c.title}
+                    </Link>
+                  ) : (
+                    c.title
+                  )}
+                </h3>
                 <p className="mt-1 text-xs text-stone-500">
-                  {c.robots.length
-                    ? `${robotLevelLabel(c.wave)} · coming soon`
-                    : "Theory · coming soon"}
+                  {c.robots.length ? robotLevelLabel(c.wave) : "Theory"}
+                  {findCourse(c.slug) ? "" : " · coming soon"}
                 </p>
                 {c.robots.length > 0 && (
                   <p className="mt-2 text-sm text-stone-400">

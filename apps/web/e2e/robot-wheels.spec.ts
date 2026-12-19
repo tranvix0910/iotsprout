@@ -109,7 +109,8 @@ test.describe("special wheels and balancing starters", () => {
     const errors = await openAndRun(page, "self-balancing-robot", "robot-balance");
     // Unbalanced, the robot falls within 1.5 s; balanced, it rocks by a degree or two.
     const run = await window(page, 0.5, 10, ["pitch", "y"]);
-    expect(run.at(-1)!.t).toBeGreaterThan(9);
+    // Samples are a quarter second apart at best; a slow runner's last one can be at 8.9 s.
+    expect(run.at(-1)!.t).toBeGreaterThan(8.5);
     expect(Math.max(...run.map((s) => Math.abs(s.v.pitch!)))).toBeLessThan(10);
     expect(await telemetry(page, "y")).toBeGreaterThan(0.04); // still standing on its wheels
     expect(errors).toEqual([]);
@@ -161,15 +162,23 @@ test.describe("bicycle, ballbot and ball-on-plate starters", () => {
   test("ball on plate: brings the ball to the centre", async ({ page }) => {
     const errors = await openAndRun(page, "ball-on-plate", "robot-ball-plate");
     // The servo pulses (µs) show the plate's tilt: 1472 is level, about 10 µs per degree.
-    // The ball starts 64 mm off the centre, so the plate first tilts hard to bring it back,
-    // then levels out as the ball settles in the middle.
+    // The ball starts 64 mm off the centre, so the plate first tilts hard to bring it back
+    // (about 180 µs at 0.2 s), then levels out as the ball settles in the middle. The peak
+    // lasts under half a second and telemetry refreshes 4 times a second, so a slow runner can
+    // miss it: the early check only asks that the plate moved at all (a dead loop stays at 1472).
     const ids = ["in-servoX", "in-servoY"];
-    const early = await window(page, 0.1, 1.5, ids);
+    const early = await window(page, 0.1, 2, ids);
     const tilt = (s: { v: Record<string, number> }) =>
       Math.max(Math.abs(s.v["in-servoX"]! - 1472), Math.abs(s.v["in-servoY"]! - 1472));
-    expect(Math.max(...early.map(tilt))).toBeGreaterThan(50);
+    expect(Math.max(...early.map(tilt))).toBeGreaterThan(8);
     const late = await window(page, 6, 8, ids);
     for (const s of late) expect(tilt(s)).toBeLessThan(40);
+    // The sketch prints the ball's position (mm from the centre) 5 times a second, and only
+    // while the ball presses on the panel: the last ones show it still on the plate, centred.
+    const text = await page.getByTestId("serial").innerText();
+    const pos = [...text.matchAll(/x (-?[\d.]+) y (-?[\d.]+)/g)].slice(-5);
+    expect(pos.length).toBe(5);
+    for (const m of pos) expect(Math.hypot(Number(m[1]), Number(m[2]))).toBeLessThan(10);
     expect(errors).toEqual([]);
   });
 });

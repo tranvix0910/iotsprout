@@ -4,6 +4,10 @@ import type { WorldSpecInput } from "../worldSpec";
 /*
  * Sandboxes for the navigation lessons (A5–A7, W8). Frames as in worldSpec.ts: [x, z] on the
  * floor, +x east and −z north for GPS.
+ *
+ * Known limits: the walker stops at the end of its path and never reacts to the robot; the park
+ * is flat (no slopes or GPS multipath near the trees); the Mars terrain is a single heightfield of
+ * smooth bumps, without loose sand, sinkage or loose rocks.
  */
 
 /**
@@ -20,10 +24,38 @@ export function odometryFloor(): WorldSpecInput {
       color: "#ececec",
       lines: [
         // A cross at the start and one at the target, so the learner can see both.
-        { points: [[-0.06, 0], [0.06, 0]], width: 0.01, color: "#3b82f6" },
-        { points: [[0, -0.06], [0, 0.06]], width: 0.01, color: "#3b82f6" },
-        { points: [[0.94, -0.5], [1.06, -0.5]], width: 0.01, color: "#dc2626" },
-        { points: [[1, -0.56], [1, -0.44]], width: 0.01, color: "#dc2626" },
+        {
+          points: [
+            [-0.06, 0],
+            [0.06, 0],
+          ],
+          width: 0.01,
+          color: "#3b82f6",
+        },
+        {
+          points: [
+            [0, -0.06],
+            [0, 0.06],
+          ],
+          width: 0.01,
+          color: "#3b82f6",
+        },
+        {
+          points: [
+            [0.94, -0.5],
+            [1.06, -0.5],
+          ],
+          width: 0.01,
+          color: "#dc2626",
+        },
+        {
+          points: [
+            [1, -0.56],
+            [1, -0.44],
+          ],
+          width: 0.01,
+          color: "#dc2626",
+        },
       ],
     },
     spawn: { position: [0, 0], heading: 0 },

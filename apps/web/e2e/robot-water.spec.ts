@@ -4,10 +4,7 @@
  * run tests need COMPILER_URL (the compiler service), like the other Run tests.
  */
 import { ROBOT_TYPES } from "@iotsprout/robot/robot-types";
-import { expect, test, type Page } from "@playwright/test";
-
-const num = async (page: Page, id: string) =>
-  parseFloat(await page.locator(`[data-telemetry="${id}"]`).innerText());
+import { expect, test } from "@playwright/test";
 
 interface Case {
   id: string;
@@ -71,19 +68,27 @@ test.describe("boat and underwater starters", () => {
       await page.getByRole("button", { name: "Run" }).click();
       await expect(page.getByTestId("run-state")).toHaveText("Running", slow);
       await expect(page.getByTestId("telemetry")).toBeVisible(slow);
+      // Step and position in one read, without waiting on elements that re-render each frame.
+      const read = () =>
+        page.evaluate(() => {
+          const t = (id: string) =>
+            parseFloat(document.querySelector(`[data-telemetry="${id}"]`)?.textContent ?? "");
+          const step = document
+            .querySelector('[data-testid="telemetry"]')
+            ?.getAttribute("data-step");
+          return { step: Number(step ?? 0), x: t("x"), y: t("y"), z: t("z") };
+        });
       let seen = false;
-      const where = async () => {
-        const [x, y, z] = [await num(page, "x"), await num(page, "y"), await num(page, "z")];
-        seen ||= c.check(x, y, z);
-        return [x, y, z] as const;
-      };
+      let last = { step: 0, x: NaN, y: NaN, z: NaN };
       await expect
         .poll(async () => {
-          if (c.ever) await where();
-          return Number(await page.getByTestId("telemetry").getAttribute("data-step"));
+          last = await read();
+          seen ||= c.check(last.x, last.y, last.z);
+          // A path check is done once it has held: no need to wait for `until` on a slow runner.
+          return c.ever && seen ? Infinity : last.step;
         }, slow)
         .toBeGreaterThan(c.until * 1000);
-      const [x, y, z] = await where();
+      const { x, y, z } = last;
       expect(c.ever ? seen : c.check(x, y, z), `at (${x}, ${y}, ${z})`).toBe(true);
       expect(errors).toEqual([]);
     });

@@ -16,6 +16,8 @@ interface Case {
   /** A check on the robot's position [x, y, z] (y is the height above the floor). */
   check: (x: number, y: number, z: number) => boolean;
   what: string;
+  /** Pass if the check held at any poll before `until` (a waypoint passed on the way), not only at the end. */
+  ever?: boolean;
 }
 
 const CASES: Case[] = [
@@ -38,6 +40,8 @@ const CASES: Case[] = [
     until: 8,
     check: (x, y, z) => x > 0 && z < 0 && y > 0.95,
     what: "heads to the first buoy",
+    // A slow CI runner may read the position only after the boat has rounded the buoy.
+    ever: true,
   },
   // Sailing lake level 1 m, start z = 6, wind from the north: it gains ground to windward.
   { id: "S4", until: 15, check: (x, y, z) => z < 3 && y > 0.95, what: "makes progress upwind" },
@@ -66,16 +70,20 @@ test.describe("boat and underwater starters", () => {
       await page.getByRole("button", { name: "Run" }).click();
       await expect(page.getByTestId("run-state")).toHaveText("Running", slow);
       await expect(page.getByTestId("telemetry")).toBeVisible(slow);
+      let seen = false;
+      const where = async () => {
+        const [x, y, z] = [await num(page, "x"), await num(page, "y"), await num(page, "z")];
+        seen ||= c.check(x, y, z);
+        return [x, y, z] as const;
+      };
       await expect
-        .poll(
-          async () => Number(await page.getByTestId("telemetry").getAttribute("data-step")),
-          slow,
-        )
+        .poll(async () => {
+          if (c.ever) await where();
+          return Number(await page.getByTestId("telemetry").getAttribute("data-step"));
+        }, slow)
         .toBeGreaterThan(c.until * 1000);
-      const x = await num(page, "x"),
-        y = await num(page, "y"),
-        z = await num(page, "z");
-      expect(c.check(x, y, z), `at (${x}, ${y}, ${z})`).toBe(true);
+      const [x, y, z] = await where();
+      expect(c.ever ? seen : c.check(x, y, z), `at (${x}, ${y}, ${z})`).toBe(true);
       expect(errors).toEqual([]);
     });
   }

@@ -90,7 +90,7 @@ export function diveTank(): WorldSpecInput {
     floor: { kind: "flat", size: [4, 4], color: "#34495e" },
     walls: walls(-2, -2, 2, 2, 2.2, "#bdc3c7"),
     water: { level: 2, current: [0, 0] },
-    spawn: { position: [-1, 0], heading: 0, elevation: 1.85 },
+    spawn: { position: [0, 0], heading: 0, elevation: 1.85 },
   };
 }
 

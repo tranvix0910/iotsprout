@@ -54,7 +54,9 @@ export function Telemetry({ run, at }: { run: RobotRun; at: number | undefined }
           : "off the line"
         : s.range !== undefined
           ? `${f(s.range * 100, 1)} cm`
-          : "nothing in range",
+          : s.from.every((v, i) => v === s.to[i])
+            ? "—" // no ray: depth, GPS, IMU and the like are read by the sketch
+            : "nothing in range",
     ]);
 
   return (

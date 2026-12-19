@@ -182,6 +182,20 @@ export function marsTerrain({
       color: "#b5652d",
       friction: 0.9,
     },
+    // A low rock rim around the field, so a rover that misses the finish stops at the edge
+    // instead of falling off the heightfield.
+    walls: [
+      [-size / 2, -size / 2, size / 2, -size / 2],
+      [size / 2, -size / 2, size / 2, size / 2],
+      [size / 2, size / 2, -size / 2, size / 2],
+      [-size / 2, size / 2, -size / 2, -size / 2],
+    ].map(([x0, z0, x1, z1]) => ({
+      from: [x0!, z0!] as [number, number],
+      to: [x1!, z1!] as [number, number],
+      height: 0.3,
+      thickness: 0.1,
+      color: "#8a4b22",
+    })),
     spawn: { position: start, heading: 0 },
     goals: [{ id: "finish", center: [start[0] + 2, 0], halfSize: [0.15, 0.6], color: "#16a34a" }],
   };

@@ -171,6 +171,8 @@ export function followerCar(): RobotSpecInput {
 /**
  * A7, an outdoor GPS rover: the W1 car on a 2S LiPo with a NEO-6M GPS and a QMC5883L compass
  * on a 10 cm mast, away from the motors' magnetic fields (circuit parts `gps1`, `compass1`).
+ * The GPS mount uses noise 0.4 (about 1 m CEP, a fix with SBAS under open sky) rather than the
+ * model's default 2.5 m, so 1 m waypoint zones in a 16 m park can be graded.
  */
 export function gpsRover(): RobotSpecInput {
   return carWith(
@@ -181,7 +183,7 @@ export function gpsRover(): RobotSpecInput {
       { id: "compassMount", part: "sensor-compass", at: [-0.02, 0.1115, 0] },
     ],
     [
-      { part: "gps1", kind: "gps", position: [-0.02, 0.1055, 0] },
+      { part: "gps1", kind: "gps", position: [-0.02, 0.1055, 0], noise: 0.4 },
       { part: "compass1", kind: "compass", position: [-0.02, 0.1115, 0] },
     ],
     "lipo",

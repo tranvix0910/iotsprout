@@ -674,7 +674,16 @@ void setup() {
   delay(300);
 }
 
+// The finish line is 2 m east of the start: at about 0.35 m/s over the rocks the rover gets
+// there in 6 s. It has no odometry, so it stops on time (a real rover would use its wheel
+// counts or a camera).
+const unsigned long MISSION_MS = 7500;
+
 void loop() {
+  if (millis() > MISSION_MS) {
+    drive(0, 0);
+    return;
+  }
   float e = compassHeading() - TARGET;
   while (e > 180) e -= 360;
   while (e < -180) e += 360;

@@ -228,6 +228,8 @@ export const CHASSIS: MechPart[] = [
       // never rests on its own front wheel.
       capsule(0.006, 0.16, [0, 0.07, 0], { rot: [0, 0, 90], color: "#c0392b" }),
       capsule(0.006, 0.09, [-0.06, 0.035, 0], { rot: [0, 0, 40], color: "#c0392b" }),
+      // The head tube the steering fork turns in, above the front wheel.
+      capsule(0.006, 0.012, [0.11, 0.077, 0], { color: "#c0392b", collide: false, weight: 0 }),
       box([0.08, 0.004, 0.04], [0, 0.079, 0], { color: ACRYLIC }),
     ],
     snaps: [

@@ -27,6 +27,30 @@ async function openAndRun(page: Page, slug: string, example: string) {
 const until = (page: Page, s: number) =>
   expect.poll(() => telemetry(page, "time"), { timeout: 180_000 }).toBeGreaterThan(s);
 
+/**
+ * The telemetry at simulated time `s`. The run is deterministic, but a slow machine (CI) can
+ * update the live panel seconds late, and a car moves half a metre a second: wait for the run
+ * to pass `s`, scrub the timeline back to that frame, read it, then go live again.
+ */
+async function at(page: Page, s: number) {
+  await until(page, s);
+  await page.getByTestId("timeline").fill(String(Math.round((s * 1000) / 16) * 16));
+  await expect.poll(() => telemetry(page, "time")).toBeCloseTo(s, 1);
+  const v = await page.getByTestId("telemetry").evaluate((dl) => {
+    const v = (id: string) =>
+      parseFloat(dl.querySelector(`[data-telemetry="${id}"]`)!.textContent!);
+    return {
+      x: v("x"),
+      z: v("z"),
+      speed: v("speed"),
+      heading: v("heading"),
+      yawrate: v("yawrate"),
+    };
+  });
+  await page.getByRole("button", { name: "Live" }).click();
+  return v;
+}
+
 test.describe("car starters drive", () => {
   test.skip(!process.env.COMPILER_URL, "needs COMPILER_URL (the compiler service)");
   test.setTimeout(300_000);
@@ -36,13 +60,13 @@ test.describe("car starters drive", () => {
     page.on("pageerror", (e) => errors.push(e.message));
     await openAndRun(page, "ackermann-car", "robot-ackermann");
     // The left loop (steer +25°): after 2 s the car has turned left (heading up, z negative).
-    await until(page, 2);
-    expect(await telemetry(page, "heading")).toBeGreaterThan(45);
-    expect(await telemetry(page, "z")).toBeLessThan(-0.2);
+    const left = await at(page, 2);
+    expect(left.heading).toBeGreaterThan(45);
+    expect(left.z).toBeLessThan(-0.2);
     // The right loop from 8.2 s: by 10 s it is on the +z side of the start.
-    await until(page, 10);
-    expect(await telemetry(page, "z")).toBeGreaterThan(0.2);
-    expect(await telemetry(page, "yawrate")).toBeLessThan(-10);
+    const right = await at(page, 10);
+    expect(right.z).toBeGreaterThan(0.2);
+    expect(right.yawrate).toBeLessThan(-10);
     expect(errors).toEqual([]);
   });
 
@@ -54,47 +78,30 @@ test.describe("car starters drive", () => {
     await page.getByRole("button", { name: "Run" }).click();
     await expect(page.getByTestId("telemetry")).toBeVisible({ timeout: 90_000 });
     // Along the bottom side (z = 1) and round the right-hand corner: by 9 s it heads −z.
-    await until(page, 3);
-    expect(Math.abs((await telemetry(page, "z")) - 1)).toBeLessThan(0.03);
-    await until(page, 9);
-    expect(await telemetry(page, "x")).toBeGreaterThan(1.4);
-    expect(await telemetry(page, "z")).toBeLessThan(0.5);
+    expect(Math.abs((await at(page, 3)).z - 1)).toBeLessThan(0.03);
+    const corner = await at(page, 9);
+    expect(corner.x).toBeGreaterThan(1.4);
+    expect(corner.z).toBeLessThan(0.5);
   });
 
   test("traffic-signs-and-lights: the car waits at the red light, then goes", async ({ page }) => {
     await openAndRun(page, "traffic-signs-and-lights", "robot-traffic-lights");
-    // The panel refreshes 4 times a second while the run goes faster than real time, so a
-    // poll on "time" can overshoot the 4 s green by half a second: read one panel update at
-    // once and wait for a frame between 3 and 4 s.
-    const snapshot = () =>
-      page.getByTestId("telemetry").evaluate((dl) => {
-        const v = (id: string) =>
-          parseFloat(dl.querySelector(`[data-telemetry="${id}"]`)!.textContent!);
-        return { time: v("time"), x: v("x"), speed: v("speed") };
-      });
-    let red = await snapshot();
-    await expect
-      .poll(async () => (red = await snapshot()).time, { timeout: 180_000, intervals: [50] })
-      .toBeGreaterThan(3);
-    // Still red: waiting before its stop line (x 0.25).
-    expect(red.time).toBeLessThan(4);
+    // Still red at 3.5 s: waiting before its stop line (x 0.25).
+    const red = await at(page, 3.5);
     expect(red.x).toBeLessThan(0.3);
     expect(red.speed).toBeLessThan(0.05);
     // Green at 4 s: it drives on through the crossing.
-    await until(page, 8);
-    expect(await telemetry(page, "x")).toBeGreaterThan(0.7);
+    expect((await at(page, 8)).x).toBeGreaterThan(0.7);
   });
 
   test("automatic-parking: the car reverses into the space", async ({ page }) => {
     await openAndRun(page, "automatic-parking", "robot-parking");
-    await until(page, 12);
     // In the space between x −0.25 and 0.4, beside the curb (z 0.7).
-    const x = await telemetry(page, "x"),
-      z = await telemetry(page, "z");
+    const { x, z, heading } = await at(page, 12);
     expect(x).toBeGreaterThan(-0.25);
     expect(x).toBeLessThan(0.4);
     expect(z).toBeGreaterThan(0.52);
-    expect(Math.abs(await telemetry(page, "heading"))).toBeLessThan(15);
+    expect(Math.abs(heading)).toBeLessThan(15);
   });
 
   test("race-car: the ESC arms and the car laps fast", async ({ page }) => {
@@ -104,11 +111,9 @@ test.describe("car starters drive", () => {
 
   test("car-with-trailer: forward, then reversing", async ({ page }) => {
     await openAndRun(page, "car-with-trailer", "robot-trailer");
-    await until(page, 2);
-    const x = await telemetry(page, "x");
+    const { x } = await at(page, 2);
     expect(x).toBeGreaterThan(0.3);
-    await until(page, 5);
-    expect(await telemetry(page, "x")).toBeLessThan(x);
+    expect((await at(page, 5)).x).toBeLessThan(x);
   });
 });
 

@@ -80,6 +80,8 @@ export interface RobotType {
   parts: string[];
   /** The starter project a learner builds first. */
   starter: string;
+  /** Playground example id of the ready-to-run starter (`/playground?example=<id>`), if built. */
+  example?: string;
   /** Slugs of the planned courses that teach it (see ROBOT_COURSES). */
   courses: string[];
 }

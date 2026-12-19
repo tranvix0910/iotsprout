@@ -39,8 +39,9 @@ for (const slug of courseSlugs()) {
   const { course, lessons } = loadCourse(slug);
 
   // Each lesson test runs firmware in the simulator for a few simulated seconds: about 1 s
-  // locally, but over 5 s on a busy CI runner, so allow more than vitest's default.
-  describe(`course ${slug}`, { timeout: 30_000 }, () => {
+  // locally, but over 5 s on a busy CI runner. Robot lessons run up to 30 s of physics in
+  // lockstep (up to 25 s locally, more on CI), so allow far more than vitest's default.
+  describe(`course ${slug}`, { timeout: 120_000 }, () => {
     it("lists every lesson folder exactly once", () => {
       const dirs = readdirSync(join(lessons[0]!.dir, ".."), { withFileTypes: true })
         .filter((d) => d.isDirectory())

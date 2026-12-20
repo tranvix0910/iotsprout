@@ -111,7 +111,7 @@ void loop() {
 
 `random(400)` returns a whole number from 0 to 399, so each turn lasts between 0.2 s and 0.6 s. Why not a fixed 0.3 s? In a corner, a fixed turn can leave the car facing the other wall, which sends it back the way it came. It then swings between the two walls for ever: always safe, but it never explores. A turn of a different size each time breaks that loop.
 
-When you check your work, the checker runs the car for 30 seconds in the room. It must never touch a wall, box or post, and it must explore: its path must cover at least a fifth of the room.
+When you check your work, the checker runs the car for 30 seconds in the room. It must never touch a wall, box or post, and it must explore: its path must cover at least 15% of the room.
 
 ```simulator
 solution

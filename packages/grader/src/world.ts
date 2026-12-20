@@ -1,3 +1,4 @@
+import { cameraPlugin } from "@iotsprout/world";
 import {
   Checkpoint,
   describeCheckpoint,
@@ -898,6 +899,7 @@ export const worldSandbox = (
   project: Project,
   cp: Checkpoints,
   net?: () => NetworkModule,
+  publish?: (topic: string, payload: Uint8Array) => void,
 ): Sandbox & { world: World } => {
   const raw = (project as Project & { robot?: unknown }).robot;
   if (!raw) throw new Error("This project has no robot to grade");
@@ -915,6 +917,8 @@ export const worldSandbox = (
     // The bridges only read the engine's device models.
     ...actuatorBridge()({ models: m } as Engine),
     sensorPlugin((part) => partDevice(m, part)),
+    // Camera frames go over the run's broker (T15.29).
+    cameraPlugin(publish),
   ];
   const world = new World(robot, sandboxOf(project, cp), {
     seed: cp.seed ?? 1,

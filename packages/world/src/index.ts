@@ -95,6 +95,7 @@ export {
 export { physicsFactory, type BridgeFactory } from "./physicsFactory";
 export { servoPlugin, stepperPlugin, type ShaftMount } from "./forces/joints";
 export { sensorBridge, sensorPlugin } from "./sensors/bridge";
+export { cameraPlugin, renderCamera, frameMessages, CAMERA_DEFAULTS } from "./sensors/camera";
 export * from "./sensors/physics";
 export { sensorMount, type SensorMount } from "@iotsprout/robot";
 export { attitude, telemetry } from "./telemetry";

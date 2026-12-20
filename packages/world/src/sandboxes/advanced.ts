@@ -184,7 +184,7 @@ export function laneLoopCentre(): [number, number][] {
 
 /**
  * A9, A12: a closed lane on dark asphalt with two white edge lines 30 cm apart (one either
- * side of the centre line) for a camera car. The car starts on the bottom straight heading +x
+ * side of the centre line) for a camera car. The car starts mid-way along the bottom straight heading +x
  * (counter-clockwise round the loop seen from above is to the left).
  */
 export function laneLoop(): WorldSpecInput {
@@ -212,6 +212,7 @@ export function laneLoop(): WorldSpecInput {
         { points: offset(-0.15), closed: true, width: 0.025, color: WHITE },
       ],
     },
-    spawn: { position: c[0]!, heading: 0 },
+    // The middle of the bottom straight, so the camera sees both lines before the first curve.
+    spawn: { position: [0, 1], heading: 0 },
   };
 }

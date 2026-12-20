@@ -514,3 +514,112 @@ void loop() {
 
 const LIDAR_START = [-1.5, 1.0];
 const LIDAR_GOAL = [1.5, -1.0];
+
+/** A9 options, so lesson variants can break one thing at a time. */
+export interface LaneOptions {
+  /** Duty per pixel of lane-centre error. */
+  kp?: number;
+  /** Steer toward the lane centre (default) or away from it (a sign mistake). */
+  sign?: 1 | -1;
+  /** Remember each row's half lane width, so one line is enough in a curve (default true). */
+  memory?: boolean;
+}
+
+/**
+ * A9: lane keeping from the camera on an Uno. The simulator's camera publishes each 32 × 24
+ * picture on "camera/cam1" in chunks of three rows; the sketch looks at the rows near the
+ * bottom (the floor just ahead), finds the two white lane lines in each and steers toward the
+ * middle between them.
+ */
+export function laneSketch(o: LaneOptions = {}): string {
+  const kp = o.kp ?? 7;
+  const sign = o.sign ?? 1;
+  const memory = o.memory ?? true;
+  return `// Lane keeping with a camera (A9). The camera on the mast sees the floor ahead as a 32 × 24
+// greyscale picture, 10 a second. An Uno cannot take a picture itself (2 KB of RAM, no camera
+// bus), so the simulator sends each picture over MQTT on "camera/cam1": 8 messages of 3 rows,
+// each one byte for the first row's number, one for the frame number, then 3 × 32 pixels.
+// The sketch keeps no picture: it reads the rows it needs as they arrive.
+#include <IoTSproutMQTT.h>
+${DRIVE}
+
+const int COLS = 32;
+const int FIRST = 15, LAST = 22;  // the rows that look at the floor 15–30 cm ahead
+const int WHITE = 128;            // brighter than this is a lane line (asphalt is about 60)
+const int BASE = 120;             // cruise duty
+const float KP = ${kp};          // duty per pixel of error
+
+IoTSproutMQTT mqtt;
+float centre[24];   // lane centre column in each row, -1 if not seen this frame
+float halfW[24];    // half the lane width in pixels, per row, learned on the straights
+int seenFrame = -1;
+
+// One row: the line left of the middle is the bright pixels' right edge there, the right line
+// the bright pixels' left edge right of the middle. Both found: the centre is halfway, and
+// the half width is remembered. One found: the centre is that line ± the remembered half width.
+void row(int r, const uint8_t* px) {
+  int left = -1, right = -1;
+  for (int c = 0; c < COLS / 2; c++) if (px[c] > WHITE) left = c;
+  for (int c = COLS - 1; c >= COLS / 2; c--) if (px[c] > WHITE) right = c;
+  centre[r] = -1;
+  if (left >= 0 && right >= 0) {
+    centre[r] = (left + right) / 2.0;
+    halfW[r] = (right - left) / 2.0;
+  }${
+    memory
+      ? ` else if (left >= 0 && halfW[r] > 0) {
+    centre[r] = left + halfW[r];
+  } else if (right >= 0 && halfW[r] > 0) {
+    centre[r] = right - halfW[r];
+  }`
+      : ""
+  }
+}
+
+// After the last row of the band: steer by the mean error over the rows that saw the lane.
+void steer() {
+  float sum = 0;
+  int n = 0;
+  for (int r = FIRST; r <= LAST; r++)
+    if (centre[r] >= 0) {
+      sum += centre[r] - (COLS - 1) / 2.0;
+      n++;
+    }
+  if (n == 0) return;  // lost the lane: keep the last command
+  float error = sum / n;  // pixels; negative: the lane's centre is to the left
+  int turn = ${sign === 1 ? "" : "-"}KP * error;
+  drive(BASE + turn, BASE - turn);
+  static int frames = 0;
+  if (++frames % 10 == 0) {
+    Serial.print("error ");
+    Serial.println(error, 1);
+  }
+}
+
+void onMessage(const char* topic, const uint8_t* payload, unsigned int length) {
+  if (length < 2 + COLS) return;
+  int first = payload[0];
+  int rows = (length - 2) / COLS;
+  for (int i = 0; i < rows; i++) {
+    int r = first + i;
+    if (r >= FIRST && r <= LAST) row(r, payload + 2 + i * COLS);
+    if (r == LAST) steer();
+  }
+}
+
+void setup() {
+  Serial.begin(115200);
+  driverPins();
+  mqtt.begin();
+  while (!mqtt.connected()) delay(10);
+  mqtt.onMessage(onMessage);
+  mqtt.subscribe("camera/cam1");
+  Serial.println("lane keeping");
+  drive(BASE, BASE);  // straight ahead until the first picture
+}
+
+void loop() {
+  mqtt.loop();  // often: a picture is 8 messages every 100 ms
+}
+`;
+}

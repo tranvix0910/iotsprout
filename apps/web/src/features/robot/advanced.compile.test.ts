@@ -8,8 +8,9 @@ import { grade } from "@iotsprout/grader";
 import { prepareWorld, worldSandbox } from "@iotsprout/grader/world";
 import { beforeAll, describe, expect, it } from "vitest";
 import { platoonSketch } from "./advancedSketches";
-import { lidarSketch } from "./advancedSketches";
-import { ADVANCED_EXAMPLES, lidarProject, platoonProject } from "./advancedSamples";
+import { laneSketch, lidarSketch } from "./advancedSketches";
+import { laneLoopCentre } from "@iotsprout/world/spec";
+import { ADVANCED_EXAMPLES, laneProject, lidarProject, platoonProject } from "./advancedSamples";
 import { SWARM_OFFSETS, swarmProject } from "./droneSamples";
 
 const URL_ = process.env.COMPILER_URL;
@@ -42,6 +43,7 @@ describe.skipIf(!URL_)("advanced starter projects", () => {
   it("every starter is registered", () => {
     expect(ADVANCED_EXAMPLES.map((e) => e.id)).toEqual([
       "robot-lidar-map",
+      "robot-lane-camera",
       "robot-platoon",
       "drone-swarm",
     ]);
@@ -101,6 +103,32 @@ describe.skipIf(!URL_)("advanced starter projects", () => {
 
   it("A8: driving straight at the goal without a plan runs into the half wall", async () => {
     const r = await run(lidarProject(lidarSketch({ plan: false })), LIDAR_RULES, 40000);
+    expect(r.passed).toBe(false);
+  }, 900_000);
+
+  const LANE_RULES = [
+    {
+      type: "pathError",
+      path: [...laneLoopCentre(), laneLoopCentre()[0]!],
+      maxMean: 0.05,
+      maxError: 0.12,
+      minDistance: 6,
+    },
+    { type: "noCollision" },
+  ];
+
+  it("A9: the camera car keeps to the middle of the lane for more than a lap", async () => {
+    const r = await run(laneProject(), LANE_RULES, 30000);
+    expect(r.passed, JSON.stringify(r.results.map((x) => x.reason))).toBe(true);
+  }, 900_000);
+
+  it("A9: steering away from the lane centre (the sign flipped) leaves the lane", async () => {
+    const r = await run(laneProject(laneSketch({ sign: -1 })), LANE_RULES, 30000);
+    expect(r.passed).toBe(false);
+  }, 900_000);
+
+  it("A9: without the remembered lane width the car loses the lane in the first curve", async () => {
+    const r = await run(laneProject(laneSketch({ memory: false })), LANE_RULES, 30000);
     expect(r.passed).toBe(false);
   }, 900_000);
 });

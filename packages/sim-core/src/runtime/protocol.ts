@@ -185,5 +185,7 @@ export interface PhysicsFactory {
     load: { robot: unknown; world: unknown; seed?: number },
     engine: Engine,
     guests?: Engine[],
+    /** Publishes on the sketch's network (camera frames), when the sketch has one. */
+    publish?: (topic: string, payload: Uint8Array) => void,
   ): PhysicsSession;
 }

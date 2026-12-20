@@ -93,6 +93,7 @@ export const sensorMount = z.object({
     "rfid",
     "emg",
     "fsr",
+    "camera",
   ]),
   position: vec3.default([0, 0, 0]),
   /** The robot body the sensor is fixed to; the root body when absent. */
@@ -111,6 +112,17 @@ export const sensorMount = z.object({
   size: z
     .tuple([finite.positive().max(2), finite.positive().max(2), finite.positive().max(2)])
     .optional(),
+  /**
+   * Camera (T15.29): image size in pixels [width, height] (width × height at most 1024 bytes,
+   * one greyscale byte each), the full field of view [horizontal, vertical] in degrees, and how
+   * often it takes a picture, ms. Defaults 32 × 24, 60° × 45°, every 100 ms.
+   */
+  resolution: z
+    .tuple([z.number().int().min(1).max(128), z.number().int().min(1).max(96)])
+    .refine(([w, h]) => w * h <= 1024, "A camera image is at most 1024 pixels")
+    .optional(),
+  fov: z.tuple([finite.min(1).max(170), finite.min(1).max(170)]).optional(),
+  periodMs: z.number().int().min(20).max(5000).optional(),
   /** EMG sensor: the muscle (see `muscles`) whose activation it picks up. */
   muscle: id.optional(),
   /** Noise scale: 0 for exact readings, 1 for the bridge's defaults. */

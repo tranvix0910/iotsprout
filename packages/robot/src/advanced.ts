@@ -51,18 +51,25 @@ export function lidarCar(): RobotSpecInput {
 }
 
 /**
- * A9, A12: W1 with a camera ("cam1") on a tilt mount at the nose, 12 cm up and pitched 35°
- * down, so its 60° view covers the lane from just ahead of the bumper to about 60 cm ahead.
+ * A9, A12: W1 with a camera ("cam1") on a mast at the nose, 12 cm up and pitched 30° down,
+ * with a wide-angle lens (90° × 60°): the 32 × 24 picture covers the floor from 7 cm ahead of
+ * the lens to the horizon, and both lines of a 30 cm lane from about 15 cm ahead.
  */
-export const CAMERA_MOUNT = { position: [0.09, 0.12, 0] as [number, number, number], pitch: -35 };
+export const CAMERA_MOUNT = {
+  position: [0.09, 0.12, 0] as [number, number, number],
+  pitch: -30,
+  fov: [90, 60] as [number, number],
+  resolution: [32, 24] as [number, number],
+  periodMs: 100,
+};
 
 export function cameraCar(): RobotSpecInput {
   return car(
     "2WD car with a camera",
     [
       { id: "mast", part: "mount-camera-tilt", at: [0.09, 0.012, 0] },
-      { id: "camera", part: "sensor-camera", at: [0.09, 0.12, 0], rot: [0, 0, -35] },
+      { id: "camera", part: "sensor-camera", at: [0.09, 0.12, 0], rot: [0, 0, CAMERA_MOUNT.pitch] },
     ],
-    [],
+    [{ part: "cam1", kind: "camera", ...CAMERA_MOUNT }],
   );
 }

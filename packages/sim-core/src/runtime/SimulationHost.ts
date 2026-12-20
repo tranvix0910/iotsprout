@@ -165,7 +165,14 @@ export class SimulationHost {
     if (!this.robot || !this.physics || !this.physicsLoaded || !engine) return;
     try {
       this.guests = this.fleetEngines(this.physics.fleet?.(this.robot) ?? 0);
-      this.session = this.physics.create(this.robot, engine, this.guests);
+      const post = this.post;
+      // Published as the network does for a sketch: the page's broker link delivers it to
+      // every subscriber, the sketches' own boards included.
+      const publish = this.network
+        ? (topic: string, payload: Uint8Array) =>
+            post({ type: "net", op: "publish", topic, payload, retain: false })
+        : undefined;
+      this.session = this.physics.create(this.robot, engine, this.guests, publish);
     } catch (e) {
       this.guests = [];
       this.post({ type: "error", message: e instanceof Error ? e.message : String(e) });

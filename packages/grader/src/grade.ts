@@ -75,6 +75,8 @@ export type SandboxFactory = (
   project: Project,
   cp: Checkpoints,
   net?: () => NetworkModule,
+  /** Publishes on the run's broker as something outside the sketches (camera frames, T15.29). */
+  publish?: (topic: string, payload: Uint8Array) => void,
 ) => Sandbox;
 
 export interface GradeOptions {
@@ -171,7 +173,13 @@ function run(
     loop.onMessage((m) => messages.push({ ...m, at: runner.millis }));
   }
   const sandbox = needsWorld(cp)
-    ? makeSandbox?.(runner, project, cp, mux && (() => mux.module()))
+    ? makeSandbox?.(
+        runner,
+        project,
+        cp,
+        mux && (() => mux.module()),
+        loop && ((topic, payload) => loop.send(topic, payload)),
+      )
     : undefined;
   const glue = new CircuitGlue(runner, sandbox?.drives);
   const trace: Trace = {

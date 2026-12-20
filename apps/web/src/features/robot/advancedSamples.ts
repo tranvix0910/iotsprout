@@ -1,7 +1,7 @@
 import type { Project } from "@iotsprout/circuit";
-import { lidarCar, robotSpec, sonarCar } from "@iotsprout/robot";
-import { lidarRoom, platoonRoad } from "@iotsprout/world/spec";
-import { lidarSketch, platoonSketch } from "./advancedSketches";
+import { cameraCar, lidarCar, robotSpec, sonarCar } from "@iotsprout/robot";
+import { laneLoop, lidarRoom, platoonRoad } from "@iotsprout/world/spec";
+import { laneSketch, lidarSketch, platoonSketch } from "./advancedSketches";
 import { swarmProject } from "./droneSamples";
 import type { RobotExample, RobotProject } from "./samples";
 
@@ -109,6 +109,25 @@ export function lidarProject(code = lidarSketch()): RobotProject {
   };
 }
 
+/**
+ * A9: the camera car on an Uno. The camera is not on the circuit (an Uno has no camera bus):
+ * its pictures arrive over MQTT, so the circuit is the 2WD car's L298N alone.
+ */
+export function laneProject(code = laneSketch()): RobotProject {
+  return {
+    version: 1,
+    board: "arduino-uno",
+    parts: [
+      part("uno", "arduino-uno", 0, 200),
+      part("l298n1", "l298n", 230, 0, { enaJumper: false, enbJumper: false }),
+    ],
+    wires: wires(...L298N_WIRES),
+    code,
+    robot: robotSpec.parse(cameraCar()),
+    world: laneLoop(),
+  };
+}
+
 export const ADVANCED_EXAMPLES: RobotExample[] = [
   {
     id: "robot-lidar-map",
@@ -116,6 +135,13 @@ export const ADVANCED_EXAMPLES: RobotExample[] = [
     summary:
       "A 2WD car with an RPLIDAR A1 maps a room in an occupancy grid, plans a path round a half wall with A* and drives it, correcting its heading against the map.",
     project: lidarProject(),
+  },
+  {
+    id: "robot-lane-camera",
+    title: "Robot: camera lane keeping",
+    summary:
+      "A 2WD car with a small camera drives round a lane loop: the simulator sends each 32 × 24 picture over MQTT and the Uno steers toward the middle between the two white lines.",
+    project: laneProject(),
   },
   {
     id: "robot-platoon",

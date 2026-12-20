@@ -549,7 +549,7 @@ const emgPins = row(
     ["GND", "ground"],
     ["SIG", "analog"],
   ],
-  { x: 0, y: 14 },
+  { x: 0, y: 20 },
   "y",
 );
 /** A MyoWare-style EMG muscle sensor: three snap electrodes and the envelope output on SIG. */
@@ -588,7 +588,7 @@ const fsrPins = row(
     ["OUT", "analog"],
     ["GND", "ground"],
   ],
-  { x: 0, y: 12 },
+  { x: 0, y: 10 },
   "y",
 );
 /** An FSR 402 with its 10 kΩ divider resistor on a small board: OUT rises with the force. */

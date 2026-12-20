@@ -498,7 +498,11 @@ export const STRUCTURE: MechPart[] = [
     category: "structure",
     mass: 0.02,
     // The foam does not collide: the suction model (forces/suction.ts) holds the seal's gap.
-    geometry: [cyl(0.06, 0.01, [0, 0, 0], { color: BLACK, collide: false })],
+    // Only the rigid mounting ring at its top, under the plate, does.
+    geometry: [
+      cyl(0.06, 0.008, [0, -0.001, 0], { color: BLACK, collide: false }),
+      cyl(0.045, 0.002, [0, 0.004, 0], { color: "#333333" }),
+    ],
     snaps: [snap("fan", [0, 0.005, 0], [0, 1, 0]), snap("seal", [0, -0.005, 0], [0, -1, 0])],
     source:
       "Foam skirt, 120 mm, around the fan intake of a wall-climbing robot; about 1.2 kPa from a 64 mm ducted fan at full speed (EDF static pressure)",

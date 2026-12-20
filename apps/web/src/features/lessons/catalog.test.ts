@@ -18,7 +18,7 @@ afterEach(() => tmp.splice(0).forEach((d) => rmSync(d, { recursive: true, force:
 
 describe("course catalog", () => {
   it("reads every course with its lessons, steps and hints", () => {
-    const [basics] = loadCatalog();
+    const basics = loadCatalog().find((c) => c.course.slug === "arduino-basics");
     expect(basics?.course.slug).toBe("arduino-basics");
     expect(basics?.lessons).toHaveLength(10);
     expect(basics?.durationMinutes).toBeGreaterThan(0);

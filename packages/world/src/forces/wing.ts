@@ -16,10 +16,13 @@ import type { WingParams } from "@iotsprout/robot";
  * eq. 4.61): with E = c_f / c the flap's share of the chord and cos θ_f = 2E − 1,
  *
  *   τ = 1 − (θ_f − sin θ_f) / π                (E = 0.25 gives τ ≈ 0.61)
+ *   ΔC_m,c/4 = −½·sin θ_f·(1 − cos θ_f)·δ      (the flap's nose-down moment, eq. 4.66)
  *
  * Stall: past the stall angle the flow separates from the upper surface and the strip acts as a
  * flat plate (Hoerner, "Fluid-Dynamic Lift", ch. 4): C_L = 1.1·sin 2α_e, C_D = C_D0 + 1.8·sin²α_e.
- * The two blend over BLEND_DEG degrees with a smoothstep, so lift peaks at the stall angle and
+ * Its centre of pressure moves from the quarter chord back to about mid-chord (the world applies
+ * the force a quarter chord further back as the flow separates), which pitches a stalled wing's
+ * nose down. The two blend over BLEND_DEG degrees with a smoothstep, so lift peaks at the stall angle and
  * then falls: C_L,max = a·(α_stall − α₀), about 1.3 for the trainer wing. The negative stall is at
  * α = −α_stall (geometric), so a cambered wing stalls sooner upside down.
  *
@@ -49,10 +52,24 @@ export interface WingCoefficients {
   cd: number;
   /** Past the stall (attached flow is gone). */
   stalled: boolean;
+  /** How far the flow has separated, 0 (attached) to 1 (a flat plate). */
+  separated: number;
 }
 
 /** Aspect ratio span²/area. */
 export const aspectRatio = (p: Pick<WingParams, "span" | "area">) => (p.span * p.span) / p.area;
+
+/**
+ * Pitching moment about the quarter chord per radian of flap deflection (thin-airfoil theory,
+ * Anderson eq. 4.66): ∂C_m,c/4 / ∂δ = −½·sin θ_f·(1 − cos θ_f). A flap down lifts more but also
+ * pushes the nose down: its lift acts behind the quarter chord. This is what lets a tailless
+ * wing's elevons trim it (E = 0.25: −0.65 per radian).
+ */
+export function flapMoment(share: number): number {
+  const e = Math.min(1, Math.max(0, share));
+  const t = Math.acos(2 * e - 1);
+  return -0.5 * Math.sin(t) * (1 - Math.cos(t));
+}
 
 /** Flap effectiveness τ for a flap of `share` of the total chord (thin-airfoil theory). */
 export function flapEffectiveness(share: number): number {
@@ -86,7 +103,12 @@ export function wingCoefficients(
   const past = ae >= 0 ? ae - (s - a0) : -ae - (s + a0);
   const t = Math.min(1, Math.max(0, past / (WING_BLEND_DEG * RAD)));
   const k = t * t * (3 - 2 * t);
-  return { cl: clLin * (1 - k) + clFlat * k, cd: cdLin * (1 - k) + cdFlat * k, stalled: past > 0 };
+  return {
+    cl: clLin * (1 - k) + clFlat * k,
+    cd: cdLin * (1 - k) + cdFlat * k,
+    stalled: past > 0,
+    separated: k,
+  };
 }
 
 type V = { x: number; y: number; z: number };
@@ -103,6 +125,7 @@ export interface StripForce {
   lift: number;
   drag: number;
   stalled: boolean;
+  separated: number;
 }
 
 /**
@@ -123,10 +146,11 @@ export function stripForce(
     wn = dot(w, n);
   const speed = Math.hypot(wc, wn);
   const zero = { x: 0, y: 0, z: 0 };
-  if (speed < 1e-3) return { force: zero, alpha: 0, speed: 0, lift: 0, drag: 0, stalled: false };
+  if (speed < 1e-3)
+    return { force: zero, alpha: 0, speed: 0, lift: 0, drag: 0, stalled: false, separated: 0 };
   // α = 0 when the air comes straight at the leading edge (w along −c); positive from below.
   const alpha = Math.atan2(wn, -wc);
-  const { cl, cd, stalled } = wingCoefficients(p, alpha, flap);
+  const { cl, cd, stalled, separated } = wingCoefficients(p, alpha, flap);
   const q = 0.5 * rho * speed * speed * area;
   // Unit flow direction in (c, n) and lift perpendicular to it, toward +n for positive α.
   const dc = wc / speed,
@@ -142,5 +166,6 @@ export function stripForce(
     lift: q * cl,
     drag: q * cd,
     stalled,
+    separated,
   };
 }

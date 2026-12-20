@@ -9,7 +9,7 @@ import {
   type RotorHeadConstants,
 } from "./forces/rotorHead";
 import { servoSpeed, servoTarget, slew } from "./forces/servo";
-import { flapEffectiveness, stripForce } from "./forces/wing";
+import { flapEffectiveness, flapMoment, stripForce } from "./forces/wing";
 import { linkInput } from "./marine";
 import { rotate, type Quat, type V3 } from "./math";
 import type { World, WorldPlugin } from "./world";
@@ -64,7 +64,15 @@ interface Strip {
   normal: V3;
   area: number;
   /** Surfaces behind this strip: their τ and servo. */
-  flaps: { tau: number; servo: AeroServo; sign: number; ratio: number; max: number }[];
+  flaps: {
+    tau: number;
+    /** ∂C_m/∂δ about the quarter chord, per radian. */
+    cm: number;
+    servo: AeroServo;
+    sign: number;
+    ratio: number;
+    max: number;
+  }[];
 }
 
 export interface WingState {
@@ -75,6 +83,8 @@ export interface WingState {
   chord: V3;
   normal: V3;
   strips: Strip[];
+  /** Mean chord area / span, m. */
+  meanChord: number;
   /** Last step: mean angle of attack, degrees; strips stalled; total lift, N. */
   alphaDeg: number;
   stalled: number;
@@ -165,6 +175,7 @@ export function buildAero(
       chord,
       normal,
       strips,
+      meanChord: w.area / w.span,
       alphaDeg: 0,
       stalled: 0,
       lift: 0,
@@ -180,11 +191,13 @@ export function buildAero(
     const mid = dot(local(sp, [0, 0, 0]), spanDir);
     const chordTotal = wing.params.area / wing.params.span + surf.chord;
     const tau = flapEffectiveness(surf.chord / chordTotal);
+    const cm = flapMoment(surf.chord / chordTotal);
     for (const st of wing.strips) {
       const s = dot(st.at, spanDir);
       if (Math.abs(s - mid) <= surf.span / 2 + 1e-6)
         st.flaps.push({
           tau,
+          cm,
           servo: servo(c.servo),
           sign: c.sign,
           ratio: c.ratio,
@@ -271,13 +284,23 @@ export function aeroPlugin(
           const arm = rotate(q, st.at);
           const at = add(t, arm);
           const rel = sub(air, pointVelocity(b, arm));
-          let flap = 0;
+          let flap = 0,
+            cm = 0;
           for (const f of st.flaps) {
             const d = Math.max(-f.max, Math.min(f.max, f.sign * f.ratio * f.servo.angle));
             flap += f.tau * d * RAD;
+            cm += f.cm * d * RAD;
           }
-          const r = stripForce(wing.params, st.area, rel, c, rotate(q, st.normal), flap, RHO);
-          b.applyImpulseAtPoint(scale(r.force, dt), at, true);
+          const n = rotate(q, st.normal);
+          const r = stripForce(wing.params, st.area, rel, c, n, flap, RHO);
+          // Separated flow pushes at mid-chord, a quarter chord behind the attached-flow centre.
+          const cp = r.separated ? add(at, scale(c, -0.25 * wing.meanChord * r.separated)) : at;
+          b.applyImpulseAtPoint(scale(r.force, dt), cp, true);
+          if (cm) {
+            // Nose-up moment is about the span axis c × n; a flap down (cm < 0) pushes it down.
+            const m = 0.5 * RHO * r.speed * r.speed * st.area * wing.meanChord * cm;
+            b.applyTorqueImpulse(scale(cross(c, n), m * dt), true);
+          }
           total = add(total, r.force);
           where = add(where, at);
           alpha += r.alpha;

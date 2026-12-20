@@ -13,8 +13,10 @@ import {
 import { followTrack, gpsPark, marsTerrain, odometryFloor } from "./navigation";
 export { LAKE_BUOYS, diveTank, fishTank, lake, pool, sailingLake } from "./water";
 import { diveTank, fishTank, lake, pool, sailingLake } from "./water";
+import { airfield, helipad, launchField } from "./airfield";
 import type { WorldSpecInput } from "../worldSpec";
 
+export { CIRCUIT, RUNWAY, airfield, helipad, launchField } from "./airfield";
 export { lineTrack } from "./lineTrack";
 export { maze, mazeOpenings, type MazeOptions } from "./maze";
 export { laneLoopPath, parkingLot, PARKING, raceTrack, raceTrackCentre, street } from "./roads";
@@ -56,4 +58,7 @@ export const SANDBOXES: Record<string, () => WorldSpecInput> = {
   "sailing-lake": sailingLake,
   "dive-tank": diveTank,
   "fish-tank": fishTank,
+  airfield: () => airfield(),
+  "launch-field": launchField,
+  helipad,
 };

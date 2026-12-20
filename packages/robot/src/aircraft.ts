@@ -85,7 +85,7 @@ export interface PlaneOptions {
 
 /**
  * D9, a 1 m high-wing trainer: EPO fuselage, Clark-Y wing at +2° incidence, tailplane at −1°,
- * fin, tricycle gear on foam wheels, a 2212 920 KV motor with a 10" prop on ESC "esc1" and a
+ * fin, tricycle gear on foam wheels, a 2212 920 KV motor with a 9×6 prop on ESC "esc1" and a
  * 3S 2200 mAh pack, about 0.95 kg. Servos: "servo1" ailerons (one servo, both surfaces; more
  * than 90° rolls right), "servo2" elevator (more than 90° pitches the nose up), "servo3"
  * rudder (more than 90° yaws the nose right) — the sketch writes 90 ± the command.
@@ -116,7 +116,7 @@ export function trainerPlane(o: PlaneOptions = {}): RobotSpecInput {
       rot: [0, 0, -90],
       link: { motor: "esc1", driver: "esc1" },
     },
-    { id: "prop1", part: "prop-1045", mount: { to: "motor1", onto: "prop", snap: "hub" } },
+    { id: "prop1", part: "prop-9060", mount: { to: "motor1", onto: "prop", snap: "hub" } },
     { id: "pack", part: "battery-lipo-3s-2200", at: [0.17, -0.012, 0] },
     { id: "servo-ail", part: "servo-sg90", at: [0.06, 0.03, 0.03], link: { motor: "servo1" } },
     { id: "servo-ele", part: "servo-sg90", at: [-0.05, -0.005, -0.02], link: { motor: "servo2" } },
@@ -168,35 +168,36 @@ export function trainerPlane(o: PlaneOptions = {}): RobotSpecInput {
 }
 
 /**
- * D10, an 800 mm swept EPP flying wing: a 2212 motor with a 10" pusher prop at the back
- * ("esc1"), two elevons on "servo1" (left) and "servo2" (right), a 3S 2200 pack in the nose,
- * a belly skid, about 0.75 kg. More than 90° on an elevon servo moves its trailing edge up.
+ * D10, a 1 m swept EPP flying wing: a 2212 motor with a 9×6 pusher prop at the back
+ * ("esc1"), two elevons on "servo1" (left) and "servo2" (right), a 3S 1300 pack in the nose,
+ * a belly skid, about 0.5 kg. It is hand-launched (the sandbox starts it at 10 m/s). More than 90° on an elevon servo moves its trailing edge up.
  * Elevon mixing is the sketch's job: pitch moves both the same way, roll opposite.
  */
 export function flyingWing(o: PlaneOptions = {}): RobotSpecInput {
   const gps = o.gps ?? true;
   const parts: Part[] = [
     { id: "wing", part: "wing-flying-800", rot: [0, 0, 1] },
-    { id: "elevon-left", part: "surface-elevon", at: [-0.13, 0, -0.26] },
-    { id: "elevon-right", part: "surface-elevon", at: [-0.13, 0, 0.26] },
+    { id: "elevon-left", part: "surface-elevon", at: [-0.13, 0, -0.32] },
+    { id: "elevon-right", part: "surface-elevon", at: [-0.13, 0, 0.32] },
     { id: "skid", part: "skid-flying-wing", at: [0.0, -0.015, 0] },
     // Pusher: the motor at the trailing edge, its thrust (+y of the prop) pointing forward.
     {
       id: "motor1",
       part: "motor-2212",
-      at: [-0.1, 0.0, 0],
+      at: [-0.13, 0.0, 0],
       rot: [0, 0, -90],
       link: { motor: "esc1", driver: "esc1" },
     },
-    { id: "prop1", part: "prop-1045", mount: { to: "motor1", onto: "prop", snap: "hub" } },
-    { id: "pack", part: "battery-lipo-3s-2200", at: [0.07, 0.002, 0] },
+    { id: "prop1", part: "prop-9060", mount: { to: "motor1", onto: "prop", snap: "hub" } },
+    // The pack forward puts the centre of mass about 15 mm ahead of the neutral point.
+    { id: "pack", part: "battery-lipo-3s-1300", at: [0.11, 0.002, 0] },
     { id: "servo-left", part: "servo-sg90", at: [-0.03, 0.0, -0.1], link: { motor: "servo1" } },
     { id: "servo-right", part: "servo-sg90", at: [-0.03, 0.0, 0.1], link: { motor: "servo2" } },
     ...avionics([0.0, 0.004, 0], gps),
   ];
   return {
     version: ROBOT_SPEC_VERSION,
-    name: o.name ?? "800 mm flying wing",
+    name: o.name ?? "1 m flying wing",
     bodies: [{ id: "wing", parts }],
     joints: [],
     sensors: sensors(gps, true, [0.0, 0.004, 0]),
@@ -329,7 +330,7 @@ export function quadPlane(): RobotSpecInput {
       rot: [0, 0, -90],
       link: { motor: "esc5", driver: "esc5" },
     },
-    { id: "prop5", part: "prop-1045", mount: { to: "motor5", onto: "prop", snap: "hub" } },
+    { id: "prop5", part: "prop-9060", mount: { to: "motor5", onto: "prop", snap: "hub" } },
     { id: "pack", part: "battery-lipo-4s-1500", at: [0.12, -0.01, 0] },
     { id: "servo-ail", part: "servo-sg90", at: [0.0, y - 0.01, 0.05], link: { motor: "servo1" } },
     { id: "servo-ele", part: "servo-sg90", at: [-0.1, 0.0, 0.02], link: { motor: "servo2" } },

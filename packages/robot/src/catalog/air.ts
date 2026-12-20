@@ -198,6 +198,18 @@ export const AIR: MechPart[] = [
     "#16a085",
     "10 × 4.5 in prop, counter-clockwise",
   ),
+  // Planes fly fast: a coarser pitch keeps the prop pushing at cruise speed (J₀ = P/D = 0.67).
+  prop(
+    "prop-9060",
+    "9060 sport propeller",
+    0.011,
+    9,
+    6,
+    0.1,
+    0.05,
+    "#34495e",
+    "9 × 6 in electric sport prop for 1 m planes, 11 g",
+  ),
   prop("prop-3020", "3020 propeller", 0.001, 3, 2, 0.1, 0.045, "#e74c3c", "3 × 2 in micro prop"),
   prop(
     "prop-3020-ccw",
@@ -398,18 +410,18 @@ export const AIR: MechPart[] = [
   }),
   definePart({
     id: "wing-flying-800",
-    name: "Flying wing (800 mm span)",
+    name: "Flying wing (1000 mm span)",
     category: "aero",
-    mass: 0.3,
+    mass: 0.26,
     geometry: [
       // Two swept panels: the planform is a chevron, which is not convex as one hull.
       ...[1, -1].map((side) =>
         extrude(
           [
-            [0.12, 0],
-            [-0.02, 0.4 * side],
-            [-0.12, 0.4 * side],
-            [-0.08, 0],
+            [0.15, 0],
+            [0.0, 0.5 * side],
+            [-0.13, 0.5 * side],
+            [-0.11, 0],
           ],
           0.03,
           [0, 0, 0],
@@ -418,22 +430,26 @@ export const AIR: MechPart[] = [
       ),
     ],
     snaps: [
-      snap("elevon-left", [-0.1, 0, -0.3], [-1, 0, 0], "hinge"),
-      snap("elevon-right", [-0.1, 0, 0.3], [-1, 0, 0], "hinge"),
-      snap("pusher", [-0.08, 0, 0], [-1, 0, 0], "prop"),
+      snap("elevon-left", [-0.12, 0, -0.33], [-1, 0, 0], "hinge"),
+      snap("elevon-right", [-0.12, 0, 0.33], [-1, 0, 0], "hinge"),
+      snap("pusher", [-0.11, 0, 0], [-1, 0, 0], "prop"),
       snap("inside", [0, -0.015, 0], [0, 1, 0]),
     ],
-    source: "Swept EPP flying wing, 800 mm span, about 0.1 m² area",
+    source:
+      "Swept EPP flying wing (Zagi-style), 1000 mm span, root chord 260 mm, tip 130 mm, 0.195 m²",
     // A reflexed section (zero lift at 0°) swept back 20°: the swept tips behind the centre of
     // mass act as the tail, which is what makes a flying wing stable in pitch.
     wing: {
-      area: 0.1,
-      span: 0.8,
-      clAlpha: (2 * Math.PI * 6.4) / 8.4,
+      // AR = 1² / 0.195 = 5.1.
+      area: 0.195,
+      span: 1.0,
+      clAlpha: (2 * Math.PI * 5.1) / 7.1,
       stallDeg: 13,
       cd0: 0.025,
-      at: [-0.02, 0, 0],
-      sweepDeg: 20,
+      // The quarter-chord line: 85 mm ahead of the origin at the root (0.15 − 0.26/4), swept
+      // back 19° to −0.035 at the tips; the neutral point is about 25 mm ahead of the origin.
+      at: [0.085, 0, 0],
+      sweepDeg: 19,
       strips: 8,
     },
     dragArea: 0.0015,
@@ -518,7 +534,7 @@ export const AIR: MechPart[] = [
       ["surface-aileron", "Aileron", 0.3, 0.04, 0.008, 25],
       ["surface-elevator", "Elevator", 0.33, 0.035, 0.005, 25],
       ["surface-rudder", "Rudder", 0.13, 0.04, 0.004, 30],
-      ["surface-elevon", "Elevon", 0.25, 0.05, 0.008, 25],
+      ["surface-elevon", "Elevon", 0.3, 0.05, 0.01, 25],
     ] as const
   ).map(([id, name, span, chord, mass, deflection]) =>
     definePart({

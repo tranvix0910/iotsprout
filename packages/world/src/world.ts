@@ -122,11 +122,18 @@ export interface WorldOptions {
   plugins?: WorldPlugin[];
 }
 
+/** Robots in one sandbox, the first included (T15.27): collision groups allow 15. */
+export const MAX_FLEET = 15;
+
 /**
- * Collision groups of robot colliders: member of group 1, interacting with every group but 1,
- * so a robot never collides with itself. Everything else keeps Rapier's default (all groups).
+ * Collision groups of robot `index`'s colliders: member of group 1 + index, interacting with
+ * every group but its own, so a robot never collides with itself but does with other robots.
+ * Everything else keeps Rapier's default (all groups). Robot 0 is member of group 1.
  */
-const ROBOT_GROUPS = (0x0002 << 16) | 0xfffd;
+const robotGroups = (index: number) => {
+  const member = 1 << (1 + index);
+  return (member << 16) | (0xffff & ~member);
+};
 const IDENTITY: Quat = { x: 0, y: 0, z: 0, w: 1 };
 /** Quaternion product a·b: rotate by b, then by a. */
 const mulQ = (a: Quat, b: Quat): Quat => ({
@@ -145,9 +152,22 @@ const q4 = (q: readonly number[]): Quat => ({ x: q[0]!, y: q[1]!, z: q[2]!, w: q
  * Rapier impulse joints. DC-driven revolute joints are in `wheels`; servo and stepper drives
  * add a servoPlugin or stepperPlugin (servos start centred, the rest pose). Call
  * initPhysics() once before creating one. Not thread-safe; one World per worker or test.
+ *
+ * Several robots (T15.27): `addGuest` puts another copy of the robot at the next place of the
+ * sandbox's `fleet` list, in the same Rapier world. Each robot is its own World object (its
+ * inputs, plugins, sensors, battery and hash) sharing the host's physics, floor and objects;
+ * the host's step() steps them all with one physics step. Robots collide with each other.
  */
 export class World {
   readonly spec: WorldSpec;
+  /** The seed the host world was made with. */
+  readonly seed: number;
+  /** The robot's place in its fleet: 0 for the host, 1… for guests. */
+  readonly index: number;
+  /** The host world of a guest robot. */
+  readonly host: World | undefined;
+  /** The other robots in this sandbox, in fleet order (host only). */
+  readonly guests: World[] = [];
   readonly robotSpec: RobotSpec;
   readonly physics: RapierWorld;
   readonly rng: Rng;
@@ -217,14 +237,36 @@ export class World {
   private hash_ = FNV_OFFSET;
   private readonly hashBuf = new Float32Array(POSE_STRIDE);
 
-  constructor(robot: AnyRobotSpecInput, world: WorldSpecInput, options: WorldOptions = {}) {
+  constructor(
+    robot: AnyRobotSpecInput,
+    world: WorldSpecInput,
+    options: WorldOptions = {},
+    guestOf?: World,
+  ) {
     this.robotSpec = parseRobotSpec(robot);
-    this.spec = worldSpec.parse(world);
-    this.rng = new Rng(options.seed ?? 1);
-    const g = this.spec.gravity;
-    this.physics = new RAPIER.World({ x: 0, y: -g, z: 0 });
-    this.physics.timestep = STEP_S;
-    this.buildWorld();
+    this.host = guestOf;
+    this.seed = options.seed ?? 1;
+    if (guestOf) {
+      this.index = guestOf.guests.length + 1;
+      if (this.index >= MAX_FLEET) throw new Error(`At most ${MAX_FLEET} robots in one sandbox`);
+      this.spec = guestOf.spec;
+      // Each robot draws its own noise, so adding a robot never changes the others' runs.
+      this.rng = new Rng((options.seed ?? 1) + 7919 * this.index);
+      this.physics = guestOf.physics;
+      this.floorCollider = guestOf.floorCollider;
+      this.colors = guestOf.colors;
+      this.ground = guestOf.ground;
+    } else {
+      this.index = 0;
+      this.spec = worldSpec.parse(world);
+      this.rng = new Rng(options.seed ?? 1);
+      const g = this.spec.gravity;
+      this.physics = new RAPIER.World({ x: 0, y: -g, z: 0 });
+      this.physics.timestep = STEP_S;
+      this.colors = new Map();
+      this.ground = new Set();
+      this.buildWorld();
+    }
     const built = this.buildRobot();
     this.chassis = built.chassis;
     const battery = robotBattery(this.robotSpec);
@@ -310,12 +352,30 @@ export class World {
     return Object.fromEntries(this.inputs);
   }
 
-  /** Advances the world by one fixed 1 ms step. */
+  /**
+   * Another robot in this sandbox, at the next place in the sandbox's `fleet` list (T15.27),
+   * with its own plugins (the bridges to its own board). Host only; step() steps it too.
+   */
+  addGuest(plugins: WorldPlugin[] = [], robot: AnyRobotSpecInput = this.robotSpec): World {
+    if (this.host) throw new Error("Add robots to the host world");
+    if (this.steps) throw new Error("Add robots before the first step");
+    if (this.guests.length >= this.spec.fleet.length)
+      throw new Error(`The sandbox has places for ${this.spec.fleet.length + 1} robots`);
+    const guest = new World(robot, this.spec, { seed: this.seed, plugins }, this);
+    this.guests.push(guest);
+    return guest;
+  }
+
+  /** Advances the world (and every guest robot) by one fixed 1 ms step. */
   step(): void {
-    this.forces.clear();
-    this.stepping = true;
+    if (this.host) throw new Error("A guest robot steps with its host world");
+    const all = this.guests.length ? [this, ...this.guests] : [this];
+    for (const w of all) {
+      w.forces.clear();
+      w.stepping = true;
+    }
     try {
-      for (const p of this.plugins) p.beforeStep?.(this);
+      for (const w of all) for (const p of w.plugins) p.beforeStep?.(w);
       // Rapier reuses a resting contact's normal while the two colliders barely move against
       // each other, so a ball resting on a plate that tilts slowly under it would never roll.
       // Marking the movable's collider as moved (its offset is always zero) makes Rapier
@@ -326,13 +386,18 @@ export class World {
         s.body.setNextKinematicTranslation({ x, y: s.y, z });
       }
       this.physics.step();
-      this.steps++;
+      for (const w of all) w.steps++;
       for (const f of this.signalFaces)
         this.colors.set(f.handle, signalAt(f.signal, this.steps).color);
-      for (const p of this.plugins) p.afterStep?.(this);
+      for (const w of all) for (const p of w.plugins) p.afterStep?.(w);
     } finally {
-      this.stepping = false;
+      for (const w of all) w.stepping = false;
     }
+    for (const w of all) w.endStep();
+  }
+
+  /** Applies inputs plugins set during the step and folds the step into the hash. */
+  private endStep(): void {
     const staged = this.staged;
     this.staged = [];
     for (const [id, value] of staged) this.setInput(id, value);
@@ -366,9 +431,9 @@ export class World {
     return dot({ x: a.x - c.x, y: a.y - c.y, z: a.z - c.z }, axis);
   }
 
-  /** Releases the WASM memory. */
+  /** Releases the WASM memory (the host's; a guest shares it). */
   free(): void {
-    this.physics.free();
+    if (!this.host) this.physics.free();
   }
 
   private collider(desc: ColliderDesc, body?: RigidBody): Collider {
@@ -382,9 +447,9 @@ export class World {
   /** The floor collider (spawn height; sensors that ignore the floor). */
   floorCollider!: Collider;
   /** Colour of each wall, obstacle, movable and scripted collider by handle, for sensors. */
-  readonly colors = new Map<number, string>();
+  readonly colors: Map<number, string>;
   /** Colliders the robot drives on rather than bumps into: the floor and ramps. */
-  readonly ground = new Set<number>();
+  readonly ground: Set<number>;
 
   /** Height of the floor under a point (0 on a flat floor). */
   floorHeight(x: number, z: number): number {
@@ -557,8 +622,9 @@ export class World {
     const r = this.robotSpec;
     const placed = placeParts(r);
     const prims = new Map(r.bodies.map((b) => [b.id, bodyPrimitives(r, b.id, placed)]));
+    const spawn = this.index ? this.spec.fleet[this.index - 1]! : this.spec.spawn;
     // Pitch about the robot's right (+z), then heading about +y.
-    const half = (this.spec.spawn.pitch * Math.PI) / 360;
+    const half = (spawn.pitch * Math.PI) / 360;
     const pitch: Quat = { x: 0, y: 0, z: Math.sin(half), w: Math.cos(half) };
     // Lift the robot so its lowest collider touches the floor (after the pitch).
     let lowest = Infinity;
@@ -587,9 +653,9 @@ export class World {
       number,
     ];
     if (!Number.isFinite(lowest)) lowest = 0;
-    const rot = mulQ(yaw(this.spec.spawn.heading), pitch);
-    const [px, pz] = this.spec.spawn.position;
-    const lift = this.spec.spawn.elevation ?? 0;
+    const rot = mulQ(yaw(spawn.heading), pitch);
+    const [px, pz] = spawn.position;
+    const lift = spawn.elevation ?? 0;
     const origin = { x: px, y: this.floorHeight(px, pz) + lift - lowest, z: pz };
 
     const wheelBodies = new Set(
@@ -915,7 +981,7 @@ export class World {
       // A free body, jointed to nothing (a ballbot's ball), collides with the robot like any
       // object, so wheels can drive it.
       const free = bodyId !== r.bodies[0]!.id && !r.joints.some((j) => j.child === bodyId);
-      if (!free) desc.setCollisionGroups(ROBOT_GROUPS);
+      if (!free) desc.setCollisionGroups(robotGroups(this.index));
       const wheel = part?.def.wheel;
       const tire = wheel?.kind === "tire" && prim.collide;
       // A frictionless part (a ball caster) must stay frictionless against any floor. A tyre's

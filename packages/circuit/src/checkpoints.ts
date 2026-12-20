@@ -130,15 +130,30 @@ export const WORLD_RULES = [
   "followDistance",
   "visitZones",
   "wheelsOnGround",
+  "platoon",
+  "formation",
+  "robotsApart",
   "pushOut",
   "stayInZone",
   "lapTime",
 ] as const;
 export type WorldRuleType = (typeof WORLD_RULES)[number];
 
+/**
+ * Several-robot sandboxes (T15.27): which robot a rule is about, 0 (the first, default) to 14.
+ * Robot n starts at the sandbox's `fleet[n - 1]` place.
+ */
+const robot = { robot: z.number().int().min(0).max(14).default(0) };
+
 const worldRules = [
   /** The robot gets into goal zone `zone`; with `stay`, it is still there when the run ends. */
-  z.object({ ...base, type: z.literal("reachZone"), zone: Id, stay: z.boolean().default(false) }),
+  z.object({
+    ...base,
+    ...robot,
+    type: z.literal("reachZone"),
+    zone: Id,
+    stay: z.boolean().default(false),
+  }),
   /**
    * The robot never touches a wall, obstacle, gate, sign or moving object after `fromMs`.
    * Ramps and the floor are ground, not collisions; pushed objects count only with
@@ -370,6 +385,41 @@ const worldRules = [
     type: z.literal("wheelsOnGround"),
     minWheels: z.number().int().min(1).max(64),
     minShare: z.number().finite().min(0).max(1).default(0.95),
+    fromMs: Ms.optional(),
+  }),
+  /**
+   * A convoy (A13): every robot after the first keeps a floor gap of `min`–`max` m (centre to
+   * centre) to the robot in front of it (robot n follows robot n − 1) for at least `minShare`
+   * of the samples after `fromMs`, and the leader travels at least `minDistance` m.
+   */
+  z.object({
+    ...base,
+    type: z.literal("platoon"),
+    min: NonNegative.max(100),
+    max: z.number().finite().positive().max(100),
+    minShare: z.number().finite().min(0).max(1).default(0.9),
+    minDistance: NonNegative.max(1000).default(1),
+    fromMs: Ms.optional(),
+  }),
+  /**
+   * A formation (D13): robot n holds `offsets[n - 1]` ([x, z], m, world frame) from robot 0
+   * within `tolerance` m, all of them at least `altitude` m up when given, for at least
+   * `minShare` of the samples after `fromMs`.
+   */
+  z.object({
+    ...base,
+    type: z.literal("formation"),
+    offsets: z.array(Point2).min(1).max(14),
+    tolerance: z.number().finite().positive().max(50),
+    altitude: NonNegative.max(500).optional(),
+    minShare: z.number().finite().min(0).max(1).default(0.8),
+    fromMs: Ms.optional(),
+  }),
+  /** No two robots ever come closer than `min` m (centre to centre, in 3D) after `fromMs`. */
+  z.object({
+    ...base,
+    type: z.literal("robotsApart"),
+    min: z.number().finite().positive().max(100),
     fromMs: Ms.optional(),
   }),
   /**
@@ -684,6 +734,12 @@ export function describeCheckpoint(rule: Checkpoint): string {
       return `The robot visits ${rule.zones.join(", ")}${rule.ordered && rule.zones.length > 1 ? " in order" : ""}`;
     case "wheelsOnGround":
       return `At least ${rule.minWheels} wheels stay on the ground`;
+    case "platoon":
+      return `Each robot follows the one ahead ${rule.min}–${rule.max} m behind`;
+    case "formation":
+      return `The robots hold their formation within ${rule.tolerance} m`;
+    case "robotsApart":
+      return `No two robots come closer than ${rule.min} m`;
     case "pushOut":
       return `"${rule.object}" is pushed out of "${rule.zone}"${rule.maxMs ? ` within ${rule.maxMs / 1000} s` : ""}`;
     case "stayInZone":

@@ -2,6 +2,7 @@
 import type { ReplayResult } from "@iotsprout/sim-core";
 import dynamic from "next/dynamic";
 import { useCallback, useRef, useState, useSyncExternalStore } from "react";
+import { CloningPanel } from "./CloningPanel";
 import { FlightHud, FlightPanel } from "./FlightPanel";
 import { LivePlot } from "./LivePlot";
 import type { RobotRun } from "./run";
@@ -101,6 +102,8 @@ export default function SandboxView({
   world,
   receivers,
   sendInput,
+  cloning = false,
+  running = false,
   code,
 }: {
   run: RobotRun | undefined;
@@ -108,6 +111,9 @@ export default function SandboxView({
   world: unknown;
   receivers: string[];
   sendInput(part: string, name: string, value: number): void;
+  /** Show the behaviour cloning panel (A12: the sketch takes steering on "drive/cmd"). */
+  cloning?: boolean;
+  running?: boolean;
   /** The sketch in the editor, for a competition submission. */
   code?: string;
 }) {
@@ -301,6 +307,7 @@ export default function SandboxView({
             </section>
           </>
         )}
+        {cloning && <CloningPanel running={running} />}
         {competition && code !== undefined && <SubmitPanel competition={competition} code={code} />}
         <Transmitter receivers={receivers} send={sendInput} focusTarget={panel} />
       </aside>

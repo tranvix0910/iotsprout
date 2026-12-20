@@ -330,6 +330,43 @@ export const ROBOT_EXAMPLE_LIST = [
     title: "Robot: ball turret",
     summary: "Spin up the flywheels, aim and fire soft balls at a target 2 m away.",
   },
+  // Advanced robots (T15.27–T15.29): titles must match advancedSamples.ts (examples.test.ts).
+  {
+    id: "robot-lidar-map",
+    title: "Robot: lidar mapping and A* path planning (Mega)",
+    summary:
+      "A 2WD car with an RPLIDAR A1 maps a room in an occupancy grid, plans a path round a half wall with A* and drives it, correcting its heading against the map.",
+  },
+  {
+    id: "robot-lane-camera",
+    title: "Robot: camera lane keeping",
+    summary:
+      "A 2WD car with a small camera drives round a lane loop: the simulator sends each 32 × 24 picture over MQTT and the Uno steers toward the middle between the two white lines.",
+  },
+  {
+    id: "robot-platoon",
+    title: "Robot: three-car platoon over MQTT",
+    summary:
+      "Three 2WD cars run one sketch: the leader drives a speed plan and shares it over MQTT, the followers hold a 20 cm gap with their sonars.",
+  },
+  {
+    id: "robot-crossroads",
+    title: "Robot: two cars give way at a crossroads",
+    summary:
+      "Two 2WD cars meet at a crossroads they cannot see round: car 0 has priority and tells car 1 over MQTT when the box is clear; car 1 waits at its stop line.",
+  },
+  {
+    id: "drone-swarm",
+    title: "Drones: three-quadcopter swarm over MQTT",
+    summary:
+      "Three GPS quadcopters run one sketch: drone 0 flies two waypoints and shares its position, the others hold a triangle behind it.",
+  },
+  {
+    id: "robot-behaviour-cloning",
+    title: "Robot: behaviour cloning from camera pictures",
+    summary:
+      "The camera car drives the lane loop while the Behaviour cloning panel records its pictures and steering; train a small model in the page and let it drive the car over MQTT.",
+  },
   // Competitions (T15.25): titles must match competitionSamples.ts.
   {
     id: "robot-sumo",

@@ -20,11 +20,14 @@ import {
 } from "@iotsprout/circuit";
 import {
   ARDUINO_PINS,
+  AVR_BOARDS,
   AvrRunner,
+  UNO,
   LoopbackNetwork,
   NETWORK_MODULE_ADDRESS,
-  NetworkModule,
+  NetworkMux,
   loadHex,
+  type NetworkModule,
   topicMatches,
   usesNetwork,
   type ArduinoPin,
@@ -65,7 +68,18 @@ export interface Sandbox {
   evaluate(rule: WorldRule): { passed: boolean; reason: string; value?: number };
   free(): void;
 }
-export type SandboxFactory = (runner: AvrRunner, project: Project, cp: Checkpoints) => Sandbox;
+/**
+ * `net`, when the sketch uses IoTSproutMQTT, makes network modules on the run's in-memory
+ * broker: the boards of the other robots in a several-robot sandbox (T15.27) get one each.
+ */
+export type SandboxFactory = (
+  runner: AvrRunner,
+  project: Project,
+  cp: Checkpoints,
+  net?: () => NetworkModule,
+  /** Publishes on the run's broker as something outside the sketches (camera frames, T15.29). */
+  publish?: (topic: string, payload: Uint8Array) => void,
+) => Sandbox;
 
 export interface GradeOptions {
   /** How often the circuit is re-resolved, in simulated ms. Inputs react within one step. */
@@ -76,6 +90,11 @@ export interface GradeOptions {
    * circuit-only grading never loads Rapier.
    */
   sandbox?: SandboxFactory;
+  /**
+   * A program outside the firmware on the run's broker (A12: a trained model that reads camera
+   * frames and publishes steering). Called once with the in-memory broker before the run.
+   */
+  network?: (broker: LoopbackNetwork) => void;
 }
 
 interface Edge {
@@ -114,7 +133,14 @@ export function grade(
     throw new Error("These checkpoints need the 3D sandbox (see GradeOptions.sandbox)");
   if (needsRun(checkpoints)) {
     if (hex === undefined) throw new Error("These checkpoints need the compiled sketch");
-    ({ trace, sandbox } = run(project, hex, checkpoints, options.stepMs ?? 1, options.sandbox));
+    ({ trace, sandbox } = run(
+      project,
+      hex,
+      checkpoints,
+      options.stepMs ?? 1,
+      options.sandbox,
+      options.network,
+    ));
   } else {
     const none = { serial: { text: "", at: [] }, toggles: new Map(), levels: new Map() };
     trace = { ...none, parts: new Map(), runMs: checkpoints.runMs, mqtt: undefined };
@@ -138,24 +164,39 @@ function run(
   cp: Checkpoints,
   stepMs: number,
   makeSandbox: SandboxFactory | undefined,
+  outside?: (broker: LoopbackNetwork) => void,
 ): { trace: Trace; sandbox: Sandbox | undefined } {
   if (!(stepMs > 0)) throw new Error("stepMs must be positive");
   for (const input of cp.inputs)
     if ("part" in input && !project.parts.some((p) => p.id === input.part))
       throw new Error(`Checkpoint input refers to unknown part "${input.part}"`);
 
-  const runner = new AvrRunner(loadHex(hex));
+  // The project's AVR board (the Uno for most lessons; the Mega for big maps, T15.28).
+  const engine = partDef(project.board)?.board?.engine;
+  const board = engine && Object.hasOwn(AVR_BOARDS, engine) ? AVR_BOARDS[engine as "mega"] : UNO;
+  const runner = new AvrRunner(loadHex(hex, board.flashBytes), board as typeof UNO);
   // Sketches using IoTSproutMQTT get a broker in memory, so MQTT lessons grade offline.
   let loop: LoopbackNetwork | undefined;
+  let mux: NetworkMux | undefined;
   const messages: (LoopbackMessage & { at: number })[] = [];
   if (usesNetwork(project.code)) {
     loop = new LoopbackNetwork();
-    const net = new NetworkModule(loop);
-    loop.attach(net);
+    // A mux, so the boards of several robots share the broker (T15.27).
+    mux = new NetworkMux(loop);
+    runner.addI2CDevice(NETWORK_MODULE_ADDRESS, mux.module());
+    loop.attach(mux);
     loop.onMessage((m) => messages.push({ ...m, at: runner.millis }));
-    runner.addI2CDevice(NETWORK_MODULE_ADDRESS, net);
+    outside?.(loop);
   }
-  const sandbox = needsWorld(cp) ? makeSandbox?.(runner, project, cp) : undefined;
+  const sandbox = needsWorld(cp)
+    ? makeSandbox?.(
+        runner,
+        project,
+        cp,
+        mux && (() => mux.module()),
+        loop && ((topic, payload) => loop.send(topic, payload)),
+      )
+    : undefined;
   const glue = new CircuitGlue(runner, sandbox?.drives);
   const trace: Trace = {
     serial: { text: "", at: [] },

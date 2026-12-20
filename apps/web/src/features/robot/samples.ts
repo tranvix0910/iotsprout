@@ -10,6 +10,7 @@ import { LEGGED_EXAMPLES } from "./leggedSamples";
 import { WATER_EXAMPLES } from "./waterSamples";
 import { AIRCRAFT_EXAMPLES } from "./aircraftSamples";
 import { MACHINE_EXAMPLES } from "./machineSamples";
+import { ADVANCED_EXAMPLES } from "./advancedSamples";
 import { COMPETITION_EXAMPLES } from "./competitionSamples";
 import { SPECIAL_ROBOT_EXAMPLES } from "./specialRobotSamples";
 
@@ -334,6 +335,7 @@ export const ROBOT_EXAMPLES: RobotExample[] = [
   ...AIRCRAFT_EXAMPLES,
   ...WATER_EXAMPLES,
   ...MACHINE_EXAMPLES,
+  ...ADVANCED_EXAMPLES,
   ...COMPETITION_EXAMPLES,
   ...SPECIAL_ROBOT_EXAMPLES,
 ];

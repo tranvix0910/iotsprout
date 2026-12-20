@@ -1,0 +1,390 @@
+{
+  "about": "Steers away from the lane centre: the first error grows instead of shrinking, and the car leaves the lane.",
+  "expect": "fail",
+  "failing": ["The car stays in the middle of the lane for more than a lap"],
+  "reasonIncludes": [],
+  "warnings": [],
+  "project": {
+    "version": 1,
+    "board": "arduino-uno",
+    "parts": [
+      {
+        "id": "uno",
+        "type": "arduino-uno",
+        "x": 0,
+        "y": 200,
+        "rotation": 0,
+        "props": {}
+      },
+      {
+        "id": "l298n1",
+        "type": "l298n",
+        "x": 230,
+        "y": 0,
+        "rotation": 0,
+        "props": {
+          "enaJumper": false,
+          "enbJumper": false
+        }
+      }
+    ],
+    "wires": [
+      {
+        "id": "w1",
+        "from": {
+          "part": "l298n1",
+          "pin": "ENA"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "9"
+        },
+        "color": "green",
+        "points": []
+      },
+      {
+        "id": "w2",
+        "from": {
+          "part": "l298n1",
+          "pin": "IN1"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "8"
+        },
+        "color": "blue",
+        "points": []
+      },
+      {
+        "id": "w3",
+        "from": {
+          "part": "l298n1",
+          "pin": "IN2"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "7"
+        },
+        "color": "orange",
+        "points": []
+      },
+      {
+        "id": "w4",
+        "from": {
+          "part": "l298n1",
+          "pin": "IN3"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "5"
+        },
+        "color": "yellow",
+        "points": []
+      },
+      {
+        "id": "w5",
+        "from": {
+          "part": "l298n1",
+          "pin": "IN4"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "4"
+        },
+        "color": "white",
+        "points": []
+      },
+      {
+        "id": "w6",
+        "from": {
+          "part": "l298n1",
+          "pin": "ENB"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "3"
+        },
+        "color": "purple",
+        "points": []
+      },
+      {
+        "id": "w7",
+        "from": {
+          "part": "l298n1",
+          "pin": "12V"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "VIN"
+        },
+        "color": "red",
+        "points": []
+      },
+      {
+        "id": "w8",
+        "from": {
+          "part": "l298n1",
+          "pin": "GND"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "GND.2"
+        },
+        "color": "black",
+        "points": []
+      }
+    ],
+    "code": "// Lane keeping with a camera (A9). The camera on the mast sees the floor ahead as a 32 × 24\n// greyscale picture, 10 a second. An Uno cannot take a picture itself (2 KB of RAM, no camera\n// bus), so the simulator sends each picture over MQTT on \"camera/cam1\": 8 messages of 3 rows,\n// each one byte for the first row's number, one for the frame number, then 3 × 32 pixels.\n// The sketch keeps no picture: it reads the rows it needs as they arrive.\n#include <IoTSproutMQTT.h>\nconst int ENA = 9, IN1 = 8, IN2 = 7, IN3 = 5, IN4 = 4, ENB = 3;\n\n// Speeds -255..255 for each side; a negative speed turns that side backward.\nvoid drive(int left, int right) {\n  left = constrain(left, -255, 255);\n  right = constrain(right, -255, 255);\n  digitalWrite(IN1, left >= 0 ? HIGH : LOW);\n  digitalWrite(IN2, left >= 0 ? LOW : HIGH);\n  digitalWrite(IN3, right >= 0 ? HIGH : LOW);\n  digitalWrite(IN4, right >= 0 ? LOW : HIGH);\n  analogWrite(ENA, abs(left));\n  analogWrite(ENB, abs(right));\n}\n\nvoid driverPins() {\n  int outs[] = {ENA, IN1, IN2, IN3, IN4, ENB};\n  for (int p : outs) pinMode(p, OUTPUT);\n}\n\nconst int COLS = 32;\nconst int FIRST = 15, LAST = 22;  // the rows that look at the floor 15–30 cm ahead\nconst int WHITE = 128;            // brighter than this is a lane line (asphalt is about 60)\nconst int BASE = 120;             // cruise duty\nconst float KP = 7;          // duty per pixel of error\n\nIoTSproutMQTT mqtt;\nfloat centre[24];   // lane centre column in each row, -1 if not seen this frame\nfloat halfW[24];    // half the lane width in pixels, per row, learned on the straights\nint seenFrame = -1;\n\n// One row: the line left of the middle is the bright pixels' right edge there, the right line\n// the bright pixels' left edge right of the middle. Both found: the centre is halfway, and\n// the half width is remembered. One found: the centre is that line ± the remembered half width.\nvoid row(int r, const uint8_t* px) {\n  int left = -1, right = -1;\n  for (int c = 0; c < COLS / 2; c++) if (px[c] > WHITE) left = c;\n  for (int c = COLS - 1; c >= COLS / 2; c--) if (px[c] > WHITE) right = c;\n  centre[r] = -1;\n  if (left >= 0 && right >= 0) {\n    centre[r] = (left + right) / 2.0;\n    halfW[r] = (right - left) / 2.0;\n  } else if (left >= 0 && halfW[r] > 0) {\n    centre[r] = left + halfW[r];\n  } else if (right >= 0 && halfW[r] > 0) {\n    centre[r] = right - halfW[r];\n  }\n}\n\n// After the last row of the band: steer by the mean error over the rows that saw the lane.\nvoid steer() {\n  float sum = 0;\n  int n = 0;\n  for (int r = FIRST; r <= LAST; r++)\n    if (centre[r] >= 0) {\n      sum += centre[r] - (COLS - 1) / 2.0;\n      n++;\n    }\n  if (n == 0) return;  // lost the lane: keep the last command\n  float error = sum / n;  // pixels; negative: the lane's centre is to the left\n  int turn = -KP * error;\n  drive(BASE + turn, BASE - turn);\n  static int frames = 0;\n  if (++frames % 10 == 0) {\n    Serial.print(\"error \");\n    Serial.println(error, 1);\n  }\n}\n\nvoid onMessage(const char* topic, const uint8_t* payload, unsigned int length) {\n  if (length < 2 + COLS) return;\n  int first = payload[0];\n  int rows = (length - 2) / COLS;\n  for (int i = 0; i < rows; i++) {\n    int r = first + i;\n    if (r >= FIRST && r <= LAST) row(r, payload + 2 + i * COLS);\n    if (r == LAST) steer();\n  }\n}\n\nvoid setup() {\n  Serial.begin(115200);\n  driverPins();\n  mqtt.begin();\n  while (!mqtt.connected()) delay(10);\n  mqtt.onMessage(onMessage);\n  mqtt.subscribe(\"camera/cam1\");\n  Serial.println(\"lane keeping\");\n  drive(BASE, BASE);  // straight ahead until the first picture\n}\n\nvoid loop() {\n  mqtt.loop();  // often: a picture is 8 messages every 100 ms\n}\n",
+    "robot": {
+      "version": 2,
+      "name": "2WD car with a camera",
+      "bodies": [
+        {
+          "id": "chassis",
+          "at": [0, 0, 0],
+          "parts": [
+            {
+              "id": "plate",
+              "part": "chassis-2wd",
+              "at": [0, 0, 0],
+              "rot": [0, 0, 0]
+            },
+            {
+              "id": "motorL",
+              "part": "motor-tt",
+              "at": [0.04, -0.0128, -0.045],
+              "rot": [0, 0, 0],
+              "link": {
+                "motor": "m1",
+                "driver": "l298n1",
+                "channel": "A"
+              }
+            },
+            {
+              "id": "motorR",
+              "part": "motor-tt",
+              "at": [0.04, -0.0128, 0.045],
+              "rot": [180, 0, 0],
+              "link": {
+                "motor": "m2",
+                "driver": "l298n1",
+                "channel": "B"
+              }
+            },
+            {
+              "id": "caster",
+              "part": "caster-ball",
+              "at": [-0.075, -0.0233, 0],
+              "rot": [0, 0, 0]
+            },
+            {
+              "id": "pack",
+              "part": "battery-aa-4",
+              "at": [-0.045, 0.009, 0],
+              "rot": [0, 0, 0]
+            },
+            {
+              "id": "uno",
+              "part": "board-uno",
+              "at": [0.03, 0.0015, 0],
+              "rot": [0, 0, 0]
+            },
+            {
+              "id": "mast",
+              "part": "mount-camera-tilt",
+              "at": [0.09, 0.012, 0],
+              "rot": [0, 0, 0]
+            },
+            {
+              "id": "camera",
+              "part": "sensor-camera",
+              "at": [0.09, 0.12, 0],
+              "rot": [0, 0, -30]
+            }
+          ],
+          "custom": [],
+          "fixedRotation": false
+        },
+        {
+          "id": "left",
+          "at": [0.0515, -0.0128, -0.075],
+          "parts": [
+            {
+              "id": "wheelL",
+              "part": "wheel-65",
+              "at": [0, 0, 0],
+              "rot": [0, 0, 0]
+            }
+          ],
+          "custom": [],
+          "fixedRotation": false
+        },
+        {
+          "id": "right",
+          "at": [0.0515, -0.0128, 0.075],
+          "parts": [
+            {
+              "id": "wheelR",
+              "part": "wheel-65",
+              "at": [0, 0, 0],
+              "rot": [0, 0, 0]
+            }
+          ],
+          "custom": [],
+          "fixedRotation": false
+        }
+      ],
+      "joints": [
+        {
+          "id": "left",
+          "type": "revolute",
+          "parent": "chassis",
+          "child": "left",
+          "anchor": [0.0515, -0.0128, -0.075],
+          "axis": [0, 0, -1],
+          "drive": {
+            "motor": "motorL",
+            "input": "l298n1:A"
+          }
+        },
+        {
+          "id": "right",
+          "type": "revolute",
+          "parent": "chassis",
+          "child": "right",
+          "anchor": [0.0515, -0.0128, 0.075],
+          "axis": [0, 0, -1],
+          "drive": {
+            "motor": "motorR",
+            "input": "l298n1:B"
+          }
+        }
+      ],
+      "fixed": false,
+      "tools": [],
+      "belts": [],
+      "launchers": [],
+      "suction": [],
+      "cables": [],
+      "muscles": [],
+      "sensors": [
+        {
+          "part": "cam1",
+          "kind": "camera",
+          "position": [0.09, 0.12, 0],
+          "yaw": 0,
+          "pitch": -30,
+          "resolution": [32, 24],
+          "fov": [90, 60],
+          "periodMs": 100,
+          "noise": 1
+        }
+      ],
+      "battery": {
+        "part": "pack"
+      }
+    },
+    "world": {
+      "version": 1,
+      "name": "Lane loop",
+      "floor": {
+        "kind": "flat",
+        "size": [4, 3],
+        "color": "#3a3d42",
+        "friction": 0.9,
+        "lines": [
+          {
+            "points": [
+              [0.9993129640875913, 0.8500015734027351],
+              [1.068281612705645, 0.8432748481411306],
+              [1.1339392013277814, 0.8233578363789503],
+              [1.1944495815568608, 0.7910143643058909],
+              [1.2474873734152916, 0.7474873734152916],
+              [1.291014364305891, 0.6944495815568607],
+              [1.3233578363789504, 0.6339392013277815],
+              [1.3432748481411307, 0.5682816127056449],
+              [1.3500057464498194, 0.4986870255432376],
+              [1.3500057464498194, -0.4986870255432376],
+              [1.3432748481411307, -0.5682816127056448],
+              [1.3233578363789504, -0.6339392013277814],
+              [1.2910143643058907, -0.6944495815568608],
+              [1.2474873734152916, -0.7474873734152917],
+              [1.1944495815568608, -0.7910143643058909],
+              [1.1339392013277814, -0.8233578363789503],
+              [1.0682816127056447, -0.8432748481411306],
+              [0.9993129640875913, -0.8500015734027351],
+              [-0.9993129640875913, -0.8500015734027351],
+              [-1.0682816127056447, -0.8432748481411306],
+              [-1.1339392013277811, -0.8233578363789504],
+              [-1.1944495815568608, -0.7910143643058908],
+              [-1.2474873734152916, -0.7474873734152916],
+              [-1.2910143643058907, -0.6944495815568611],
+              [-1.3233578363789504, -0.6339392013277811],
+              [-1.3432748481411307, -0.5682816127056451],
+              [-1.3500057464498192, -0.49868702554323774],
+              [-1.3500057464498192, 0.49868702554323757],
+              [-1.3432748481411307, 0.5682816127056449],
+              [-1.3233578363789502, 0.6339392013277816],
+              [-1.291014364305891, 0.6944495815568608],
+              [-1.2474873734152918, 0.7474873734152917],
+              [-1.1944495815568608, 0.7910143643058909],
+              [-1.1339392013277814, 0.8233578363789504],
+              [-1.0682816127056451, 0.8432748481411306],
+              [-0.9993129640875913, 0.8500015734027351]
+            ],
+            "closed": true,
+            "width": 0.025,
+            "color": "#f5f5f5"
+          },
+          {
+            "points": [
+              [1.0006870359124087, 1.149998426597265],
+              [1.1268087093104835, 1.1375104322620997],
+              [1.2487442310373082, 1.1005216961323363],
+              [1.3611206514627414, 1.0404552479966545],
+              [1.4596194077712559, 0.9596194077712559],
+              [1.5404552479966545, 0.8611206514627415],
+              [1.6005216961323365, 0.7487442310373084],
+              [1.6375104322620997, 0.6268087093104833],
+              [1.6499942535501806, 0.5013129744567624],
+              [1.6499942535501806, -0.5013129744567624],
+              [1.6375104322620997, -0.6268087093104832],
+              [1.6005216961323365, -0.7487442310373085],
+              [1.5404552479966542, -0.8611206514627416],
+              [1.4596194077712559, -0.9596194077712558],
+              [1.3611206514627414, -1.0404552479966545],
+              [1.2487442310373082, -1.1005216961323365],
+              [1.1268087093104833, -1.1375104322620997],
+              [1.0006870359124087, -1.149998426597265],
+              [-1.0006870359124087, -1.149998426597265],
+              [-1.1268087093104833, -1.1375104322620997],
+              [-1.248744231037308, -1.1005216961323365],
+              [-1.3611206514627414, -1.0404552479966545],
+              [-1.4596194077712559, -0.9596194077712559],
+              [-1.5404552479966542, -0.8611206514627417],
+              [-1.6005216961323365, -0.7487442310373082],
+              [-1.6375104322620997, -0.6268087093104835],
+              [-1.6499942535501808, -0.5013129744567625],
+              [-1.6499942535501808, 0.5013129744567624],
+              [-1.6375104322620997, 0.6268087093104835],
+              [-1.6005216961323363, 0.7487442310373085],
+              [-1.5404552479966545, 0.8611206514627412],
+              [-1.459619407771256, 0.9596194077712558],
+              [-1.3611206514627414, 1.0404552479966545],
+              [-1.2487442310373082, 1.1005216961323365],
+              [-1.1268087093104837, 1.1375104322620997],
+              [-1.0006870359124087, 1.149998426597265]
+            ],
+            "closed": true,
+            "width": 0.025,
+            "color": "#f5f5f5"
+          }
+        ]
+      },
+      "spawn": {
+        "position": [0, 1],
+        "heading": 0
+      }
+    }
+  }
+}

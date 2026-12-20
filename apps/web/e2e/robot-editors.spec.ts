@@ -125,6 +125,8 @@ test.describe("robot builder and world editor", () => {
   });
 
   test("the spec panel warns when thrust-to-weight is below 2", async ({ page }) => {
+    // 22 parts, and each click re-renders the 3D builder: about 5 s a click on CI's software WebGL.
+    test.setTimeout(480_000);
     await newRobot(page);
     await addPart(page, "frame-quad-x-250");
     for (let i = 0; i < 4; i++) await addPart(page, "motor-2205");

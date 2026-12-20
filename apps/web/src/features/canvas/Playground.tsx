@@ -572,6 +572,8 @@ export function Workbench({
                   world={sandbox.world}
                   receivers={receivers}
                   sendInput={sim.input}
+                  cloning={code.includes('"drive/cmd"')}
+                  running={sim.running}
                   code={code}
                 />
               </section>

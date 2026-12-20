@@ -1,0 +1,73 @@
+{
+  "world": {
+    "version": 1,
+    "name": "Crossroads",
+    "floor": {
+      "kind": "flat",
+      "size": [4, 4],
+      "color": "#d6d3d1",
+      "friction": 0.9,
+      "lines": [
+        {
+          "points": [
+            [-0.3, -0.3],
+            [0.3, -0.3],
+            [0.3, 0.3],
+            [-0.3, 0.3]
+          ],
+          "closed": true,
+          "width": 0.02,
+          "color": "#eab308"
+        }
+      ]
+    },
+    "spawn": {
+      "position": [-1.2, 0],
+      "heading": 0
+    },
+    "fleet": [
+      {
+        "position": [0, 1.2],
+        "heading": 90
+      }
+    ],
+    "goals": [
+      {
+        "id": "east",
+        "center": [1.3, 0],
+        "radius": 0.2
+      },
+      {
+        "id": "north",
+        "center": [0, -1.3],
+        "radius": 0.2
+      }
+    ]
+  },
+  "runMs": 14000,
+  "rules": [
+    {
+      "type": "reachZone",
+      "zone": "east",
+      "stay": true,
+      "robot": 0,
+      "label": "Car 0 crosses and reaches the east goal"
+    },
+    {
+      "type": "reachZone",
+      "zone": "north",
+      "stay": true,
+      "robot": 1,
+      "label": "Car 1 crosses and reaches the north goal"
+    },
+    {
+      "type": "robotsApart",
+      "min": 0.25,
+      "label": "The cars are never in the crossing together"
+    },
+    {
+      "type": "noCollision",
+      "label": "Neither car hits anything"
+    }
+  ]
+}

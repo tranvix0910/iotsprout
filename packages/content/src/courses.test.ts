@@ -146,7 +146,11 @@ describe.runIf(COMPILER_URL)("solutions compiled by the live compiler", () => {
           method: "POST",
           // A fresh connection: after a long grade the server has closed the kept-alive one.
           headers: { "content-type": "application/json", connection: "close" },
-          body: JSON.stringify({ code: lesson.solution.code, board: "arduino:avr:uno" }),
+          body: JSON.stringify({
+            code: lesson.solution.code,
+            board:
+              lesson.solution.board === "arduino-mega" ? "arduino:avr:mega" : "arduino:avr:uno",
+          }),
         });
         const out = (await res.json()) as { ok: boolean; hex: string; log: string };
         expect(out.ok, out.log).toBe(true);

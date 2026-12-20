@@ -1,6 +1,7 @@
 import type { Engine, PhysicsFactory } from "@iotsprout/sim-core";
 import { initPhysics } from "./rapier";
-import { createSession, type RobotLoad } from "./session";
+import { createSession, fleetSize, type RobotLoad } from "./session";
+import { cameraPlugin } from "./sensors/camera";
 import type { WorldPlugin } from "./world";
 
 /**
@@ -13,10 +14,14 @@ export type BridgeFactory = (engine: Engine) => WorldPlugin[];
 export function physicsFactory(bridges: BridgeFactory[] = []): PhysicsFactory {
   return {
     init: initPhysics,
-    create: (load, engine) =>
+    fleet: (load) => fleetSize(load as RobotLoad),
+    // Each robot's bridges read its own board (T15.27).
+    // Camera frames (T15.29) go out on the sketch's network, when it has one.
+    create: (load, engine, guests = [], publish) =>
       createSession(
         load as RobotLoad,
-        bridges.flatMap((b) => b(engine)),
+        [...bridges.flatMap((b) => b(engine)), cameraPlugin(publish)],
+        guests.map((g) => [...bridges.flatMap((b) => b(g)), cameraPlugin(publish)]),
       ),
   };
 }

@@ -7,7 +7,9 @@ import {
   AVRTimer,
   AVRTWI,
   AVRUSART,
+  AVREEPROM,
   CPU,
+  EEPROMMemoryBackend,
   avrInstruction,
 } from "avr8js";
 import { UNO, type AvrBoard, type AvrPinDef, type AvrPortName } from "./boards";
@@ -47,6 +49,11 @@ export class AvrRunner<Pin extends string = ArduinoPin> {
   readonly usb: Usb32u4 | undefined;
   readonly adc: AVRADC;
   readonly i2c: I2CBus;
+  /**
+   * The chip's EEPROM (1 KB on the ATmega328P, 4 KB on the Mega), erased (0xFF) at start.
+   * Several robots running one sketch read their robot number from byte 0 (T15.27).
+   */
+  readonly eeprom: EEPROMMemoryBackend;
   private readonly spi: AVRSPI;
   private listeners: PinListener[] = [];
   private portWriteListeners: (() => void)[] = [];
@@ -57,7 +64,11 @@ export class AvrRunner<Pin extends string = ArduinoPin> {
   /** Pins driven from outside (buttons, sensors). Others float. */
   private external = new Map<string, boolean>();
 
-  constructor(program: Uint16Array, board: AvrBoard<Pin> = UNO as unknown as AvrBoard<Pin>) {
+  constructor(
+    /** The firmware it was made with (another board of a fleet runs the same, T15.27). */
+    readonly program: Uint16Array,
+    board: AvrBoard<Pin> = UNO as unknown as AvrBoard<Pin>,
+  ) {
     this.board = board;
     if (program.length * 2 > board.flashBytes)
       throw new Error(`Program is larger than the ${board.id} flash`);
@@ -116,6 +127,9 @@ export class AvrRunner<Pin extends string = ArduinoPin> {
     };
 
     this.i2c = new I2CBus(new AVRTWI(this.cpu, board.twi, CLOCK_HZ));
+    // The EEPROM registers sit at the same addresses on the 328P, the 2560 and the 32U4.
+    this.eeprom = new EEPROMMemoryBackend(board.id === "mega" ? 4096 : 1024);
+    new AVREEPROM(this.cpu, this.eeprom);
 
     this.spi = new AVRSPI(this.cpu, board.spi, CLOCK_HZ);
     this.spi.onByte = (byte) => {

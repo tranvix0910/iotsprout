@@ -271,6 +271,21 @@ export const worldSpec = z.object({
     })
     .default({ position: [0, 0], heading: 0, pitch: 0 }),
   /**
+   * Places of the other robots when several share the sandbox (T15.27): robot 1 starts at
+   * `fleet[0]`, robot 2 at `fleet[1]`… (robot 0 at `spawn`). Same shape as `spawn`.
+   */
+  fleet: z
+    .array(
+      z.object({
+        position: point2,
+        heading: finite,
+        pitch: finite.min(-90).max(90).default(0),
+        elevation: finite.min(0).max(100).optional(),
+      }),
+    )
+    .max(14)
+    .default([]),
+  /**
    * Water (T15.23, T15.24): the surface height above the floor, its current (m/s along x and
    * z), over the whole floor or over `area` ([x, z] corners of a rectangle). Robots in it get
    * buoyancy, water drag, thruster, foil and fin forces (marine.ts).

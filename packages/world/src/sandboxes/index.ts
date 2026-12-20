@@ -16,6 +16,17 @@ import { diveTank, fishTank, lake, pool, sailingLake } from "./water";
 import { airfield, helipad, launchField } from "./airfield";
 import { lineRace, sumoRing } from "./competition";
 import type { WorldSpecInput } from "../worldSpec";
+import { crossroads, laneLoop, lidarRoom, platoonRoad, swarmField } from "./advanced";
+export {
+  CROSSROADS,
+  LIDAR_ROOM,
+  crossroads,
+  laneLoop,
+  laneLoopCentre,
+  lidarRoom,
+  platoonRoad,
+  swarmField,
+} from "./advanced";
 
 export { CIRCUIT, RUNWAY, airfield, helipad, launchField } from "./airfield";
 export { lineTrack } from "./lineTrack";
@@ -60,6 +71,11 @@ export const SANDBOXES: Record<string, () => WorldSpecInput> = {
   "sailing-lake": sailingLake,
   "dive-tank": diveTank,
   "fish-tank": fishTank,
+  "platoon-road": platoonRoad,
+  crossroads,
+  "swarm-field": swarmField,
+  "lidar-room": lidarRoom,
+  "lane-loop": laneLoop,
   airfield: () => airfield(),
   "launch-field": launchField,
   helipad,

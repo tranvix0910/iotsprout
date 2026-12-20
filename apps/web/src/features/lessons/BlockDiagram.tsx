@@ -267,8 +267,11 @@ export function BlockDiagram({ source }: { source: string }) {
 
   return (
     <figure
-      className="my-4 overflow-x-auto rounded-lg border border-stone-800 bg-stone-950/60 p-2"
+      className="my-4 overflow-x-auto rounded-lg border border-stone-800 bg-stone-950/60 p-2 focus-visible:outline-2 focus-visible:outline-sprout"
       data-testid="block-diagram"
+      // Wide diagrams scroll sideways: keyboard users need a focus stop to scroll them.
+      tabIndex={0}
+      aria-label={d.title ?? "Block diagram"}
     >
       <svg
         viewBox={`0 0 ${W} ${H}`}

@@ -14,6 +14,9 @@ export const ROBOT_GROUPS = {
     blurb: "Cars, rovers and robots that roll. Most people's first robot is one of these.",
     physics:
       "A motor turns a wheel; friction where the tyre meets the floor pushes the robot forward. Turning comes from running the wheels at different speeds (differential drive) or from steering the front wheels (Ackermann). Mass, wheel size and motor torque decide how fast it speeds up.",
+    diagram: `title Wheeled robot loop
+row sense:io:"sensors" -> ard:"Arduino sketch" -> drv:"motor driver" -> mot:"DC gear motors" -> bot:plant:"wheels on the floor"
+back bot -> sense "distance, line, wheel turns"`,
   },
   A: {
     title: "Self-driving behaviours",
@@ -21,36 +24,56 @@ export const ROBOT_GROUPS = {
       "The programs that make a wheeled robot drive itself. Each one works on the vehicles above.",
     physics:
       "These are about sensing and deciding, not new mechanics. Sensors measure the world (a line under the robot, the distance to a wall, its own position), and a control loop turns the measurement into motor commands, many times a second.",
+    diagram: `title Sense, decide, act
+row sense:"sensors" -> est:"estimate (line, range, pose)" -> s:sum -> ctl:"control loop" -> drv:"motor driver" -> car:plant:"vehicle"
+row goal:io:"goal"@2
+edge goal -> s
+back car -> sense "the world changes"`,
   },
   L: {
     title: "Legged robots",
     blurb: "Walkers with two, four or six legs, driven by chains of servos.",
     physics:
       "Each leg is a chain of joints that a servo holds at an angle. The robot stays up while its centre of mass is above the area between its feet on the ground; a gait is the order in which feet lift so that stays true.",
+    diagram: `title Gait loop
+row gait:"gait sequencer" -> ik:"leg angles (IK)" -> drv:"servo driver" -> serv:"leg servos" -> legs:plant:"legs and feet"
+back legs -> gait "body tilt (IMU)"`,
   },
   R: {
     title: "Arms and fixed robots",
     blurb: "Robots bolted to a table: arms, plotters, CNC machines, conveyors and balancing rigs.",
     physics:
       "Joints rotate (servos) or slide (steppers on belts and lead screws). Kinematics turns joint angles into the tool's position and back. Gripped objects have mass and are held by friction at the fingers.",
+    diagram: `title Joint control
+row want:io:"target pose" -> ik:"inverse kinematics" -> drv:"servo / stepper driver" -> jnt:"joints" -> tool:plant:"tool tip"
+back tool -> ik "encoders, limit switches"`,
   },
   D: {
     title: "Drones and aircraft",
     blurb: "Multirotors, blimps, helicopters and planes.",
     physics:
       "A spinning propeller pushes air down and the air pushes the propeller up: thrust grows with the square of its speed. A multirotor tilts by giving some rotors more thrust; a wing makes lift as air flows past it at an angle. Gravity never stops, so the control loop must never stop either.",
+    diagram: `title Attitude loop
+row want:io:"stick or setpoint" -> s:sum -> pid:"attitude PID" -> mix:"motor mixer" -> esc:"ESCs + motors" -> air:plant:"airframe"
+back air -> s "IMU attitude"`,
   },
   S: {
     title: "Surface and underwater",
     blurb: "Boats, sailboats, an underwater ROV and a robot fish.",
     physics:
       "Water pushes up with a force equal to the weight of the water the hull moves aside (Archimedes), and pushes back against motion (drag) more strongly the faster you go. Propellers and fins push water back to move forward; a rudder only works while water flows past it.",
+    diagram: `title Boat and ROV loop
+row want:io:"heading, depth" -> s:sum -> ctl:"controller" -> drv:"ESC / servo" -> thr:"prop, rudder, fin" -> hull:plant:"hull in water"
+back hull -> s "compass, GPS, depth"`,
   },
   X: {
     title: "Special robots",
     blurb: "Climbers, a rolling sphere, a snake and assistive robots worn on the body.",
     physics:
       "Each adds one special force: suction that holds a climber to a wall, friction that is low along a snake's body and high sideways, or a human arm's muscle torque that an exoskeleton adds to.",
+    diagram: `title Sensor to special force
+row sense:"sensor (IMU, EMG, pressure)" -> ard:"Arduino sketch" -> drv:"driver" -> act:"pump, motor or servo" -> body:plant:"robot and its special force"
+back body -> sense "measured result"`,
   },
 } as const;
 
@@ -70,6 +93,10 @@ export interface RobotType {
   summary: string;
   /** How it moves: its actuators and mechanism (for behaviours, the sensors it needs). */
   mechanism: string;
+  /** The physics in plain words for this robot; the group's text is used when missing. */
+  physics?: string;
+  /** A ```blocks diagram (packages/content/src/blocks.ts) of its control loop; else the group's. */
+  diagram?: string;
   /** How the 3D simulator models it. */
   simulation: string;
   /** Self-driving behaviours: the algorithm taught. */
@@ -462,6 +489,14 @@ export const ROBOT_TYPES: RobotType[] = [
       "A two-wheeled robot that stands upright by driving its wheels under its centre of mass, like balancing a broom on your hand.",
     mechanism:
       "2 gear motors on a TB6612FNG, an MPU6050 for the tilt and two wheel encoders for speed and position",
+    physics:
+      "An inverted pendulum: gravity tips the tower over faster the further it leans (torque m·g·h·sin θ). The only way to stay up is to drive the wheels under the centre of mass, like moving your hand under a broom. The IMU measures the tilt, a complementary filter blends the gyro and the accelerometer, and a PD loop turns tilt and tilt rate into wheel torque. A slower loop on the wheel encoders stops it rolling away while it balances.",
+    diagram: `title Balance loop with encoder loop
+row imu:"MPU6050 + filter" -> pd:"−(KP·θ + KD·θ̇)" -> s:sum -> drv:"TB6612 + motors" -> bot:plant:"robot"
+row enc:"encoders"@1 -> kv:"KV·v + KX·x"@2
+edge kv -> s
+back bot -> imu "tilt"
+back bot -> enc "wheel turns"`,
     simulation:
       "an inverted pendulum: a 140 mm tower with the battery on top, its centre of mass above the wheel axle; no caster, so it falls unless the sketch balances it",
     boards: "U",
@@ -489,6 +524,11 @@ export const ROBOT_TYPES: RobotType[] = [
       "A robot balancing on a single ball, driven by three omni wheels pressing on the top of the ball.",
     mechanism:
       "3 JGA25 gear motors with omni wheels pressing on a 200 mm ball, 120° apart, on two L298N drivers; an MPU6050 on the deck",
+    physics:
+      "The same inverted pendulum as the self-balancing robot, in two directions at once. The body leans on a ball, and three omni wheels 120° apart roll the ball back under it. Each wheel can only push along its own direction, so the sketch splits the wanted ball motion (x, y and spin) into three wheel speeds, with one balance loop per axis.",
+    diagram: `title Ballbot balance
+row imu:"MPU6050 tilt x, y" -> pd:"balance PD per axis" -> mix:"3-wheel mixer" -> drv:"2 × L298N + motors" -> ball:plant:"body on ball"
+back ball -> imu "tilt"`,
     simulation:
       "the ball is a free body of the robot; the omni wheels' roller model pushes on it (not on the floor), so turning the wheels rolls the ball under the deck",
     boards: "U, M",
@@ -620,6 +660,13 @@ export const ROBOT_TYPES: RobotType[] = [
     summary: "A two-wheel bicycle that stays upright by steering into its fall, as a rider does.",
     mechanism:
       "an N20 gear motor on the rear wheel (TB6612FNG), an MG90S servo on the steering fork and an MPU6050 on the frame",
+    physics:
+      "A bicycle falls sideways like an inverted pendulum, but it cannot move its wheels sideways. It steers instead: turning the front wheel into the lean makes the bike curve, and the curve swings the frame back upright. The faster it rides, the stronger each degree of steering is, so the gains depend on speed.",
+    diagram: `title Steer into the fall
+row imu:"MPU6050 lean" -> pd:"lean PD → steer angle" -> servo:"MG90S steering" -> bike:plant:"bike frame"
+row spd:io:"speed setpoint"@1 -> mot:"N20 rear motor"@2
+edge mot -> bike "speed"
+back bike -> imu "lean"`,
     simulation:
       "a single-track frame on two knife-edge wheels: steering into the lean runs the wheels back under the centre of mass; two skids catch it at 15° of lean",
     boards: "U",
@@ -1273,6 +1320,14 @@ export const ROBOT_TYPES: RobotType[] = [
       "A cart on a rail keeps a free pendulum standing upright: the classic control textbook problem.",
     mechanism:
       "a four-wheel cart on one motor channel, a free rod on a pivot with a 2000-line encoder, and a wheel encoder for the cart's position",
+    physics:
+      "The rod is an inverted pendulum on a pivot. The cart can only push along the rail; accelerating the cart under the rod tips it back up. Two loops run together: a fast one on the rod angle from the pivot encoder, and a slow one on the cart position so it stays between the rail ends.",
+    diagram: `title Pendulum and cart loops
+row enc:"pivot encoder θ" -> pd:"angle PD" -> s:sum -> drv:"motor driver" -> cart:plant:"cart + rod"
+row wenc:"wheel encoder x"@1 -> kx:"position PD"@2
+edge kx -> s
+back cart -> enc "rod angle"
+back cart -> wenc "cart position"`,
     simulation:
       "the cart drives straight between two end walls (standing in for a rail's ends); the rod is a free revolute joint whose angle the pivot encoder counts",
     boards: "U",
@@ -1334,6 +1389,11 @@ export const ROBOT_TYPES: RobotType[] = [
       "Two motors on a bar that pivots on one axis: the safe first step to drone flight control.",
     mechanism:
       'a 400 mm bar on a bearing 300 mm above a stand, a 1104 brushless motor with a 3" prop at each end on its own ESC, an MPU6050 at the pivot',
+    physics:
+      "One axis of a drone on a bearing. The two motors push up at the ends of the bar, and any thrust difference times the arm length is a torque that tips it. A PID on the bar angle sets that difference: a drone's attitude loop, alone and safe on a stand.",
+    diagram: `title Single-axis rig
+row want:io:"wanted angle" -> s:sum -> pid:"PID" -> mix:"base ± difference" -> esc:"2 ESCs + motors" -> bar:plant:"bar on bearing"
+back bar -> s "MPU6050 angle"`,
     simulation:
       "a revolute joint with ±45° stops, per-rotor thrust k_T·ω² and drag torque k_Q·ω² with a 30 ms motor lag, a 5 g trim clip so the bar is never perfectly balanced",
     boards: "U, M, P",
@@ -1361,6 +1421,11 @@ export const ROBOT_TYPES: RobotType[] = [
     summary: "A helium envelope almost as light as air, pushed slowly by small motors.",
     mechanism:
       "2 small brushless motors on a tube a servo tilts (up to climb, forward to fly), steered by running one faster",
+    physics:
+      "The helium weighs less than the air it pushes aside, so buoyancy carries almost all the weight (lift = (ρ_air − ρ_helium)·g·V). The motors only push it around, and slowly: drag on the big envelope grows with the square of speed, and the blimp takes a long time to speed up or stop. Cut thrust before the target.",
+    diagram: `title Blimp control
+row want:io:"height, heading" -> s:sum -> ctl:"PD controller" -> mix:"tilt servo + motor mix" -> mot:"2 motors" -> env:plant:"envelope"
+back env -> s "altitude, compass"`,
     simulation:
       "the envelope model lifts (ρ_air − ρ_gas)·g·V at the bag's centre and damps turning with slender-body cross-flow drag; body drag sets the slow cruise; the low gondola makes it right itself",
     boards: "U, M, P",
@@ -1389,6 +1454,12 @@ export const ROBOT_TYPES: RobotType[] = [
     summary:
       "Four motors and propellers in an X or + frame. It tilts by speeding up some rotors and slowing others.",
     mechanism: "4 motors + ESCs, MPU6050",
+    physics:
+      "Each propeller pushes air down and gets thrust k_T·ω². When the four thrusts add up to the weight, it hovers. To tilt forward, the back pair spins up and the front pair slows. To yaw, the clockwise pair spins up against the counter-clockwise pair, because each prop's drag twists the frame the other way. A fast rate loop on the gyro, inside an angle loop, keeps the frame level hundreds of times a second.",
+    diagram: `title Cascaded angle and rate control
+row want:io:"stick angle" -> s1:sum -> ka:"angle P" -> s2:sum -> kr:"rate PID" -> mix:"X mixer" -> esc:"4 ESCs + motors" -> quad:plant:"frame"
+back quad -> s2 "gyro rate"
+back quad -> s1 "angle (filter)"`,
     simulation:
       "per-rotor thrust k_T·ω² with advance ratio and ground effect, yaw torque k_Q·ω², 50 ms motor lag, rotor drag, battery sag under load; the starter is a 450 X quad on a Nano",
     boards: "U, M, P",
@@ -1420,6 +1491,11 @@ export const ROBOT_TYPES: RobotType[] = [
     summary:
       "A quadcopter with a barometer, a downward rangefinder and GPS so it can hold its height and position by itself.",
     mechanism: "D3 + BMP280 + downward VL53L0X + GPS",
+    physics:
+      "Altitude and position hold wrap more loops around the quadcopter's attitude loop. The height from the ToF sensor feeds a throttle loop. The GPS position feeds a loop that asks for a tilt, because tilting is the only way a quad moves sideways. Each outer loop runs slower than the one inside it.",
+    diagram: `title Position hold around the attitude loop
+row want:io:"hold point" -> s:sum -> pos:"position PID → tilt" -> att:"attitude loop" -> mix:"mixer + ESCs" -> quad:plant:"quad"
+back quad -> s "GPS, ToF height"`,
     simulation:
       "ground effect near the floor, steady wind with seeded gusts, body drag; altitude from the laser or the barometer fused with the accelerometer, position from GPS fused with the tilt",
     boards: "U, M, P",
@@ -1450,6 +1526,14 @@ export const ROBOT_TYPES: RobotType[] = [
     wave: "E",
     summary: "Three rotors; a servo tilts the tail motor so the thrust can turn the drone.",
     mechanism: "3 motors + servo tilting the tail motor",
+    physics:
+      "Three rotors lift, but three props cannot cancel each other's twist. The tail motor sits on a servo: tilting it points part of its thrust sideways, which yaws the frame and cancels that twist. Roll and pitch come from the three motor speeds, as on a quad.",
+    diagram: `title Tricopter mixing
+row imu:"MPU6050" -> pid:"roll, pitch, yaw PID" -> mix:"tri mixer" -> mot:"3 ESCs + motors" -> frame:plant:"frame"
+row servo:"tail tilt servo"@3
+edge mix -> servo "yaw"
+edge servo -> frame
+back frame -> imu "attitude"`,
     simulation:
       "the quad's rotor model on three rotors; the tail rotor sits on a servo joint, so tilting it points part of its thrust sideways, which yaws the frame and cancels the three props' unbalanced twist",
     boards: "U, M, P",
@@ -1478,6 +1562,12 @@ export const ROBOT_TYPES: RobotType[] = [
     wave: "E",
     summary: "Six or eight rotors: more lift, and it can still land if one motor fails.",
     mechanism: "6–8 motors",
+    physics:
+      "Six or eight rotors share the weight, so each works less hard and the frame can lose one. When a motor stops, the controller sees the tilt it causes, cuts the opposite motor too so the thrust stays balanced, and the four that are left carry it down.",
+    diagram: `title Hexacopter with motor-out
+row imu:"MPU6050" -> pid:"attitude PID" -> mix:"hex mixer" -> mot:"6 ESCs + motors" -> frame:plant:"frame"
+back frame -> imu "attitude"
+note mix "a failed motor and its opposite are cut"`,
     simulation:
       "six rotors with the quad's rotor model, a scripted failure that stops one motor in flight; the controller finds it from the tilt, cuts it and its opposite, and lands on four",
     boards: "U, M, P",
@@ -1507,6 +1597,11 @@ export const ROBOT_TYPES: RobotType[] = [
     summary: "Two counter-rotating propellers on one axis; tilt servos steer it.",
     mechanism:
       "2 counter-rotating propellers; the lower motor hangs on a two-servo gimbal (thrust vectoring)",
+    physics:
+      "Two props on one axis spin opposite ways, so their drag torques cancel at the right speed ratio, and a speed difference yaws the body. The lower motor hangs on a two-servo gimbal: tilting it points the thrust away from the centre of mass, which leans the body.",
+    diagram: `title Coaxial control
+row imu:"MPU6050" -> pid:"attitude PID" -> mix:"speed difference + gimbal" -> act:"2 motors + 2 servos" -> body:plant:"body"
+back body -> imu "attitude"`,
     simulation:
       "two coaxial rotors whose drag torques must balance to stop the body spinning (the speed difference yaws it); tilting the lower rotor off the centre of mass leans the body",
     boards: "U, M, P",
@@ -1536,6 +1631,11 @@ export const ROBOT_TYPES: RobotType[] = [
     summary:
       "One main rotor for lift and a tail rotor against the spin; collective and cyclic pitch control it.",
     mechanism: "main rotor + tail rotor + servos",
+    physics:
+      "The main rotor makes lift from the blades' pitch (collective) and tilts its disc with cyclic pitch to move. Its drag twists the body the other way, and the tail rotor pushes sideways to stop the spin. A gyro loop on the tail holds the heading.",
+    diagram: `title Helicopter control
+row imu:"MPU6050" -> pid:"attitude + heading PID" -> mix:"swash mixer" -> serv:"swash servos + tail" -> heli:plant:"rotor disc + body"
+back heli -> imu "attitude, yaw rate"`,
     simulation:
       "blade element momentum theory for the main and tail rotors (thrust from collective, head speed and inflow, lower in a climb, higher in forward flight), a disc that follows the cyclic with the flapping time constant, hub springs, and the main rotor's torque twisting the body against the tail rotor's push",
     boards: "U, M, P",
@@ -1565,6 +1665,13 @@ export const ROBOT_TYPES: RobotType[] = [
     summary:
       "An aeroplane: the wing makes lift as it moves, and servos move the aileron, elevator and rudder.",
     mechanism: "1 motor + aileron, elevator, rudder servos",
+    physics:
+      "A wing makes lift as air flows past it at an angle: lift = ½·ρ·v²·S·C_L, so it only flies above a minimum speed and stalls past about 15°. The ailerons roll it, the elevator pitches it and the rudder yaws it, by changing the airflow at the wing tips and the tail. The motor only pushes it forward.",
+    diagram: `title Fixed-wing control
+row imu:"IMU + airspeed" -> pid:"roll, pitch, yaw loops" -> serv:"surface servos" -> surf:"aileron, elevator, rudder" -> plane:plant:"airframe in airflow"
+row thr:io:"throttle"@2 -> mot:"motor + prop"@3
+edge mot -> plane "thrust"
+back plane -> imu "attitude, speed"`,
     simulation:
       "every wing cut into strips, each with its own angle of attack from its own airflow: lifting-line lift slope, induced and profile drag, a stall past 15° that blends to a flat plate, flap effectiveness from thin-airfoil theory for the ailerons, elevator and rudder; wheels on free axles for the take-off roll and landing",
     boards: "U, M, P",
@@ -1600,6 +1707,11 @@ export const ROBOT_TYPES: RobotType[] = [
     wave: "E",
     summary: "A tailless wing steered by two elevons that mix pitch and roll.",
     mechanism: "1 motor + 2 elevon servos",
+    physics:
+      "With no tail, the wing itself must be stable: the sweep and the twisted-down tips behind the centre of mass act like a tail. Two elevons do both jobs. Moving together they pitch it, moving opposite ways they roll it, so each servo gets pitch + roll or pitch − roll.",
+    diagram: `title Elevon mixing
+row imu:"IMU" -> pid:"pitch, roll loops" -> mix:"elevon mixer (p ± r)" -> serv:"2 elevon servos" -> wing:plant:"wing"
+back wing -> imu "attitude"`,
     simulation:
       "the D9 wing model on a swept tailless wing: the washed-out tips behind the centre of mass keep it stable, and two elevons each take the sum of the pitch and roll commands; hand-launched at 10 m/s",
     boards: "U, M, P",
@@ -1630,6 +1742,14 @@ export const ROBOT_TYPES: RobotType[] = [
     summary:
       "Takes off like a quadcopter, then a pusher motor and wing take over for fast forward flight.",
     mechanism: "quad + forward pusher motor + wing",
+    physics:
+      "Two aircraft in one. It hovers as a quad, then a pusher speeds it up. As the airspeed grows the wing lifts more (lift grows with v²) and the quad's share of the weight falls, until the lift motors stop. The transition is the hard part: the controller blends the two.",
+    diagram: `title Hover to wing-borne flight
+row imu:"IMU + airspeed" -> blend:"transition blend" -> quad:"quad mixer + lift motors" -> vtol:plant:"airframe"
+row plane:"wing loops + pusher"@2
+edge blend -> plane
+edge plane -> vtol
+back vtol -> imu "attitude, airspeed"`,
     simulation:
       "the D3 rotor model on four lift motors and a pusher, the D9 wing model on the wing and tail: the quad hovers, the pusher accelerates it, the quad's share of the weight falls as the airspeed builds and the lift motors stop once the wing carries it",
     boards: "U, M, P",
@@ -1663,6 +1783,14 @@ export const ROBOT_TYPES: RobotType[] = [
     wave: "E",
     summary: "A position-hold drone with a servo that drops a parcel on a target.",
     mechanism: "D4 + payload release servo",
+    physics:
+      "A position-hold quad carrying a parcel. The parcel adds weight, so the hover throttle rises; when the hook servo opens, the weight is gone at once and the height loop must catch the jump. The parcel falls with the drone's speed, so release it over the target, not after it.",
+    diagram: `title Drop on target
+row gps:"GPS + ToF" -> nav:"position hold" -> att:"attitude + mixer" -> quad:plant:"quad + parcel"
+row hook:"hook servo"@2
+edge nav -> hook "over target"
+edge hook -> quad "release"
+back quad -> gps "position"`,
     simulation:
       "the 100 g parcel is its own body on a fixed joint that is removed when the hook servo's pulse passes 1900 µs; it then falls with the drone's speed",
     boards: "U, M, P",
@@ -1694,6 +1822,11 @@ export const ROBOT_TYPES: RobotType[] = [
     wave: "F",
     summary: "Several quadcopters that fly in formation and avoid each other, talking over MQTT.",
     mechanism: "several D3 + MQTT",
+    physics:
+      "Each drone is a position-hold quad. A follower aims at the leader's position plus its own offset, and adds the leader's velocity as feedforward so it keeps up without lag. MQTT carries the positions, so network delay is part of the loop.",
+    diagram: `title Formation follower
+row lead:io:"leader pose (MQTT)" -> s:sum -> pos:"position PID + feedforward" -> att:"attitude + mixer" -> quad:plant:"follower quad"
+back quad -> s "own GPS"`,
     simulation:
       "three 450 quads in one physics world, one Nano each, GPS and ToF altitude; drone 0 flies two waypoints and shares its position and velocity over MQTT",
     algorithm:

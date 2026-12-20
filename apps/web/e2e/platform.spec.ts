@@ -76,9 +76,7 @@ test.describe("search (no account needed)", () => {
     await box.press("Enter");
     await expect(page).toHaveURL(/\/courses\/arduino-basics\/09-servo/);
     // The lesson page has its own header; wait for it, or the shortcut reaches the old one.
-    await expect(
-      page.getByRole("heading", { level: 1, name: "Arduino Basics: Servo" }),
-    ).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Servo", exact: true })).toBeVisible();
 
     // Enter with nothing picked opens the results page.
     await openSearch();

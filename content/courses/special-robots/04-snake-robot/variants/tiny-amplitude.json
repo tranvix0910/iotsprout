@@ -1,0 +1,721 @@
+{
+  "about": "Bends each joint only 5°: the wave is too shallow to push on the ground.",
+  "expect": "fail",
+  "failing": ["The snake slithers 1 m forward"],
+  "reasonIncludes": [],
+  "warnings": [],
+  "project": {
+    "version": 1,
+    "board": "arduino-uno",
+    "parts": [
+      {
+        "id": "uno",
+        "type": "arduino-uno",
+        "x": 0,
+        "y": 260,
+        "rotation": 0,
+        "props": {}
+      },
+      {
+        "id": "pca1",
+        "type": "pca9685",
+        "x": 300,
+        "y": 300,
+        "rotation": 0,
+        "props": {}
+      },
+      {
+        "id": "servo1",
+        "type": "servo",
+        "x": 560,
+        "y": -90,
+        "rotation": 0,
+        "props": {}
+      },
+      {
+        "id": "servo2",
+        "type": "servo",
+        "x": 750,
+        "y": -90,
+        "rotation": 0,
+        "props": {}
+      },
+      {
+        "id": "servo3",
+        "type": "servo",
+        "x": 940,
+        "y": -90,
+        "rotation": 0,
+        "props": {}
+      },
+      {
+        "id": "servo4",
+        "type": "servo",
+        "x": 1130,
+        "y": -90,
+        "rotation": 0,
+        "props": {}
+      },
+      {
+        "id": "servo5",
+        "type": "servo",
+        "x": 560,
+        "y": 40,
+        "rotation": 0,
+        "props": {}
+      },
+      {
+        "id": "servo6",
+        "type": "servo",
+        "x": 750,
+        "y": 40,
+        "rotation": 0,
+        "props": {}
+      },
+      {
+        "id": "servo7",
+        "type": "servo",
+        "x": 940,
+        "y": 40,
+        "rotation": 0,
+        "props": {}
+      }
+    ],
+    "wires": [
+      {
+        "id": "w1",
+        "from": {
+          "part": "pca1",
+          "pin": "VCC"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "5V"
+        },
+        "color": "red",
+        "points": []
+      },
+      {
+        "id": "w2",
+        "from": {
+          "part": "pca1",
+          "pin": "GND"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "GND.1"
+        },
+        "color": "black",
+        "points": []
+      },
+      {
+        "id": "w3",
+        "from": {
+          "part": "pca1",
+          "pin": "SDA"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "A4"
+        },
+        "color": "blue",
+        "points": []
+      },
+      {
+        "id": "w4",
+        "from": {
+          "part": "pca1",
+          "pin": "SCL"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "A5"
+        },
+        "color": "yellow",
+        "points": []
+      },
+      {
+        "id": "w5",
+        "from": {
+          "part": "pca1",
+          "pin": "V+"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "VIN"
+        },
+        "color": "orange",
+        "points": []
+      },
+      {
+        "id": "w6",
+        "from": {
+          "part": "servo1",
+          "pin": "PWM"
+        },
+        "to": {
+          "part": "pca1",
+          "pin": "PWM0"
+        },
+        "color": "green",
+        "points": []
+      },
+      {
+        "id": "w7",
+        "from": {
+          "part": "servo1",
+          "pin": "V+"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "VIN"
+        },
+        "color": "red",
+        "points": []
+      },
+      {
+        "id": "w8",
+        "from": {
+          "part": "servo1",
+          "pin": "GND"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "GND.2"
+        },
+        "color": "black",
+        "points": []
+      },
+      {
+        "id": "w9",
+        "from": {
+          "part": "servo2",
+          "pin": "PWM"
+        },
+        "to": {
+          "part": "pca1",
+          "pin": "PWM1"
+        },
+        "color": "green",
+        "points": []
+      },
+      {
+        "id": "w10",
+        "from": {
+          "part": "servo2",
+          "pin": "V+"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "VIN"
+        },
+        "color": "red",
+        "points": []
+      },
+      {
+        "id": "w11",
+        "from": {
+          "part": "servo2",
+          "pin": "GND"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "GND.2"
+        },
+        "color": "black",
+        "points": []
+      },
+      {
+        "id": "w12",
+        "from": {
+          "part": "servo3",
+          "pin": "PWM"
+        },
+        "to": {
+          "part": "pca1",
+          "pin": "PWM2"
+        },
+        "color": "green",
+        "points": []
+      },
+      {
+        "id": "w13",
+        "from": {
+          "part": "servo3",
+          "pin": "V+"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "VIN"
+        },
+        "color": "red",
+        "points": []
+      },
+      {
+        "id": "w14",
+        "from": {
+          "part": "servo3",
+          "pin": "GND"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "GND.2"
+        },
+        "color": "black",
+        "points": []
+      },
+      {
+        "id": "w15",
+        "from": {
+          "part": "servo4",
+          "pin": "PWM"
+        },
+        "to": {
+          "part": "pca1",
+          "pin": "PWM3"
+        },
+        "color": "green",
+        "points": []
+      },
+      {
+        "id": "w16",
+        "from": {
+          "part": "servo4",
+          "pin": "V+"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "VIN"
+        },
+        "color": "red",
+        "points": []
+      },
+      {
+        "id": "w17",
+        "from": {
+          "part": "servo4",
+          "pin": "GND"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "GND.2"
+        },
+        "color": "black",
+        "points": []
+      },
+      {
+        "id": "w18",
+        "from": {
+          "part": "servo5",
+          "pin": "PWM"
+        },
+        "to": {
+          "part": "pca1",
+          "pin": "PWM4"
+        },
+        "color": "green",
+        "points": []
+      },
+      {
+        "id": "w19",
+        "from": {
+          "part": "servo5",
+          "pin": "V+"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "VIN"
+        },
+        "color": "red",
+        "points": []
+      },
+      {
+        "id": "w20",
+        "from": {
+          "part": "servo5",
+          "pin": "GND"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "GND.2"
+        },
+        "color": "black",
+        "points": []
+      },
+      {
+        "id": "w21",
+        "from": {
+          "part": "servo6",
+          "pin": "PWM"
+        },
+        "to": {
+          "part": "pca1",
+          "pin": "PWM5"
+        },
+        "color": "green",
+        "points": []
+      },
+      {
+        "id": "w22",
+        "from": {
+          "part": "servo6",
+          "pin": "V+"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "VIN"
+        },
+        "color": "red",
+        "points": []
+      },
+      {
+        "id": "w23",
+        "from": {
+          "part": "servo6",
+          "pin": "GND"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "GND.2"
+        },
+        "color": "black",
+        "points": []
+      },
+      {
+        "id": "w24",
+        "from": {
+          "part": "servo7",
+          "pin": "PWM"
+        },
+        "to": {
+          "part": "pca1",
+          "pin": "PWM6"
+        },
+        "color": "green",
+        "points": []
+      },
+      {
+        "id": "w25",
+        "from": {
+          "part": "servo7",
+          "pin": "V+"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "VIN"
+        },
+        "color": "red",
+        "points": []
+      },
+      {
+        "id": "w26",
+        "from": {
+          "part": "servo7",
+          "pin": "GND"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "GND.2"
+        },
+        "color": "black",
+        "points": []
+      }
+    ],
+    "code": "// Snake robot: 7 SG90 servos on a PCA9685 (channels 0-6, head first) bend 8 segments.\n// Serpentine gait: each joint follows the same sine wave, a little later than the joint in\n// front, so a wave of bends travels from head to tail. The skids slide easily along the body\n// and grip sideways, so the wave pushes the snake forward.\n#include <Wire.h>\n\n// --- PCA9685 servo driver at I2C address 0x40, written register by register ---\nconst uint8_t PCA = 0x40;\n\nvoid pcaWrite(uint8_t reg, uint8_t v) {\n  Wire.beginTransmission(PCA);\n  Wire.write(reg);\n  Wire.write(v);\n  Wire.endTransmission();\n}\n\nvoid pcaBegin() {\n  Wire.begin();\n  pcaWrite(0x00, 0x10);  // MODE1: sleep, so the prescaler can be set\n  pcaWrite(0xFE, 121);   // PRE_SCALE: 25 MHz / (4096 * 50 Hz) - 1 = 121\n  pcaWrite(0x00, 0x20);  // wake up, auto-increment on\n  delay(1);              // the oscillator needs 500 us to start\n}\n\n// Servo angle 0-180 degrees to a pulse of 544-2400 us (as Servo.h), on channel ch.\nvoid servoAngle(uint8_t ch, float deg) {\n  deg = constrain(deg, 0, 180);\n  uint16_t us = 544 + deg * (2400 - 544) / 180.0;\n  uint16_t off = (uint32_t)us * 4096 / 20000;  // 4096 counts per 20 ms period\n  Wire.beginTransmission(PCA);\n  Wire.write(0x06 + 4 * ch);  // LEDn_ON_L; ON = 0, OFF = the pulse length\n  Wire.write(0);\n  Wire.write(0);\n  Wire.write(off & 0xFF);\n  Wire.write(off >> 8);\n  Wire.endTransmission();\n}\n\nconst int JOINTS = 7;\nconst float AMPLITUDE = 5;   // degrees each joint swings either side\nconst float FREQ = 0.8;       // waves per second\nconst float LAG = 0.9;        // phase between neighbouring joints, radians\nconst unsigned long RUN_MS = 12000;\n\nvoid setup() {\n  Serial.begin(115200);\n  pcaBegin();\n  for (int i = 0; i < JOINTS; i++) servoAngle(i, 90);\n  delay(300);\n  Serial.println(\"slither\");\n}\n\nvoid loop() {\n  unsigned long t = millis();\n  if (t > RUN_MS) {\n    for (int i = 0; i < JOINTS; i++) servoAngle(i, 90);\n    Serial.println(\"done\");\n    while (true) delay(1000);\n  }\n  float s = t / 1000.0;\n  for (int i = 0; i < JOINTS; i++)\n    servoAngle(i, 90 + AMPLITUDE * sin(2 * PI * FREQ * s - i * LAG));\n  delay(20);\n}\n",
+    "robot": {
+      "version": 2,
+      "name": "Snake robot",
+      "bodies": [
+        {
+          "id": "head",
+          "at": [0, 0, 0],
+          "parts": [
+            {
+              "id": "seg0",
+              "part": "segment-snake",
+              "at": [-0.025, 0, 0],
+              "rot": [0, 0, 0]
+            },
+            {
+              "id": "servo0",
+              "part": "servo-sg90",
+              "at": [-0.012, 0.004, 0],
+              "rot": [0, 0, 0]
+            },
+            {
+              "id": "pca",
+              "part": "driver-pca9685",
+              "at": [0, 0.015, 0],
+              "rot": [0, 90, 0]
+            }
+          ],
+          "custom": [],
+          "fixedRotation": false
+        },
+        {
+          "id": "s1",
+          "at": [-0.05, 0, 0],
+          "parts": [
+            {
+              "id": "seg1",
+              "part": "segment-snake",
+              "at": [-0.025, 0, 0],
+              "rot": [0, 0, 0]
+            },
+            {
+              "id": "servo1",
+              "part": "servo-sg90",
+              "at": [-0.012, 0.004, 0],
+              "rot": [0, 0, 0]
+            }
+          ],
+          "custom": [],
+          "fixedRotation": false
+        },
+        {
+          "id": "s2",
+          "at": [-0.1, 0, 0],
+          "parts": [
+            {
+              "id": "seg2",
+              "part": "segment-snake",
+              "at": [-0.025, 0, 0],
+              "rot": [0, 0, 0]
+            },
+            {
+              "id": "servo2",
+              "part": "servo-sg90",
+              "at": [-0.012, 0.004, 0],
+              "rot": [0, 0, 0]
+            },
+            {
+              "id": "uno",
+              "part": "board-uno",
+              "at": [0, 0.015, 0],
+              "rot": [0, 90, 0]
+            }
+          ],
+          "custom": [],
+          "fixedRotation": false
+        },
+        {
+          "id": "s3",
+          "at": [-0.15000000000000002, 0, 0],
+          "parts": [
+            {
+              "id": "seg3",
+              "part": "segment-snake",
+              "at": [-0.025, 0, 0],
+              "rot": [0, 0, 0]
+            },
+            {
+              "id": "servo3",
+              "part": "servo-sg90",
+              "at": [-0.012, 0.004, 0],
+              "rot": [0, 0, 0]
+            }
+          ],
+          "custom": [],
+          "fixedRotation": false
+        },
+        {
+          "id": "s4",
+          "at": [-0.2, 0, 0],
+          "parts": [
+            {
+              "id": "seg4",
+              "part": "segment-snake",
+              "at": [-0.025, 0, 0],
+              "rot": [0, 0, 0]
+            },
+            {
+              "id": "servo4",
+              "part": "servo-sg90",
+              "at": [-0.012, 0.004, 0],
+              "rot": [0, 0, 0]
+            },
+            {
+              "id": "pack",
+              "part": "battery-lipo-2s-1000",
+              "at": [0, 0.022, 0],
+              "rot": [0, 0, 0]
+            }
+          ],
+          "custom": [],
+          "fixedRotation": false
+        },
+        {
+          "id": "s5",
+          "at": [-0.25, 0, 0],
+          "parts": [
+            {
+              "id": "seg5",
+              "part": "segment-snake",
+              "at": [-0.025, 0, 0],
+              "rot": [0, 0, 0]
+            },
+            {
+              "id": "servo5",
+              "part": "servo-sg90",
+              "at": [-0.012, 0.004, 0],
+              "rot": [0, 0, 0]
+            }
+          ],
+          "custom": [],
+          "fixedRotation": false
+        },
+        {
+          "id": "s6",
+          "at": [-0.30000000000000004, 0, 0],
+          "parts": [
+            {
+              "id": "seg6",
+              "part": "segment-snake",
+              "at": [-0.025, 0, 0],
+              "rot": [0, 0, 0]
+            },
+            {
+              "id": "servo6",
+              "part": "servo-sg90",
+              "at": [-0.012, 0.004, 0],
+              "rot": [0, 0, 0]
+            }
+          ],
+          "custom": [],
+          "fixedRotation": false
+        },
+        {
+          "id": "s7",
+          "at": [-0.35000000000000003, 0, 0],
+          "parts": [
+            {
+              "id": "seg7",
+              "part": "segment-snake",
+              "at": [-0.025, 0, 0],
+              "rot": [0, 0, 0]
+            }
+          ],
+          "custom": [],
+          "fixedRotation": false
+        }
+      ],
+      "joints": [
+        {
+          "id": "j0",
+          "type": "revolute",
+          "parent": "head",
+          "child": "s1",
+          "anchor": [-0.025, 0, 0],
+          "axis": [0, 1, 0],
+          "drive": {
+            "motor": "servo0",
+            "input": "pca1:0"
+          }
+        },
+        {
+          "id": "j1",
+          "type": "revolute",
+          "parent": "s1",
+          "child": "s2",
+          "anchor": [-0.07500000000000001, 0, 0],
+          "axis": [0, 1, 0],
+          "drive": {
+            "motor": "servo1",
+            "input": "pca1:1"
+          }
+        },
+        {
+          "id": "j2",
+          "type": "revolute",
+          "parent": "s2",
+          "child": "s3",
+          "anchor": [-0.12500000000000003, 0, 0],
+          "axis": [0, 1, 0],
+          "drive": {
+            "motor": "servo2",
+            "input": "pca1:2"
+          }
+        },
+        {
+          "id": "j3",
+          "type": "revolute",
+          "parent": "s3",
+          "child": "s4",
+          "anchor": [-0.17500000000000002, 0, 0],
+          "axis": [0, 1, 0],
+          "drive": {
+            "motor": "servo3",
+            "input": "pca1:3"
+          }
+        },
+        {
+          "id": "j4",
+          "type": "revolute",
+          "parent": "s4",
+          "child": "s5",
+          "anchor": [-0.225, 0, 0],
+          "axis": [0, 1, 0],
+          "drive": {
+            "motor": "servo4",
+            "input": "pca1:4"
+          }
+        },
+        {
+          "id": "j5",
+          "type": "revolute",
+          "parent": "s5",
+          "child": "s6",
+          "anchor": [-0.275, 0, 0],
+          "axis": [0, 1, 0],
+          "drive": {
+            "motor": "servo5",
+            "input": "pca1:5"
+          }
+        },
+        {
+          "id": "j6",
+          "type": "revolute",
+          "parent": "s6",
+          "child": "s7",
+          "anchor": [-0.325, 0, 0],
+          "axis": [0, 1, 0],
+          "drive": {
+            "motor": "servo6",
+            "input": "pca1:6"
+          }
+        }
+      ],
+      "fixed": false,
+      "tools": [],
+      "belts": [],
+      "launchers": [],
+      "suction": [],
+      "cables": [],
+      "muscles": [],
+      "sensors": [],
+      "battery": {
+        "part": "pack"
+      }
+    },
+    "world": {
+      "version": 1,
+      "name": "Snake floor",
+      "floor": {
+        "kind": "flat",
+        "size": [6, 3],
+        "color": "#d9c9a3"
+      },
+      "goals": [
+        {
+          "id": "finish",
+          "center": [1.5, 0],
+          "halfSize": [0.5, 1]
+        }
+      ],
+      "spawn": {
+        "position": [0, 0],
+        "heading": 0
+      }
+    }
+  }
+}

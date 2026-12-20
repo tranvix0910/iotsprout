@@ -1,0 +1,43 @@
+{
+  "world": {
+    "version": 1,
+    "name": "Rolling floor",
+    "floor": {
+      "kind": "flat",
+      "size": [8, 8],
+      "color": "#e7e5e4"
+    },
+    "goals": [
+      {
+        "id": "target",
+        "center": [1.8, 0],
+        "radius": 0.3
+      }
+    ],
+    "spawn": {
+      "position": [0, 0],
+      "heading": 0
+    }
+  },
+  "runMs": 8000,
+  "rules": [
+    {
+      "type": "partConnected",
+      "part": "l298n1",
+      "pin": "ENA",
+      "toNet": "uno:6",
+      "label": "The L298N's ENA goes to D6"
+    },
+    {
+      "type": "reachZone",
+      "zone": "target",
+      "stay": true,
+      "label": "The sphere ends on the target spot"
+    },
+    {
+      "type": "serialContains",
+      "text": "stopped",
+      "label": "The sketch finishes"
+    }
+  ]
+}

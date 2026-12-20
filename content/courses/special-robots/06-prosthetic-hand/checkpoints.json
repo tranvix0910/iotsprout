@@ -1,0 +1,56 @@
+{
+  "world": {
+    "version": 1,
+    "name": "Grip bench",
+    "floor": {
+      "kind": "flat",
+      "size": [2, 2]
+    },
+    "movables": [
+      {
+        "id": "ball",
+        "shape": "sphere",
+        "radius": 0.025,
+        "position": [0.020000000000000004, 0.226, 0],
+        "mass": 0.05,
+        "color": "#e67e22",
+        "friction": 0.8
+      }
+    ],
+    "goals": [
+      {
+        "id": "palm",
+        "center": [0.02, 0],
+        "halfSize": [0.04, 0.04]
+      }
+    ]
+  },
+  "runMs": 6000,
+  "rules": [
+    {
+      "type": "partConnected",
+      "part": "fsr1",
+      "pin": "OUT",
+      "toNet": "uno:A1",
+      "label": "The FSR's output goes to A1"
+    },
+    {
+      "type": "objectInZone",
+      "object": "ball",
+      "zone": "palm",
+      "label": "The ball is held in the palm"
+    },
+    {
+      "type": "servoAngle",
+      "joint": "index",
+      "angle": 165,
+      "tolerance": 7,
+      "label": "The fingers stop on the ball without crushing it"
+    },
+    {
+      "type": "serialContains",
+      "text": "gripped",
+      "label": "The sketch reports the grip"
+    }
+  ]
+}

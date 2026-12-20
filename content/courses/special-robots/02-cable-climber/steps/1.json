@@ -1,0 +1,12 @@
+{
+  "runMs": 10,
+  "rules": [
+    {
+      "type": "partConnected",
+      "part": "limit1",
+      "pin": "SIG",
+      "toNet": "uno:2",
+      "label": "The limit switch's signal goes to D2"
+    }
+  ]
+}

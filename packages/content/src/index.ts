@@ -248,7 +248,7 @@ function readEmbeds(
     try {
       lessonDiagrams(text);
     } catch (e) {
-      throw new Error(`${file}: ${(e as Error).message}`);
+      throw new Error(`${file}: ${(e as Error).message}`, { cause: e });
     }
     for (const [, raw] of text.matchAll(SIMULATOR_BLOCK)) {
       const name = raw!.trim();

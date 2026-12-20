@@ -202,7 +202,7 @@ export function lessonDiagrams(markdown: string): Diagram[] {
     try {
       out.push(parseDiagram(m[1]!));
     } catch (e) {
-      throw new DiagramError(`block diagram ${i}: ${(e as Error).message}`);
+      throw new DiagramError(`block diagram ${i}: ${(e as Error).message}`, { cause: e });
     }
   }
   return out;

@@ -48,6 +48,23 @@ function hasWebGL(): boolean {
 
 const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+/** True when WebGL is drawn on the CPU (no GPU, or a blocked driver): the detailed view would
+ * then take the CPU the simulation needs. */
+function softwareGL(): boolean {
+  try {
+    const gl = document.createElement("canvas").getContext("webgl");
+    const info = gl?.getExtension("WEBGL_debug_renderer_info");
+    const name = info ? String(gl!.getParameter(info.UNMASKED_RENDERER_WEBGL)) : "";
+    gl?.getExtension("WEBGL_lose_context")?.loseContext();
+    return /swiftshader|llvmpipe|softpipe|software/i.test(name);
+  } catch {
+    return false;
+  }
+}
+
+/** Slow machines and reduced-motion users start in the light mode. */
+const startLight = () => reducedMotion() || softwareGL();
+
 function usePref<T>(key: string, initial: () => T): [T, (v: T) => void] {
   const [v, setV] = useState<T>(() => {
     try {
@@ -91,8 +108,7 @@ export default function SandboxView({
 }) {
   const [webgl] = useState(hasWebGL);
   const [lost, setLost] = useState(false);
-  // Slow machines and reduced-motion users start in the light mode with the top-down view.
-  const [light, setLight] = usePref("iotsprout:sandbox:light", reducedMotion);
+  const [light, setLight] = usePref("iotsprout:sandbox:light", startLight);
   const [camera, setCamera] = usePref<CameraMode>("iotsprout:sandbox:camera", () =>
     reducedMotion() ? "top-down" : "follow",
   );

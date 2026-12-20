@@ -73,3 +73,6 @@ export function cameraCar(): RobotSpecInput {
     [{ part: "cam1", kind: "camera", ...CAMERA_MOUNT }],
   );
 }
+
+/** A13 crossroads: the plain W1 car on the L298N, no sensors (the cars talk over MQTT). */
+export const crossroadsCar = (): RobotSpecInput => car("Crossroads car", [], []);

@@ -755,10 +755,25 @@ export const ROBOT_TYPES: RobotType[] = [
     summary:
       "A spinning laser scanner measures 360 distances per turn; the robot builds a map and plans paths on it.",
     mechanism: "360° scanning lidar (UART)",
-    simulation: "360 raycasts per revolution",
-    algorithm: "occupancy grid, A*, simple SLAM",
-    parts: ["sensor-lidar-360"],
-    starter: "Build an occupancy grid of a room",
+    simulation:
+      "the RPLIDAR A1 model casts 360 rays per turn into the physics world and streams standard scan packets on Serial1; wheel encoders give odometry; a furnished room with a half wall between start and goal",
+    algorithm:
+      "log-odds occupancy grid, A* on the grid with a wall-clearance cost, scan-to-map heading correction (simple SLAM)",
+    boards: "M",
+    parts: [
+      "chassis-2wd",
+      "motor-tt",
+      "wheel-65",
+      "caster-ball",
+      "battery-aa-4",
+      "board-mega",
+      "driver-l298n",
+      "mount-standoff",
+      "sensor-lidar-360",
+      "sensor-encoder",
+    ],
+    starter: "Map a room, plan a path with A* and drive it",
+    example: "robot-lidar-map",
     courses: ["lidar-mapping-and-cameras"],
   },
   {
@@ -770,10 +785,24 @@ export const ROBOT_TYPES: RobotType[] = [
     summary:
       "A small camera on the car sees the lane lines; image processing turns them into a steering angle.",
     mechanism: "virtual camera",
-    simulation: "small image rendered from a car camera (section 5.5)",
-    algorithm: "image thresholding, lane line detection",
-    parts: ["sensor-camera", "mount-camera-tilt"],
+    simulation:
+      "a 32 × 24 greyscale picture ray-cast from the mast camera 10 times a second, sent over MQTT on camera/cam1 (an Uno has no camera bus); a lane loop with two white lines 30 cm apart",
+    algorithm:
+      "threshold each floor row, find the two lane lines, steer by the mean centre error; remember the lane width to follow one line in curves",
+    boards: "U",
+    parts: [
+      "chassis-2wd",
+      "motor-tt",
+      "wheel-65",
+      "caster-ball",
+      "battery-aa-4",
+      "board-uno",
+      "driver-l298n",
+      "sensor-camera",
+      "mount-camera-tilt",
+    ],
     starter: "Keep the car between two lane lines",
+    example: "robot-lane-camera",
     courses: ["lidar-mapping-and-cameras"],
   },
   {
@@ -836,10 +865,23 @@ export const ROBOT_TYPES: RobotType[] = [
     summary:
       "Several robots drive in a convoy and cross intersections, sharing their state over MQTT.",
     mechanism: "the sensors above + MQTT",
-    simulation: "several robots in one sandbox (T15.27)",
-    algorithm: "follow in a convoy, give way",
-    parts: ["sensor-hcsr04"],
+    simulation:
+      "three cars in one physics world (T15.27), one Uno each running the same sketch with its robot number in EEPROM, all on one MQTT broker",
+    algorithm:
+      "the leader shares its speed command over MQTT; each follower adds it as feedforward to a P controller on its sonar gap",
+    boards: "U",
+    parts: [
+      "chassis-2wd",
+      "motor-tt",
+      "wheel-65",
+      "caster-ball",
+      "battery-aa-4",
+      "board-uno",
+      "driver-l298n",
+      "sensor-hcsr04",
+    ],
     starter: "Drive three robots in a convoy",
+    example: "robot-platoon",
     courses: ["lidar-mapping-and-cameras"],
   },
   {
@@ -1575,10 +1617,26 @@ export const ROBOT_TYPES: RobotType[] = [
     wave: "F",
     summary: "Several quadcopters that fly in formation and avoid each other, talking over MQTT.",
     mechanism: "several D3 + MQTT",
-    simulation: "formation flight, collision avoidance",
-    boards: "E",
-    parts: ["frame-quad-x-250", "motor-2205", "prop-5045", "board-esp32"],
+    simulation:
+      "three 450 quads in one physics world, one Nano each, GPS and ToF altitude; drone 0 flies two waypoints and shares its position and velocity over MQTT",
+    algorithm:
+      "each follower holds an offset from drone 0 with a position loop plus the leader's velocity as feedforward; the grader checks the formation and the spacing",
+    boards: "U",
+    parts: [
+      "frame-quad-450",
+      "landing-skids-450",
+      "motor-2212",
+      "prop-1045",
+      "prop-1045-ccw",
+      "esc-30a",
+      "module-mpu6050",
+      "sensor-tof",
+      "sensor-gps",
+      "battery-lipo-3s-2200",
+      "board-nano",
+    ],
     starter: "Fly three drones in a triangle",
+    example: "drone-swarm",
     courses: ["swarms-and-machine-learning"],
   },
   {

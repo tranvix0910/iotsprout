@@ -1,7 +1,7 @@
 import type { Project } from "@iotsprout/circuit";
-import { cameraCar, lidarCar, robotSpec, sonarCar } from "@iotsprout/robot";
-import { laneLoop, lidarRoom, platoonRoad } from "@iotsprout/world/spec";
-import { laneSketch, lidarSketch, platoonSketch } from "./advancedSketches";
+import { cameraCar, crossroadsCar, lidarCar, robotSpec, sonarCar } from "@iotsprout/robot";
+import { crossroads, laneLoop, lidarRoom, platoonRoad } from "@iotsprout/world/spec";
+import { intersectionSketch, laneSketch, lidarSketch, platoonSketch } from "./advancedSketches";
 import { swarmProject } from "./droneSamples";
 import type { RobotExample, RobotProject } from "./samples";
 
@@ -61,6 +61,22 @@ export function platoonProject(code = platoonSketch()): RobotProject {
     code,
     robot: robotSpec.parse({ ...sonarCar(), name: "Platoon car" }),
     world: platoonRoad(),
+  };
+}
+
+/** A13: two plain 2WD cars at a crossroads, one sketch, give way over MQTT. */
+export function intersectionProject(code = intersectionSketch()): RobotProject {
+  return {
+    version: 1,
+    board: "arduino-uno",
+    parts: [
+      part("uno", "arduino-uno", 0, 200),
+      part("l298n1", "l298n", 230, 0, { enaJumper: false, enbJumper: false }),
+    ],
+    wires: wires(...L298N_WIRES),
+    code,
+    robot: robotSpec.parse(crossroadsCar()),
+    world: crossroads(),
   };
 }
 
@@ -149,6 +165,13 @@ export const ADVANCED_EXAMPLES: RobotExample[] = [
     summary:
       "Three 2WD cars run one sketch: the leader drives a speed plan and shares it over MQTT, the followers hold a 20 cm gap with their sonars.",
     project: platoonProject(),
+  },
+  {
+    id: "robot-crossroads",
+    title: "Robot: two cars give way at a crossroads",
+    summary:
+      "Two 2WD cars meet at a crossroads they cannot see round: car 0 has priority and tells car 1 over MQTT when the box is clear; car 1 waits at its stop line.",
+    project: intersectionProject(),
   },
   {
     id: "drone-swarm",

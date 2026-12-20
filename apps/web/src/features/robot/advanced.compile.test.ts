@@ -7,10 +7,15 @@ import { Checkpoints, type Project } from "@iotsprout/circuit";
 import { grade } from "@iotsprout/grader";
 import { prepareWorld, worldSandbox } from "@iotsprout/grader/world";
 import { beforeAll, describe, expect, it } from "vitest";
-import { platoonSketch } from "./advancedSketches";
-import { laneSketch, lidarSketch } from "./advancedSketches";
+import { intersectionSketch, laneSketch, lidarSketch, platoonSketch } from "./advancedSketches";
 import { laneLoopCentre } from "@iotsprout/world/spec";
-import { ADVANCED_EXAMPLES, laneProject, lidarProject, platoonProject } from "./advancedSamples";
+import {
+  ADVANCED_EXAMPLES,
+  intersectionProject,
+  laneProject,
+  lidarProject,
+  platoonProject,
+} from "./advancedSamples";
 import { SWARM_OFFSETS, swarmProject } from "./droneSamples";
 
 const URL_ = process.env.COMPILER_URL;
@@ -45,6 +50,7 @@ describe.skipIf(!URL_)("advanced starter projects", () => {
       "robot-lidar-map",
       "robot-lane-camera",
       "robot-platoon",
+      "robot-crossroads",
       "drone-swarm",
     ]);
   });
@@ -131,4 +137,26 @@ describe.skipIf(!URL_)("advanced starter projects", () => {
     const r = await run(laneProject(laneSketch({ memory: false })), LANE_RULES, 30000);
     expect(r.passed).toBe(false);
   }, 900_000);
+
+  const CROSS_RULES = [
+    { type: "reachZone", zone: "east", stay: true, robot: 0 },
+    { type: "reachZone", zone: "north", stay: true, robot: 1 },
+    { type: "robotsApart", min: 0.25 },
+    { type: "noCollision" },
+  ];
+
+  it("A13: at the crossroads car 1 waits for car 0's clear message and both reach their goals", async () => {
+    const r = await run(intersectionProject(), CROSS_RULES, 14000);
+    expect(r.passed, JSON.stringify(r.results.map((x) => x.reason))).toBe(true);
+  }, 300_000);
+
+  it("A13: a car that does not give way meets the other in the box", async () => {
+    const r = await run(
+      intersectionProject(intersectionSketch({ giveWay: false })),
+      CROSS_RULES,
+      14000,
+    );
+    expect(r.passed).toBe(false);
+    expect(r.results[2]!.reason).toMatch(/came within/);
+  }, 300_000);
 });

@@ -623,3 +623,100 @@ void loop() {
 }
 `;
 }
+
+/** A13 intersection options, so lesson variants can break one thing at a time. */
+export interface IntersectionOptions {
+  /** Car 1 waits at its stop line for car 0's "clear" (default); false drives straight through. */
+  giveWay?: boolean;
+}
+
+/**
+ * A13: two cars meet at a crossroads, one sketch on both. Car 0 has priority: it tells the
+ * other car over MQTT when it enters the box and when it has left it. Car 1 drives to its stop
+ * line, waits for "clear" and then crosses. No car can see the other round the corner, so the
+ * message is what keeps them apart.
+ */
+export function intersectionSketch(o: IntersectionOptions = {}): string {
+  const giveWay = o.giveWay ?? true;
+  return `// Crossroads (A13): two cars, one sketch. Car 0 comes from the west and has priority; car 1
+// comes from the south and gives way. They cannot see each other round the corner, so car 0
+// tells car 1 over MQTT: "busy" when it is about to enter the yellow box, "clear" when it has
+// left it. Car 1 stops at its line until it hears "clear".
+// Both cars drive at a known speed, so distance is speed × time (no encoders on these cars).
+#include <EEPROM.h>
+#include <IoTSproutMQTT.h>
+${DRIVE}
+
+const int DUTY = 150;
+const float SPEED = 0.38;      // m/s at DUTY on this car (measured: 1 m in 2.6 s)
+const float TO_LINE = 0.70;    // m from the start to the stop line, 50 cm before the middle
+const float PAST_BOX = 1.75;   // m from the start until the whole car is past the box
+const float TO_GOAL = 2.45;    // m from the start to the goal past the crossing
+IoTSproutMQTT mqtt;
+int id;
+bool clear = false;            // car 1: car 0 has left the box
+enum State { DRIVE_IN, WAIT, CROSS, DONE } state = DRIVE_IN;
+unsigned long moved = 0;       // ms spent driving so far
+unsigned long last = 0;
+
+void onMessage(const char* topic, const uint8_t* payload, unsigned int length) {
+  if (strcmp(topic, "cross/0") == 0) clear = length == 5 && memcmp(payload, "clear", 5) == 0;
+}
+
+// Distance driven, from the time spent driving at DUTY.
+float travelled() { return SPEED * moved / 1000.0; }
+
+void setup() {
+  Serial.begin(115200);
+  driverPins();
+  id = EEPROM.read(0);
+  if (id == 255) id = 0;
+  mqtt.begin();
+  while (!mqtt.connected()) delay(10);
+  mqtt.onMessage(onMessage);
+  if (id == 1) mqtt.subscribe("cross/0");
+  else mqtt.publish("cross/0", "busy");
+  Serial.print("car ");
+  Serial.println(id);
+  last = millis();
+}
+
+void loop() {
+  mqtt.loop();
+  unsigned long now = millis();
+  bool driving = state == DRIVE_IN || state == CROSS;
+  if (driving) moved += now - last;
+  last = now;
+  float d = travelled();
+  if (id == 0) {
+    // Priority car: straight through, then tell the other car the box is clear.
+    static bool told = false;
+    if (!told && d > PAST_BOX) {
+      mqtt.publish("cross/0", "clear");
+      told = true;
+      Serial.println("clear");
+    }
+    if (d > TO_GOAL) state = DONE;
+  } else {
+    if (state == DRIVE_IN && d > TO_LINE) {
+      state = ${giveWay ? "WAIT" : "CROSS"};
+      Serial.println("${giveWay ? "waiting" : "no stop"}");
+    }
+    if (state == WAIT && clear) {
+      state = CROSS;
+      Serial.println("crossing");
+    }
+    if (state == CROSS && d > TO_GOAL) state = DONE;
+  }
+  if (state == DONE) {
+    drive(0, 0);
+    static bool said = false;
+    if (!said) Serial.println("arrived");
+    said = true;
+  } else {
+    drive(driving ? DUTY : 0, driving ? DUTY : 0);
+  }
+  delay(10);
+}
+`;
+}

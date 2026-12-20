@@ -74,6 +74,15 @@ The sketch is long, and every line is there to read. The parts are:
 
 The phases:
 
+```blocks
+title The mission's phases
+row roll:state:"roll" -> nav:state:"nav" -> final:state:"final" -> flare:state:"flare" -> out:state:"rollout"
+note roll "speed > MIN_SPEED"
+note nav "last corner < 12 m"
+note final "height < 1.5 m"
+note flare "4 s"
+```
+
 | Phase     | What happens                                                           | Leaves when                         |
 | --------- | ---------------------------------------------------------------------- | ----------------------------------- |
 | `roll`    | Full throttle, rudder keeps it straight down the runway                | GPS speed over `MIN_SPEED` (10 m/s) |
@@ -81,6 +90,15 @@ The phases:
 | `final`   | Line up on the runway, follow a 1:20 glide path, power holds the speed | Height under 1.5 m                  |
 | `flare`   | Power back, nose up just enough to slow the sink to 0.2 m/s            | 4 s later                           |
 | `rollout` | Motor off, no steering, full up elevator, the grass stops it           | (the end)                           |
+
+```blocks
+title Navigation above, attitude below (pitch shown; roll is the same)
+row phase:io:"mission phase" -> want:"wanted pitch" -> s:sum -> pd:"PD: 2·e − 0.3·rate" -> elev:"elevator servo" -> plane:plant:"plane"
+row imu:"planeAttitude() (MPU6050)"@3
+back plane -> imu "body rates, accel"
+edge imu -> s - "pitch"
+note pd "limited to ±25°"
+```
 
 **Hint:** Every phase sets only two numbers for the attitude loops, a wanted bank and a wanted pitch, plus the throttle. The attitude loops then turn those into surface angles. That split (navigation above, attitude below) is the cascade from the multirotor course.
 

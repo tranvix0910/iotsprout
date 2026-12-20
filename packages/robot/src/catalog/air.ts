@@ -636,18 +636,15 @@ export const AIR: MechPart[] = [
     mass: 0.04,
     // The wire legs are drawn but do not collide: their boxes reach almost to the ground under
     // the axles, and on a firm touchdown their corners caught the grass and flipped the plane.
-    // The wheels are the only contact, as on the real gear; the mounting block at the top
-    // collides (it sits inside the fuselage).
+    // The wheels are the only contact, as on the real gear.
     geometry: [
-      box([0.03, 0.01, 0.04], [0, -0.005, 0], { color: ALU_COLOR }),
-      // Each leg runs from the block out to its axle at (−0.095, ±0.16): 0.185 m at 59.7°.
-      box([0.01, 0.186, 0.01], [0, -0.048, -0.08], {
-        rot: [-59.7, 0, 0],
+      box([0.01, 0.11, 0.01], [0, -0.05, -0.09], {
+        rot: [-50, 0, 0],
         color: ALU_COLOR,
         collide: false,
       }),
-      box([0.01, 0.186, 0.01], [0, -0.048, 0.08], {
-        rot: [59.7, 0, 0],
+      box([0.01, 0.11, 0.01], [0, -0.05, 0.09], {
+        rot: [50, 0, 0],
         color: ALU_COLOR,
         collide: false,
       }),
@@ -664,10 +661,7 @@ export const AIR: MechPart[] = [
     name: "Nose gear leg (1 m trainer)",
     category: "aero",
     mass: 0.02,
-    geometry: [
-      box([0.02, 0.01, 0.02], [0, -0.005, 0], { color: ALU_COLOR }),
-      box([0.008, 0.1, 0.008], [0, -0.05, 0], { color: ALU_COLOR, collide: false }),
-    ],
+    geometry: [box([0.008, 0.1, 0.008], [0, -0.05, 0], { color: ALU_COLOR, collide: false })],
     snaps: [snap("top", [0, 0, 0], [0, 1, 0]), snap("axle", [0, -0.1, 0], [0, 0, 1], "axle")],
     source: "Nose leg in a steering block, 100 mm",
   }),

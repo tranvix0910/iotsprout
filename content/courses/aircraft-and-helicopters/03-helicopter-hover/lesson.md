@@ -51,6 +51,19 @@ The three swashplate servos stand 120° apart: two at the front, one at the back
 - roll: the two front servos opposite (front-left up, front-right down tilts the plate right);
 - pitch: the back servo against the front pair, the back moving twice as far.
 
+```blocks
+title CCPM: three commands, three servos
+row col:io:"collective" -> mix:"CCPM mixer (÷ K = 0.5)" -> fl:"front-left servo" -> plate:plant:"swashplate"
+row roll:io:"roll cyclic"@0 fr:"front-right servo"@2
+row pitch:io:"pitch cyclic"@0 bk:"back servo"@2
+edge roll -> mix
+edge pitch -> mix
+edge mix -> fr
+edge mix -> bk
+edge fr -> plate
+edge bk -> plate
+```
+
 The sketch turns blade-pitch commands into servo angles through the linkage ratio, K = 0.5° of blade pitch per servo degree:
 
 ```cpp
@@ -84,6 +97,15 @@ Read the collective line:
 float col = t < LIFT_AT ? 0 : constrain(4 + 3 * e + 2 * (step / dt - vz) + 3 * iAlt, -6, 12);
 ```
 
+```blocks
+title Height loop
+row sp:io:"set point (0.4 m/s ramp)" -> s:sum -> pid:"4° + 3·e + 2·(climb error) + 3·∫e" -> col:"collective" -> heli:plant:"helicopter"
+row tof:"VL53L0X (tilt-corrected)"@2
+back heli -> tof "height"
+edge tof -> s - "height"
+note pid "limited to −6°…12°"
+```
+
 4° is the hover feed-forward: about what holds the weight. The height error, the climb-rate error and an integral trim it. The set point `sp` moves toward the plan at 0.4 m/s, so the heli climbs gently instead of jumping. The VL53L0X reads height up to 2 m, and the sketch corrects it for tilt.
 
 **Hint:** For the first 6 s the collective stays at 0 while the head spools up to 2300 rpm. Lifting off on a slow head means a lot of pitch, a lot of drag and a sagging rotor.
@@ -94,6 +116,16 @@ Replace `float tail = 0;` with:
 
 ```cpp
 float tail = constrain(3 + TAIL_SIGN * (0.05 * yawRate + 0.08 * iYaw), -20, 20);
+```
+
+```blocks
+title Tail loop: PI on the yaw rate
+row ff:io:"3° (cancels the twist)" -> s:sum -> tail:"tail rotor pitch" -> heli:plant:"helicopter"
+row pi:"TAIL_SIGN·(0.05·rate + 0.08·∫rate)"@1 gyro:"gyro yaw rate"@2
+back heli -> gyro "yaw"
+edge gyro -> pi
+edge pi -> s +
+note tail "limited to ±20°"
 ```
 
 3° cancels the twist at hover. `yawRate` is the turn rate from the gyro. `iYaw` is its integral, the heading turned since take-off. A PI loop on the rate is a PD loop on the heading: it damps the turn and pulls the nose back.

@@ -33,6 +33,13 @@ At 13 m/s it holds the weight at C_L ≈ 0.63, comfortably below the stall. So t
 2. **transitions**: the pusher runs at full power, and the quad's share of the throttle falls from 1 at 4 m/s to 0 at `CUT_AT` (13 m/s), so the wing takes over as fast as it can lift;
 3. flies on the **wing** once the speed passes `WING_AT`: lift motors off, pusher holding 14 m/s, elevator holding the height.
 
+```blocks
+title Flight modes
+row hover:state:"hover (quad)" -> trans:state:"transition" -> wing:state:"wing"
+note hover "t ≥ 10 s"
+note trans "speed > WING_AT"
+```
+
 ### Why the wing loops run all the time
 
 The aileron and elevator loops run in every phase. In the hover there is no airspeed, so the surfaces do almost nothing, and the quad's motors hold the attitude. As the speed builds the surfaces start to bite, and by the end of the transition they are flying the plane. So there is no moment when control is handed over all at once.
@@ -59,6 +66,17 @@ Replace `share = 0;` with:
 
 ```cpp
 share = constrain(1 - (fwd - 4) / (CUT_AT - 4), 0, 1);
+```
+
+```blocks
+title The hand-over
+row alt:"quad altitude loop" -> mul:"× share" -> lift:"4 lift ESCs" -> plane:plant:"quad-plane"
+row fwd:io:"forward speed"@0 sh:"share = 1 at 4 m/s … 0 at CUT_AT"@1
+row att:"attitude corrections (not scaled)"@1 push:"pusher ESC (full)"@2
+edge fwd -> sh
+edge sh -> mul
+edge att -> lift
+edge push -> plane
 ```
 
 Below 4 m/s the quad carries everything. Between 4 and 13 m/s its share falls in a straight line, and at 13 m/s it is zero. The quad's altitude loop still runs through the hand-over. If the wing lifts less than expected, the error grows and the motors push harder.

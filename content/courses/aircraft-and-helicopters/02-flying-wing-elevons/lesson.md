@@ -29,6 +29,17 @@ Each elevon is a flap on one wing's trailing edge. One flap per side has to do t
 
 So each servo gets the sum of the two commands:
 
+```blocks
+title Elevon mixing
+row p:io:"pitchCmd" -> sl:sum:"left" -> l:"left elevon (D3)" -> wing:plant:"flying wing"
+row r:io:"rollCmd" -> sr:sum:"right" -> rt:"right elevon (D5)"
+edge p -> sr + "pitch"
+edge r -> sl - "roll"
+edge rt -> wing
+note sl "left = pitch − roll"
+note sr "right = pitch + roll"
+```
+
 ```
 left  = pitch − roll
 right = pitch + roll

@@ -13,6 +13,7 @@ import {
   partName,
   robotHref,
   robotLevel,
+  starterOf,
 } from "@/features/robot/site";
 
 export function generateStaticParams() {
@@ -51,7 +52,7 @@ async function RobotType({ params }: { params: PageProps<"/robotics/[robot]">["p
   const next = siblings[i + 1];
   const courses = coursesOf(r);
   const behaviour = r.group === "A";
-  const example = r.example ?? (r.id === "W1" || r.id === "A2" ? "robot-avoider" : undefined);
+  const example = starterOf(r);
   return (
     <>
       <SiteHeader title={r.name} />

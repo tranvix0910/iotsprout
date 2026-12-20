@@ -7,7 +7,7 @@
       "size": [2, 2]
     }
   },
-  "runMs": 7000,
+  "runMs": 10000,
   "rules": [
     {
       "type": "partConnected",
@@ -23,6 +23,13 @@
       "tolerance": 15,
       "afterMs": 6500,
       "label": "The forearm is lifted level"
+    },
+    {
+      "type": "servoAngle",
+      "joint": "elbow",
+      "angle": 135,
+      "tolerance": 15,
+      "label": "The servo lowers the arm when the muscle relaxes"
     }
   ]
 }

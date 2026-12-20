@@ -70,8 +70,8 @@ export class EmgSensor {
 /**
  * An Interlink FSR 402 force-sensing resistor in a voltage divider with a fixed resistor to
  * ground, read on an analog pin. The FSR's resistance falls roughly as 1/F above its ~0.1 N
- * turn-on force (FSR 400 series integration guide, fig. 2: about 6 kΩ at 1 N, 1 kΩ at 10 N on
- * log-log axes), so with the divider
+ * turn-on force (FSR 400 series integration guide, fig. 2, read on log-log axes: about 6 kΩ at 1 N;
+ * this fit gives 600 Ω at 10 N), so with the divider
  *
  *   V_out = V_cc · R_m / (R_m + R_fsr),   R_fsr = k / F
  *

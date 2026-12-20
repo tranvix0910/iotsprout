@@ -1,5 +1,5 @@
 import type { Project } from "@iotsprout/circuit";
-import { EXO_LEVEL } from "@iotsprout/robot";
+import { EXO_DOWN, EXO_LEVEL } from "@iotsprout/robot";
 import { SPECIAL_ROBOT_EXAMPLES } from "./specialRobotSamples";
 import type { RobotProject } from "./samples";
 
@@ -72,8 +72,10 @@ const CABLE = "The robot climbs to the stop and holds there";
 const ROLL = "The sphere ends on the target spot";
 const SLITHER = "The snake slithers 1 m forward";
 const LIFT = "The forearm is lifted level";
+const EXO_WAITS = "The servo lowers the arm when the muscle relaxes";
 const HELD = "The ball is held in the palm";
 const GENTLE = "The fingers stop on the ball without crushing it";
+const HAND_WAITS = "The hand stays open until the muscle contracts";
 
 export const LESSONS: LessonDef[] = [
   {
@@ -268,7 +270,7 @@ export const LESSONS: LessonDef[] = [
     ],
     startUnwired: ["emg1:SIG"],
     checkpoints: {
-      runMs: 7000,
+      runMs: 10000,
       rules: [
         wired("emg1", "SIG", "uno:A0", "The EMG sensor's signal goes to A0"),
         {
@@ -279,10 +281,25 @@ export const LESSONS: LessonDef[] = [
           afterMs: 6500,
           label: LIFT,
         },
+        // The wearer relaxes at 7.5 s: an assist that ignores the EMG keeps forcing the arm up.
+        {
+          type: "servoAngle",
+          joint: "elbow",
+          angle: EXO_DOWN,
+          tolerance: 15,
+          label: EXO_WAITS,
+        },
       ],
     },
     steps: { 1: [wired("emg1", "SIG", "uno:A0", "The EMG sensor's signal goes to A0")] },
     variants: {
+      "ignores-the-emg": {
+        about:
+          "Lifts whatever the EMG says: when the wearer relaxes, the servo keeps forcing the elbow up.",
+        expect: "fail",
+        failing: [EXO_WAITS],
+        edits: [["  bool lifting = level > THRESHOLD;", "  bool lifting = true;"]],
+      },
       "threshold-too-high": {
         about:
           "Sets the threshold above the strongest contraction's envelope: the exoskeleton never notices the wearer lifting.",
@@ -322,6 +339,15 @@ export const LESSONS: LessonDef[] = [
       runMs: 6000,
       rules: [
         wired("fsr1", "OUT", "uno:A1", "The FSR's output goes to A1"),
+        // The muscle is relaxed for the first second: a hand that ignores the EMG closes anyway.
+        {
+          type: "servoAngle",
+          joint: "index",
+          angle: 90,
+          tolerance: 10,
+          afterMs: 800,
+          label: HAND_WAITS,
+        },
         { type: "objectInZone", object: "ball", zone: "palm", label: HELD },
         { type: "servoAngle", joint: "index", angle: 165, tolerance: 7, label: GENTLE },
         { type: "serialContains", text: "gripped", label: "The sketch reports the grip" },
@@ -329,6 +355,13 @@ export const LESSONS: LessonDef[] = [
     },
     steps: { 1: [wired("fsr1", "OUT", "uno:A1", "The FSR's output goes to A1")] },
     variants: {
+      "ignores-the-emg": {
+        about:
+          "Closes the hand whatever the EMG says: the fingers shut before the wearer asks for a grip.",
+        expect: "fail",
+        failing: [HAND_WAITS],
+        edits: [["  if (emg > EMG_ON) {", "  if (true) {"]],
+      },
       "ignores-the-fsr": {
         about:
           "Closes the fingers all the way whatever the FSR says: the servos push on at full torque into the ball, which a real one would crush.",

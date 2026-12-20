@@ -83,6 +83,8 @@ Run it, then check your work.
 
 ## Step 4: Common mistakes, and going further
 
+**Ignoring the EMG.** `if (true)` closes the hand before the wearer asks for a grip. The checkpoint checks that the fingers are still open while the muscle is relaxed in the first second.
+
 **Ignoring the FSR.** Without the force test the servos drive to 180° and keep pushing with all their torque. A real ball (or an egg) is crushed; in the simulator the fingers end at a much tighter angle.
 
 **EMG threshold too high.** If EMG_ON is above the wearer's strongest contraction the hand never closes. Thresholds must be set for each person: real prostheses are calibrated by asking the wearer to relax and then to contract as hard as they can.

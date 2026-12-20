@@ -17,7 +17,7 @@ Exoskeletons help people who have lost strength after a stroke, and help workers
 
 How does it know when to help? Muscles are switched on by electrical signals from the nerves, and electrodes on the skin over the muscle pick them up: **electromyography**, EMG. The louder the signal, the harder the muscle works.
 
-In the **Sandbox** tab a stand holds a wearer's upper arm still with the elbow 0.5 m up. The forearm and hand hang from the elbow, holding a 2 kg dumbbell. A DS3218 servo on the elbow cuff turns the elbow with the arm, and a MyoWare-style EMG sensor on the biceps reads the muscle. The wearer's biceps is simulated: relaxed for 1.5 s, then trying to lift with all it has for 6 s.
+In the **Sandbox** tab a stand holds a wearer's upper arm still with the elbow 0.5 m up. The forearm and hand hang from the elbow, holding a 2 kg dumbbell. A DS3218 servo on the elbow cuff turns the elbow with the arm, and a MyoWare-style EMG sensor on the biceps reads the muscle. The wearer's biceps is simulated: relaxed for 1.5 s, then trying to lift with all it has for 6 s, then relaxed again.
 
 ### The torque the elbow needs
 
@@ -80,6 +80,8 @@ Run it, then check your work.
 ## Step 4: Common mistakes, and going further
 
 **Threshold too high.** At 900 counts the envelope never gets there, and the exoskeleton never helps.
+
+**Ignoring the EMG.** `bool lifting = true;` lifts the arm, but when the wearer relaxes at 7.5 s the servo keeps forcing the elbow up. An assist must follow the wearer both ways; the checkpoint checks that the arm is back down at the end.
 
 **Forgetting the mapping.** `elbow.write(225)` is clamped to 180, which on a 270° servo is 180°, nowhere near level. The arm stays low.
 

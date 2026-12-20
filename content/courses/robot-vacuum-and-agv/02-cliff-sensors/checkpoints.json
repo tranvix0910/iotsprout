@@ -28,7 +28,7 @@
     {
       "type": "coverage",
       "zone": "floor",
-      "minShare": 0.12,
+      "minShare": 0.2,
       "label": "The robot keeps cleaning"
     }
   ]

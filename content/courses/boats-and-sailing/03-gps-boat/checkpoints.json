@@ -1,0 +1,36 @@
+{
+  "runMs": 60000,
+  "world": "lake",
+  "rules": [
+    {
+      "type": "partConnected",
+      "part": "gps1",
+      "pin": "TX",
+      "toNet": "uno:0",
+      "label": "The GPS TX goes to D0 (RX)"
+    },
+    {
+      "type": "partConnected",
+      "part": "compass1",
+      "pin": "SDA",
+      "toNet": "uno:A4",
+      "label": "The compass SDA goes to A4"
+    },
+    {
+      "type": "partConnected",
+      "part": "compass1",
+      "pin": "SCL",
+      "toNet": "uno:A5",
+      "label": "The compass SCL goes to A5"
+    },
+    {
+      "type": "visitZones",
+      "zones": ["buoy1", "buoy2", "buoy3"],
+      "label": "The boat visits the three buoys in order"
+    },
+    {
+      "type": "stayAfloat",
+      "label": "The boat stays afloat and upright"
+    }
+  ]
+}

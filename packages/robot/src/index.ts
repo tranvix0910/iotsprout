@@ -7,6 +7,7 @@ export * from "./performance";
 export * from "./samples";
 export * from "./cars";
 export * from "./navigation";
+export * from "./boats";
 export * from "./spec";
 export * from "./migrate";
 export * from "./wheeled";

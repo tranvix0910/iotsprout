@@ -52,7 +52,7 @@ describe("robot types", () => {
     // Each theory course comes before the robot courses it supports.
     const at = (slug: string) => ROBOT_COURSES.findIndex((c) => c.slug === slug);
     expect(at("drone-and-aircraft-fundamentals")).toBeLessThan(at("drones-first-flights"));
-    expect(at("marine-fundamentals")).toBeLessThan(at("boats-and-underwater"));
+    expect(at("marine-fundamentals")).toBeLessThan(at("boats-and-sailing"));
   });
 
   it("maps waves to levels", () => {

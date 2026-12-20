@@ -1,6 +1,7 @@
 import { linePoints, rampCorners, type WorldSpec } from "@iotsprout/world/spec";
 import * as THREE from "three";
 import { material } from "./meshes";
+import { waterMeshes } from "./water3d";
 
 /*
  * Procedural meshes for a sandbox (WorldSpec): the floor, painted lines as flat ribbons, walls,
@@ -194,19 +195,8 @@ export function staticWorld(spec: WorldSpec, light: boolean): THREE.Group {
     m.position.set(t.position[0], 0.002, t.position[1]);
     g.add(m);
   }
-  if (spec.water) {
-    const m = new THREE.Mesh(
-      new THREE.PlaneGeometry(sx, sz).rotateX(-Math.PI / 2),
-      new THREE.MeshStandardMaterial({
-        color: "#2b6cb0",
-        transparent: true,
-        opacity: 0.45,
-        depthWrite: false,
-      }),
-    );
-    m.position.y = spec.water.level;
-    g.add(m);
-  }
+  const water = waterMeshes(spec, light);
+  if (water) g.add(water);
   return g;
 }
 

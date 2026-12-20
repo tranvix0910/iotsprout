@@ -1,0 +1,19 @@
+{
+  "runMs": 10,
+  "rules": [
+    {
+      "type": "partConnected",
+      "part": "rudder",
+      "pin": "PWM",
+      "toNet": "uno:10",
+      "label": "The rudder servo signal goes to D10"
+    },
+    {
+      "type": "partConnected",
+      "part": "l298n1",
+      "pin": "ENB",
+      "toNet": "uno:3",
+      "label": "ENB goes to D3"
+    }
+  ]
+}

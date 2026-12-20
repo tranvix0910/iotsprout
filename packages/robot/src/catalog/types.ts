@@ -4,6 +4,8 @@ import type {
   BatteryParams,
   BrushlessParams,
   DcMotorParams,
+  FinParams,
+  FoilParams,
   PropParams,
   RotorHeadParams,
   ServoParams,
@@ -85,6 +87,16 @@ export interface MechPart {
   rotorHead?: RotorHeadParams;
   /** Sail area, m². */
   sail?: { area: number };
+  /** Lifting surface in water or air (keel, rudder blade, fin, sail). */
+  foil?: FoilParams;
+  /** Flapping tail fin. */
+  fin?: FinParams;
+  /**
+   * Water drag coefficients along the part's x, y and z axes, on the part's bounding-box
+   * faces (packages/world forces/buoyancy.ts). Default 1, a bluff body; a hull is much lower
+   * along its length. Parts with a `foil` get their drag from the foil model instead.
+   */
+  hullDrag?: [number, number, number];
   /**
    * A tool that marks the world (T15.17): a pen draws while its tip touches a surface, a laser
    * dots the first surface its beam hits within `range`, a cutter grooves a surface its tip
@@ -120,7 +132,7 @@ export function definePart(p: MechPartInput): MechPart {
 }
 
 // Short constructors for the catalog.
-type Opts = Partial<Pick<PrimitiveInput, "rot" | "color" | "collide" | "weight">>;
+type Opts = Partial<Pick<PrimitiveInput, "rot" | "color" | "collide" | "weight" | "displace">>;
 export const box = (size: Vec3, at: Vec3 = [0, 0, 0], o: Opts = {}): PrimitiveInput => ({
   shape: "box",
   size,
@@ -155,7 +167,7 @@ export const ring = (
   radius: number,
   tube: number,
   at: Vec3 = [0, 0, 0],
-  o: Omit<Opts, "collide" | "weight"> = {},
+  o: Omit<Opts, "collide" | "weight" | "displace"> = {},
 ): PrimitiveInput => ({ shape: "torus", radius, tube, at, ...o });
 export const extrude = (
   points: [number, number][],

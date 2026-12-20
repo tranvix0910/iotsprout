@@ -1,0 +1,202 @@
+{
+  "about": "5° flaps push 49 times less than 35° ones (thrust goes with the amplitude squared): the fish barely moves.",
+  "expect": "fail",
+  "failing": ["The fish swims 1.2 m to the finish within 12 s"],
+  "reasonIncludes": ["never reached"],
+  "warnings": [],
+  "project": {
+    "version": 1,
+    "board": "arduino-uno",
+    "parts": [
+      {
+        "id": "uno",
+        "type": "arduino-uno",
+        "x": 0,
+        "y": 200,
+        "rotation": 0,
+        "props": {}
+      },
+      {
+        "id": "tail",
+        "type": "servo",
+        "x": 240,
+        "y": 0,
+        "rotation": 0,
+        "props": {}
+      }
+    ],
+    "wires": [
+      {
+        "id": "w1",
+        "from": {
+          "part": "tail",
+          "pin": "PWM"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "9"
+        },
+        "color": "green",
+        "points": []
+      },
+      {
+        "id": "w2",
+        "from": {
+          "part": "tail",
+          "pin": "V+"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "5V"
+        },
+        "color": "red",
+        "points": []
+      },
+      {
+        "id": "w3",
+        "from": {
+          "part": "tail",
+          "pin": "GND"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "GND.2"
+        },
+        "color": "black",
+        "points": []
+      }
+    ],
+    "code": "// Robot fish: flap the tail fin from side to side to swim forward.\n#include <Servo.h>\n\nServo tail;\nconst float AMPLITUDE = 5;  // degrees either side of straight\nconst float FREQUENCY = 2;   // flaps per second\n\nvoid setup() {\n  tail.attach(9);\n  tail.write(90);\n}\n\nvoid loop() {\n  float t = millis() / 1000.0;\n  tail.write(90 + AMPLITUDE * sin(2 * PI * FREQUENCY * t));\n  delay(10);\n}\n",
+    "robot": {
+      "version": 2,
+      "name": "Robot fish",
+      "bodies": [
+        {
+          "id": "body",
+          "at": [0, 0, 0],
+          "parts": [
+            {
+              "id": "shell",
+              "part": "body-fish",
+              "at": [0, 0, 0],
+              "rot": [0, 0, 0]
+            },
+            {
+              "id": "ballastA",
+              "part": "ballast-200",
+              "at": [0.03, -0.03, 0],
+              "rot": [0, 0, 0]
+            },
+            {
+              "id": "ballastB",
+              "part": "ballast-200",
+              "at": [-0.03, -0.03, 0],
+              "rot": [0, 0, 0]
+            },
+            {
+              "id": "pack",
+              "part": "battery-18650-2s",
+              "at": [0, 0, 0],
+              "rot": [0, 0, 0]
+            },
+            {
+              "id": "tailServo",
+              "part": "servo-sg90",
+              "at": [-0.09, 0, 0],
+              "rot": [180, 0, 0],
+              "link": {
+                "motor": "tail"
+              }
+            }
+          ],
+          "custom": []
+        },
+        {
+          "id": "fin",
+          "at": [-0.11, 0, 0],
+          "parts": [
+            {
+              "id": "caudal",
+              "part": "fin-tail",
+              "at": [0, 0, 0],
+              "rot": [0, 0, 0]
+            }
+          ],
+          "custom": []
+        }
+      ],
+      "joints": [
+        {
+          "id": "tail",
+          "type": "revolute",
+          "parent": "body",
+          "child": "fin",
+          "anchor": [-0.11, 0, 0],
+          "axis": [0, 1, 0],
+          "limits": [-50, 50],
+          "drive": {
+            "motor": "tailServo",
+            "input": "tail"
+          }
+        }
+      ],
+      "sensors": []
+    },
+    "world": {
+      "version": 1,
+      "name": "Fish tank",
+      "floor": {
+        "kind": "flat",
+        "size": [4, 2],
+        "color": "#d5dbdb"
+      },
+      "walls": [
+        {
+          "from": [-2, -1],
+          "to": [2, -1],
+          "height": 0.5,
+          "thickness": 0.1,
+          "color": "#ecf0f1"
+        },
+        {
+          "from": [2, -1],
+          "to": [2, 1],
+          "height": 0.5,
+          "thickness": 0.1,
+          "color": "#ecf0f1"
+        },
+        {
+          "from": [2, 1],
+          "to": [-2, 1],
+          "height": 0.5,
+          "thickness": 0.1,
+          "color": "#ecf0f1"
+        },
+        {
+          "from": [-2, 1],
+          "to": [-2, -1],
+          "height": 0.5,
+          "thickness": 0.1,
+          "color": "#ecf0f1"
+        }
+      ],
+      "water": {
+        "level": 0.4,
+        "current": [0, 0]
+      },
+      "spawn": {
+        "position": [-1.4, 0],
+        "heading": 0,
+        "elevation": 0.33
+      },
+      "goals": [
+        {
+          "id": "finish",
+          "center": [-0.2, 0],
+          "radius": 0.3,
+          "color": "#16a34a"
+        }
+      ]
+    }
+  }
+}

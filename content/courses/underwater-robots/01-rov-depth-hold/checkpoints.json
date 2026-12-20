@@ -1,0 +1,42 @@
+{
+  "runMs": 25000,
+  "world": "dive-tank",
+  "rules": [
+    {
+      "type": "partConnected",
+      "part": "depth1",
+      "pin": "SDA",
+      "toNet": "uno:A4",
+      "label": "The depth sensor SDA goes to A4"
+    },
+    {
+      "type": "partConnected",
+      "part": "depth1",
+      "pin": "SCL",
+      "toNet": "uno:A5",
+      "label": "The depth sensor SCL goes to A5"
+    },
+    {
+      "type": "partConnected",
+      "part": "escVL",
+      "pin": "SIG",
+      "toNet": "uno:5",
+      "label": "The left vertical ESC signal goes to D5"
+    },
+    {
+      "type": "partConnected",
+      "part": "escVR",
+      "pin": "SIG",
+      "toNet": "uno:6",
+      "label": "The right vertical ESC signal goes to D6"
+    },
+    {
+      "type": "depthHold",
+      "depth": 1,
+      "tolerance": 0.05,
+      "fromMs": 12000,
+      "toMs": 25000,
+      "label": "The ROV holds 1 m depth within 5 cm from 12 s to 25 s"
+    }
+  ]
+}

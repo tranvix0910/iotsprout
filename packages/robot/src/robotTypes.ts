@@ -185,10 +185,16 @@ const COURSES_IN_PLAN_ORDER: RobotCourse[] = [
     theory: true,
   },
   {
-    slug: "boats-and-underwater",
-    title: "Boats and underwater robots",
-    robots: ["S1", "S2", "S3", "S4", "S5", "S6"],
+    slug: "boats-and-sailing",
+    title: "Boats and sailing",
+    robots: ["S1", "S2", "S3", "S4"],
     wave: "D–E",
+  },
+  {
+    slug: "underwater-robots",
+    title: "Underwater robots",
+    robots: ["S5", "S6"],
+    wave: "E",
   },
   {
     slug: "outdoor-autonomous-vehicles",
@@ -1497,7 +1503,8 @@ export const ROBOT_TYPES: RobotType[] = [
     boards: "U",
     parts: ["hull-catamaran-600", "thruster-mini", "battery-18650-2s", "board-uno"],
     starter: "Cross the lake in a straight line",
-    courses: ["boats-and-underwater"],
+    example: "robot-twin-boat",
+    courses: ["boats-and-sailing"],
   },
   {
     id: "S2",
@@ -1512,7 +1519,8 @@ export const ROBOT_TYPES: RobotType[] = [
     boards: "U",
     parts: ["hull-mono-500", "thruster-mini", "rudder-boat", "servo-sg90", "board-uno"],
     starter: "Turn around a buoy",
-    courses: ["boats-and-underwater"],
+    example: "robot-rudder-boat",
+    courses: ["boats-and-sailing"],
   },
   {
     id: "S3",
@@ -1526,7 +1534,8 @@ export const ROBOT_TYPES: RobotType[] = [
     boards: "U, E",
     parts: ["hull-catamaran-600", "thruster-mini", "sensor-gps", "sensor-compass", "board-uno"],
     starter: "Visit three buoys against the current",
-    courses: ["boats-and-underwater", "outdoor-autonomous-vehicles"],
+    example: "robot-gps-boat",
+    courses: ["boats-and-sailing", "outdoor-autonomous-vehicles"],
   },
   {
     id: "S4",
@@ -1549,7 +1558,8 @@ export const ROBOT_TYPES: RobotType[] = [
       "board-uno",
     ],
     starter: "Sail upwind to a buoy",
-    courses: ["boats-and-underwater"],
+    example: "robot-sailboat",
+    courses: ["boats-and-sailing"],
   },
   {
     id: "S5",
@@ -1560,10 +1570,12 @@ export const ROBOT_TYPES: RobotType[] = [
     summary: "A remotely operated vehicle with thrusters in several directions and a depth sensor.",
     mechanism: "4–6 thrusters + MS5837 depth sensor",
     simulation: "neutral buoyancy, 3-axis drag, water gets darker with depth",
-    boards: "M, P",
-    parts: ["hull-rov", "thruster-t200", "ballast-200", "float-foam", "sensor-depth", "board-mega"],
+    // The starter runs on an Uno: the sandbox and grader run AVR, and it needs two ESC pins and I2C.
+    boards: "U, M, P",
+    parts: ["hull-rov", "thruster-t200", "ballast-200", "float-foam", "sensor-depth", "board-uno"],
     starter: "Hold a depth of 1 m",
-    courses: ["boats-and-underwater"],
+    example: "robot-rov",
+    courses: ["underwater-robots"],
   },
   {
     id: "S6",
@@ -1577,7 +1589,8 @@ export const ROBOT_TYPES: RobotType[] = [
     boards: "U",
     parts: ["body-fish", "fin-tail", "servo-sg90", "board-uno"],
     starter: "Swim across the tank",
-    courses: ["boats-and-underwater"],
+    example: "robot-fish",
+    courses: ["underwater-robots"],
   },
   {
     id: "X1",

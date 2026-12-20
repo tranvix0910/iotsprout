@@ -1,0 +1,24 @@
+{
+  "runMs": 12000,
+  "world": "fish-tank",
+  "rules": [
+    {
+      "type": "partConnected",
+      "part": "tail",
+      "pin": "PWM",
+      "toNet": "uno:9",
+      "label": "The tail servo signal goes to D9"
+    },
+    {
+      "type": "withinTime",
+      "zone": "finish",
+      "maxMs": 12000,
+      "label": "The fish swims 1.2 m to the finish within 12 s"
+    },
+    {
+      "type": "stayAfloat",
+      "margin": 0.08,
+      "label": "It stays upright near the surface"
+    }
+  ]
+}

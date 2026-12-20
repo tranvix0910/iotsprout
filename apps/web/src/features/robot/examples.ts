@@ -180,6 +180,37 @@ export const ROBOT_EXAMPLE_LIST = [
     summary: "One motor and eight linkage legs: Theo Jansen's walking mechanism.",
   },
   {
+    id: "robot-twin-boat",
+    title: "Robot: twin-propeller boat",
+    summary: "A catamaran with two thrusters crosses the pool straight to the finish buoy.",
+  },
+  {
+    id: "robot-rudder-boat",
+    title: "Robot: rudder-steered boat",
+    summary: "One thruster and a rudder servo: the boat goes ahead and turns round a buoy.",
+  },
+  {
+    id: "robot-gps-boat",
+    title: "Robot: GPS autonomous boat",
+    summary:
+      "A catamaran visits three GPS buoys on a lake with a current, steering by its compass.",
+  },
+  {
+    id: "robot-sailboat",
+    title: "Robot: sailboat tacking upwind",
+    summary: "An RG65-style sailboat steers by its wind vane and tacks to a buoy upwind.",
+  },
+  {
+    id: "robot-rov",
+    title: "Robot: underwater ROV depth hold",
+    summary: "A 4-thruster ROV reads its MS5837 depth sensor and holds 1 m with a PI controller.",
+  },
+  {
+    id: "robot-fish",
+    title: "Robot: robot fish",
+    summary: "A servo flaps a tail fin and the fish swims across the tank.",
+  },
+  {
     id: "robot-pan-tilt",
     title: "Robot: pan-tilt laser",
     summary: "Two servos aim a laser: draw a square with the dot on the wall.",

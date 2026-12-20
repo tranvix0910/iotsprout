@@ -1555,10 +1555,18 @@ export const ROBOT_TYPES: RobotType[] = [
     summary: "A 2WD robot that sticks to a wall with a suction fan and drives up it.",
     mechanism: "2WD + ducted suction fan (ESC)",
     simulation:
-      "`suction` force pushes the body onto the wall (pressure difference × skirt area); slips if friction < weight",
+      "`suction` pushes the body onto the wall with the fan's pressure × the skirt's area, less as the seal lifts off; the wheels' friction holds the robot up, and it slides down when the suction is too weak",
     boards: "U",
-    parts: ["chassis-2wd", "skirt-suction", "fan-ducted-64", "motor-n20", "board-uno"],
+    parts: [
+      "chassis-2wd",
+      "skirt-suction",
+      "fan-ducted-64",
+      "motor-jga25",
+      "sensor-tof",
+      "board-uno",
+    ],
     starter: "Climb 1 m up the wall",
+    example: "robot-wall-climber",
     courses: ["special-robots"],
   },
   {
@@ -1569,10 +1577,12 @@ export const ROBOT_TYPES: RobotType[] = [
     wave: "F",
     summary: "Two motorised wheels clamp a vertical cable and drive the robot up it.",
     mechanism: "2 motorised friction wheels clamped on a cable",
-    simulation: "prismatic joint along a vertical cable, wheel grip from the clamp force",
+    simulation:
+      "the robot slides on the cable; the `cable` model turns the motors' torque into lift through the wheels' grip, n·μ·N from the clamp springs, and the wheels slip when the load needs more",
     boards: "U",
     parts: ["clamp-cable", "motor-n20", "board-uno"],
     starter: "Climb the cable and stop at the top",
+    example: "robot-cable-climber",
     courses: ["special-robots"],
   },
   {
@@ -1583,10 +1593,12 @@ export const ROBOT_TYPES: RobotType[] = [
     wave: "F",
     summary: "A rolling ball with a drive inside: moving the inner weight makes the shell roll.",
     mechanism: "internal 2WD or pendulum drive inside a shell + MPU6050",
-    simulation: "the shell rolls; the inner drive shifts the centre of mass to make torque",
+    simulation:
+      "the shell rolls on the floor; the motor turns the pendulum against the shell, its weight shifts ahead of the contact point and the reaction torque rolls the shell",
     boards: "U",
     parts: ["shell-sphere", "pendulum-sphere-drive", "motor-n20", "board-uno"],
-    starter: "Roll to a target spot",
+    starter: "Roll 1.8 m to a target spot and stop there",
+    example: "robot-sphere",
     courses: ["special-robots"],
   },
   {
@@ -1598,10 +1610,11 @@ export const ROBOT_TYPES: RobotType[] = [
     summary: "A chain of servo segments that slithers forward with a serpentine wave.",
     mechanism: "6–12 servo segments via PCA9685",
     simulation:
-      "servo chain with `anisotropicFriction` (low along the body, high sideways), serpentine gait",
+      "each segment's skids have `anisotropicFriction`: low along the body, high sideways, so a travelling wave of servo bends pushes the snake forward",
     boards: "U + PCA9685",
     parts: ["segment-snake", "servo-sg90", "driver-pca9685", "board-uno"],
     starter: "Slither 1 m forward",
+    example: "robot-snake",
     courses: ["special-robots"],
   },
   {
@@ -1614,10 +1627,11 @@ export const ROBOT_TYPES: RobotType[] = [
       "An elbow exoskeleton that adds torque when the wearer's muscle signal says they are lifting.",
     mechanism: "elbow servo + load cell / FSR + EMG sensor",
     simulation:
-      "`humanArm` model (forearm mass, muscle torque from a script); the servo adds assist torque",
+      "the `humanArm` model: the forearm and a 2 kg dumbbell on an elbow hinge, a scripted biceps whose torque cannot hold the load level alone, and its activation on the EMG sensor; the servo adds its torque",
     boards: "U",
     parts: ["arm-forearm", "cuff-exo", "servo-ds3218", "sensor-emg", "board-uno"],
     starter: "Help lift a 2 kg load",
+    example: "robot-exoskeleton",
     courses: ["special-robots"],
   },
   {
@@ -1629,10 +1643,11 @@ export const ROBOT_TYPES: RobotType[] = [
     summary: "A hand whose five servo fingers close when a muscle (EMG) signal rises.",
     mechanism: "5 finger servos + EMG sensor",
     simulation:
-      "scripted muscle activation drives the EMG envelope; fingers close on objects by contact",
+      "a scripted forearm muscle drives the EMG envelope; five servo fingers close on a loose ball by contact, and the FSR reads the contact force on the index fingertip",
     boards: "U, M",
     parts: ["palm-hand", "finger-segment", "servo-sg90", "sensor-emg", "sensor-fsr", "board-uno"],
     starter: "Grip a ball without crushing it",
+    example: "robot-prosthetic-hand",
     courses: ["special-robots"],
   },
 ];

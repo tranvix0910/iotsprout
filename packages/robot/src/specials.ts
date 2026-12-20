@@ -11,14 +11,17 @@ type V = Vec3;
 
 /** X1: the wheels' and caster's reach below the plate, m (axle 12.8 mm + 32.5 mm wheel). */
 export const CLIMBER_BELLY = 0.0453;
-/** X1: the tail-down rangefinder sits this far behind the plate's centre, m. */
-export const CLIMBER_TAIL = 0.105;
+/**
+ * X1: the rangefinder sits at the plate's nose, this far ahead of its centre, looking back past
+ * the tail (so it reads the floor at least 3 cm away, inside the VL53L0X's range), m.
+ */
+export const CLIMBER_NOSE = 0.1;
 
 /**
  * X1, wall climber: the 2WD plate with JGA25 gear motors, a foam suction skirt under the plate
  * (its seal 2 mm off the wall when the wheels touch it) and a 64 mm ducted fan above it on an
- * ESC ("esc1"). A VL53L0X on the tail looks back along the plate, which is down the wall while
- * the robot climbs. The sandbox spawns it standing on its tail against a wall (spawn pitch 90).
+ * ESC ("esc1"). A VL53L0X on a post at the nose looks back along the plate, which is down the
+ * wall while the robot climbs: it reads the height of its nose above the floor. The sandbox spawns it standing on its tail against a wall (spawn pitch 90).
  */
 export function wallClimber(): RobotSpecInput {
   const axle = -0.0128;
@@ -38,7 +41,8 @@ export function wallClimber(): RobotSpecInput {
           { id: "fan", part: "fan-ducted-64", at: [0.04, 0.0265, 0] },
           { id: "pack", part: "battery-lipo-2s-1000", at: [-0.055, 0.0085, 0] },
           { id: "uno", part: "board-uno", at: [-0.055, 0.0155, 0] },
-          { id: "tofMount", part: "sensor-tof", at: [-CLIMBER_TAIL, 0.008, 0], rot: [0, 180, 0] },
+          // On a post above the fan's rim, so its beam passes over the tail.
+          { id: "tofMount", part: "sensor-tof", at: [CLIMBER_NOSE, 0.06, 0.05], rot: [0, 180, 0] },
         ],
       },
       { id: "left", at: [0.0515, axle, -0.075], parts: [{ id: "wheelL", part: "wheel-65" }] },
@@ -65,7 +69,9 @@ export function wallClimber(): RobotSpecInput {
       },
     ],
     suction: [{ part: "skirt", input: "esc1" }],
-    sensors: [{ part: "tof1", kind: "tof", position: [-CLIMBER_TAIL - 0.002, 0.008, 0], yaw: 180 }],
+    sensors: [
+      { part: "tof1", kind: "tof", position: [CLIMBER_NOSE - 0.002, 0.06, 0.05], yaw: 180 },
+    ],
     battery: { part: "pack" },
   };
 }

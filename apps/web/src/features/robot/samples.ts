@@ -9,6 +9,7 @@ import { NAVIGATION_EXAMPLES } from "./navigationSamples";
 import { LEGGED_EXAMPLES } from "./leggedSamples";
 import { WATER_EXAMPLES } from "./waterSamples";
 import { MACHINE_EXAMPLES } from "./machineSamples";
+import { ADVANCED_EXAMPLES } from "./advancedSamples";
 
 /** A project with its robot and sandbox, as a saved robot project stores them. */
 export type RobotProject = Project & { robot: RobotSpec; world: WorldSpecInput };
@@ -330,4 +331,5 @@ export const ROBOT_EXAMPLES: RobotExample[] = [
   ...DRONE_EXAMPLES,
   ...WATER_EXAMPLES,
   ...MACHINE_EXAMPLES,
+  ...ADVANCED_EXAMPLES,
 ];

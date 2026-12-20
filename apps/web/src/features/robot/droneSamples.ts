@@ -9,7 +9,7 @@ import {
   tricopter,
   type RobotSpecInput,
 } from "@iotsprout/robot";
-import type { WorldSpecInput } from "@iotsprout/world/spec";
+import { swarmField, type WorldSpecInput } from "@iotsprout/world/spec";
 import {
   blimpSketch,
   coaxSketch,
@@ -204,6 +204,44 @@ export function gatesProject(): RobotProject {
     }),
     quad450({ altitude: true, gps: true, gpsNoise: 0.04 }),
     gatesCourse(),
+  );
+}
+
+/** D13: drone 0's take-off place and the other two's, [east, south] m (swarmField's fleet). */
+export const SWARM_START: [number, number][] = [
+  [0, 0],
+  [0, 1.5],
+  [0, -1.5],
+];
+/** D13: a triangle 1.5 m behind and 1.2 m either side of drone 0. */
+export const SWARM_OFFSETS: [number, number][] = [
+  [0, 0],
+  [-1.5, 1.2],
+  [-1.5, -1.2],
+];
+
+/** D13: three GPS quads, one sketch, a triangle over MQTT behind drone 0. */
+export function swarmProject(
+  o: { offsets?: [number, number][]; shareMs?: number; feedforward?: boolean } = {},
+): RobotProject {
+  return project(
+    fcCircuit([9, 10, 11, 6], [tof(), gpsModule()]),
+    quadSketch({
+      title: "Drone swarm: three quadcopters fly a triangle",
+      plan: [[0, 1.5]],
+      waypoints: [
+        [3, 0],
+        [6, 0],
+      ],
+      swarm: {
+        start: SWARM_START,
+        offsets: o.offsets ?? SWARM_OFFSETS,
+        shareMs: o.shareMs,
+        feedforward: o.feedforward,
+      },
+    }),
+    quad450({ altitude: true, gps: true, gpsNoise: 0.04, name: "Swarm quadcopter" }),
+    swarmField(),
   );
 }
 

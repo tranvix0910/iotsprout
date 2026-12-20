@@ -14,6 +14,17 @@ import { followTrack, gpsPark, marsTerrain, odometryFloor } from "./navigation";
 export { LAKE_BUOYS, diveTank, fishTank, lake, pool, sailingLake } from "./water";
 import { diveTank, fishTank, lake, pool, sailingLake } from "./water";
 import type { WorldSpecInput } from "../worldSpec";
+import { crossroads, laneLoop, lidarRoom, platoonRoad, swarmField } from "./advanced";
+export {
+  CROSSROADS,
+  LIDAR_ROOM,
+  crossroads,
+  laneLoop,
+  laneLoopCentre,
+  lidarRoom,
+  platoonRoad,
+  swarmField,
+} from "./advanced";
 
 export { lineTrack } from "./lineTrack";
 export { maze, mazeOpenings, type MazeOptions } from "./maze";
@@ -56,4 +67,9 @@ export const SANDBOXES: Record<string, () => WorldSpecInput> = {
   "sailing-lake": sailingLake,
   "dive-tank": diveTank,
   "fish-tank": fishTank,
+  "platoon-road": platoonRoad,
+  crossroads,
+  "swarm-field": swarmField,
+  "lidar-room": lidarRoom,
+  "lane-loop": laneLoop,
 };

@@ -1,0 +1,83 @@
+/**
+ * The advanced starter projects (T15.27–T15.29) run end to end in the grader: the sketch is
+ * compiled, one Uno per robot runs it in lockstep with the shared physics world, and the
+ * robots do their job. Needs COMPILER_URL (docs/SETUP.md); skipped without it.
+ */
+import { Checkpoints, type Project } from "@iotsprout/circuit";
+import { grade } from "@iotsprout/grader";
+import { prepareWorld, worldSandbox } from "@iotsprout/grader/world";
+import { beforeAll, describe, expect, it } from "vitest";
+import { platoonSketch } from "./advancedSketches";
+import { ADVANCED_EXAMPLES, platoonProject } from "./advancedSamples";
+import { SWARM_OFFSETS, swarmProject } from "./droneSamples";
+
+const URL_ = process.env.COMPILER_URL;
+
+async function compile(code: string): Promise<string> {
+  const res = await fetch(new URL("/compile", URL_), {
+    method: "POST",
+    headers: { "content-type": "application/json", connection: "close" },
+    body: JSON.stringify({ code, board: "arduino:avr:uno" }),
+  });
+  const body = (await res.json()) as { ok: boolean; hex: string; log: string };
+  expect(body.ok, body.log).toBe(true);
+  return body.hex;
+}
+
+const run = async (project: Project, rules: unknown[], runMs: number) =>
+  grade(project, await compile(project.code), Checkpoints.parse({ runMs, rules }), {
+    sandbox: worldSandbox,
+  });
+
+const PLATOON_RULES = [
+  { type: "platoon", min: 0.15, max: 0.45, minShare: 0.9, minDistance: 2, fromMs: 1500 },
+  { type: "robotsApart", min: 0.19 },
+];
+
+describe.skipIf(!URL_)("advanced starter projects", () => {
+  beforeAll(() => prepareWorld());
+
+  it("every starter is registered", () => {
+    expect(ADVANCED_EXAMPLES.map((e) => e.id)).toEqual(["robot-platoon", "drone-swarm"]);
+  });
+
+  it("A13: three cars platoon 15–45 cm apart behind the leader and never touch", async () => {
+    const r = await run(platoonProject(), PLATOON_RULES, 11000);
+    console.log(r.results.map((x) => x.reason));
+    expect(r.passed, JSON.stringify(r.results.map((x) => x.reason))).toBe(true);
+  }, 300_000);
+
+  it("A13: without the feedforward and with a weak gain the followers fall behind", async () => {
+    const r = await run(
+      platoonProject(platoonSketch({ feedforward: false, kp: 1 })),
+      PLATOON_RULES,
+      11000,
+    );
+    expect(r.passed).toBe(false);
+    expect(r.results[0]!.reason).toMatch(/behind the robot ahead/);
+  }, 300_000);
+
+  const SWARM_RULES = [
+    {
+      type: "formation",
+      offsets: SWARM_OFFSETS.slice(1),
+      tolerance: 0.6,
+      altitude: 1,
+      minShare: 0.8,
+      fromMs: 9000,
+    },
+    { type: "robotsApart", min: 0.8 },
+  ];
+
+  it("D13: three drones fly a triangle behind drone 0 and keep apart", async () => {
+    const r = await run(swarmProject(), SWARM_RULES, 20000);
+    console.log(r.results.map((x) => x.reason));
+    expect(r.passed, JSON.stringify(r.results.map((x) => x.reason))).toBe(true);
+  }, 600_000);
+
+  it("D13: followers that chase only the leader's position lag out of the formation", async () => {
+    const r = await run(swarmProject({ feedforward: false }), SWARM_RULES, 20000);
+    expect(r.passed).toBe(false);
+    expect(r.results[0]!.reason).toMatch(/from its place/);
+  }, 600_000);
+});

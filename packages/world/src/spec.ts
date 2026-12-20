@@ -38,6 +38,7 @@ export {
   street,
 } from "./sandboxes";
 export * from "./sandboxes/wheeled";
+export * from "./sandboxes/advanced";
 export { storedRobotSpec };
 
 /**

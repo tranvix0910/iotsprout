@@ -14,6 +14,7 @@ import {
   partDevice,
   type Engine,
   type ModelRunner,
+  type NetworkModule,
 } from "@iotsprout/sim-core";
 import {
   actuatorBridge,
@@ -32,7 +33,7 @@ import {
   type WorldPlugin,
   type WorldSpecInput,
 } from "@iotsprout/world";
-import type { RuleResult, Sandbox, SandboxFactory, WorldRule } from "./grade";
+import type { RuleResult, Sandbox, WorldRule } from "./grade";
 
 /*
  * World rules (T15.12): the robot in its 3D sandbox, graded headless. The sketch, the device
@@ -892,7 +893,12 @@ function sandboxOf(project: Project, cp: Checkpoints): WorldSpecInput {
  * The grader's physics: the robot in its sandbox with the actuator and sensor bridges, run
  * in lockstep with the board. Pass it as `GradeOptions.sandbox` after `await prepareWorld()`.
  */
-export const worldSandbox: SandboxFactory = (runner: AvrRunner, project, cp, net): Sandbox => {
+export const worldSandbox = (
+  runner: AvrRunner,
+  project: Project,
+  cp: Checkpoints,
+  net?: () => NetworkModule,
+): Sandbox & { world: World } => {
   const raw = (project as Project & { robot?: unknown }).robot;
   if (!raw) throw new Error("This project has no robot to grade");
   const robot = parseRobotSpec(raw);
@@ -938,6 +944,8 @@ export const worldSandbox: SandboxFactory = (runner: AvrRunner, project, cp, net
   let owed = 0;
   return {
     drives,
+    // For tests and traces: the world being graded.
+    world,
     runFor(ms) {
       owed += ms;
       while (owed >= 1 - 1e-9) {

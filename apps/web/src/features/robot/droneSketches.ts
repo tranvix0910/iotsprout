@@ -261,6 +261,19 @@ export function quadSketch(o: {
   /** Another frame: ESC pins, the mixer block (defines MIX, alive, cmd) and code run before
    * the motors are written (the hexa's failure check). Default: the quad X. */
   frame?: { pins: number[]; mix: string; check?: string };
+  /**
+   * D13 swarm (T15.27): every drone runs this sketch, its number in EEPROM byte 0. `start` is
+   * each drone's take-off place and `offsets` each drone's place in the formation relative to
+   * drone 0, both [east, south] m in the field's frame. Drone 0 flies the waypoints (given in
+   * the field's frame) and shares its position over MQTT; the others fly to drone 0 + offset.
+   */
+  swarm?: {
+    start: [number, number][];
+    offsets: [number, number][];
+    shareMs?: number;
+    /** Followers match the leader's velocity too (default); without it they lag. */
+    feedforward?: boolean;
+  };
 }): string {
   const t = { ...QUAD_TUNING, ...o.tuning };
   const frame = o.frame ?? { pins: [9, 10, 11, 6], mix: QUAD_MIX };
@@ -268,8 +281,10 @@ export function quadSketch(o: {
   const plan = o.plan ?? [[0, 1]];
   const baro = o.altitude === "baro";
   const gps = !!o.waypoints;
+  const sw = o.swarm;
+  const pair = (p: [number, number][]) => p.map(([x, z]) => `{${x}, ${z}}`).join(", ");
   return `// ${o.title}
-${FC_CORE}${escs(frame.pins)}${frame.mix}
+${sw ? "#include <EEPROM.h>\n#include <IoTSproutMQTT.h>\n" : ""}${FC_CORE}${escs(frame.pins)}${frame.mix}
 ${
   baro
     ? `#include <Adafruit_BMP280.h>
@@ -384,7 +399,61 @@ void updatePosition(float dt) {
 const int NWP = ${o.waypoints!.length};
 const float WP[NWP][2] = {${o.waypoints!.map(([x, z]) => `{${x}, ${z}}`).join(", ")}};
 int wp = 0;
+${
+  sw
+    ? `
+// ---------- Swarm: who am I, where is the leader ----------
+// GPS positions above are from this drone's own first fix. Adding its take-off place puts
+// every drone in the same frame: the field's, with drone 0 taking off at (0, 0).
+const int NDRONES = ${sw.start.length};
+const float START[NDRONES][2] = {${pair(sw.start)}};
+// Each drone's place in the formation, from drone 0 (east, south), m.
+const float OFFSET[NDRONES][2] = {${pair(sw.offsets)}};
+IoTSproutMQTT mqtt;
+int id = 0;
+float leadX = 0, leadZ = 0;    // drone 0's position, from its messages
+float leadVx = 0, leadVz = 0;  // and its velocity, m/s
+unsigned long leadAt = 0;      // when the last message came
+bool leadKnown = false;
+
+void onMessage(const char* topic, const uint8_t* payload, unsigned int length) {
+  if (strcmp(topic, "swarm/0/pos") != 0) return;
+  char buf[24];
+  unsigned int n = min(length, sizeof buf - 1);
+  memcpy(buf, payload, n);
+  buf[n] = 0;
+  char* comma = strchr(buf, ',');
+  if (!comma) return;
+  float x = atof(buf), z = atof(comma + 1);
+  // The leader's velocity from two messages in a row, smoothed: a follower that only chases
+  // where the leader was always lags behind; one that also matches its velocity keeps up.
+  unsigned long now = millis();
+  if (leadKnown && now > leadAt) {
+    float dt = (now - leadAt) / 1000.0;
+    leadVx = 0.7 * leadVx + 0.3 * (x - leadX) / dt;
+    leadVz = 0.7 * leadVz + 0.3 * (z - leadZ) / dt;
+  }
+  leadX = x;
+  leadZ = z;
+  leadAt = now;
+  leadKnown = true;
+}
+
+// Shares this drone's position (field frame) as "x,z" every ${sw.shareMs ?? 100} ms.
+void share() {
+  static unsigned long sent = 0;
+  if (millis() - sent < ${sw.shareMs ?? 100}) return;
+  sent = millis();
+  char topic[16], msg[24], a[10], b[10];
+  sprintf(topic, "swarm/%d/pos", id);
+  dtostrf(px + START[id][0], 1, 2, a);
+  dtostrf(pz + START[id][1], 1, 2, b);
+  sprintf(msg, "%s,%s", a, b);
+  mqtt.publish(topic, msg);
+}
 `
+    : ""
+}`
       : ""
   }${o.drop ? "\nServo hook;  // the parcel release servo on D3: 0 deg closed, 180 deg open\nbool dropped = false;\nfloat dropAt = 0;\n" : ""}
 // ---------- Tuning ----------
@@ -419,7 +488,17 @@ bool landNow = false;  // set when something goes wrong: land whatever the plan 
 
 void setup() {
   Serial.begin(${gps ? 9600 : 115200});
-  Wire.begin();
+${
+  sw
+    ? `  id = EEPROM.read(0);
+  if (id >= NDRONES) id = 0;  // a fresh EEPROM reads 0xFF: lead
+  mqtt.begin();
+  while (!mqtt.connected()) delay(10);
+  mqtt.onMessage(onMessage);
+  if (id > 0) mqtt.subscribe("swarm/0/pos");
+`
+    : ""
+}  Wire.begin();
   Wire.setClock(400000);
   mpuBegin();
   tof.setTimeout(50);
@@ -459,7 +538,7 @@ void loop() {
   last = now;
   float t = (now - start) / 1e6;
   updateAttitude(dt);
-${gps ? "  readGps();\n" : ""}
+${gps ? "  readGps();\n" : ""}${sw ? "  mqtt.loop();\n" : ""}
 ${
   baro
     ? `  // Barometer: noisy (±15 cm sample to sample) and slow, so fuse it with the accelerometer,
@@ -514,7 +593,24 @@ ${
   gps
     ? `  if (fix) {
     updatePosition(dt);
-    float ex = WP[wp][0] - px, ez = WP[wp][1] - pz;
+${
+  sw
+    ? `    share();
+    // Drone 0 flies the waypoints; the others fly to their place next to drone 0, and hold
+    // their take-off spot until they have heard from it.
+    float tx = WP[wp][0], tz = WP[wp][1];
+    if (id > 0) {
+      tx = leadKnown ? leadX + OFFSET[id][0] : START[id][0];
+      tz = leadKnown ? leadZ + OFFSET[id][1] : START[id][1];
+    }
+    float ex = tx - (px + START[id][0]), ez = tz - (pz + START[id][1]);
+    // Followers match the leader's velocity (feedforward) and may fly faster to catch up.
+    float ffx = id > 0 ? ${sw.feedforward === false ? "0" : "leadVx"} : 0;
+    float ffz = id > 0 ? ${sw.feedforward === false ? "0" : "leadVz"} : 0;
+    const float VMAX = id > 0 ? 1.6 : 0.7;`
+    : `    float ex = WP[wp][0] - px, ez = WP[wp][1] - pz;
+    const float ffx = 0, ffz = 0, VMAX = 1;`
+}
     // Within 40 cm: on to the next one (the last one is held).
     if (sqrt(ex * ex + ez * ez) < 0.4 && wp < NWP - 1) wp++;
 ${
@@ -550,13 +646,13 @@ ${
       ix = constrain(ix + ex * dt, -2, 2);
       iz = constrain(iz + ez * dt, -2, 2);
     }
-    // Fly toward the waypoint at no more than 1 m/s: a speed set point from the distance, then
+    // Fly toward the waypoint at no more than VMAX: a speed set point from the distance, then
     // lean to reach that speed (the outer loop of every GPS flight mode).
-    float wantVx = POS_KP * ex, wantVz = POS_KP * ez;
+    float wantVx = ffx + POS_KP * ex, wantVz = ffz + POS_KP * ez;
     float v = sqrt(wantVx * wantVx + wantVz * wantVz);
-    if (v > 1) {  // keep the direction, cap the speed
-      wantVx /= v;
-      wantVz /= v;
+    if (v > VMAX) {  // keep the direction, cap the speed
+      wantVx *= VMAX / v;
+      wantVz *= VMAX / v;
     }
     wantPitch = -constrain(POS_KD * (wantVx - pvx) + POS_KI * ix, -6, 6);
     wantRoll = constrain(POS_KD * (wantVz - pvz) + POS_KI * iz, -6, 6);

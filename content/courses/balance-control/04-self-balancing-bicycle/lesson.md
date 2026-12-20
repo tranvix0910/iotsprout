@@ -44,6 +44,14 @@ The lean loop keeps the bike up but does not care where it goes. Every correctio
 
 where ψ is the heading, in degrees turned left since the start (the gyro's z rate added up). Turned left of the course, ask for a lean to the right; the lean loop steers right to get there, and the bike curves back. This nesting, a fast inner loop on the lean and a slow outer loop on the heading, is the same shape as the position loop on the self-balancing robot.
 
+```blocks
+title Heading loop around the lean loop
+row in:io:"heading 0" -> s1:sum -> kh:"× KH" -> want:io:"want lean" -> s2:sum -> pd:"−(KP·e + KD·φ̇)" -> servo:"steering servo" -> bike:plant:"bicycle"
+back bike -> s2 "lean φ (filter)"
+back bike -> s1 "heading ψ (gyro)"
+note s2 "lean error"
+```
+
 ## Step 1: Wire the steering servo
 
 | Servo wire | Board pin | What it is  |

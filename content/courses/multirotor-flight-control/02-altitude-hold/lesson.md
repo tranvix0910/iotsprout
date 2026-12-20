@@ -30,6 +30,15 @@ thrust = HOVER + Kp · (sp − h) + Kd · (climb − vz) + Ki · ∫(sp − h) d
 
 The gains here: Kp 0.4 throttle per metre, Kd 0.3 per m/s, Ki 0.3 per m·s.
 
+```blocks
+title Altitude hold loop
+row in:io:"target" -> ramp:"ramp ≤ 0.5 m/s" -> sp:io:"set point sp" -> s:sum -> pid:"PID altP" -> s2:sum -> mot:"4 motors" -> quad:plant:"quad"
+row hov:io:"HOVER"@5
+edge hov -> s2
+back quad -> s "h, vz (laser)"
+note s "sp − h"
+```
+
 ### The VL53L0X laser
 
 The VL53L0X sends an infrared laser pulse and times its return: a **time-of-flight** sensor. It measures 30 mm to 2 m in its default mode, with a few millimetres of noise. It needs 33 ms per measurement, and `readRangeContinuousMillimeters()` waits for the next one: a 33 ms stall in a flight loop that must run every few ms. So the sketch checks the "sample ready" bits in register 0x13 and reads the range (register 0x1E) only when there is one.
@@ -58,6 +67,16 @@ h += 0.1 * e;  vz += 0.4 * e;  aBias -= 0.1 * e;
 ```
 
 The last line is the key: a prediction that keeps coming out high means the accelerometer reads high, so the filter learns its bias and subtracts it.
+
+```blocks
+title Barometer and accelerometer fusion
+row acc:io:"aUp − aBias" -> iv:"∫ → vz" -> ih:"∫ → h" -> out:io:"height h"
+row baro:io:"baroHeight"@1 -> se:sum@2 -> k:"× 0.1, 0.4, 0.1"@3
+edge ih -> se
+sign ih -> se -
+back k -> iv "fix h, vz, aBias"
+note se "e = baro − h"
+```
 
 Even so, this holds height to about ±15 cm here. That is fine outdoors at 30 m and too loose for ±10 cm at 1 m. Indoor drones look down with a laser or a camera for this reason.
 

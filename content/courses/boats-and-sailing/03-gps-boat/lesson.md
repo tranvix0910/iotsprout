@@ -30,6 +30,16 @@ There are two ways to deal with it:
 - **Crab:** point the bow a few degrees into the current, so the two vectors add up to the course you want. That needs to know the current.
 - **Re-aim:** work out the bearing from where you are now to the buoy, every loop, and steer to it. When the current pushes the boat south of its line, the bearing to the buoy turns a little north, and the boat turns into the current on its own. The path curves slightly, but it always ends at the buoy. This is called **pure pursuit**, and it is what the starter does.
 
+```blocks
+title Re-aiming at the buoy every loop
+row gps:"NEO-6M" -> brg:"bearingTo()" -> s:sum -> k:"× 3" -> drv:"speed ± turn" -> boat:plant:"boat"
+row cmp:"compass"@2 cur:io:"current 0.15 m/s"@5
+edge cmp -> s -
+edge cur -> boat
+back boat -> gps "position"
+note s "turnTo() error"
+```
+
 Holding one bearing that you worked out at the start (as a ship would steer a compass course) misses: the current carries the boat downstream, and it passes south of the buoy.
 
 ## Step 1: Wire the GPS and the compass

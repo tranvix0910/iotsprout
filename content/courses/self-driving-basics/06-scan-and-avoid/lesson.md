@@ -33,6 +33,15 @@ The sketch is a small **state machine**:
 2. **Look**: stop, measure at 30° (right) and at 150° (left).
 3. **Turn**: spin toward the side that measured further, for 0.2 to 0.6 s (a different angle each time), then go back to Drive.
 
+```blocks
+title Drive, look, turn
+row drive:state:"DRIVE" look:state:"LOOK" turn:state:"TURN"
+edge drive -> look "ahead ≤ 30 cm"
+edge look -> turn "freer side"
+back turn -> drive "0.2 to 0.6 s"
+note turn "back out if < 15 cm"
+```
+
 ## Step 1: Attach the servo
 
 ```cpp

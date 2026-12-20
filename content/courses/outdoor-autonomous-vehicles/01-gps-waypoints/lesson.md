@@ -91,6 +91,16 @@ void loop() {
 - More than 45° off, the rover turns on the spot; otherwise it drives and steers.
 - Within `ARRIVE_M` (0.6 m) of a waypoint it moves on to the next. It must be smaller than the 1 m zone, but not much smaller than the GPS error, or the rover circles a waypoint it can never quite reach.
 
+```blocks
+title GPS waypoint steering
+row gps:"NEO-6M" -> brg:"bearingTo()" -> s:sum -> k:"× 4" -> drv:"speed ± turn" -> rover:plant:"rover"
+row cmp:"compass"@2
+edge cmp -> s -
+back rover -> gps "position"
+note s "turnTo() error"
+note brg "next waypoint"
+```
+
 The checker runs the rover for 32 s. It must enter the three zones in order and touch no tree or bench.
 
 ```simulator

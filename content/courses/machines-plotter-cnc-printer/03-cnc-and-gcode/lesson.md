@@ -82,6 +82,12 @@ float word(const char *line, char c, float keep) {
 
 After a move, `run` prints "at X… Y…", the position the step counters say the machine reached.
 
+```blocks
+title From G-code to cuts
+row prog:store:"PROGMEM program" -> line:"read a line" -> word:"word(): G X Y Z F" -> run:"run(): Z, then XY" -> drv:"3 × A4988" -> cnc:plant:"CNC router"
+note run "step time from F"
+```
+
 **Hint:** `strchr` returns a pointer to the first matching character, or 0 if there is none.
 
 ## Step 3: Read the words of a line

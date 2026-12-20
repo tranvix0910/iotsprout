@@ -68,6 +68,15 @@ void escape() {
 
 `random(a, b)` gives a whole number from `a` up to but not including `b`. `random(2)` is 0 or 1, a coin toss. Backing off first matters: a round robot pressed against a wall can spin freely, but a robot touching a chair leg can't turn until it has some room.
 
+```blocks
+title Bump and turn
+row drive:state:"DRIVE" brake:state:"BRAKE" back:state:"BACK OFF" turn:state:"RANDOM TURN"
+edge drive -> brake "bumper LOW"
+edge brake -> back "60 ms"
+edge back -> turn "250 ms"
+back turn -> drive "200 to 900 ms"
+```
+
 **Hint:** If the robot gets stuck in a corner, back off for longer.
 
 ## Step 3: Drive and bounce

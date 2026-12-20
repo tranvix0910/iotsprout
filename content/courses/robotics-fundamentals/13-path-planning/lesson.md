@@ -27,6 +27,15 @@ All three keep a **cost so far** for every cell, start at S with cost 0, and rep
 - **Dijkstra** uses the real cell costs and picks the cheapest cell so far. It finds the cheapest path.
 - **A\*** picks the cell with the lowest cost so far **plus a guess of the cost still to go** (the **heuristic**). It finds the same cheapest path but looks at fewer cells, because it heads towards the goal.
 
+```blocks
+title One search loop for BFS, Dijkstra and A*
+row st:io:"S, cost 0" -> pick:"pick lowest score" -> mark:"mark done" -> relax:"offer neighbours"
+row back_:"walk back fromDir"@2 -> path:io:"path to G"
+edge mark -> back_ "reached G"
+back relax -> pick "repeat"
+note pick "cost (+ heuristic)"
+```
+
 ### The heuristic
 
 On a grid where you move in four directions and every cell costs at least 1, the **Manhattan distance** |dx| + |dy| never overestimates the remaining cost. A heuristic that never overestimates is **admissible**, and with one A\* is guaranteed to find the cheapest path.

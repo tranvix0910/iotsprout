@@ -30,6 +30,16 @@ K = P / (P + R)
 
 If the prediction is very uncertain (P large) compared with the measurement, K is near 1 and the filter trusts the measurement. If the measurement is very noisy (R large), K is near 0 and the filter trusts its prediction. After correcting, the uncertainty shrinks: P ← (1 − K)·P.
 
+```blocks
+title Kalman filter: predict, then correct
+row gyro:io:"gyro rate" -> pred:"predict θ, P += Q" -> s:sum -> k:"× K = P/(P+R)" -> upd:"θ += K·y" -> out:io:"angle θ"
+row acc:io:"accel angle"@1
+edge acc -> s "measured"
+back pred -> s "predicted"
+back upd -> pred + "next step"
+note s "innovation y"
+```
+
 ### One state first
 
 With one state (only the angle), the whole filter is four lines:

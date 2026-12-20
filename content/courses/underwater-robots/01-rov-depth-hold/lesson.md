@@ -57,6 +57,15 @@ thrust = Kp · e + Ki · ∫ e dt
 
 The integral builds up until it alone supplies the 2 N, and the error goes to zero.
 
+```blocks
+title ROV depth hold (PI)
+row in:io:"TARGET 1 m" -> s:sum -> pi:"KP·e + KI·∫e" -> lim:"clamp 0..1" -> esc:"vertical ESCs" -> rov:plant:"ROV"
+row ms:"MS5837 depth"@5
+back rov -> ms
+back ms -> s "depth"
+note s "error e"
+```
+
 ## Step 1: Wire the depth sensor and the vertical ESCs
 
 | Part pin           | Board pin | What it is                         |

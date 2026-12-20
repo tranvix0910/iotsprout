@@ -31,6 +31,14 @@ When the robot moves one cell, shift the belief one cell. Because the move works
 
 Sense sharpens, move blurs. Repeat.
 
+```blocks
+title Histogram filter: sense, then move
+row init:io:"uniform 1/20" -> sense:"× 0.9 or 0.1" -> norm:"normalise" -> move:"shift and blur" -> bel:store:"belief"
+row door:io:"door sensor"@1
+edge door -> sense
+back move -> sense "next step"
+```
+
 ## Step 1: Start lost
 
 Every cell has 0.05. The robot is really at cell 6.

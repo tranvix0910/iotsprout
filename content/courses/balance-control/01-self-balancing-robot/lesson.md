@@ -48,6 +48,14 @@ Each sensor is good where the other is bad: the gyro over short times, the accel
 
 Each step it moves the angle by the gyro, then pulls it a small fraction (1 − α) of the way towards the accelerometer's angle. For fast changes it behaves like the gyro; over a long time the accelerometer wins and the drift is cancelled. The filter's time constant is T = α·dt / (1 − α). With α = 0.98 and dt = 5 ms, T ≈ 0.25 s: changes faster than a quarter of a second come from the gyro, slower ones from the accelerometer. The name says the two weights add up to one: α + (1 − α) = 1.
 
+```blocks
+title Complementary filter
+row gyro:io:"gyro rate ω" -> int:"θ + ω·dt" -> ka:"× α" -> s:sum -> out:io:"angle θ"
+row acc:io:"accel angle"@1 -> kb:"× (1 − α)"@2
+edge kb -> s
+back out -> int + "previous θ"
+```
+
 ### PID, and why balance needs two loops
 
 The controller turns the angle into a motor command. A **PD** controller uses the angle and its rate:
@@ -61,6 +69,15 @@ The angle loop alone keeps the body upright, but the robot can stand upright whi
 u = −(K_p · θ + K_d · θ̇) + K_v · v + K_x · x
 
 where v is the wheel speed and x the distance travelled, both in encoder counts. The signs look backward but are right: to stop moving forward, the robot must first lean backward, and to lean backward it must briefly drive its wheels forward, out from under itself. The outer terms do exactly that.
+
+```blocks
+title Balance loop with encoder loop
+row imu:"MPU6050 + filter" -> pd:"−(KP·θ + KD·θ̇)" -> s:sum -> pwm:"constrain ±255" -> drv:"TB6612 + motors" -> bot:plant:"robot"
+row enc:"encoders"@1 -> kv:"KV·v + KX·x"@2
+edge kv -> s
+back bot -> imu "tilt"
+back bot -> enc "wheel turns"
+```
 
 ### LQR: where the gains come from
 

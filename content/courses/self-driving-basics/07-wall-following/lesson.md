@@ -27,11 +27,26 @@ Positive error means the car is too far from the wall (on its right), so it must
 
 turn = K_P × e + K_D × (e − e_previous), left = BASE + turn, right = BASE − turn.
 
+```blocks
+title Wall-following PD loop
+row t:io:"target 15 cm" -> s:sum -> pd:"PD" -> mix:"BASE ± turn" -> car:plant:"car"
+sign t -> s -
+back car -> s + "side sonar"
+note s "error"
+```
+
 The D term matters more here than on the line. The side sensor only sees the distance, not the car's angle. A car angled toward the wall shows a shrinking distance, and D steers away before it gets too close.
 
 ### Two sensors, one decision
 
 When the front sonar sees a wall closer than 22 cm, the corridor turns. That beats everything else: turn left on the spot until the way ahead is clear, then go back to following the side wall. Giving one sensor priority over another is the simplest way to combine them.
+
+```blocks
+title Front sonar has priority
+row follow:state:"FOLLOW WALL" turn:state:"TURN LEFT"
+edge follow -> turn "front < 22 cm"
+back turn -> follow "way ahead clear"
+```
 
 ## Step 1: Read both sonars
 

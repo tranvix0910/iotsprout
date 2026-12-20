@@ -61,6 +61,16 @@ Three steps, like the attitude cascade:
 2. **Speed to lean.** Lean by POS_KD × (wanted speed − speed) degrees (6° per m/s), plus an integral for steady wind, at most 6°.
 3. **Lean to motors.** That angle goes to the attitude cascade as `wantPitch` and `wantRoll`. The nose faces +x, so to go +x the nose pitches down: `wantPitch` is minus the lean along x.
 
+```blocks
+title Position loop around the attitude cascade
+row wp:io:"waypoint" -> s1:sum -> kp:"POS_KP, ≤ 1 m/s" -> v:io:"wanted speed" -> s2:sum -> kd:"POS_KD + I, ≤ 6°" -> att:"attitude cascade" -> quad:plant:"quad"
+row gps:"GPS + tilt filter"@7
+back quad -> gps
+back gps -> s2 "speed"
+back gps -> s1 "position"
+note s1 "distance"
+```
+
 ### Waypoints
 
 The waypoint list puts a point 0.8 m before and 0.8 m after each gate, on the line through it, so the quad crosses every gate straight on, then the pad:

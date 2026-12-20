@@ -22,6 +22,12 @@ Gains that work in the sandbox are a good start, but the real robot differs: mot
 3. **Change gains without reflashing**: a tiny command parser over Serial (`kp 3`). Flashing takes 20 s and resets the robot; a command takes one.
 4. **Write down every run**: the gains and the result. Tuning by memory goes in circles.
 
+```blocks
+title The tuning loop
+row st:"step test 2 s" -> log:"CSV log" -> res:"read result" -> rec:"write down run" -> g:"kp 3 over Serial"
+back g -> st "rerun"
+```
+
 ### Why the sandbox helps
 
 The sandbox's motor, battery and friction models are close enough that its gains are in the right range. On the real robot you usually only need to scale them, not start from zero. And you can try a dangerous gain in the sandbox first.

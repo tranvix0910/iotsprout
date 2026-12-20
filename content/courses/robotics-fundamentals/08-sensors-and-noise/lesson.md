@@ -30,6 +30,14 @@ mean = Σx / n, σ = √(Σx² / n − mean²)
 
 Averaging N independent readings keeps the mean and divides σ by **√N**. Four readings halve the noise; sixteen quarter it. The cost is time: 16 sonar readings take 16 × 30 ms ≈ half a second, during which a robot moves.
 
+```blocks
+title A reading, and an average of N
+row tv:io:"true value" -> s:sum -> avg:"average N" -> out:io:"mean, σ / √N"
+row nz:io:"noise σ"@0
+edge nz -> s
+note s "one reading"
+```
+
 ### Resolution
 
 Some limits are not noise but **quantisation**: the Uno's 10-bit ADC splits 0–5 V into 1024 steps of 4.88 mV. An HC-SR04 times the echo in microseconds; sound covers 0.0343 cm per µs, there and back, so each microsecond is 0.017 cm.

@@ -110,6 +110,12 @@ void loop() {
 
 The loop starts the search from the current heading (k = 0), and only a strictly smaller number wins, so on a tie the mouse goes straight on: turns are slow and each one adds a little error. A turn of three quarters right is one quarter left (`q = -1`).
 
+```blocks
+title Micromouse decision loop
+row sense:"senseWalls()" -> map:store:"walls[x][y]" -> flood:"flood()" -> pick:"smallest neighbour" -> turn:"turn(q)" -> fwd:"forwardOneCell()" -> goal:io:"goal?"
+back fwd -> sense "next cell"
+```
+
 The checker runs the mouse for 16 s in the seeded maze. It must reach the 2 × 2 goal square in the middle and stay there. The reference solution gets there in about 12 s.
 
 ```simulator

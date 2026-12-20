@@ -23,7 +23,13 @@ A robot vacuum drives until it bumps, backs up, turns, and drives again. Written
 
 Draw it first, as circles for states and arrows for transitions:
 
-DRIVE → (bumper pressed) → BACKUP → (600 ms) → TURN → (400 ms) → DRIVE
+```blocks
+title The bump-and-turn state machine
+row drive:state:"DRIVE" backup:state:"BACKUP" turn:state:"TURN"
+edge drive -> backup "bumper pressed"
+edge backup -> turn "600 ms"
+back turn -> drive "400 ms"
+```
 
 ### Non-blocking timers
 

@@ -96,6 +96,13 @@ void loop() {
 
 Without the `arrived` flag the next pass of `loop()` would start following the line again.
 
+```blocks
+title Stop at station B
+row follow:state:"FOLLOW LINE" stop:state:"ARRIVED"
+edge follow -> stop "UID = B2B2B2B2"
+note stop "drive(0, 0) forever"
+```
+
 **Hint:** `0xB2` is how C writes the hexadecimal number B2 (178).
 
 ## Step 3: Check the stop

@@ -2,6 +2,7 @@
 import type { ReplayResult } from "@iotsprout/sim-core";
 import dynamic from "next/dynamic";
 import { useCallback, useRef, useState, useSyncExternalStore } from "react";
+import { FlightHud, FlightPanel } from "./FlightPanel";
 import { LivePlot } from "./LivePlot";
 import type { RobotRun } from "./run";
 import { Telemetry } from "./Telemetry";
@@ -48,6 +49,23 @@ function hasWebGL(): boolean {
 }
 
 const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/** True when WebGL is drawn on the CPU (no GPU, or a blocked driver): the detailed view would
+ * then take the CPU the simulation needs. */
+function softwareGL(): boolean {
+  try {
+    const gl = document.createElement("canvas").getContext("webgl");
+    const info = gl?.getExtension("WEBGL_debug_renderer_info");
+    const name = info ? String(gl!.getParameter(info.UNMASKED_RENDERER_WEBGL)) : "";
+    gl?.getExtension("WEBGL_lose_context")?.loseContext();
+    return /swiftshader|llvmpipe|softpipe|software/i.test(name);
+  } catch {
+    return false;
+  }
+}
+
+/** Slow machines and reduced-motion users start in the light mode. */
+const startLight = () => reducedMotion() || softwareGL();
 
 function usePref<T>(key: string, initial: () => T): [T, (v: T) => void] {
   const [v, setV] = useState<T>(() => {
@@ -96,8 +114,7 @@ export default function SandboxView({
   const competition = competitionOf(world);
   const [webgl] = useState(hasWebGL);
   const [lost, setLost] = useState(false);
-  // Slow machines and reduced-motion users start in the light mode with the top-down view.
-  const [light, setLight] = usePref("iotsprout:sandbox:light", reducedMotion);
+  const [light, setLight] = usePref("iotsprout:sandbox:light", startLight);
   const [camera, setCamera] = usePref<CameraMode>("iotsprout:sandbox:camera", () =>
     reducedMotion() ? "top-down" : "follow",
   );
@@ -166,6 +183,7 @@ export default function SandboxView({
             Showing the top-down 2D view.
           </p>
         )}
+        {run && <FlightHud run={run} at={scrub} />}
         {fps !== undefined && !twoD && (
           <span
             className="absolute right-2 bottom-2 rounded bg-stone-900/80 px-1.5 text-xs text-stone-300"
@@ -224,6 +242,7 @@ export default function SandboxView({
         </fieldset>
         {run && (
           <>
+            <FlightPanel run={run} at={scrub} />
             <Telemetry run={run} at={scrub} />
             <LivePlot run={run} at={scrub} />
             <section aria-label="Replay" className="flex flex-col gap-2 text-sm">

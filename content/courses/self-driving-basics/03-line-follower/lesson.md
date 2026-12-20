@@ -102,6 +102,13 @@ void loop() {
 
 Walk through it once. To turn left the left wheel must be the slow one, so the left eye seeing the line gives `drive(SLOW, FAST)`. The `else` covers two cases: only the middle eye sees the line (centred, go straight) and no eye sees it (lost, keep going and hope to cross it again). This is a **bang-bang** controller: it only knows "left", "right" and "straight", never "a little left".
 
+```blocks
+title Bang-bang line following
+row eyes:"3 IR eyes" -> dec:"left or right?" -> drv:"drive(SLOW, FAST)" -> l298:"L298N" -> car:plant:"car"
+back car -> eyes "line under eyes"
+note dec "3 cases only"
+```
+
 Run it. The car follows the loop, wiggling slightly on the straights as it corrects.
 
 When you check your work, the checker drives your car for 12 seconds on this track and watches the run. It checks that the front of the car stays within 2.5 cm of the line at least 85% of the time, that the car reaches the green finish zone on the S-bend within 12 seconds, and that it hits nothing. Other speeds pass too, as long as the car keeps up with the bends.

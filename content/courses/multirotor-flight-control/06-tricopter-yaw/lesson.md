@@ -44,6 +44,15 @@ The gyro's Z axis gives the turn rate `yawRate` (left positive), and integrating
 
 The integral matters here. With no heading error the tail still has to sit at about 4° to cancel the unbalanced twist. A P-only loop can only produce that tilt from a steady rate error, so the nose creeps round. The integral learns the 4° and holds it.
 
+```blocks
+title Tricopter yaw cascade
+row in:io:"wanted heading" -> s1:sum -> kh:"× 1.5, ≤ 30 °/s" -> r:io:"wanted rate" -> s2:sum -> pi:"PI, ≤ ±25°" -> servo:"tail servo D3" -> tri:plant:"tricopter"
+back tri -> s2 "yawRate (gyro)"
+back tri -> s1 "heading (∫ gyro)"
+note s1 "heading error"
+note s2 "rate error"
+```
+
 The gyro heading drifts by a few degrees a minute (its bias is calibrated at start-up, but not perfectly). That is fine for a 20 s flight. For long flights, add a compass.
 
 ## Step 1: Check the wiring

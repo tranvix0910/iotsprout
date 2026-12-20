@@ -2,6 +2,7 @@
  * Reads and validates course content under content/courses (layout in content/courses/README.md).
  * Every loader throws an error naming the file and every problem, so a broken lesson fails tests.
  */
+import { lessonDiagrams } from "./blocks";
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -224,6 +225,7 @@ const IMAGE_TYPES: Record<string, string> = {
   webp: "image/webp",
 };
 export const MAX_IMAGE_BYTES = 300_000;
+export { lessonDiagrams, parseDiagram, DiagramError, type Diagram } from "./blocks";
 /** ` ```simulator ` followed by one line naming a project of the lesson. */
 export const SIMULATOR_BLOCK = /^```simulator\n([^\n]*)\n```$/gm;
 const IMAGE_REF = /!\[[^\]]*\]\(([^)\s]*)[^)]*\)/g;
@@ -242,6 +244,12 @@ function readEmbeds(
   const file = join(dir, "lesson.md");
   const embeds: Embeds = { simulators: {}, images: {} };
   for (const text of texts) {
+    // Block diagrams are drawn in the browser; check them here so a broken one fails the tests.
+    try {
+      lessonDiagrams(text);
+    } catch (e) {
+      throw new Error(`${file}: ${(e as Error).message}`, { cause: e });
+    }
     for (const [, raw] of text.matchAll(SIMULATOR_BLOCK)) {
       const name = raw!.trim();
       const project = projects[name];

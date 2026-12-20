@@ -113,6 +113,14 @@ Walk through it:
 - The car turns on the spot while the error is over 0.3 rad (17°), then drives forward and keeps steering. It slows down near the target so it does not overshoot.
 - It stops within 2 cm, by its own count.
 
+```blocks
+title Odometry go-to-target loop
+row enc:"encoders A/B" -> isr:"interrupt counts" -> pose:"updatePose()" -> st:store:"x, y, θ" -> ctl:"heading to target" -> drv:"drive(L, R)" -> car:plant:"car"
+row tgt:io:"target (100, 50)"@4
+edge tgt -> ctl
+back car -> enc "wheel turns"
+```
+
 The checker runs your car for 10 s and checks where it really is, from the physics, not from your variables. It must be still and within **5 cm** of the cross. The serial monitor prints the pose the car believes; compare it with the telemetry in the Sandbox tab.
 
 ```simulator

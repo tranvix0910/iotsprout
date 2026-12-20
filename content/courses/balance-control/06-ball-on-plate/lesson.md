@@ -43,6 +43,12 @@ so the plate starts tilting against the ball before it reaches the centre and br
 
 v = 0.6·v + 0.4·(x − x_last)/Δt
 
+```blocks
+title Ball-on-plate loop (one axis)
+row panel:"touch panel" -> spd:"x, smoothed v" -> pd:"KP·x + KD·v" -> lim:"limit ±20°" -> servo:"MG996R servo" -> plate:plant:"plate + ball"
+back plate -> panel "ball position"
+```
+
 ## Step 1: Wire the touch panel
 
 | Panel pin | Board pin | What it is                           |

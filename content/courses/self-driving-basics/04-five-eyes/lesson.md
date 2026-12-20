@@ -39,6 +39,14 @@ turn = K_P × error, left = BASE + turn, right = BASE − turn.
 
 K_P is the **gain**: how many PWM steps of steering per unit of error. Too low, and the car turns too gently and runs wide on the bends. Too high, and it overcorrects and swings from side to side. Somewhere in between, it glides along the line.
 
+```blocks
+title Proportional line steering
+row eyes:"5 IR eyes" -> err:"lineError()" -> kp:"K_P" -> mix:"BASE ± turn" -> l298:"L298N" -> car:plant:"car"
+back car -> eyes "line under bar"
+note err "error −2 … +2"
+note kp "turn"
+```
+
 ## Step 1: Wire the sensor bar
 
 Wire the five outputs to the analog pins, which work as digital inputs too:

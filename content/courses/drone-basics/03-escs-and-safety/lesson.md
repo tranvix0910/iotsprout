@@ -37,6 +37,14 @@ If the first pulses are at **full** throttle instead, most ESCs enter **calibrat
 
 In the simulator the ESC model follows exactly these rules; its state (`no-signal`, `disarmed`, `armed`) shows on the canvas.
 
+```blocks
+title ESC arming states
+row ns:state:"no-signal" dis:state:"disarmed" arm:state:"armed"
+edge ns -> dis "valid pulse"
+edge dis -> arm "1000 µs for ~1 s"
+back arm -> dis "no pulse ~0.25 s"
+```
+
 ### What goes wrong without the wait
 
 The starter sketch attaches the ESCs at 1000 µs and starts flying right away. The ESCs are still disarmed and ignore it. But the flight controller does not know: it sees the drone stay on the ground, its altitude integral grows and grows, and when the ESCs arm a second later the motors jump to a high throttle. The quad leaps up, overshoots, and the hold fails. Real flight controllers refuse to run their loops until they are armed for the same reason.

@@ -22,7 +22,9 @@ import {
   lidarProject,
   platoonProject,
 } from "./advancedSamples";
-import { autopilot, recorder, train, type Sample } from "./cloning";
+import { autopilot, recorder, train, type Model, type Sample } from "./cloning";
+
+let cloned: Model | undefined;
 import { SWARM_OFFSETS, swarmProject } from "./droneSamples";
 
 const URL_ = process.env.COMPILER_URL;
@@ -65,6 +67,7 @@ describe.skipIf(!URL_)("advanced starter projects", () => {
       "robot-platoon",
       "robot-crossroads",
       "drone-swarm",
+      "robot-behaviour-cloning",
     ]);
   });
 
@@ -175,21 +178,26 @@ describe.skipIf(!URL_)("advanced starter projects", () => {
 
   it("A12: a model trained on the lane keeper's pictures and steering drives the lap itself", async () => {
     const samples: Sample[] = [];
-    // Record: the lane keeper drives and publishes its steering; the page pairs it with frames.
-    await run(laneProject(laneSketch({ teach: true })), [{ type: "noCollision" }], 30000, (b) => {
+    // Record: the car's own lane keeper drives and shares its steering; the page pairs it with
+    // the frames.
+    await run(laneProject(cloneSketch()), [{ type: "noCollision" }], 30000, (b) => {
       recorder(b, samples);
     });
     expect(samples.length).toBeGreaterThan(200);
     const model = train(samples);
-    // Drive: the Uno only follows "drive/turn"; the model publishes it for every frame.
+    // Drive: the model publishes "drive/cmd" for every frame and the car obeys it.
     const r = await run(laneProject(cloneSketch()), LANE_RULES, 30000, (b) => {
       autopilot(b, model);
     });
     expect(r.passed, JSON.stringify(r.results.map((x) => x.reason))).toBe(true);
+    cloned = model;
   }, 900_000);
 
-  it("A12: without a model the car drives straight off the lane", async () => {
-    const r = await run(laneProject(cloneSketch()), LANE_RULES, 30000);
+  it("A12: a model trained on steering of the wrong sign drives off the lane", async () => {
+    const wrong = { weights: cloned!.weights.map((w) => -w), bias: -cloned!.bias };
+    const r = await run(laneProject(cloneSketch()), LANE_RULES, 30000, (b) => {
+      autopilot(b, wrong);
+    });
     expect(r.passed).toBe(false);
   }, 900_000);
 });

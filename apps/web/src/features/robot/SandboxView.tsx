@@ -2,6 +2,7 @@
 import type { ReplayResult } from "@iotsprout/sim-core";
 import dynamic from "next/dynamic";
 import { useCallback, useRef, useState, useSyncExternalStore } from "react";
+import { CloningPanel } from "./CloningPanel";
 import { LivePlot } from "./LivePlot";
 import type { RobotRun } from "./run";
 import { Telemetry } from "./Telemetry";
@@ -81,12 +82,17 @@ export default function SandboxView({
   world,
   receivers,
   sendInput,
+  cloning = false,
+  running = false,
 }: {
   run: RobotRun | undefined;
   robot: unknown;
   world: unknown;
   receivers: string[];
   sendInput(part: string, name: string, value: number): void;
+  /** Show the behaviour cloning panel (A12: the sketch takes steering on "drive/cmd"). */
+  cloning?: boolean;
+  running?: boolean;
 }) {
   const [webgl] = useState(hasWebGL);
   const [lost, setLost] = useState(false);
@@ -276,6 +282,7 @@ export default function SandboxView({
             </section>
           </>
         )}
+        {cloning && <CloningPanel running={running} />}
         <Transmitter receivers={receivers} send={sendInput} focusTarget={panel} />
       </aside>
     </div>

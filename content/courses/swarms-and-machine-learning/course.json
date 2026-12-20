@@ -1,0 +1,7 @@
+{
+  "title": "Swarms and machine learning",
+  "slug": "swarms-and-machine-learning",
+  "summary": "Let a car learn to drive by copying you. Record camera pictures with the steering that went with them, fit a small model in the browser, and let the model steer the car over MQTT, then find out where copying falls short.",
+  "level": "advanced",
+  "lessons": ["01-behaviour-cloning"]
+}

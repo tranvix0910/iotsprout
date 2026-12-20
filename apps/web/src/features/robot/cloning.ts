@@ -7,8 +7,8 @@
  *   2. Train: fit a linear model, steering = w · features + b, by ridge regression (least
  *      squares with a small penalty on large weights, so 257 weights fit from a few hundred
  *      examples without overfitting). Solved exactly with the normal equations.
- *   3. Drive: for each new frame, publish the model's steering on MQTT; a small sketch on the
- *      car turns it into motor commands.
+ *   3. Drive: for each new frame, publish the model's steering on "drive/cmd"; the car's
+ *      sketch turns it into motor commands.
  *
  * The features are the floor rows the lane-keeping sketch looks at, thresholded to 0 (dark) or
  * 1 (a white line): a linear model over "is there a line in this pixel" can learn where the
@@ -16,8 +16,7 @@
  *
  * Known limits: a linear model, so it can only learn steering that is a weighted sum of
  * line pixels (no curves memory, no speed); it copies the teacher's mistakes; recorded only on
- * the teacher's own path it never sees how to recover from drifting off it, which is why the
- * teacher weaves (it drives a deliberate wobble but records its correct steering).
+ * the teacher's own path it never sees how to recover from drifting off it.
  */
 
 export const CLONE_ROWS = [15, 22] as const;
@@ -127,10 +126,13 @@ export function recorder(broker: Broker, samples: Sample[] = []) {
   return { samples, stop };
 }
 
-/** Drives with the model: every new frame, publishes its steering on "drive/turn". */
+/**
+ * Drives with the model: every new frame, publishes its steering on "drive/cmd" (the car
+ * sketch, `cloneSketch`, obeys it and echoes it on "drive/turn").
+ */
 export function autopilot(broker: Broker, model: Model) {
   return broker.onMessage((m) => {
     if (m.topic !== "camera/cam1/frame") return;
-    broker.send("drive/turn", String(Math.round(predict(model, m.payload))));
+    broker.send("drive/cmd", String(Math.round(predict(model, m.payload))));
   });
 }

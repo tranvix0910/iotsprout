@@ -64,12 +64,45 @@ test("the crossroads starter runs: car 0 crosses and tells car 1 the box is clea
   await expect(page.getByTestId("serial")).toContainText("clear", slow);
 });
 
+test("A12 behaviour cloning: record, train and let the model drive from the page", async ({
+  page,
+}) => {
+  test.skip(!process.env.COMPILER_URL, "needs COMPILER_URL (the compiler service)");
+  test.setTimeout(300_000);
+  const r = ROBOT_TYPES.find((t) => t.id === "A12")!;
+  await page.goto(`/robotics/${r.slug}`);
+  await expect(page.getByText("coming in a later release")).toHaveCount(0);
+  await page.getByTestId("open-starter").click();
+  await expect(page).toHaveURL(/example=robot-behaviour-cloning/);
+  await page.getByRole("tab", { name: "Sandbox" }).click();
+  await page.getByText("Top-down 2D", { exact: true }).click();
+  await page.getByRole("button", { name: "Run" }).click();
+  await expect(page.getByTestId("run-state")).toHaveText("Running", { timeout: 120_000 });
+  // Record the lane keeper's own driving.
+  await page.getByTestId("cloning-record").check();
+  await expect
+    .poll(
+      async () => Number(await page.getByTestId("cloning-samples").getAttribute("data-count")),
+      slow,
+    )
+    .toBeGreaterThan(40);
+  await page.getByTestId("cloning-record").uncheck();
+  await page.getByTestId("cloning-train").click();
+  await expect(page.getByTestId("cloning-model")).toContainText("256 weights");
+  // The model takes the wheel: the car says so and keeps going round the lane.
+  await page.getByTestId("cloning-drive").check();
+  await expect(page.getByTestId("serial")).toContainText("following drive/cmd", slow);
+  const x0 = await num(page, "x");
+  await expect.poll(() => num(page, "x"), slow).not.toBeCloseTo(x0, 1);
+});
+
 test("the advanced robot pages link their courses", async ({ page }) => {
   for (const [id, course] of [
     ["A8", "lidar-maps-and-cameras"],
     ["A9", "lidar-maps-and-cameras"],
     ["A13", "multi-robot-systems"],
     ["D13", "multi-robot-systems"],
+    ["A12", "swarms-and-machine-learning"],
   ] as const) {
     const r = ROBOT_TYPES.find((t) => t.id === id)!;
     await page.goto(`/robotics/${r.slug}`);

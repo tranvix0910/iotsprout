@@ -1,7 +1,13 @@
 import type { Project } from "@iotsprout/circuit";
 import { cameraCar, crossroadsCar, lidarCar, robotSpec, sonarCar } from "@iotsprout/robot";
 import { crossroads, laneLoop, lidarRoom, platoonRoad } from "@iotsprout/world/spec";
-import { intersectionSketch, laneSketch, lidarSketch, platoonSketch } from "./advancedSketches";
+import {
+  cloneSketch,
+  intersectionSketch,
+  laneSketch,
+  lidarSketch,
+  platoonSketch,
+} from "./advancedSketches";
 import { swarmProject } from "./droneSamples";
 import type { RobotExample, RobotProject } from "./samples";
 
@@ -179,5 +185,12 @@ export const ADVANCED_EXAMPLES: RobotExample[] = [
     summary:
       "Three GPS quadcopters run one sketch: drone 0 flies two waypoints and shares its position, the others hold a triangle behind it.",
     project: swarmProject(),
+  },
+  {
+    id: "robot-behaviour-cloning",
+    title: "Robot: behaviour cloning from camera pictures",
+    summary:
+      "The camera car drives the lane loop while the Behaviour cloning panel records its pictures and steering; train a small model in the page and let it drive the car over MQTT.",
+    project: laneProject(cloneSketch()),
   },
 ];

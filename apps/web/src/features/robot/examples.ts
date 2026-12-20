@@ -338,6 +338,12 @@ export const ROBOT_EXAMPLE_LIST = [
     summary:
       "Three GPS quadcopters run one sketch: drone 0 flies two waypoints and shares its position, the others hold a triangle behind it.",
   },
+  {
+    id: "robot-behaviour-cloning",
+    title: "Robot: behaviour cloning from camera pictures",
+    summary:
+      "The camera car drives the lane loop while the Behaviour cloning panel records its pictures and steering; train a small model in the page and let it drive the car over MQTT.",
+  },
   // Special robots (T15.33): titles must match specialRobotSamples.ts (examples.test.ts).
   {
     id: "robot-wall-climber",

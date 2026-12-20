@@ -26,7 +26,7 @@ interface LessonDef {
   slug: string;
   example: string;
   start: [string, string][];
-  checkpoints: { runMs: number; rules: unknown[] };
+  checkpoints: { runMs: number; inputs?: unknown[]; rules: unknown[] };
   steps?: Record<number, unknown[]>;
   variants: Record<string, Variant>;
 }
@@ -65,6 +65,11 @@ const SPREAD = "The drones always keep 80 cm apart";
 
 export const LIDAR_COURSE = "lidar-maps-and-cameras";
 export const MULTI_COURSE = "multi-robot-systems";
+export const ML_COURSE = "swarms-and-machine-learning";
+const SHARES = "The car shares its steering on drive/turn";
+const ECHO = "A command on drive/cmd steers the car and is echoed on drive/turn";
+// Near the end, so the turn it commands cannot take the car out of the lane before the run ends.
+const CMD_AT = 29800;
 
 export const LESSONS: LessonDef[] = [
   {
@@ -276,6 +281,63 @@ export const LESSONS: LessonDef[] = [
         about: "Gives both followers the same place: they fly to the same spot and come too close.",
         failing: [SPREAD],
         edits: [["{-1.5, 1.2}, {-1.5, -1.2}", "{-1.5, 1.2}, {-1.5, 1.2}"]],
+      },
+    },
+  },
+  {
+    course: ML_COURSE,
+    slug: "01-behaviour-cloning",
+    example: "robot-behaviour-cloning",
+    start: [['  mqtt.subscribe("drive/cmd");', "  // Step 3: subscribe to drive/cmd"]],
+    checkpoints: {
+      runMs: 30000,
+      inputs: [{ atMs: CMD_AT, topic: "drive/cmd", payload: "117" }],
+      rules: [
+        {
+          type: "mqttSubscribes",
+          topic: "camera/cam1",
+          label: "The sketch subscribes to camera/cam1",
+        },
+        { type: "mqttSubscribes", topic: "drive/cmd", label: "The sketch subscribes to drive/cmd" },
+        { type: "mqttPublishes", topic: "drive/turn", withinMs: 2000, label: SHARES },
+        {
+          type: "pathError",
+          path: [...laneLoopCentre(), laneLoopCentre()[0]!],
+          maxMean: 0.05,
+          maxError: 0.12,
+          minDistance: 6,
+          label: LANE,
+        },
+        { type: "mqttPublishes", topic: "drive/turn", text: "117", label: ECHO },
+        { type: "noCollision", label: LANE_SAFE },
+      ],
+    },
+    variants: {
+      "no-echo": {
+        about:
+          "Obeys drive/cmd but does not echo it: the recorder would pair the model's own pictures with stale steering.",
+        failing: [ECHO],
+        edits: [
+          [
+            `  itoa(turn, buf, 10);
+  mqtt.publish("drive/turn", buf);  // what the car steers, for recording`,
+            "",
+          ],
+        ],
+      },
+      "never-shares": {
+        about:
+          "The lane keeper keeps its steering to itself: there is nothing to record, so no model can be trained.",
+        failing: [SHARES],
+        edits: [
+          [
+            `  // A12: share the steering, so a program outside the car can learn it from the pictures.
+  char buf[8];
+  itoa(turn, buf, 10);
+  mqtt.publish("drive/turn", buf);`,
+            "",
+          ],
+        ],
       },
     },
   },

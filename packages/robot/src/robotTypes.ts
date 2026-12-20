@@ -855,11 +855,25 @@ export const ROBOT_TYPES: RobotType[] = [
     wave: "F",
     summary:
       "You drive the car by hand while it records camera images; a model trained on them then drives it.",
-    mechanism: "virtual camera",
-    simulation: "record images + steering angle, run model over MQTT",
-    algorithm: "record manual driving, run a model outside the firmware",
-    parts: ["sensor-camera"],
+    mechanism: "the W1 camera car (A9): a mast camera and an Uno that steers by MQTT",
+    simulation:
+      "the A9 lane loop; the page records each 32 × 24 frame (camera/cam1/frame) with the steering the car shares on drive/turn, then the trained model publishes drive/cmd for every frame",
+    algorithm:
+      "ridge regression (least squares with a small weight penalty) from thresholded floor pixels to a steering number, trained in the browser outside the firmware",
+    boards: "U",
+    parts: [
+      "chassis-2wd",
+      "motor-tt",
+      "wheel-65",
+      "caster-ball",
+      "battery-aa-4",
+      "board-uno",
+      "driver-l298n",
+      "sensor-camera",
+      "mount-camera-tilt",
+    ],
     starter: "Record a lap, train a model, let it drive",
+    example: "robot-behaviour-cloning",
     courses: ["swarms-and-machine-learning"],
   },
   {

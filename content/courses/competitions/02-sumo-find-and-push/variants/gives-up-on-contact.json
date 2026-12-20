@@ -1,0 +1,519 @@
+{
+  "warnings": [],
+  "reasonIncludes": [],
+  "about": "It stops charging as soon as the sonar loses the echo. Touching the opponent, the sonar is inside its 2 cm minimum and hears nothing, so the robot turns away just when it should push.",
+  "expect": "fail",
+  "failing": ["The opponent is pushed out"],
+  "project": {
+    "version": 1,
+    "board": "arduino-uno",
+    "parts": [
+      {
+        "id": "uno",
+        "type": "arduino-uno",
+        "x": 0,
+        "y": 200,
+        "rotation": 0,
+        "props": {}
+      },
+      {
+        "id": "l298n1",
+        "type": "l298n",
+        "x": 230,
+        "y": 0,
+        "rotation": 0,
+        "props": {
+          "enaJumper": false,
+          "enbJumper": false
+        }
+      },
+      {
+        "id": "sonar1",
+        "type": "hc-sr04",
+        "x": 440,
+        "y": 40,
+        "rotation": 0,
+        "props": {
+          "distance": 100
+        }
+      },
+      {
+        "id": "edge1",
+        "type": "line-sensor",
+        "x": 440,
+        "y": 200,
+        "rotation": 0,
+        "props": {}
+      }
+    ],
+    "wires": [
+      {
+        "id": "w1",
+        "from": {
+          "part": "l298n1",
+          "pin": "ENA"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "9"
+        },
+        "color": "green",
+        "points": []
+      },
+      {
+        "id": "w2",
+        "from": {
+          "part": "l298n1",
+          "pin": "IN1"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "8"
+        },
+        "color": "blue",
+        "points": []
+      },
+      {
+        "id": "w3",
+        "from": {
+          "part": "l298n1",
+          "pin": "IN2"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "7"
+        },
+        "color": "orange",
+        "points": []
+      },
+      {
+        "id": "w4",
+        "from": {
+          "part": "l298n1",
+          "pin": "IN3"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "5"
+        },
+        "color": "yellow",
+        "points": []
+      },
+      {
+        "id": "w5",
+        "from": {
+          "part": "l298n1",
+          "pin": "IN4"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "4"
+        },
+        "color": "white",
+        "points": []
+      },
+      {
+        "id": "w6",
+        "from": {
+          "part": "l298n1",
+          "pin": "ENB"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "3"
+        },
+        "color": "purple",
+        "points": []
+      },
+      {
+        "id": "w7",
+        "from": {
+          "part": "l298n1",
+          "pin": "12V"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "VIN"
+        },
+        "color": "red",
+        "points": []
+      },
+      {
+        "id": "w8",
+        "from": {
+          "part": "l298n1",
+          "pin": "GND"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "GND.2"
+        },
+        "color": "black",
+        "points": []
+      },
+      {
+        "id": "w9",
+        "from": {
+          "part": "sonar1",
+          "pin": "VCC"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "5V"
+        },
+        "color": "red",
+        "points": []
+      },
+      {
+        "id": "w10",
+        "from": {
+          "part": "sonar1",
+          "pin": "TRIG"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "11"
+        },
+        "color": "green",
+        "points": []
+      },
+      {
+        "id": "w11",
+        "from": {
+          "part": "sonar1",
+          "pin": "ECHO"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "12"
+        },
+        "color": "blue",
+        "points": []
+      },
+      {
+        "id": "w12",
+        "from": {
+          "part": "sonar1",
+          "pin": "GND"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "GND.1"
+        },
+        "color": "black",
+        "points": []
+      },
+      {
+        "id": "w13",
+        "from": {
+          "part": "edge1",
+          "pin": "VCC"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "5V"
+        },
+        "color": "red",
+        "points": []
+      },
+      {
+        "id": "w14",
+        "from": {
+          "part": "edge1",
+          "pin": "GND"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "GND.1"
+        },
+        "color": "black",
+        "points": []
+      },
+      {
+        "id": "w15",
+        "from": {
+          "part": "edge1",
+          "pin": "OUT1"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "A0"
+        },
+        "color": "yellow",
+        "points": []
+      },
+      {
+        "id": "w16",
+        "from": {
+          "part": "edge1",
+          "pin": "OUT2"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "A1"
+        },
+        "color": "white",
+        "points": []
+      },
+      {
+        "id": "w17",
+        "from": {
+          "part": "edge1",
+          "pin": "OUT3"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "A2"
+        },
+        "color": "orange",
+        "points": []
+      }
+    ],
+    "code": "// Mini sumo: find the opponent with the sonar and push it out of the ring; never leave\n// the ring yourself. The edge bar's three TCRT5000s (OUT1 left on A0, OUT2 centre on A1,\n// OUT3 right on A2) read LOW over the white border and HIGH over the black ring.\nconst int ENA = 9, IN1 = 8, IN2 = 7, IN3 = 5, IN4 = 4, ENB = 3;  // L298N\n\n// Set each side's speed, -255 (full backward) to 255 (full forward).\nvoid drive(int left, int right) {\n  left = constrain(left, -255, 255);\n  right = constrain(right, -255, 255);\n  digitalWrite(IN1, left >= 0 ? HIGH : LOW);\n  digitalWrite(IN2, left >= 0 ? LOW : HIGH);\n  digitalWrite(IN3, right >= 0 ? HIGH : LOW);\n  digitalWrite(IN4, right >= 0 ? LOW : HIGH);\n  analogWrite(ENA, abs(left));\n  analogWrite(ENB, abs(right));\n}\n\nvoid motorPins() {\n  int outs[] = {ENA, IN1, IN2, IN3, IN4, ENB};\n  for (int p : outs) pinMode(p, OUTPUT);\n}\n\nconst int TRIG = 11, ECHO = 12;\nconst int EDGE[3] = {A0, A1, A2};\nconst unsigned long START_MS = 3000;  // the rules' start delay\nconst int SEE_CM = 60;                  // the ring is 77 cm across\nconst int ATTACK = 255, SEARCH = 150;\nconst unsigned long BACK_MS = 250, TURN_MS = 300;\n// Touching the opponent, the sonar is closer than its 2 cm minimum and hears no echo, so keep\n// charging for a while after it last saw something.\nconst unsigned long HOLD_MS = 0;\nunsigned long lastSeen = 0;\n\n// States as plain ints: the Arduino IDE writes function prototypes above an enum's declaration.\nconst int WAIT = 0, SEARCHING = 1, ATTACK_ST = 2, BACK_OFF = 3, TURN = 4;\nint state = WAIT;\nunsigned long since = 0;\nint turnDir = 1;  // +1 turns right, -1 left\n\nlong distanceCm() {\n  digitalWrite(TRIG, LOW);\n  delayMicroseconds(2);\n  digitalWrite(TRIG, HIGH);\n  delayMicroseconds(10);\n  digitalWrite(TRIG, LOW);\n  long us = pulseIn(ECHO, HIGH, 6000);  // 6 ms is about 1 m: nothing further matters\n  return us == 0 ? 999 : us / 58;\n}\n\n// Which edge eye sees white: -1 left, 0 centre, 1 right, 2 none.\nint edgeSeen() {\n  if (digitalRead(EDGE[0]) == LOW) return -1;\n  if (digitalRead(EDGE[2]) == LOW) return 1;\n  if (digitalRead(EDGE[1]) == LOW) return 0;\n  return 2;\n}\n\nvoid enter(int s) {\n  state = s;\n  since = millis();\n  Serial.println(s == SEARCHING ? \"search\" : s == ATTACK_ST ? \"attack\" : s == BACK_OFF ? \"edge\" : \"turn\");\n}\n\nvoid setup() {\n  Serial.begin(115200);\n  motorPins();\n  for (int p : EDGE) pinMode(p, INPUT);\n  pinMode(TRIG, OUTPUT);\n  pinMode(ECHO, INPUT);\n  drive(0, 0);\n}\n\nvoid loop() {\n  unsigned long now = millis();\n  if (state == WAIT) {\n    if (now >= START_MS) enter(SEARCHING);\n    return;\n  }\n  int edge = edgeSeen();\n  if (edge != 2 && state != BACK_OFF && state != TURN) {\n    // White under the nose: back off, then turn away from the side that saw it.\n    turnDir = edge < 0 ? 1 : -1;\n    enter(BACK_OFF);\n  }\n  long cm = distanceCm();\n  if (cm < SEE_CM) lastSeen = now;\n  switch (state) {\n    case BACK_OFF:\n      drive(-200, -200);\n      if (now - since > BACK_MS) enter(TURN);\n      break;\n    case TURN:\n      drive(200 * turnDir, -200 * turnDir);\n      if (now - since > TURN_MS) enter(SEARCHING);\n      break;\n    case SEARCHING:\n      drive(SEARCH, -SEARCH);  // spin right on the spot, sweeping the sonar round\n      if (cm < SEE_CM) enter(ATTACK_ST);\n      break;\n    case ATTACK_ST:\n      drive(ATTACK, ATTACK);\n      // Not seen for HOLD_MS (it slid away sideways): search again.\n      if (now - lastSeen > HOLD_MS) enter(SEARCHING);\n      break;\n    default:\n      break;\n  }\n}\n",
+    "robot": {
+      "version": 2,
+      "name": "Mini sumo robot",
+      "bodies": [
+        {
+          "id": "chassis",
+          "at": [0, 0, 0],
+          "parts": [
+            {
+              "id": "plate",
+              "part": "chassis-sumo",
+              "at": [0, 0, 0],
+              "rot": [0, 0, 0]
+            },
+            {
+              "id": "motorL",
+              "part": "motor-n20",
+              "at": [0, 0.0085, -0.024],
+              "rot": [0, 90, 0],
+              "link": {
+                "motor": "m1",
+                "driver": "l298n1",
+                "channel": "A"
+              }
+            },
+            {
+              "id": "motorR",
+              "part": "motor-n20",
+              "at": [0, 0.0085, 0.024],
+              "rot": [0, -90, 0],
+              "link": {
+                "motor": "m2",
+                "driver": "l298n1",
+                "channel": "B"
+              }
+            },
+            {
+              "id": "pack",
+              "part": "battery-lipo-2s-1000",
+              "at": [-0.028, 0.009, 0],
+              "rot": [0, 90, 0]
+            },
+            {
+              "id": "uno",
+              "part": "board-uno",
+              "at": [-0.005, 0.026, 0],
+              "rot": [0, 90, 0]
+            },
+            {
+              "id": "sonarMount",
+              "part": "sensor-hcsr04",
+              "at": [0.022, 0.016, 0],
+              "rot": [0, 0, 0],
+              "link": {
+                "sensor": "sonar1"
+              }
+            },
+            {
+              "id": "edgeBar",
+              "part": "sensor-edge-3",
+              "at": [0.042, -0.004, 0],
+              "rot": [0, 0, 0],
+              "link": {
+                "sensor": "edge1"
+              }
+            }
+          ],
+          "custom": [],
+          "fixedRotation": false
+        },
+        {
+          "id": "left",
+          "at": [0, 0.0085, -0.04],
+          "parts": [
+            {
+              "id": "wheelL",
+              "part": "wheel-43",
+              "at": [0, 0, 0],
+              "rot": [0, 0, 0]
+            }
+          ],
+          "custom": [],
+          "fixedRotation": false
+        },
+        {
+          "id": "right",
+          "at": [0, 0.0085, 0.04],
+          "parts": [
+            {
+              "id": "wheelR",
+              "part": "wheel-43",
+              "at": [0, 0, 0],
+              "rot": [0, 0, 0]
+            }
+          ],
+          "custom": [],
+          "fixedRotation": false
+        }
+      ],
+      "joints": [
+        {
+          "id": "left",
+          "type": "revolute",
+          "parent": "chassis",
+          "child": "left",
+          "anchor": [0, 0.0085, -0.04],
+          "axis": [0, 0, -1],
+          "drive": {
+            "motor": "motorL",
+            "input": "l298n1:A"
+          }
+        },
+        {
+          "id": "right",
+          "type": "revolute",
+          "parent": "chassis",
+          "child": "right",
+          "anchor": [0, 0.0085, 0.04],
+          "axis": [0, 0, -1],
+          "drive": {
+            "motor": "motorR",
+            "input": "l298n1:B"
+          }
+        }
+      ],
+      "fixed": false,
+      "tools": [],
+      "belts": [],
+      "launchers": [],
+      "suction": [],
+      "cables": [],
+      "muscles": [],
+      "sensors": [
+        {
+          "part": "sonar1",
+          "kind": "sonar",
+          "position": [0.03, 0.016, 0],
+          "yaw": 0,
+          "pitch": 0,
+          "noise": 1
+        },
+        {
+          "part": "edge1",
+          "kind": "line",
+          "position": [0.042, -0.007, 0],
+          "yaw": 0,
+          "pitch": -90,
+          "eyes": 3,
+          "spacing": 0.04,
+          "noise": 1
+        }
+      ],
+      "battery": {
+        "part": "pack"
+      }
+    },
+    "world": {
+      "version": 1,
+      "name": "Sumo ring",
+      "floor": {
+        "kind": "flat",
+        "size": [3, 3],
+        "color": "#111111",
+        "lines": [
+          {
+            "points": [
+              [0.3725, 0],
+              [0.369313211, 0.048621007],
+              [0.35980737, 0.096410094],
+              [0.344145126, 0.142549579],
+              [0.322594463, 0.18625],
+              [0.295524119, 0.226763632],
+              [0.263397276, 0.263397276],
+              [0.226763632, 0.295524119],
+              [0.18625, 0.322594463],
+              [0.142549579, 0.344145126],
+              [0.096410094, 0.35980737],
+              [0.048621007, 0.369313211],
+              [0, 0.3725],
+              [-0.048621007, 0.369313211],
+              [-0.096410094, 0.35980737],
+              [-0.142549579, 0.344145126],
+              [-0.18625, 0.322594463],
+              [-0.226763632, 0.295524119],
+              [-0.263397276, 0.263397276],
+              [-0.295524119, 0.226763632],
+              [-0.322594463, 0.18625],
+              [-0.344145126, 0.142549579],
+              [-0.35980737, 0.096410094],
+              [-0.369313211, 0.048621007],
+              [-0.3725, 0],
+              [-0.369313211, -0.048621007],
+              [-0.35980737, -0.096410094],
+              [-0.344145126, -0.142549579],
+              [-0.322594463, -0.18625],
+              [-0.295524119, -0.226763632],
+              [-0.263397276, -0.263397276],
+              [-0.226763632, -0.295524119],
+              [-0.18625, -0.322594463],
+              [-0.142549579, -0.344145126],
+              [-0.096410094, -0.35980737],
+              [-0.048621007, -0.369313211],
+              [0, -0.3725],
+              [0.048621007, -0.369313211],
+              [0.096410094, -0.35980737],
+              [0.142549579, -0.344145126],
+              [0.18625, -0.322594463],
+              [0.226763632, -0.295524119],
+              [0.263397276, -0.263397276],
+              [0.295524119, -0.226763632],
+              [0.322594463, -0.18625],
+              [0.344145126, -0.142549579],
+              [0.35980737, -0.096410094],
+              [0.369313211, -0.048621007]
+            ],
+            "closed": true,
+            "width": 0.025,
+            "color": "#ffffff"
+          }
+        ]
+      },
+      "goals": [
+        {
+          "id": "ring",
+          "center": [0, 0],
+          "radius": 0.385,
+          "color": "#111111"
+        }
+      ],
+      "spawn": {
+        "position": [-0.2, 0],
+        "heading": 0
+      },
+      "opponents": [
+        {
+          "id": "opponent",
+          "position": [0.2, 0],
+          "heading": 180,
+          "ai": "hunter",
+          "startMs": 3000,
+          "power": 0.5,
+          "ring": "ring"
+        }
+      ]
+    }
+  }
+}

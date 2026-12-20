@@ -13,9 +13,11 @@ import {
 import { followTrack, gpsPark, marsTerrain, odometryFloor } from "./navigation";
 export { LAKE_BUOYS, diveTank, fishTank, lake, pool, sailingLake } from "./water";
 import { diveTank, fishTank, lake, pool, sailingLake } from "./water";
+import { lineRace, sumoRing } from "./competition";
 import type { WorldSpecInput } from "../worldSpec";
 
 export { lineTrack } from "./lineTrack";
+export { SUMO_RING_RADIUS, lineRace, sumoRing } from "./competition";
 export { maze, mazeOpenings, type MazeOptions } from "./maze";
 export { laneLoopPath, parkingLot, PARKING, raceTrack, raceTrackCentre, street } from "./roads";
 export * from "./wheeled";
@@ -56,4 +58,7 @@ export const SANDBOXES: Record<string, () => WorldSpecInput> = {
   "sailing-lake": sailingLake,
   "dive-tank": diveTank,
   "fish-tank": fishTank,
+  "sumo-ring": () => sumoRing(),
+  "sumo-ring-passive": () => sumoRing("passive"),
+  "line-race": lineRace,
 };

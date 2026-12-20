@@ -191,6 +191,14 @@ export function TopDown2D({
           ctx.lineTo(-s * 0.7, -s * 0.6);
           ctx.closePath();
           ctx.fill();
+        } else if (spec.opponents.some((o) => o.id === b.id)) {
+          // A sumo opponent: its square footprint in its colour, nose line in white.
+          const o = spec.opponents.find((x) => x.id === b.id)!;
+          const [lx, , lz] = o.size;
+          ctx.fillStyle = o.color;
+          ctx.fillRect((-lx / 2) * k, (-lz / 2) * k, lx * k, lz * k);
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect((lx / 2) * k - 2, (-lz / 2) * k, 2, lz * k);
         } else if (b.kind === "movable" || b.kind === "scripted" || b.kind === "projectile") {
           ctx.fillStyle = "#a8a29e";
           ctx.beginPath();

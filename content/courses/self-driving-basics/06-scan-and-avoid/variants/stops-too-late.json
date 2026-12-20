@@ -405,6 +405,9 @@
       "tools": [],
       "belts": [],
       "launchers": [],
+      "suction": [],
+      "cables": [],
+      "muscles": [],
       "sensors": [
         {
           "part": "sonar1",

@@ -1,0 +1,736 @@
+{
+  "about": "Sets the EMG threshold above the wearer's strongest contraction: the hand never closes.",
+  "expect": "fail",
+  "failing": ["The fingers stop on the ball without crushing it"],
+  "reasonIncludes": [],
+  "warnings": [],
+  "project": {
+    "version": 1,
+    "board": "arduino-uno",
+    "parts": [
+      {
+        "id": "uno",
+        "type": "arduino-uno",
+        "x": 0,
+        "y": 220,
+        "rotation": 0,
+        "props": {}
+      },
+      {
+        "id": "servo1",
+        "type": "servo",
+        "x": 300,
+        "y": -140,
+        "rotation": 0,
+        "props": {}
+      },
+      {
+        "id": "servo2",
+        "type": "servo",
+        "x": 490,
+        "y": -140,
+        "rotation": 0,
+        "props": {}
+      },
+      {
+        "id": "servo3",
+        "type": "servo",
+        "x": 680,
+        "y": -140,
+        "rotation": 0,
+        "props": {}
+      },
+      {
+        "id": "servo4",
+        "type": "servo",
+        "x": 300,
+        "y": -10,
+        "rotation": 0,
+        "props": {}
+      },
+      {
+        "id": "servo5",
+        "type": "servo",
+        "x": 490,
+        "y": -10,
+        "rotation": 0,
+        "props": {}
+      },
+      {
+        "id": "emg1",
+        "type": "emg-sensor",
+        "x": 300,
+        "y": 160,
+        "rotation": 0,
+        "props": {
+          "activation": 0
+        }
+      },
+      {
+        "id": "fsr1",
+        "type": "fsr",
+        "x": 520,
+        "y": 160,
+        "rotation": 0,
+        "props": {
+          "force": 0
+        }
+      }
+    ],
+    "wires": [
+      {
+        "id": "w1",
+        "from": {
+          "part": "servo1",
+          "pin": "PWM"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "3"
+        },
+        "color": "green",
+        "points": []
+      },
+      {
+        "id": "w2",
+        "from": {
+          "part": "servo1",
+          "pin": "V+"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "VIN"
+        },
+        "color": "red",
+        "points": []
+      },
+      {
+        "id": "w3",
+        "from": {
+          "part": "servo1",
+          "pin": "GND"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "GND.1"
+        },
+        "color": "black",
+        "points": []
+      },
+      {
+        "id": "w4",
+        "from": {
+          "part": "servo2",
+          "pin": "PWM"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "5"
+        },
+        "color": "green",
+        "points": []
+      },
+      {
+        "id": "w5",
+        "from": {
+          "part": "servo2",
+          "pin": "V+"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "VIN"
+        },
+        "color": "red",
+        "points": []
+      },
+      {
+        "id": "w6",
+        "from": {
+          "part": "servo2",
+          "pin": "GND"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "GND.2"
+        },
+        "color": "black",
+        "points": []
+      },
+      {
+        "id": "w7",
+        "from": {
+          "part": "servo3",
+          "pin": "PWM"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "6"
+        },
+        "color": "green",
+        "points": []
+      },
+      {
+        "id": "w8",
+        "from": {
+          "part": "servo3",
+          "pin": "V+"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "VIN"
+        },
+        "color": "red",
+        "points": []
+      },
+      {
+        "id": "w9",
+        "from": {
+          "part": "servo3",
+          "pin": "GND"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "GND.3"
+        },
+        "color": "black",
+        "points": []
+      },
+      {
+        "id": "w10",
+        "from": {
+          "part": "servo4",
+          "pin": "PWM"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "9"
+        },
+        "color": "green",
+        "points": []
+      },
+      {
+        "id": "w11",
+        "from": {
+          "part": "servo4",
+          "pin": "V+"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "VIN"
+        },
+        "color": "red",
+        "points": []
+      },
+      {
+        "id": "w12",
+        "from": {
+          "part": "servo4",
+          "pin": "GND"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "GND.1"
+        },
+        "color": "black",
+        "points": []
+      },
+      {
+        "id": "w13",
+        "from": {
+          "part": "servo5",
+          "pin": "PWM"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "10"
+        },
+        "color": "green",
+        "points": []
+      },
+      {
+        "id": "w14",
+        "from": {
+          "part": "servo5",
+          "pin": "V+"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "VIN"
+        },
+        "color": "red",
+        "points": []
+      },
+      {
+        "id": "w15",
+        "from": {
+          "part": "servo5",
+          "pin": "GND"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "GND.2"
+        },
+        "color": "black",
+        "points": []
+      },
+      {
+        "id": "w16",
+        "from": {
+          "part": "emg1",
+          "pin": "VCC"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "5V"
+        },
+        "color": "red",
+        "points": []
+      },
+      {
+        "id": "w17",
+        "from": {
+          "part": "emg1",
+          "pin": "GND"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "GND.2"
+        },
+        "color": "black",
+        "points": []
+      },
+      {
+        "id": "w18",
+        "from": {
+          "part": "emg1",
+          "pin": "SIG"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "A0"
+        },
+        "color": "green",
+        "points": []
+      },
+      {
+        "id": "w19",
+        "from": {
+          "part": "fsr1",
+          "pin": "VCC"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "5V"
+        },
+        "color": "red",
+        "points": []
+      },
+      {
+        "id": "w20",
+        "from": {
+          "part": "fsr1",
+          "pin": "GND"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "GND.3"
+        },
+        "color": "black",
+        "points": []
+      },
+      {
+        "id": "w21",
+        "from": {
+          "part": "fsr1",
+          "pin": "OUT"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "A1"
+        },
+        "color": "green",
+        "points": []
+      }
+    ],
+    "code": "// EMG prosthetic hand: when the forearm muscle's EMG signal (A0) rises, the five finger\n// servos (D3, D5, D6, D9, D10) close. The FSR on the index fingertip (A1) feels the grip: the\n// fingers stop closing as soon as it is firm, so the hand holds a ball without crushing it.\n#include <Servo.h>\n\nconst int EMG_PIN = A0, FSR_PIN = A1;\nconst int PINS[5] = {3, 5, 6, 9, 10};\nconst int OPEN = 90, CLOSED = 180;\nconst int EMG_ON = 1000;      // envelope counts: the wearer wants to grip\nconst int GRIP = 600;        // FSR counts: a gentle grip, about 0.9 N with the 10 k divider\n\nServo finger[5];\nfloat emg = 0;\nint angle = OPEN;\n\nvoid setAll(int a) {\n  for (int i = 0; i < 5; i++) finger[i].write(a);\n}\n\nvoid setup() {\n  Serial.begin(115200);\n  for (int i = 0; i < 5; i++) finger[i].attach(PINS[i]);\n  setAll(angle);\n}\n\nvoid loop() {\n  emg = 0.1 * analogRead(EMG_PIN) + 0.9 * emg;\n  int force = analogRead(FSR_PIN);\n  if (emg > EMG_ON) {\n    // Close one degree at a time until the fingertip feels a firm grip.\n    if (force < GRIP && angle < CLOSED) angle++;\n  } else if (angle > OPEN) {\n    angle--;\n  }\n  setAll(angle);\n\n  static unsigned long last = 0;\n  if (millis() - last >= 250) {\n    last = millis();\n    Serial.print(\"emg \");\n    Serial.print((int)emg);\n    Serial.print(\" fsr \");\n    Serial.print(force);\n    Serial.print(\" angle \");\n    Serial.println(angle);\n    if (force >= GRIP) Serial.println(\"gripped\");\n  }\n  delay(15);\n}\n",
+    "robot": {
+      "version": 2,
+      "name": "EMG prosthetic hand",
+      "bodies": [
+        {
+          "id": "stand",
+          "at": [0, 0, 0],
+          "parts": [
+            {
+              "id": "palm",
+              "part": "palm-hand",
+              "at": [0, 0.1875, 0],
+              "rot": [0, 0, 0]
+            },
+            {
+              "id": "emgPad",
+              "part": "sensor-emg",
+              "at": [-0.1, 0.18000000000000002, 0.045],
+              "rot": [90, 0, 0]
+            },
+            {
+              "id": "uno",
+              "part": "board-uno",
+              "at": [-0.12, 0.006, 0.08],
+              "rot": [0, 0, 0]
+            },
+            {
+              "id": "servo-thumb",
+              "part": "servo-sg90",
+              "at": [-0.03, 0.165, -0.03],
+              "rot": [90, 0, 0],
+              "link": {
+                "motor": "servo1"
+              }
+            },
+            {
+              "id": "servo-index",
+              "part": "servo-sg90",
+              "at": [-0.03, 0.165, -0.015],
+              "rot": [90, 0, 0],
+              "link": {
+                "motor": "servo2"
+              }
+            },
+            {
+              "id": "servo-middle",
+              "part": "servo-sg90",
+              "at": [-0.03, 0.165, 0],
+              "rot": [90, 0, 0],
+              "link": {
+                "motor": "servo3"
+              }
+            },
+            {
+              "id": "servo-ring",
+              "part": "servo-sg90",
+              "at": [-0.03, 0.165, 0.015],
+              "rot": [90, 0, 0],
+              "link": {
+                "motor": "servo4"
+              }
+            },
+            {
+              "id": "servo-little",
+              "part": "servo-sg90",
+              "at": [-0.03, 0.165, 0.03],
+              "rot": [90, 0, 0],
+              "link": {
+                "motor": "servo5"
+              }
+            }
+          ],
+          "custom": [
+            {
+              "shape": "box",
+              "size": [0.2, 0.012, 0.2],
+              "at": [-0.05, 0.006, 0],
+              "rot": [0, 0, 0],
+              "color": "#57534e",
+              "collide": true,
+              "weight": 1,
+              "displace": 1,
+              "mass": 1.5
+            },
+            {
+              "shape": "box",
+              "size": [0.03, 0.16, 0.03],
+              "at": [-0.06, 0.092, 0],
+              "rot": [0, 0, 0],
+              "color": "#7f8c8d",
+              "collide": true,
+              "weight": 1,
+              "displace": 1,
+              "mass": 0.3
+            },
+            {
+              "shape": "cylinder",
+              "radius": 0.035,
+              "height": 0.12,
+              "at": [-0.105, 0.1875, 0],
+              "rot": [0, 0, 90],
+              "color": "#d5d8dc",
+              "collide": true,
+              "weight": 1,
+              "displace": 1,
+              "mass": 0.15
+            },
+            {
+              "shape": "box",
+              "size": [0.006, 0.03, 0.08],
+              "at": [-0.009000000000000001, 0.21500000000000002, 0],
+              "rot": [0, 0, 0],
+              "color": "#f0f0f0",
+              "collide": true,
+              "weight": 1,
+              "displace": 1,
+              "mass": 0.005
+            },
+            {
+              "shape": "box",
+              "size": [0.09, 0.008, 0.006],
+              "at": [0, 0.20400000000000001, -0.043],
+              "rot": [0, 0, 0],
+              "color": "#f0f0f0",
+              "collide": true,
+              "weight": 1,
+              "displace": 1,
+              "mass": 0.003
+            },
+            {
+              "shape": "box",
+              "size": [0.09, 0.008, 0.006],
+              "at": [0, 0.20400000000000001, 0.043],
+              "rot": [0, 0, 0],
+              "color": "#f0f0f0",
+              "collide": true,
+              "weight": 1,
+              "displace": 1,
+              "mass": 0.003
+            }
+          ],
+          "fixedRotation": false
+        },
+        {
+          "id": "thumb",
+          "at": [0.045, 0.2, -0.03],
+          "parts": [
+            {
+              "id": "thumb1",
+              "part": "finger-segment",
+              "at": [0, 0, 0],
+              "rot": [0, 0, 0]
+            },
+            {
+              "id": "thumb2",
+              "part": "finger-segment",
+              "at": [0.025, 0, 0],
+              "rot": [0, 0, 40]
+            }
+          ],
+          "custom": [],
+          "fixedRotation": false
+        },
+        {
+          "id": "index",
+          "at": [0.045, 0.2, -0.015],
+          "parts": [
+            {
+              "id": "index1",
+              "part": "finger-segment",
+              "at": [0, 0, 0],
+              "rot": [0, 0, 0]
+            },
+            {
+              "id": "index2",
+              "part": "finger-segment",
+              "at": [0.025, 0, 0],
+              "rot": [0, 0, 40]
+            }
+          ],
+          "custom": [],
+          "fixedRotation": false
+        },
+        {
+          "id": "middle",
+          "at": [0.045, 0.2, 0],
+          "parts": [
+            {
+              "id": "middle1",
+              "part": "finger-segment",
+              "at": [0, 0, 0],
+              "rot": [0, 0, 0]
+            },
+            {
+              "id": "middle2",
+              "part": "finger-segment",
+              "at": [0.025, 0, 0],
+              "rot": [0, 0, 40]
+            }
+          ],
+          "custom": [],
+          "fixedRotation": false
+        },
+        {
+          "id": "ring",
+          "at": [0.045, 0.2, 0.015],
+          "parts": [
+            {
+              "id": "ring1",
+              "part": "finger-segment",
+              "at": [0, 0, 0],
+              "rot": [0, 0, 0]
+            },
+            {
+              "id": "ring2",
+              "part": "finger-segment",
+              "at": [0.025, 0, 0],
+              "rot": [0, 0, 40]
+            }
+          ],
+          "custom": [],
+          "fixedRotation": false
+        },
+        {
+          "id": "little",
+          "at": [0.045, 0.2, 0.03],
+          "parts": [
+            {
+              "id": "little1",
+              "part": "finger-segment",
+              "at": [0, 0, 0],
+              "rot": [0, 0, 0]
+            },
+            {
+              "id": "little2",
+              "part": "finger-segment",
+              "at": [0.025, 0, 0],
+              "rot": [0, 0, 40]
+            }
+          ],
+          "custom": [],
+          "fixedRotation": false
+        }
+      ],
+      "joints": [
+        {
+          "id": "thumb",
+          "type": "revolute",
+          "parent": "stand",
+          "child": "thumb",
+          "anchor": [0.045, 0.2, -0.03],
+          "axis": [0, 0, 1],
+          "drive": {
+            "motor": "servo-thumb",
+            "input": "servo1"
+          }
+        },
+        {
+          "id": "index",
+          "type": "revolute",
+          "parent": "stand",
+          "child": "index",
+          "anchor": [0.045, 0.2, -0.015],
+          "axis": [0, 0, 1],
+          "drive": {
+            "motor": "servo-index",
+            "input": "servo2"
+          }
+        },
+        {
+          "id": "middle",
+          "type": "revolute",
+          "parent": "stand",
+          "child": "middle",
+          "anchor": [0.045, 0.2, 0],
+          "axis": [0, 0, 1],
+          "drive": {
+            "motor": "servo-middle",
+            "input": "servo3"
+          }
+        },
+        {
+          "id": "ring",
+          "type": "revolute",
+          "parent": "stand",
+          "child": "ring",
+          "anchor": [0.045, 0.2, 0.015],
+          "axis": [0, 0, 1],
+          "drive": {
+            "motor": "servo-ring",
+            "input": "servo4"
+          }
+        },
+        {
+          "id": "little",
+          "type": "revolute",
+          "parent": "stand",
+          "child": "little",
+          "anchor": [0.045, 0.2, 0.03],
+          "axis": [0, 0, 1],
+          "drive": {
+            "motor": "servo-little",
+            "input": "servo5"
+          }
+        }
+      ],
+      "fixed": true,
+      "tools": [],
+      "belts": [],
+      "launchers": [],
+      "suction": [],
+      "cables": [],
+      "muscles": [
+        {
+          "id": "flexor",
+          "script": [
+            {
+              "ms": 1000,
+              "level": 0.05,
+              "rampMs": 0
+            },
+            {
+              "ms": 60000,
+              "level": 0.8,
+              "rampMs": 300
+            }
+          ],
+          "loop": false,
+          "maxTorque": 0,
+          "damping": 0.2
+        }
+      ],
+      "sensors": [
+        {
+          "part": "emg1",
+          "kind": "emg",
+          "position": [0, 0, 0],
+          "yaw": 0,
+          "pitch": 0,
+          "muscle": "flexor",
+          "noise": 1
+        },
+        {
+          "part": "fsr1",
+          "kind": "fsr",
+          "position": [0, 0, 0],
+          "body": "index",
+          "yaw": 0,
+          "pitch": 0,
+          "noise": 1
+        }
+      ]
+    },
+    "world": {
+      "version": 1,
+      "name": "Grip bench",
+      "floor": {
+        "kind": "flat",
+        "size": [2, 2]
+      },
+      "movables": [
+        {
+          "id": "ball",
+          "shape": "sphere",
+          "radius": 0.025,
+          "position": [0.020000000000000004, 0.226, 0],
+          "mass": 0.05,
+          "color": "#e67e22",
+          "friction": 0.8
+        }
+      ],
+      "goals": [
+        {
+          "id": "palm",
+          "center": [0.02, 0],
+          "halfSize": [0.04, 0.04]
+        }
+      ]
+    }
+  }
+}

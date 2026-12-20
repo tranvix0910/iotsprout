@@ -41,6 +41,10 @@ import { rollerWheelPlugin, type RollerWheel } from "./forces/rollerWheel";
 import { trackPlugin, type Track } from "./forces/track";
 import { suspensionPlugin, type Strut } from "./forces/suspension";
 import { tirePlugin, type Tire } from "./forces/tire";
+import { suctionPlugin, type SuctionState } from "./forces/suction";
+import { cablePlugin, type CableState } from "./forces/cable";
+import { anisotropicPlugin, type AnisotropicSkid } from "./forces/anisotropic";
+import { musclePlugin, type MuscleState } from "./forces/humanArm";
 import {
   rampCorners,
   signalAt,
@@ -121,6 +125,13 @@ export interface WorldOptions {
  */
 const ROBOT_GROUPS = (0x0002 << 16) | 0xfffd;
 const IDENTITY: Quat = { x: 0, y: 0, z: 0, w: 1 };
+/** Quaternion product a·b: rotate by b, then by a. */
+const mulQ = (a: Quat, b: Quat): Quat => ({
+  w: a.w * b.w - a.x * b.x - a.y * b.y - a.z * b.z,
+  x: a.w * b.x + a.x * b.w + a.y * b.z - a.z * b.y,
+  y: a.w * b.y - a.x * b.z + a.y * b.w + a.z * b.x,
+  z: a.w * b.z + a.x * b.y - a.y * b.x + a.z * b.w,
+});
 const v3 = (v: readonly number[]): V3 => ({ x: v[0]!, y: v[1]!, z: v[2]! });
 const q4 = (q: readonly number[]): Quat => ({ x: q[0]!, y: q[1]!, z: q[2]!, w: q[3]! });
 
@@ -160,6 +171,14 @@ export class World {
   readonly marks: ToolMarks[] = [];
   /** Conveyor belt surface speeds by part id, m/s (forces/conveyor.ts). */
   readonly beltSpeeds = new Map<string, number>();
+  /** Suction cups by part id (forces/suction.ts). */
+  readonly suction = new Map<string, SuctionState>();
+  /** Cable clamps by part id (forces/cable.ts). */
+  readonly cables = new Map<string, CableState>();
+  /** The wearer's muscles by id (forces/humanArm.ts), read by EMG sensors. */
+  readonly muscles = new Map<string, MuscleState>();
+  /** Parts with direction-dependent friction (forces/anisotropic.ts). */
+  readonly skids: AnisotropicSkid[] = [];
   /** Steps taken so far; time is steps × STEP_S. */
   steps = 0;
   /** Every input change so far, for replay. */
@@ -211,6 +230,13 @@ export class World {
       this.addPlugin(conveyorPlugin(this.robotSpec.belts, this.beltSpeeds));
     for (const l of this.robotSpec.launchers) this.addPlugin(launcherPlugin(l));
     if (this.robotSpec.tools.length) this.addPlugin(toolPlugin(this.robotSpec.tools));
+    if (this.robotSpec.suction.length)
+      this.addPlugin(suctionPlugin(this.robotSpec.suction, this.suction));
+    if (this.robotSpec.cables.length)
+      this.addPlugin(cablePlugin(this.robotSpec.cables, this.cables));
+    if (this.skids.length) this.addPlugin(anisotropicPlugin(this.skids));
+    if (this.robotSpec.muscles.length)
+      this.addPlugin(musclePlugin(this.robotSpec.muscles, this.muscles));
     for (const p of options.plugins ?? []) this.addPlugin(p);
     // Rotors and wind last: they read the throttles the actuator bridge set this step. Anything
     // that flies (rotors or a gas envelope) feels the wind and the air's drag.
@@ -498,7 +524,10 @@ export class World {
     const r = this.robotSpec;
     const placed = placeParts(r);
     const prims = new Map(r.bodies.map((b) => [b.id, bodyPrimitives(r, b.id, placed)]));
-    // Lift the robot so its lowest collider touches the floor.
+    // Pitch about the robot's right (+z), then heading about +y.
+    const half = (this.spec.spawn.pitch * Math.PI) / 360;
+    const pitch: Quat = { x: 0, y: 0, z: Math.sin(half), w: Math.cos(half) };
+    // Lift the robot so its lowest collider touches the floor (after the pitch).
     let lowest = Infinity;
     const lo = [Infinity, Infinity, Infinity],
       hi = [-Infinity, -Infinity, -Infinity];
@@ -506,11 +535,18 @@ export class World {
       for (const p of prims.get(b.id)!)
         if (p.prim.collide) {
           const bb = primitiveBounds(p.prim, p.at, p.rot);
-          lowest = Math.min(lowest, b.at[1] + bb.min[1]);
           for (let k = 0; k < 3; k++) {
             lo[k] = Math.min(lo[k]!, b.at[k]! + bb.min[k]!);
             hi[k] = Math.max(hi[k]!, b.at[k]! + bb.max[k]!);
           }
+          // The lowest corner after the spawn pitch.
+          for (const x of [bb.min[0], bb.max[0]])
+            for (const y of [bb.min[1], bb.max[1]])
+              for (const z of [bb.min[2], bb.max[2]])
+                lowest = Math.min(
+                  lowest,
+                  rotate(pitch, v3([b.at[0] + x, b.at[1] + y, b.at[2] + z])).y,
+                );
         }
     const size = [0, 1, 2].map((k) => (hi[k]! > lo[k]! ? hi[k]! - lo[k]! : 0)) as [
       number,
@@ -518,7 +554,7 @@ export class World {
       number,
     ];
     if (!Number.isFinite(lowest)) lowest = 0;
-    const rot = yaw(this.spec.spawn.heading);
+    const rot = mulQ(yaw(this.spec.spawn.heading), pitch);
     const [px, pz] = this.spec.spawn.position;
     const lift = this.spec.spawn.elevation ?? 0;
     const origin = { x: px, y: this.floorHeight(px, pz) + lift - lowest, z: pz };
@@ -769,8 +805,11 @@ export class World {
         const shares = massShares(p.def.geometry, p.def.mass);
         // Roller wheels and tracks get their friction from their contact model, not Rapier.
         const kind = p.def.wheel?.kind;
+        // Skids with direction-dependent friction too: the anisotropic model gives their grip.
         const friction =
-          kind === "mecanum" || kind === "omni" || kind === "track" ? 0 : partFriction(p.def);
+          kind === "mecanum" || kind === "omni" || kind === "track" || p.def.anisotropic
+            ? 0
+            : partFriction(p.def);
         for (const m of shares) masses.push({ mass: m, friction, part: p });
       }
     for (const c of r.bodies.find((b) => b.id === bodyId)!.custom)
@@ -803,6 +842,17 @@ export class World {
         const list = this.partColliders.get(part.instance.id) ?? [];
         list.push(c);
         this.partColliders.set(part.instance.id, list);
+        const aniso = part.def.anisotropic;
+        if (aniso && prim.collide) {
+          // The part's +x in the body frame is the skid's sliding direction.
+          this.skids.push({
+            body,
+            colliders: [c],
+            axis: rotate(q4(part.rot), { x: 1, y: 0, z: 0 }),
+            along: aniso.along,
+            across: aniso.across,
+          });
+        }
       }
       if (tire)
         tires.push({

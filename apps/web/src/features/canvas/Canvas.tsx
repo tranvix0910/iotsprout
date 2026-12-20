@@ -1,6 +1,6 @@
 "use client";
-import { partDef, type Part, type PinRef, type Wire } from "@iotsprout/circuit";
-import { useCallback, useEffect, useRef, useState, type PointerEvent } from "react";
+import { partDef, type Part, type PinRef, type Project, type Wire } from "@iotsprout/circuit";
+import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
 import { useStore } from "zustand";
 import { wireColor } from "./colors";
 import {
@@ -19,6 +19,7 @@ import {
 } from "./geometry";
 import type { LiveProps } from "./live";
 import { PartView, type PartInput } from "./PartView";
+import { routeWires } from "./router";
 import type { CanvasStore } from "./store";
 
 /** Parts a learner operates on the canvas while the sketch runs. */
@@ -65,6 +66,22 @@ export function Canvas({
 }) {
   const project = useStore(store, (s) => s.project);
   const selection = useStore(store, (s) => s.selection);
+  // Routing every wire takes tens of ms, too slow for each pointer move. While a part is
+  // dragged, the project at drag start stays routed; the wires of the moving part take the
+  // plain corner path until it is dropped.
+  const [dragging, setDragging] = useState<{ id: string; base: Project } | null>(null);
+  const routed = dragging?.base ?? project;
+  const settled = useMemo(() => routeWires(routed), [routed]);
+  const routes = useMemo(() => {
+    if (!dragging) return settled;
+    const out = new Map(settled);
+    for (const w of project.wires)
+      if (w.from.part === dragging.id || w.to.part === dragging.id || !out.has(w.id)) {
+        const path = wirePath(project, w);
+        if (path) out.set(w.id, path);
+      }
+    return out;
+  }, [settled, dragging, project]);
   const box = useRef<HTMLDivElement>(null);
   const [view, setView] = useState<Viewport>({ x: 40, y: 40, scale: 1 });
   const viewRef = useRef(view);
@@ -198,7 +215,7 @@ export function Canvas({
   const startWireDrag = (e: PointerEvent, wire: Wire) => {
     e.stopPropagation();
     store.getState().select({ kind: "wire", id: wire.id });
-    const path = wirePath(store.getState().project, wire);
+    const path = routes.get(wire.id);
     if (!path || track(e)) return;
     const start = toWorld(view, ...local(e.clientX, e.clientY));
     gesture.current = {
@@ -219,6 +236,7 @@ export function Canvas({
     if (!g) return;
     if (g.kind === "pan") setView((v) => ({ ...v, x: g.vx + p[0] - g.sx, y: g.vy + p[1] - g.sy }));
     else if (g.kind === "drag") {
+      setDragging((d) => (d?.id === g.id ? d : { id: g.id, base: store.getState().project }));
       const [wx, wy] = toWorld(view, ...p);
       store
         .getState()
@@ -249,6 +267,7 @@ export function Canvas({
   const onPointerUp = (e: PointerEvent) => {
     pointers.current.delete(e.pointerId);
     gesture.current = null;
+    setDragging(null);
   };
 
   const clickPin = (ref: PinRef) => {
@@ -343,15 +362,15 @@ export function Canvas({
             );
           })}
 
-          {/* After the parts in Tab order, but drawn under them (-z-10), so a part a wire
-              crosses still takes the click. */}
+          {/* Drawn over the parts so every wire stays visible; the router keeps wires off parts
+              where it can, so a part is still easy to grab. */}
           <svg
-            className="pointer-events-none absolute top-0 left-0 -z-10 overflow-visible"
+            className="pointer-events-none absolute top-0 left-0 overflow-visible"
             width={1}
             height={1}
           >
             {project.wires.map((w) => {
-              const pts = wirePath(project, w);
+              const pts = routes.get(w.id);
               if (!pts) return null;
               const d = toSvgPath(pts);
               const selected = selection?.kind === "wire" && selection.id === w.id;

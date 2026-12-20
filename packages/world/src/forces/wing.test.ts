@@ -140,6 +140,22 @@ describe("rotor head model", () => {
     expect(t(6, 0, 8)).toBeGreaterThan(1.1 * t(6));
   });
 
+  it("near zero collective the thrust is near zero and continuous (the inflow solve stays bracketed)", () => {
+    // 0.025° at 208 rad/s once made a bare Newton step land on λ = 0.045 and push 11 N downward.
+    for (const om of [100, 208, 270, 400])
+      for (const deg of [-0.1, -0.025, 0, 0.0004 / RAD, 0.025, 0.1]) {
+        const f = rotorHeadForce(main, om, deg * RAD);
+        expect(Math.abs(f.thrust)).toBeLessThan(0.5);
+        expect(Math.sign(f.thrust) * Math.sign(deg) >= 0).toBe(true);
+      }
+    for (let deg = -12; deg <= 12; deg += 0.01) {
+      const a = rotorHeadForce(main, 208, deg * RAD).thrust;
+      const b = rotorHeadForce(main, 208, (deg + 0.01) * RAD).thrust;
+      expect(b).toBeGreaterThanOrEqual(a - 1e-9);
+      expect(b - a).toBeLessThan(0.1);
+    }
+  });
+
   it("the disc follows the cyclic with τ_β and lags a turning body", () => {
     const om = 270;
     const tb = flapTau(main, om);

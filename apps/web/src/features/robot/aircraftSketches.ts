@@ -1,4 +1,4 @@
-import { FC_CORE } from "./droneSketches";
+import { FC_CORE, TOF } from "./droneSketches";
 
 /*
  * Arduino sketches of the aircraft starters and the "Airplanes and helicopters" course (T15.22).
@@ -344,6 +344,287 @@ void loop() {
   surface(ail, AILERON_SIGN * a);
   surface(rud, constrain(0.5 * a + rudder, -25, 25));  // a little rudder with the ailerons
   esc.writeMicroseconds(1000 + (int)(1000 * constrain(thr, 0.0, 1.0)));
+  delay(4);
+}
+`;
+}
+
+/**
+ * D10: the flying wing, hand-launched. It climbs to 10 m above the launch point, then circles
+ * left on elevon mixing. `rollSign` -1 is the lesson's wrong variant (roll mixed backwards).
+ */
+export function wingSketch(o: { rollSign?: number; mix?: string } = {}): string {
+  const mix =
+    o.mix ??
+    `  surface(left, pitchCmd - ROLL_SIGN * rollCmd);
+  surface(right, pitchCmd + ROLL_SIGN * rollCmd);`;
+  return `// Flying wing: hand launch, climb to 10 m, then circle left on elevon mixing.
+// Nano: ESC (pusher) on D9, left elevon servo on D3, right elevon on D5. MPU6050 and BMP280
+// on I2C, NEO-6M GPS on RX (D0).
+${FC_CORE}${SURFACE}${PLANE_NAV}
+Servo esc, left, right;
+
+// More than 90 deg lifts an elevon's trailing edge. Both up pitch the nose up; left down and
+// right up roll right. +1 mixes roll that way round.
+const float ROLL_SIGN = ${o.rollSign ?? 1};
+const float CLIMB_TO = 10;  // m above the launch point
+unsigned long last, start;
+
+void setup() {
+  Serial.begin(9600);
+  Wire.begin();
+  Wire.setClock(400000);
+  mpuBegin();
+  baroBegin();
+  esc.attach(9, 1000, 2000);
+  esc.writeMicroseconds(1000);
+  left.attach(3);
+  right.attach(5);
+  surface(left, 0);
+  surface(right, 0);
+  calibrateGyro();
+  roll = pitch = 0;
+  trustAccel = true;
+  delay(1500);
+  while (!fix) readGps();
+  px = gpsX();
+  pz = gpsZ();
+  // Ready: the motor runs and the autopilot holds the wings level. Now throw it.
+  Serial.println("ready");
+  start = last = micros();
+}
+
+void loop() {
+  unsigned long now = micros();
+  float dt = (now - last) / 1e6;
+  last = now;
+  planeAttitude(dt);
+  updateHeight(dt, now);
+  updatePosition(dt);
+  float t = (now - start) / 1e6;
+
+  // Bank 20 deg left once it has climbed for a while: a steady left circle.
+  float wantRoll = t > 8 ? -20 : 0;
+  // Height to pitch, damped by the climb rate; a bank needs a little more nose up.
+  float wantPitch = constrain(1.0 * (CLIMB_TO - h) - 1.5 * vz, -6, 8) + 0.15 * abs(roll);
+  // Too slow: nose down to win speed back before the wing stalls (GPS speed, once moving).
+  if (airspeed > 1) wantPitch -= constrain(3 * (9 - airspeed), 0, 12);
+  float pitchCmd = constrain(1.0 * (wantPitch - pitch) - 0.15 * pitchRate, -20, 20);
+  float rollCmd = constrain(1.0 * (wantRoll - roll) - 0.15 * rollRate, -15, 15);
+  // Elevon mixing: pitch moves both surfaces the same way, roll moves them opposite.
+${mix}
+  esc.writeMicroseconds(1650);
+  delay(4);
+}
+`;
+}
+
+/**
+ * D8: the 450 helicopter spools up, hovers at 1 m on the downward laser with the tail rotor
+ * holding the heading, and lands. `tailSign` -1 is the wrong variant (tail feedback reversed).
+ */
+export function heliSketch(o: { tailSign?: number } = {}): string {
+  return `// 450 helicopter: spool up, hover at 1 m for 12 s holding the heading, land.
+// Nano: ESC on D9, swashplate servos front-left D3, front-right D5, back D6, tail pitch D10.
+// MPU6050 and the downward VL53L0X on I2C.
+${FC_CORE}${TOF}
+Servo esc, sFL, sFR, sBack, sTail;
+
+// +1: more tail pitch when the nose turns left (positive yaw rate) turns it back right.
+const float TAIL_SIGN = ${o.tailSign ?? 1};
+// The plan, seconds: spool the head up on flat pitch, lift off, hover at 1 m, land.
+const float LIFT_AT = 6, LAND_AT = 18;
+// Cyclic trim, degrees of blade pitch (see the cyclic below).
+const float ROLL_TRIM = 0.45, PITCH_TRIM = -0.05;
+// Blade pitch (deg) per degree of servo travel through the 1:2 ball links.
+const float K = 0.5;
+
+// A servo 'deg' degrees off its centre, in microseconds (Servo.h: 0..180 deg is 544..2400 us).
+void servoDeg(Servo &s, float deg) {
+  s.writeMicroseconds(544 + (int)((90 + deg) * 1856.0 / 180.0));
+}
+
+// Height of the frame centre (9 cm on its skids), climb rate, the height set point.
+float h = 0.09, lastH = 0.09, vz = 0, sp = 0.09, iAlt = 0, iYaw = 0;
+unsigned long last, start, lastSample = 0;
+
+void setup() {
+  Serial.begin(115200);
+  Wire.begin();
+  Wire.setClock(400000);
+  mpuBegin();
+  tof.setTimeout(50);
+  tof.init();
+  tof.setMeasurementTimingBudget(20000);
+  tof.startContinuous();
+  esc.attach(9, 1000, 2000);
+  esc.writeMicroseconds(1000);
+  sFL.attach(3);
+  sFR.attach(5);
+  sBack.attach(6);
+  sTail.attach(10);
+  calibrateGyro();
+  roll = pitch = 0;  // on the pad, level
+  delay(1500);
+  Serial.println("armed");
+  start = last = micros();
+}
+
+void loop() {
+  unsigned long now = micros();
+  float dt = (now - last) / 1e6;
+  last = now;
+  float t = (now - start) / 1e6;
+  // Attitude from the gyro alone. A rotor's thrust is what the accelerometer feels, and it
+  // points down the shaft however the heli leans, so in a hover "down" by the accelerometer is
+  // always "level". Started level on the pad, the calibrated gyro stays right for a short flight.
+  mpuRead();
+  rollRate = gx - gx0;
+  pitchRate = -(gy - gy0);
+  yawRate = gz - gz0;
+  roll += rollRate * dt;
+  pitch += pitchRate * dt;
+  // The laser sits 6.7 cm under the frame's centre: the height of the centre, tilt corrected.
+  // Closer than its 3 cm minimum (on the pad) it reports out of range: skip those.
+  if (tofNew() && tofMm < 2000) {
+    h = tofMm / 1000.0 * cos(radians(roll)) * cos(radians(pitch)) + 0.067;
+    if (lastSample) vz = 0.6 * vz + 0.4 * (h - lastH) / ((now - lastSample) / 1e6);
+    lastH = h;
+    lastSample = now;
+  }
+  if (t < LIFT_AT) iAlt = iYaw = 0;  // nothing to integrate on the pad
+  // The set point moves toward the plan at 0.4 m/s, so it climbs and descends gently.
+  float target = t < LIFT_AT ? 0.09 : t < LAND_AT ? 1 : 0;
+  float step = constrain(target - sp, -0.4 * dt, 0.4 * dt);
+  sp += step;
+  float e = sp - h;
+  iAlt = constrain(iAlt + e * dt, -2, 2);
+  // Collective (deg of blade pitch): about 4 deg holds the weight at hover.
+  float col = t < LIFT_AT ? 0 : constrain(4 + 3 * e + 2 * (step / dt - vz) + 3 * iAlt, -6, 12);
+  if (t > LAND_AT && h < 0.2) col = -2;  // down: pin it to the pad
+  // Cyclic keeps the disc level: tilt and its rate, plus a trim. The tail rotor pushes the
+  // tail sideways, and that push is a sideways force on the whole heli: it drifts unless the
+  // main disc leans a little against it (on a real heli, the "tail rotor drift" you trim out).
+  // ROLL_TRIM and PITCH_TRIM are what this airframe needs, found by hovering and watching it.
+  float rollC = constrain(ROLL_TRIM - 0.15 * roll - 0.05 * rollRate, -6, 6);
+  float pitchC = constrain(PITCH_TRIM - 0.15 * pitch - 0.05 * pitchRate, -6, 6);
+  // Tail: 3 deg of pitch cancels the main rotor's twist; the yaw rate and its integral (the
+  // heading error) trim it.
+  iYaw = constrain(iYaw + yawRate * dt, -50, 50);
+  float tail = constrain(3 + TAIL_SIGN * (0.05 * yawRate + 0.08 * iYaw), -20, 20);
+  // 120 deg CCPM: collective lifts all three; roll the two front servos opposite; pitch the
+  // back servo against the front pair.
+  float c = col / K, r = rollC / K, p = pitchC / (2 * K);
+  servoDeg(sFL, c + r + p);
+  servoDeg(sFR, c - r + p);
+  servoDeg(sBack, c - 2 * p);
+  servoDeg(sTail, tail / 0.5);
+  // A fixed throttle: the head settles near 2300 rpm (a real heli uses a governor).
+  esc.writeMicroseconds(t < 0.5 ? 1000 : 1750);
+  delay(4);
+}
+`;
+}
+
+/**
+ * D11: the quad-plane takes off as a quad to 8 m, hovers, then the pusher accelerates it and
+ * the lift motors hand the weight to the wing; on the wing the lift motors stop. `cutAt` is the
+ * speed (m/s) above which the quad stops lifting; the wrong variant cuts them at once (0).
+ */
+export function vtolSketch(o: { cutAt?: number } = {}): string {
+  return `// Quad-plane VTOL: take off vertically to 8 m, hover, transition to wing flight.
+// Nano: lift ESCs on D9 (front right), D10 (rear right), D11 (rear left), D6 (front left),
+// pusher ESC on D5, aileron servo on D3, elevator on D4. MPU6050 and BMP280 on I2C, GPS on RX.
+${FC_CORE}${SURFACE}${PLANE_NAV}
+const int ESC_PINS[5] = {9, 10, 11, 6, 5};
+Servo esc[5], ail, ele;
+// The quad mixer, one row per lift motor: roll, pitch and yaw share.
+const float MIX[4][3] = {{-1, 1, -1}, {-1, -1, 1}, {1, -1, -1}, {1, 1, 1}};
+
+const float HEIGHT = 8;     // m
+const float WING_AT = 13;   // m/s: the wing carries the plane from here
+const float CUT_AT = ${o.cutAt ?? 13};   // m/s: the lift motors stop above this speed
+const int HOVER = 0, TRANSITION = 1, WING = 2;
+int mode = HOVER;
+const char *NAMES[] = {"hover", "transition", "wing"};
+float sp, iAlt = 0;
+unsigned long last, start;
+
+void escWrite(int i, float t) {
+  esc[i].writeMicroseconds(1000 + (int)(1000 * constrain(t, 0.0, 1.0)));
+}
+
+void setMode(int m) {
+  mode = m;
+  Serial.println(NAMES[m]);
+}
+
+void setup() {
+  Serial.begin(9600);
+  Wire.begin();
+  Wire.setClock(400000);
+  mpuBegin();
+  baroBegin();
+  for (int i = 0; i < 5; i++) {
+    esc[i].attach(ESC_PINS[i], 1000, 2000);
+    esc[i].writeMicroseconds(1000);
+  }
+  ail.attach(3);
+  ele.attach(4);
+  surface(ail, 0);
+  surface(ele, 0);
+  calibrateGyro();
+  trustAccel = true;
+  delay(1500);
+  while (!fix) readGps();
+  px = gpsX();
+  pz = gpsZ();
+  sp = h;
+  setMode(HOVER);
+  start = last = micros();
+}
+
+void loop() {
+  unsigned long now = micros();
+  float dt = (now - last) / 1e6;
+  last = now;
+  float t = (now - start) / 1e6;
+  planeAttitude(dt);
+  updateHeight(dt, now);
+  updatePosition(dt);
+  float fwd = airspeed;
+
+  if (mode == HOVER && t > 10) setMode(TRANSITION);
+  if (mode == TRANSITION && fwd > WING_AT) setMode(WING);
+
+  // The height set point climbs at 1.5 m/s to HEIGHT; the quad's throttle holds it.
+  float step = constrain(HEIGHT - sp, -1.5 * dt, 1.5 * dt);
+  sp += step;
+  float e = sp - h;
+  iAlt = constrain(iAlt + e * dt, -1, 1);
+  float thr = 0.55 + 0.25 * e + 0.3 * (step / dt - vz) + 0.2 * iAlt;
+
+  float pusher = 0, share = 1;
+  if (mode == TRANSITION) {
+    pusher = 1;
+    // Hand the weight over to the wing as the speed builds: all quad at 4 m/s, none at CUT_AT.
+    share = constrain(1 - (fwd - 4) / (CUT_AT - 4), 0, 1);
+  }
+  if (mode == WING) {
+    pusher = constrain(0.6 + 0.15 * (14 - fwd), 0.2, 1);
+    share = 0;
+  }
+  // The quad's attitude loops (angle and rate in one PD).
+  float r = 0.012 * -roll - 0.0016 * rollRate;
+  float pq = 0.012 * -pitch - 0.0016 * pitchRate;
+  float y = -0.004 * yawRate;
+  for (int i = 0; i < 4; i++)
+    escWrite(i, share > 0 ? share * thr + MIX[i][0] * r + MIX[i][1] * pq + MIX[i][2] * y : 0);
+  escWrite(4, pusher);
+  // The wing's surfaces work all the time; they only bite once there is airspeed.
+  float wantPitch = mode == WING ? constrain(1.5 * (HEIGHT - h) - 1.5 * vz, -6, 10) : 0;
+  surface(ail, constrain(0.8 * -roll - 0.15 * rollRate, -15, 15));
+  surface(ele, constrain(2 * (wantPitch - pitch) - 0.3 * pitchRate, -25, 25));
   delay(4);
 }
 `;

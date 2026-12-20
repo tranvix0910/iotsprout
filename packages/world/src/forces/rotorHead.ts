@@ -95,18 +95,25 @@ export function rotorHeadForce(
   const lc = climb / tip;
   const mu = Math.abs(inPlane) / tip;
   const k = (c.sigma * c.a) / 2;
-  // Newton-Raphson on f(λ) = λ − λ_c − C_T(λ) / (2√(μ² + λ²)) (Leishman eq. 3.92); f' ≥ 1, so
-  // it converges from the hover guess in a few steps. The 1e-6 keeps it smooth through λ = 0.
+  // Newton-Raphson on f(λ) = λ − λ_c − C_T(λ) / (2√(μ² + λ²)) (Leishman eq. 3.92), kept inside
+  // a bracket and bisecting when a step leaves it: near zero collective f' can fall toward 0 and
+  // a bare Newton step jumps to a wrong λ. |C_T| < 0.1, so f(λ_c − 1) < 0 < f(λ_c + 1). The 1e-6
+  // keeps it smooth through λ = 0.
   const ctOf = (lam: number) => k * (theta0 / 3 - lam / 2);
+  let lo = lc - 1,
+    hi = lc + 1;
   const ct0 = ctOf(lc);
   let lam = lc + Math.sign(ct0) * Math.sqrt(Math.abs(ct0) / 2);
-  for (let i = 0; i < 20; i++) {
+  for (let i = 0; i < 60; i++) {
     const s2 = mu * mu + lam * lam + 1e-6;
     const sq = Math.sqrt(s2);
     const ct = ctOf(lam);
     const f = lam - lc - ct / (2 * sq);
+    if (f < 0) lo = lam;
+    else hi = lam;
     const df = 1 + k / (4 * sq) + (ct * lam) / (2 * s2 * sq);
-    const next = lam - f / df;
+    let next = lam - f / df;
+    if (!(next > lo && next < hi)) next = (lo + hi) / 2;
     if (Math.abs(next - lam) < 1e-10) {
       lam = next;
       break;

@@ -2,6 +2,7 @@
 import type { ReplayResult } from "@iotsprout/sim-core";
 import dynamic from "next/dynamic";
 import { useCallback, useRef, useState, useSyncExternalStore } from "react";
+import { FlightHud, FlightPanel } from "./FlightPanel";
 import { LivePlot } from "./LivePlot";
 import type { RobotRun } from "./run";
 import { Telemetry } from "./Telemetry";
@@ -160,6 +161,7 @@ export default function SandboxView({
             Showing the top-down 2D view.
           </p>
         )}
+        {run && <FlightHud run={run} at={scrub} />}
         {fps !== undefined && !twoD && (
           <span
             className="absolute right-2 bottom-2 rounded bg-stone-900/80 px-1.5 text-xs text-stone-300"
@@ -218,6 +220,7 @@ export default function SandboxView({
         </fieldset>
         {run && (
           <>
+            <FlightPanel run={run} at={scrub} />
             <Telemetry run={run} at={scrub} />
             <LivePlot run={run} at={scrub} />
             <section aria-label="Replay" className="flex flex-col gap-2 text-sm">

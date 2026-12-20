@@ -193,7 +193,7 @@ export const WATER: MechPart[] = [
     geometry: [box([0.04, 0.06, 0.003], [-0.02, -0.03, 0], { color: BLACK })],
     snaps: [snap("stock", [0, 0, 0], [0, 1, 0], "horn")],
     source: "40 × 60 mm rudder blade on a 3 mm stock",
-    surface: { area: 0.0024, maxDeflection: 35 },
+    surface: { area: 0.0024, span: 0.06, chord: 0.04, maxDeflection: 35 },
     // 60 mm span, 40 mm chord: aspect ratio 1.5, doubled by the hull above it.
     foil: {
       area: 0.0024,

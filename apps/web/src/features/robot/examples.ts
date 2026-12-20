@@ -222,6 +222,29 @@ export const ROBOT_EXAMPLE_LIST = [
       "Two props on one axis: hover without spinning, yaw on the speed difference, lean by tilting the lower rotor.",
   },
   {
+    id: "aircraft-trainer",
+    title: "Aircraft: trainer plane circuit",
+    summary:
+      "A 1 m trainer takes off from the runway, flies a left-hand circuit on GPS and lands in the zone.",
+  },
+  {
+    id: "aircraft-flying-wing",
+    title: "Aircraft: flying wing circuit",
+    summary: "A hand-launched flying wing climbs to 10 m and circles left on elevon mixing.",
+  },
+  {
+    id: "aircraft-helicopter",
+    title: "Aircraft: 450 helicopter circuit",
+    summary:
+      "A collective-pitch helicopter spools up, hovers at 1 m holding its heading with the tail rotor, and lands.",
+  },
+  {
+    id: "aircraft-vtol",
+    title: "Aircraft: quad-plane VTOL circuit",
+    summary:
+      "A quad-plane takes off vertically to 8 m, then its pusher speeds it up until the wing carries it and the lift motors stop.",
+  },
+  {
     id: "robot-twin-boat",
     title: "Robot: twin-propeller boat",
     summary: "A catamaran with two thrusters crosses the pool straight to the finish buoy.",

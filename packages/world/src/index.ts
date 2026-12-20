@@ -90,3 +90,6 @@ export { sensorBridge, sensorPlugin } from "./sensors/bridge";
 export * from "./sensors/physics";
 export { sensorMount, type SensorMount } from "@iotsprout/robot";
 export { attitude, telemetry } from "./telemetry";
+export * from "./forces/wing";
+export * from "./forces/rotorHead";
+export { aeroPlugin, buildAero, type RotorHeadState, type WingState } from "./aero";

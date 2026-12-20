@@ -4,7 +4,7 @@ import { loadCatalog } from "./catalog";
 import { describe, expect, it, vi } from "vitest";
 import { checkWork, type CheckDeps } from "./check";
 
-const blink = loadCatalog()[0]!.lessons[0]!;
+const blink = loadCatalog().find((c) => c.course.slug === "arduino-basics")!.lessons[0]!;
 const hexOf = (key: string) => blink.lesson.built[key]!.hex;
 
 /** Grades in-process with firmware from the content, like the worker does. */

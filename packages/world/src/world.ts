@@ -22,6 +22,7 @@ import {
   primitiveBounds,
   principal,
   robotBattery,
+  robotMass,
   type AnyRobotSpecInput,
   type PlacedPart,
   type PlacedPrimitive,
@@ -32,6 +33,7 @@ import { differentialPlugin } from "./forces/differential";
 import { ackermannAngle } from "./forces/steering";
 import { servoPlugin, stepperPlugin } from "./forces/joints";
 import { buildRotors, flightPlugin, type RotorState } from "./flight";
+import { aeroPlugin, buildAero, rollingPlugin, type RotorHeadState, type WingState } from "./aero";
 import { envelopePlugin, type EnvelopeState } from "./forces/envelope";
 import { marinePlugin, sheetPlugin } from "./marine";
 import { conveyorPlugin } from "./forces/conveyor";
@@ -191,6 +193,9 @@ export class World {
   readonly forces = new Map<string, { at: V3; force: V3 }>();
   /** Rotors (brushless motor + prop pairs) of the robot, with their speed and thrust. */
   readonly rotors: RotorState[] = [];
+  /** Wings and helicopter rotor heads of the robot (aero.ts), for telemetry and tests. */
+  readonly wings: WingState[] = [];
+  readonly rotorHeads: RotorHeadState[] = [];
   /** Air velocity this step (steady wind + gust), m/s, world frame. */
   wind: V3 = { x: 0, y: 0, z: 0 };
   /** Wheels whose wheel kind is "tire": the tyre force model sets their grip every step. */
@@ -244,8 +249,10 @@ export class World {
     for (const p of options.plugins ?? []) this.addPlugin(p);
     // Rotors and wind last: they read the throttles the actuator bridge set this step. Anything
     // that flies (rotors or a gas envelope) feels the wind and the air's drag.
-    if (this.rotors.length || built.floats) {
-      const size = built.size;
+    if (built.aero) this.addPlugin(aeroPlugin(built.aero, STEP_S));
+    if (this.rotors.length || built.floats || built.aero) {
+      // A winged robot's drag comes from its wings and drag areas (aero.ts), not its box.
+      const size: [number, number, number] = built.aero?.wings.length ? [0, 0, 0] : built.size;
       this.addPlugin(
         flightPlugin(
           this.rotors,
@@ -545,6 +552,7 @@ export class World {
     size: [number, number, number];
     /** It has a gas envelope. */
     floats: boolean;
+    aero?: NonNullable<ReturnType<typeof buildAero>>;
   } {
     const r = this.robotSpec;
     const placed = placeParts(r);
@@ -805,7 +813,59 @@ export class World {
       });
     }
     if (r.differential) plugins.push(differentialPlugin(r.differential));
-    return { chassis: bodies.get(root)!, plugins, size, floats: envelopes.length > 0 };
+    const aero = buildAero(r, placed, bodies);
+    if (aero) {
+      this.wings.push(...aero.wings);
+      this.rotorHeads.push(...aero.heads);
+    }
+    // Free axles with rolling resistance (a plane's wheels on grass).
+    const rolling = r.joints.flatMap((j) => {
+      const def = placed.find((p) => p.body === j.child && p.def.wheel?.rollingResistance)?.def;
+      if (j.type !== "revolute" || j.drive || !def) return [];
+      const n = Math.hypot(...j.axis) || 1;
+      return [
+        {
+          body: bodies.get(j.child)!,
+          parent: bodies.get(j.parent)!,
+          axis: v3([j.axis[0] / n, j.axis[1] / n, j.axis[2] / n]),
+          radius: def.wheel!.radius,
+          crr: def.wheel!.rollingResistance!,
+        },
+      ];
+    });
+    if (rolling.length) {
+      plugins.push(rollingPlugin(rolling, robotMass(r).mass, this.spec.gravity, STEP_S));
+      // Three free axles under a light airframe chatter at Rapier's default 4 iterations: a
+      // parked trainer shook its IMU at up to 2.3 °/s, so its gyro calibration never settled.
+      // 16 iterations bring that to 0.5 °/s.
+      this.physics.numSolverIterations = LEG_SOLVER_ITERATIONS;
+    }
+    // A hand launch: every body starts moving forward along the spawn heading. With
+    // `launchMs` the robot is held still at its spawn pose until then (the firmware calibrates
+    // its gyro in the launcher's hand), and thrown at that step.
+    const launch = this.spec.spawn.speed;
+    const launchAt = this.spec.spawn.launchMs ?? 0;
+    if (launch) {
+      const f = rotate(rot, { x: launch, y: 0, z: 0 });
+      if (launchAt === 0) for (const b of bodies.values()) b.setLinvel(f, true);
+      else {
+        const held = [...bodies.values()].map((b) => ({ b, at: b.translation(), q: b.rotation() }));
+        const still = { x: 0, y: 0, z: 0 };
+        plugins.push({
+          name: "launcher",
+          beforeStep(w) {
+            if (w.steps > launchAt) return;
+            for (const h of held) {
+              h.b.setTranslation(h.at, true);
+              h.b.setRotation(h.q, true);
+              h.b.setAngvel(still, true);
+              h.b.setLinvel(w.steps === launchAt ? f : still, true);
+            }
+          },
+        });
+      }
+    }
+    return { chassis: bodies.get(root)!, plugins, size, floats: envelopes.length > 0, aero };
   }
 
   /** Colliders of one body, each with its share of the part's mass (geometry.ts). */

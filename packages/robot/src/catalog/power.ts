@@ -58,6 +58,16 @@ export const POWER: MechPart[] = [
     battery: { chemistry: "lipo", cells: 2, capacity: 1000, internalResistance: 0.03 },
   }),
   definePart({
+    id: "battery-lipo-3s-1300",
+    name: "LiPo 3S 1300 mAh",
+    category: "power",
+    mass: 0.11,
+    geometry: [box([0.072, 0.022, 0.034], [0, 0, 0], { color: "#2c3e50" })],
+    snaps: [snap("bottom", [0, -0.011, 0], [0, -1, 0]), snap("top", [0, 0.011, 0], [0, 1, 0])],
+    source: "3S 1300 mAh 25C LiPo: 11.1 V, ≈ 60 mΩ, 110 g",
+    battery: { chemistry: "lipo", cells: 3, capacity: 1300, internalResistance: 0.06 },
+  }),
+  definePart({
     id: "battery-lipo-3s-2200",
     name: "LiPo 3S 2200 mAh",
     category: "power",

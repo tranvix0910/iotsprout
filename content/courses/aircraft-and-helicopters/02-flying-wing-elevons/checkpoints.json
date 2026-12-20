@@ -1,0 +1,36 @@
+{
+  "runMs": 40000,
+  "rules": [
+    {
+      "type": "partConnected",
+      "part": "servo1",
+      "pin": "PWM",
+      "toNet": "nano:3",
+      "label": "The left elevon's signal goes to D3"
+    },
+    {
+      "type": "partConnected",
+      "part": "servo2",
+      "pin": "PWM",
+      "toNet": "nano:5",
+      "label": "The right elevon's signal goes to D5"
+    },
+    {
+      "type": "holdAltitude",
+      "altitude": 10,
+      "tolerance": 6,
+      "fromMs": 10000,
+      "label": "It never comes down: above 4 m from 10 s on"
+    },
+    {
+      "type": "maxTilt",
+      "maxDeg": 45,
+      "label": "It never banks more than 45°"
+    },
+    {
+      "type": "visitZones",
+      "zones": ["corner1"],
+      "label": "It circles out over the first circuit corner"
+    }
+  ]
+}

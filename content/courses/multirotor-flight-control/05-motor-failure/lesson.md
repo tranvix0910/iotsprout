@@ -30,6 +30,16 @@ The arms are 60° apart, starting at 30° (front right), clockwise seen from abo
 | 5     | 270°  | +1.0 | 0      | −1  | CCW  |
 | 6     | 330°  | +0.5 | +0.866 | +1  | CW   |
 
+```blocks
+title Hexa mixer with failure detection
+row thr:io:"thrust" -> mix:"6-row MIX" -> alive:"alive[i] mask" -> escs:"ESC 1–6" -> hexa:plant:"hexa"
+row rpy:io:"roll, pitch, yaw"@0 det:"detector: tilt > 6° for 100 ms"@2
+edge rpy -> mix
+back hexa -> det "roll, pitch (IMU)"
+edge det -> alive "cut dead motor + opposite"
+note det "yaw weights set to 0 after a failure"
+```
+
 Every column still sums to zero. Opposite motors (1 and 4, 2 and 5, 3 and 6) spin opposite ways.
 
 ### What a dead motor does

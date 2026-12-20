@@ -94,6 +94,17 @@ The VL53L0X reports 8190 mm when it has no valid target, under 30 mm or past 2 m
 
 Stopping at the top is harder than it looks. A DC gear motor at duty 0 only brakes: its shorted winding resists turning, but it does not lock. On a wall, gravity turns the wheels slowly backward and the robot rolls down. So at the top the motors keep pushing with **HOLD**, the duty that balances the robot's weight. That alone would drift: a little too much and it creeps up, too little and it slides down. The **P term** fixes it: KP · err adds duty when the robot is below the target and takes some away above it. This is a feed-forward (HOLD, what we know it needs) plus feedback (KP · err, correcting what we got wrong), the pattern behind most real controllers.
 
+```blocks
+title Hold at the top: feed-forward plus P feedback
+row target:io:"TARGET_MM" -> s:sum -> kp:"KP" -> add:sum -> motors:"L298N + wheels" -> robot:plant:"climber on the wall"
+row hold:"HOLD duty"@3
+row tof:io:"VL53L0X height"@1
+edge hold -> add
+back robot -> tof "nose height"
+edge tof -> s
+note add "duty = HOLD + KP · err"
+```
+
 Run it, then check your work.
 
 **Hint:** If the robot reaches 1 m and then slides back down, the hold duty is missing or too small; if it buzzes up and down around the target, KP is too big.

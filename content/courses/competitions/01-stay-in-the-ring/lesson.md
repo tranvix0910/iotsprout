@@ -87,6 +87,19 @@ case TURN:
 
 If the left eye saw white, the edge is on the left, so `turnDir = 1` turns right, away from it. The check `state != BACK_OFF && state != TURN` stops the reflex from restarting itself while the robot is still over the border on its way back.
 
+```blocks
+title The sumo state machine, with the edge reflex
+row wait:state:"WAIT" search:state:"SEARCHING" attack:state:"ATTACK_ST"
+row back_off:state:"BACK_OFF"@1 turn:state:"TURN"@2
+edge wait -> search "START_MS passed"
+edge search -> attack "sonar sees < SEE_CM"
+edge attack -> back_off "white under an eye"
+edge search -> back_off "white under an eye"
+edge back_off -> turn "BACK_MS"
+back turn -> search "TURN_MS"
+note back_off "the edge reflex wins over every other state"
+```
+
 Why put the reflex first? Because it must **win over** every other behaviour. When the robot is charging at an opponent and reaches the border, staying in matters more than the push. Robotics calls this a _subsumption_ order: higher-priority behaviours override lower ones.
 
 ```simulator

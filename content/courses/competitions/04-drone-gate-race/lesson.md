@@ -23,6 +23,17 @@ The position loop points the drone straight at its next waypoint. If the waypoin
 
 The trick racing pilots use: aim for a point **before** the gate on the line through it, then a point **after** it. Between those two the drone flies straight through the middle. The gates here face along x, so for a gate at (gx, gz) use (gx − 0.8, gz) and (gx + 0.8, gz).
 
+```blocks
+title Waypoints feed the position loop
+row wp:store:"WP table" -> s:sum -> pos:"position loop (≤ 1 m/s)" -> att:"angle and rate loops" -> mix:"mixer" -> drone:plant:"quad"
+row gps:io:"GPS"@1
+row next:"next waypoint within 40 cm"@0
+back drone -> s "position (GPS)"
+edge gps -> s
+edge s -> next "distance"
+note wp "before and after each gate"
+```
+
 ## Step 1: The waypoint table
 
 The sketch flies `WP`, a table of [east, south] points in metres from the start, in order. It moves on to the next one within 40 cm, and holds the last one, where it lands after 2 s:

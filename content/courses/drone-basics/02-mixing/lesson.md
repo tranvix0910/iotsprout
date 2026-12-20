@@ -44,6 +44,25 @@ Each motor's throttle is then:
 
 throttle_i = thrust + MIX[i][0] · roll + MIX[i][1] · pitch + MIX[i][2] · yaw
 
+```blocks
+title From four commands to four motors
+row thr:io:"thrust" -> mix:"MIX table" -> esc1:"ESC 1 (D9)" -> drone:plant:"quad"
+row r:io:"roll r"@0 esc2:"ESC 2 (D10)"@2
+row p:io:"pitch p"@0 esc3:"ESC 3 (D11)"@2
+row y:io:"yaw y"@0 esc4:"ESC 4 (D6)"@2
+edge r -> mix
+edge p -> mix
+edge y -> mix
+edge mix -> esc2
+edge mix -> esc3
+edge mix -> esc4
+edge esc2 -> drone
+edge esc3 -> drone
+edge esc4 -> drone
+back drone -> r "IMU tilt → attitude loop"
+note mix "thrust + MIX[i]·(r, p, y)"
+```
+
 Each column sums to zero, so roll, pitch and yaw only move thrust between motors and never change the total. That is what makes the axes independent.
 
 ### Why yaw is weak

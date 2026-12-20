@@ -140,7 +140,7 @@ solution
 ## Step 4: Going further
 
 - Change the steering to 15° and work out the new loop length with R = L / tan δ before you run it. Then measure it with the trail.
-- The **kinematic** bicycle model assumes the tyres roll exactly where they point. Drive faster (speed 255) and see whether the circle grows: that is the tyres' **slip angle**, which the next lessons on the race car use.
+- The **kinematic** bicycle model assumes the tyres roll exactly where they point. Drive faster (speed 255) and see whether the circle grows: that is the tyres' **slip angle**: the tyre points one way and rolls a few degrees off it. To see it grow until the tyres let go, open the **1/10 race car** starter on the robotics page (a sandbox to explore, not a graded lesson).
 - Remove the delay: use `millis()` to switch loops, so the sketch can do other work at the same time (read sensors, blink an LED).
 - Try the **car with trailer** starter on the robotics page. Reversing with a trailer is unstable: the trailer swings away from the way the car steers, and the car must steer the other way to keep it straight.
 

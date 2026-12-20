@@ -151,6 +151,11 @@ async function RobotType({ params }: { params: PageProps<"/robotics/[robot]">["p
                 </li>
               ))}
             </ul>
+          ) : r.example ? (
+            <p className="mt-2 text-stone-400" data-testid="starter-only">
+              No graded lesson uses this robot yet: its starter project is a sandbox to explore on
+              your own.
+            </p>
           ) : (
             <p className="mt-2 text-stone-400">
               No course covers this robot yet; it is in the sandbox catalog for your own projects.

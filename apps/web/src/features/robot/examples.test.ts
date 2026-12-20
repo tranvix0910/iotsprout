@@ -60,7 +60,13 @@ describe("robot courses", () => {
     expect(missing).toEqual([]);
   });
 
-  it("gives every robot type with a starter a course", () => {
-    for (const r of ROBOT_TYPES) if (r.example) expect(r.courses, r.id).not.toEqual([]);
+  // Starter-only robots: a ready sandbox, but no graded lesson yet (their pages say so).
+  const STARTER_ONLY = ["W2", "W4", "W11"];
+
+  it("gives every other robot type with a starter a course", () => {
+    for (const r of ROBOT_TYPES)
+      if (r.example && !STARTER_ONLY.includes(r.id)) expect(r.courses, r.id).not.toEqual([]);
+    for (const id of STARTER_ONLY)
+      expect(ROBOT_TYPES.find((r) => r.id === id)!.courses).toEqual([]);
   });
 });

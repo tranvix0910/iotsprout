@@ -49,7 +49,7 @@ const CASES: { id: string; serial?: RegExp; checks: Check[] }[] = [
   { id: "R5", serial: /square done/, checks: [marked("pen", 300)] },
   { id: "R6", serial: /G1 Y40/, checks: [marked("spindle", 20)] },
   { id: "R7", serial: /layer 2/, checks: [marked("hotend", 300)] },
-  { id: "R8", serial: /circle done/, checks: [inputMoves("servo1")] },
+  { id: "R8", serial: /circle done/, checks: [inputMoves("servo1"), marked("pointer", 50)] },
   { id: "R9", serial: /red/, checks: [objectIn("red1", [0.06, 0.2], [0.05, 0.17])] },
   { id: "R10", serial: /fired 1/, checks: [objectIn("launcher:ball1", [0.7, 1.3], [-0.3, 0.3])] },
   { id: "R13", serial: /e2-e4/, checks: [objectIn("e2", [0.162, 0.188], [0, 0.025])] },
@@ -87,7 +87,9 @@ test("the arm and machine pages link their courses", async ({ page }) => {
   for (const [id, course] of [
     ["R3", "robot-arms"],
     ["R5", "machines-plotter-cnc-printer"],
+    ["R8", "robot-arms"],
     ["R9", "conveyor-and-sorting"],
+    ["R10", "machines-plotter-cnc-printer"],
   ] as const) {
     const r = ROBOT_TYPES.find((t) => t.id === id)!;
     await page.goto(`/robotics/${r.slug}`);

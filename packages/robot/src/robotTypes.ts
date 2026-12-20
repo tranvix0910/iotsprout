@@ -111,7 +111,7 @@ const COURSES_IN_PLAN_ORDER: RobotCourse[] = [
   {
     slug: "self-driving-basics",
     title: "Self-driving basics",
-    robots: ["W1", "W2", "A1", "A2", "A3"],
+    robots: ["W1", "A1", "A2", "A3"],
     wave: "B",
   },
   {
@@ -123,7 +123,7 @@ const COURSES_IN_PLAN_ORDER: RobotCourse[] = [
   {
     slug: "car-like-steering",
     title: "Car-like steering and autonomous driving",
-    robots: ["W3", "W4", "W11", "A10", "A11"],
+    robots: ["W3", "A10", "A11"],
     wave: "B–D",
   },
   {
@@ -142,13 +142,13 @@ const COURSES_IN_PLAN_ORDER: RobotCourse[] = [
   {
     slug: "balance-control",
     title: "Balance control (PID)",
-    robots: ["W9", "W10", "W15", "R11", "R12", "D1"],
+    robots: ["W9", "W10", "W15", "R11", "R12"],
     wave: "C–D",
   },
   {
     slug: "localisation-and-mazes",
     title: "Localisation and mazes",
-    robots: ["A4", "A5", "A6", "W12"],
+    robots: ["A4", "A5", "A6"],
     wave: "C",
   },
   { slug: "special-wheels", title: "Special wheels", robots: ["W5", "W6", "W7"], wave: "C" },
@@ -186,7 +186,7 @@ const COURSES_IN_PLAN_ORDER: RobotCourse[] = [
   {
     slug: "aircraft-and-helicopters",
     title: "Aircraft and helicopters",
-    robots: ["D5", "D6", "D7", "D8", "D9", "D10", "D11"],
+    robots: ["D8", "D9", "D10", "D11"],
     wave: "E–F",
   },
   {
@@ -211,7 +211,7 @@ const COURSES_IN_PLAN_ORDER: RobotCourse[] = [
   {
     slug: "outdoor-autonomous-vehicles",
     title: "Outdoor autonomous vehicles",
-    robots: ["A7", "W8", "S3"],
+    robots: ["A7", "W8"],
     wave: "D–E",
   },
   {
@@ -240,7 +240,6 @@ const COURSES_IN_PLAN_ORDER: RobotCourse[] = [
     robots: ["A12"],
     wave: "F",
   },
-  { slug: "puzzle-and-game-robots", title: "Puzzle and game robots", robots: ["R13"], wave: "F" },
   {
     slug: "special-robots",
     title: "Special robots",
@@ -294,7 +293,7 @@ export const ROBOT_TYPES: RobotType[] = [
     parts: ["chassis-4wd", "motor-tt", "wheel-65", "battery-18650-2s", "board-uno", "driver-l298n"],
     starter: "Spin in place and measure how much the tyres skid",
     example: "robot-4wd",
-    courses: ["self-driving-basics"],
+    courses: [],
   },
   {
     id: "W3",
@@ -349,7 +348,7 @@ export const ROBOT_TYPES: RobotType[] = [
     ],
     starter: "Lap a track while keeping the tyres inside their grip",
     example: "robot-race-car",
-    courses: ["car-like-steering"],
+    courses: [],
   },
   {
     id: "W5",
@@ -529,7 +528,7 @@ export const ROBOT_TYPES: RobotType[] = [
     ],
     starter: "Reverse with a trailer and watch it swing out",
     example: "robot-trailer",
-    courses: ["car-like-steering"],
+    courses: [],
   },
   {
     id: "W12",
@@ -556,7 +555,7 @@ export const ROBOT_TYPES: RobotType[] = [
     ],
     starter: "Clean the living room for a minute without falling down the stairs",
     example: "robot-vacuum",
-    courses: ["localisation-and-mazes", "robot-vacuum-and-agv"],
+    courses: ["robot-vacuum-and-agv"],
   },
   {
     id: "W13",
@@ -1327,7 +1326,7 @@ export const ROBOT_TYPES: RobotType[] = [
     parts: ["servo-mg996r", "servo-sg90", "gripper-jaw", "board-uno"],
     starter: "Play e2-e4 on a fixed chessboard",
     example: "robot-chess",
-    courses: ["robot-arms", "puzzle-and-game-robots"],
+    courses: ["robot-arms"],
   },
   {
     id: "D1",
@@ -1355,7 +1354,7 @@ export const ROBOT_TYPES: RobotType[] = [
     ],
     starter: "Hold the bar level with a PID loop",
     example: "drone-gimbal-rig",
-    courses: ["balance-control", "drone-basics"],
+    courses: ["drone-basics"],
   },
   {
     id: "D2",
@@ -1473,7 +1472,7 @@ export const ROBOT_TYPES: RobotType[] = [
     ],
     starter: "Hover at 1 m and turn 90° with the tail servo",
     example: "drone-tricopter",
-    courses: ["multirotor-flight-control", "aircraft-and-helicopters"],
+    courses: ["multirotor-flight-control"],
   },
   {
     id: "D6",
@@ -1501,7 +1500,7 @@ export const ROBOT_TYPES: RobotType[] = [
     ],
     starter: "Land safely after a motor fails",
     example: "drone-hexa-failure",
-    courses: ["multirotor-flight-control", "aircraft-and-helicopters"],
+    courses: ["multirotor-flight-control"],
   },
   {
     id: "D7",
@@ -1530,7 +1529,7 @@ export const ROBOT_TYPES: RobotType[] = [
     ],
     starter: "Hover with no yaw drift, then turn 90°",
     example: "drone-coaxial",
-    courses: ["multirotor-flight-control", "aircraft-and-helicopters"],
+    courses: ["multirotor-flight-control"],
   },
   {
     id: "D8",
@@ -1766,7 +1765,7 @@ export const ROBOT_TYPES: RobotType[] = [
     parts: ["hull-catamaran-600", "thruster-mini", "sensor-gps", "sensor-compass", "board-uno"],
     starter: "Visit three buoys against the current",
     example: "robot-gps-boat",
-    courses: ["boats-and-sailing", "outdoor-autonomous-vehicles"],
+    courses: ["boats-and-sailing"],
   },
   {
     id: "S4",

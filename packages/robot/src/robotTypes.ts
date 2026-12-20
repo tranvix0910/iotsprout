@@ -1599,8 +1599,8 @@ export const ROBOT_TYPES: RobotType[] = [
     mechanism: "6–12 servo segments via PCA9685",
     simulation:
       "servo chain with `anisotropicFriction` (low along the body, high sideways), serpentine gait",
-    boards: "M + PCA9685",
-    parts: ["segment-snake", "servo-sg90", "driver-pca9685", "board-mega"],
+    boards: "U + PCA9685",
+    parts: ["segment-snake", "servo-sg90", "driver-pca9685", "board-uno"],
     starter: "Slither 1 m forward",
     courses: ["special-robots"],
   },
@@ -1616,14 +1616,7 @@ export const ROBOT_TYPES: RobotType[] = [
     simulation:
       "`humanArm` model (forearm mass, muscle torque from a script); the servo adds assist torque",
     boards: "U",
-    parts: [
-      "arm-forearm",
-      "cuff-exo",
-      "servo-ds3218",
-      "sensor-emg",
-      "sensor-loadcell",
-      "board-uno",
-    ],
+    parts: ["arm-forearm", "cuff-exo", "servo-ds3218", "sensor-emg", "board-uno"],
     starter: "Help lift a 2 kg load",
     courses: ["special-robots"],
   },

@@ -431,8 +431,11 @@ export const STRUCTURE: MechPart[] = [
       snap("front", [0.05, 0, 0], [1, 0, 0], "horn"),
       snap("rear", [0, 0, 0], [-1, 0, 0], "hinge"),
     ],
-    source: "Printed snake module holding one SG90-class servo, 50 mm pitch",
+    source:
+      "Printed snake module holding one SG90-class servo, 50 mm pitch, on passive skids that slide lengthwise (Hirose's active cord mechanism uses passive wheels the same way)",
     friction: 0.5,
+    // Skids: easy lengthwise, hard sideways. Snake robot papers give ratios of 3 to 10.
+    anisotropic: { along: 0.1, across: 0.8 },
   }),
   definePart({
     id: "arm-forearm",
@@ -494,10 +497,13 @@ export const STRUCTURE: MechPart[] = [
     name: "Suction skirt (wall climber)",
     category: "structure",
     mass: 0.02,
-    geometry: [cyl(0.06, 0.01, [0, 0, 0], { color: BLACK })],
+    // The foam does not collide: the suction model (forces/suction.ts) holds the seal's gap.
+    geometry: [cyl(0.06, 0.01, [0, 0, 0], { color: BLACK, collide: false })],
     snaps: [snap("fan", [0, 0.005, 0], [0, 1, 0]), snap("seal", [0, -0.005, 0], [0, -1, 0])],
-    source: "Foam skirt, 120 mm, around the fan intake of a wall-climbing robot",
+    source:
+      "Foam skirt, 120 mm, around the fan intake of a wall-climbing robot; about 1.2 kPa from a 64 mm ducted fan at full speed (EDF static pressure)",
     friction: 0.9,
+    suction: { area: Math.PI * 0.06 ** 2, maxPressure: 1200, tau: 0.15, leakGap: 0.01 },
   }),
   definePart({
     id: "clamp-cable",
@@ -507,12 +513,15 @@ export const STRUCTURE: MechPart[] = [
     geometry: [
       box([0.06, 0.08, 0.01], [0, 0, -0.025], { color: ALU }),
       box([0.06, 0.08, 0.01], [0, 0, 0.025], { color: ALU }),
-      cyl(0.015, 0.012, [0.012, 0, 0], { color: "#1b1b1b" }),
-      cyl(0.015, 0.012, [-0.012, 0, 0], { color: "#1b1b1b" }),
+      // The wheels squeeze the cable; their grip is the cable model's (forces/cable.ts).
+      cyl(0.015, 0.012, [0.018, 0, 0], { color: "#1b1b1b", collide: false }),
+      cyl(0.015, 0.012, [-0.018, 0, 0], { color: "#1b1b1b", collide: false }),
     ],
     snaps: [snap("cable", [0, 0, 0], [0, 1, 0], "axle"), snap("motor", [0, 0.04, 0], [0, 1, 0])],
     source: "Cable-climbing robot clamp: two 30 mm urethane wheels squeezing a 6 mm cable",
     friction: 1.2,
+    // Springs squeeze each wheel onto the cable with 20 N; urethane on steel μ ≈ 0.9.
+    cable: { wheelRadius: 0.015, clampForce: 20, friction: 0.9 },
   }),
   definePart({
     id: "pendulum-sphere-drive",

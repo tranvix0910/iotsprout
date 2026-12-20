@@ -66,6 +66,10 @@ export {
   type ToolMarks,
 } from "./forces/tools";
 export { slide } from "./forces/joints";
+export * from "./forces/suction";
+export * from "./forces/cable";
+export * from "./forces/anisotropic";
+export * from "./forces/humanArm";
 export * from "./forces/differential";
 export { actuatorBridge, actuatorInput, type ActuatorBridgeOptions } from "./actuators/bridge";
 export { headingOf, rotate, yaw, type Quat, type V3 } from "./math";

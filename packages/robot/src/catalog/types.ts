@@ -104,6 +104,19 @@ export interface MechPart {
     efficiency: number;
     ball: { radius: number; mass: number; cd: number };
   };
+  /**
+   * A fan-held suction skirt (X1): seal area, m²; the fan's pressure drop at full speed, Pa (its
+   * static pressure); the fan's spin-up time constant, s; and the gap between seal and surface at
+   * which leakage has used up all the pressure, m.
+   */
+  suction?: { area: number; maxPressure: number; tau: number; leakGap: number };
+  /** A cable clamp (X2): friction wheel radius, m; clamp force per wheel, N; wheel friction. */
+  cable?: { wheelRadius: number; clampForce: number; friction: number };
+  /**
+   * Skids with direction-dependent friction (X4 snake segments): Coulomb friction coefficients
+   * along the part's +x and across it.
+   */
+  anisotropic?: { along: number; across: number };
   /** Travel of a linear axis, m. */
   travel?: number;
   /** Typical current draw while running (electronics, idle servos), A. */

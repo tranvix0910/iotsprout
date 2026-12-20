@@ -225,7 +225,14 @@ export const worldSpec = z.object({
   sheets: z.array(sheet).max(16).default([]),
   tags: z.array(floorTag).max(256).default([]),
   /** Where the robot starts: [x, z] on the floor and a heading. */
-  spawn: z.object({ position: point2, heading: finite }).default({ position: [0, 0], heading: 0 }),
+  /**
+   * Where the robot starts: floor position, heading (degrees about +y) and pitch (degrees nose up,
+   * applied after the heading). A wall climber starts with pitch 90, standing on its tail with
+   * its underside against a wall in front of it.
+   */
+  spawn: z
+    .object({ position: point2, heading: finite, pitch: finite.min(-90).max(90).default(0) })
+    .default({ position: [0, 0], heading: 0, pitch: 0 }),
   /**
    * Placeholder for boats (T15.23): the water surface height and its current, over the whole
    * floor or over `area` ([x, z] corners of a rectangle).

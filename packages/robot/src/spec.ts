@@ -91,6 +91,8 @@ export const sensorMount = z.object({
     "wind",
     "touch-panel",
     "rfid",
+    "emg",
+    "fsr",
   ]),
   position: vec3.default([0, 0, 0]),
   /** The robot body the sensor is fixed to; the root body when absent. */
@@ -109,6 +111,8 @@ export const sensorMount = z.object({
   size: z
     .tuple([finite.positive().max(2), finite.positive().max(2), finite.positive().max(2)])
     .optional(),
+  /** EMG sensor: the muscle (see `muscles`) whose activation it picks up. */
+  muscle: id.optional(),
   /** Noise scale: 0 for exact readings, 1 for the bridge's defaults. */
   noise: finite.min(0).max(10).default(1),
 });
@@ -186,6 +190,50 @@ export const launcherSpec = z.object({
 });
 export type LauncherSpec = z.output<typeof launcherSpec>;
 
+/**
+ * A suction cup held by a fan (X1 wall climber): part instance `part` (catalog `suction` data, a
+ * foam skirt) pulls itself onto the surface under its seal while the fan of input `input` (an
+ * ESC throttle 0–1) runs. See packages/world forces/suction.ts.
+ */
+export const suctionSpec = z.object({ part: id, input: id });
+export type SuctionSpec = z.output<typeof suctionSpec>;
+
+/**
+ * Friction wheels clamped on a vertical cable (X2 cable climber): the body carrying clamp part
+ * `part` (catalog `cable` data) rides on a cable along world +y through the spawn point, driven
+ * by `wheels` wheels, each turned by a copy of the DC motor of `drive`. See packages/world
+ * forces/cable.ts.
+ */
+export const cableSpec = z.object({
+  part: id,
+  drive: driveSpec,
+  wheels: z.number().int().min(1).max(4).default(2),
+});
+export type CableSpec = z.output<typeof cableSpec>;
+
+/** One phase of a scripted muscle: activation `level` (0–1) reached over `rampMs`, held `ms`. */
+export const musclePhase = z.object({
+  ms: z.number().int().positive().max(600_000),
+  level: finite.min(0).max(1),
+  rampMs: z.number().int().min(0).max(10_000).default(200),
+});
+
+/**
+ * A wearer's muscle (X5, X6): its activation follows `script` (looping) and feeds EMG sensors
+ * that name it. With `joint` it is a human arm (forces/humanArm.ts): the muscle turns that
+ * revolute joint with activation × `maxTorque` (N·m, about the joint axis), and the joint has
+ * the passive damping of a relaxed elbow (`damping`, N·m·s/rad).
+ */
+export const muscleSpec = z.object({
+  id,
+  script: z.array(musclePhase).min(1).max(32),
+  loop: z.boolean().default(false),
+  joint: id.optional(),
+  maxTorque: finite.min(0).max(200).default(0),
+  damping: finite.min(0).max(50).default(0.2),
+});
+export type MuscleSpec = z.output<typeof muscleSpec>;
+
 export const JOINT_TYPES = ["revolute", "prismatic", "ball", "fixed"] as const;
 
 export const jointSpec = z.object({
@@ -245,6 +293,9 @@ export const robotSpec = z
     tools: z.array(toolSpec).max(8).default([]),
     belts: z.array(beltSpec).max(4).default([]),
     launchers: z.array(launcherSpec).max(2).default([]),
+    suction: z.array(suctionSpec).max(4).default([]),
+    cables: z.array(cableSpec).max(2).default([]),
+    muscles: z.array(muscleSpec).max(8).default([]),
     /** Sensors fed from the world (T15.3). */
     sensors: z.array(sensorMount).max(32).default([]),
     /**
@@ -439,6 +490,47 @@ export const robotSpec = z
     partWith(r.tools, "tool", "tool");
     partWith(r.belts, "belt", "belt");
     partWith(r.launchers, "launcher", "launcher");
+    r.suction.forEach((t, i) => {
+      if (!MECH_PARTS[parts.get(t.part) ?? ""]?.suction)
+        ctx.addIssue({
+          code: "custom",
+          path: ["suction", i, "part"],
+          message: `"${t.part}" is not a suction part`,
+        });
+    });
+    r.cables.forEach((c, i) => {
+      if (!MECH_PARTS[parts.get(c.part) ?? ""]?.cable)
+        ctx.addIssue({
+          code: "custom",
+          path: ["cables", i, "part"],
+          message: `"${c.part}" is not a cable clamp part`,
+        });
+      const m = c.drive.motor;
+      if (m !== undefined && !MECH_PARTS[parts.get(m) ?? ""]?.motor)
+        ctx.addIssue({
+          code: "custom",
+          path: ["cables", i, "drive", "motor"],
+          message: `"${m}" is not a DC motor part`,
+        });
+    });
+    const muscles = new Set(r.muscles.map((m) => m.id));
+    r.muscles.forEach((m, i) => {
+      const j = m.joint === undefined ? undefined : r.joints.find((x) => x.id === m.joint);
+      if (m.joint !== undefined && j?.type !== "revolute")
+        ctx.addIssue({
+          code: "custom",
+          path: ["muscles", i, "joint"],
+          message: `"${m.joint}" must be a revolute joint`,
+        });
+    });
+    r.sensors.forEach((m, i) => {
+      if (m.kind === "emg" && (m.muscle === undefined || !muscles.has(m.muscle)))
+        ctx.addIssue({
+          code: "custom",
+          path: ["sensors", i, "muscle"],
+          message: "An EMG sensor needs the id of one of the robot's muscles",
+        });
+    });
     r.belts.forEach((b, i) => {
       const m = b.drive.motor;
       if (m !== undefined && !MECH_PARTS[parts.get(m) ?? ""]?.motor)

@@ -65,6 +65,10 @@ export {
   type ToolMarks,
 } from "./forces/tools";
 export { slide } from "./forces/joints";
+export * from "./forces/suction";
+export * from "./forces/cable";
+export * from "./forces/anisotropic";
+export * from "./forces/humanArm";
 export { mecanumVelocity, rollerAxis, rollerImpulse, type RollerWheel } from "./forces/rollerWheel";
 export { trackStep, type Track, type TrackState } from "./forces/track";
 export * from "./forces/steering";

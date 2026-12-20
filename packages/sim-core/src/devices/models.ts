@@ -16,6 +16,7 @@ import {
   WindSensor,
 } from "./robotSensors";
 import { TCS34725_I2C_ADDRESS, Tcs34725 } from "./tcs34725";
+import { EmgSensor, Fsr } from "./bioSensors";
 import { VL53L0X_I2C_ADDRESS, Vl53l0x } from "./vl53l0x";
 import { VL53L1X_I2C_ADDRESS, Vl53l1x } from "./vl53l1x";
 import { AnalogSensorModule, GasSensor } from "./analogSensor";
@@ -1174,6 +1175,27 @@ export const DEVICE_MODELS: Record<string, Factory> = {
         else numbers(panel, { x: [0, 1], y: [0, 1] })(name, value);
       },
       view: () => ({ dotX: panel.x, dotY: panel.y, touched: panel.touched }),
+    };
+  },
+  "emg-sensor": (runner, b) => {
+    const emg = new EmgSensor(runner, analogPin(b, "SIG"));
+    emg.activation = clamp(num(b.props.activation, 0), 0, 1);
+    emg.gain = clamp(num(b.props.gain, emg.gain), 0.5, 4.7);
+    return {
+      device: emg,
+      drives: emg.drives,
+      input: numbers(emg, { activation: [0, 1], gain: [0.5, 4.7] }),
+      view: () => ({ level: emg.activation }),
+    };
+  },
+  fsr: (runner, b) => {
+    const fsr = new Fsr(runner, analogPin(b, "OUT"));
+    fsr.force = clamp(num(b.props.force, 0), 0, 100);
+    return {
+      device: fsr,
+      drives: fsr.drives,
+      input: numbers(fsr, { force: [0, 100] }),
+      view: () => ({ pressed: fsr.force >= 0.1 }),
     };
   },
   "limit-switch": (runner, b) => {

@@ -1,0 +1,262 @@
+{
+  "about": "Switches the motors off at the top: the robot's weight back-drives the gearboxes and it slides back down the cable.",
+  "expect": "fail",
+  "failing": ["The robot climbs to the stop and holds there"],
+  "reasonIncludes": [],
+  "warnings": [],
+  "project": {
+    "version": 1,
+    "board": "arduino-uno",
+    "parts": [
+      {
+        "id": "uno",
+        "type": "arduino-uno",
+        "x": 0,
+        "y": 220,
+        "rotation": 0,
+        "props": {}
+      },
+      {
+        "id": "l298n1",
+        "type": "l298n",
+        "x": 260,
+        "y": 0,
+        "rotation": 0,
+        "props": {
+          "enaJumper": false,
+          "enbJumper": true
+        }
+      },
+      {
+        "id": "limit1",
+        "type": "limit-switch",
+        "x": 520,
+        "y": 60,
+        "rotation": 0,
+        "props": {}
+      }
+    ],
+    "wires": [
+      {
+        "id": "w1",
+        "from": {
+          "part": "l298n1",
+          "pin": "ENA"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "6"
+        },
+        "color": "green",
+        "points": []
+      },
+      {
+        "id": "w2",
+        "from": {
+          "part": "l298n1",
+          "pin": "IN1"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "8"
+        },
+        "color": "blue",
+        "points": []
+      },
+      {
+        "id": "w3",
+        "from": {
+          "part": "l298n1",
+          "pin": "IN2"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "7"
+        },
+        "color": "orange",
+        "points": []
+      },
+      {
+        "id": "w4",
+        "from": {
+          "part": "l298n1",
+          "pin": "12V"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "VIN"
+        },
+        "color": "red",
+        "points": []
+      },
+      {
+        "id": "w5",
+        "from": {
+          "part": "l298n1",
+          "pin": "GND"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "GND.2"
+        },
+        "color": "black",
+        "points": []
+      },
+      {
+        "id": "w6",
+        "from": {
+          "part": "limit1",
+          "pin": "VCC"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "5V"
+        },
+        "color": "red",
+        "points": []
+      },
+      {
+        "id": "w7",
+        "from": {
+          "part": "limit1",
+          "pin": "GND"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "GND.1"
+        },
+        "color": "black",
+        "points": []
+      },
+      {
+        "id": "w8",
+        "from": {
+          "part": "limit1",
+          "pin": "SIG"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "2"
+        },
+        "color": "green",
+        "points": []
+      }
+    ],
+    "code": "// Cable climber: two motorised wheels squeeze a vertical cable and drive the robot up it.\n// L298N channel A (ENA D6, IN1 D8, IN2 D7) drives both wheel motors. The limit switch on top\n// (D2, LOW when pressed) touches the stop at the top of the cable.\nconst int ENA = 6, IN1 = 8, IN2 = 7;\nconst int LIMIT = 2;\n// Duty that holds the robot still on the cable: the motors' torque just balances its weight.\nconst int HOLD = 0;\n\nvoid drive(int speed) {\n  digitalWrite(IN1, speed >= 0 ? HIGH : LOW);\n  digitalWrite(IN2, speed >= 0 ? LOW : HIGH);\n  analogWrite(ENA, abs(speed));\n}\n\nvoid setup() {\n  Serial.begin(115200);\n  pinMode(ENA, OUTPUT);\n  pinMode(IN1, OUTPUT);\n  pinMode(IN2, OUTPUT);\n  pinMode(LIMIT, INPUT_PULLUP);\n  Serial.println(\"climbing\");\n}\n\nvoid loop() {\n  if (digitalRead(LIMIT) == LOW) {\n    // At the top: hold, so the robot neither climbs into the stop nor slides back down.\n    drive(HOLD);\n    Serial.println(\"top\");\n    while (true) delay(1000);\n  }\n  drive(255);\n}\n",
+    "robot": {
+      "version": 2,
+      "name": "Cable climber",
+      "bodies": [
+        {
+          "id": "chassis",
+          "at": [0, 0, 0],
+          "parts": [
+            {
+              "id": "clamp",
+              "part": "clamp-cable",
+              "at": [0, 0, 0],
+              "rot": [0, 0, 0]
+            },
+            {
+              "id": "motorA",
+              "part": "motor-n20",
+              "at": [0.018, 0.047, 0.018],
+              "rot": [0, 0, 90]
+            },
+            {
+              "id": "motorB",
+              "part": "motor-n20",
+              "at": [-0.018, 0.047, -0.018],
+              "rot": [0, 0, 90]
+            },
+            {
+              "id": "pack",
+              "part": "battery-lipo-2s-1000",
+              "at": [0.068, 0, 0],
+              "rot": [0, 0, 90]
+            },
+            {
+              "id": "uno",
+              "part": "board-uno",
+              "at": [-0.065, 0, 0],
+              "rot": [0, 0, 90]
+            }
+          ],
+          "custom": [
+            {
+              "shape": "box",
+              "size": [0.012, 0.04, 0.012],
+              "at": [0.04, 0.092, 0],
+              "rot": [0, 0, 0],
+              "color": "#7f8c8d",
+              "collide": true,
+              "weight": 1,
+              "displace": 1,
+              "mass": 0.005
+            }
+          ],
+          "fixedRotation": false
+        }
+      ],
+      "joints": [],
+      "fixed": false,
+      "tools": [],
+      "belts": [],
+      "launchers": [],
+      "suction": [],
+      "cables": [
+        {
+          "part": "clamp",
+          "drive": {
+            "motor": "motorA",
+            "input": "l298n1:A"
+          },
+          "wheels": 2
+        }
+      ],
+      "muscles": [],
+      "sensors": [
+        {
+          "part": "limit1",
+          "kind": "bumper",
+          "position": [0.04, 0.112, 0],
+          "yaw": 0,
+          "pitch": 0,
+          "size": [0.012, 0.006, 0.012],
+          "noise": 1
+        }
+      ],
+      "battery": {
+        "part": "pack"
+      }
+    },
+    "world": {
+      "version": 1,
+      "name": "Cable rig",
+      "floor": {
+        "kind": "flat",
+        "size": [3, 3],
+        "color": "#d6d3d1"
+      },
+      "obstacles": [
+        {
+          "shape": "cylinder",
+          "radius": 0.003,
+          "height": 2.2,
+          "position": [0, 1.1, 0],
+          "color": "#2d3436"
+        },
+        {
+          "shape": "box",
+          "size": [0.12, 0.01, 0.06],
+          "position": [0.04, 1.6, 0],
+          "color": "#b45309"
+        }
+      ],
+      "spawn": {
+        "position": [0, 0],
+        "heading": 0
+      }
+    }
+  }
+}

@@ -77,7 +77,7 @@ export function walkFloor(name: string, goal: number, size = 4, width = 3): Worl
 }
 
 /** A PCA9685 on the Uno's I2C pins, with `n` servos on its first outputs and V+ from VIN. */
-function pcaCircuit(n: number): Pick<Project, "parts" | "wires"> {
+export function pcaCircuit(n: number): Pick<Project, "parts" | "wires"> {
   const parts: Part[] = [part("uno", "arduino-uno", 0, 260), part("pca1", "pca9685", 300, 300)];
   const wires = [
     wire(1, "pca1:VCC", "uno:5V", "red"),

@@ -1,0 +1,427 @@
+{
+  "about": "Stops the motors at the top: a gear motor at duty 0 only brakes softly, and the robot rolls back down the wall.",
+  "expect": "fail",
+  "failing": ["The robot climbs 1 m up the wall and holds there"],
+  "reasonIncludes": [],
+  "warnings": [],
+  "project": {
+    "version": 1,
+    "board": "arduino-uno",
+    "parts": [
+      {
+        "id": "uno",
+        "type": "arduino-uno",
+        "x": 0,
+        "y": 220,
+        "rotation": 0,
+        "props": {}
+      },
+      {
+        "id": "l298n1",
+        "type": "l298n",
+        "x": 260,
+        "y": 0,
+        "rotation": 0,
+        "props": {
+          "enaJumper": false,
+          "enbJumper": false
+        }
+      },
+      {
+        "id": "esc1",
+        "type": "esc",
+        "x": 520,
+        "y": 40,
+        "rotation": 0,
+        "props": {
+          "kv": 4500,
+          "volts": 7.4
+        }
+      },
+      {
+        "id": "tof1",
+        "type": "vl53l0x",
+        "x": 520,
+        "y": 200,
+        "rotation": 0,
+        "props": {}
+      }
+    ],
+    "wires": [
+      {
+        "id": "w1",
+        "from": {
+          "part": "l298n1",
+          "pin": "ENA"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "6"
+        },
+        "color": "green",
+        "points": []
+      },
+      {
+        "id": "w2",
+        "from": {
+          "part": "l298n1",
+          "pin": "IN1"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "8"
+        },
+        "color": "blue",
+        "points": []
+      },
+      {
+        "id": "w3",
+        "from": {
+          "part": "l298n1",
+          "pin": "IN2"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "7"
+        },
+        "color": "orange",
+        "points": []
+      },
+      {
+        "id": "w4",
+        "from": {
+          "part": "l298n1",
+          "pin": "ENB"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "5"
+        },
+        "color": "green",
+        "points": []
+      },
+      {
+        "id": "w5",
+        "from": {
+          "part": "l298n1",
+          "pin": "IN3"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "4"
+        },
+        "color": "yellow",
+        "points": []
+      },
+      {
+        "id": "w6",
+        "from": {
+          "part": "l298n1",
+          "pin": "IN4"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "2"
+        },
+        "color": "white",
+        "points": []
+      },
+      {
+        "id": "w7",
+        "from": {
+          "part": "l298n1",
+          "pin": "12V"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "VIN"
+        },
+        "color": "red",
+        "points": []
+      },
+      {
+        "id": "w8",
+        "from": {
+          "part": "l298n1",
+          "pin": "GND"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "GND.2"
+        },
+        "color": "black",
+        "points": []
+      },
+      {
+        "id": "w9",
+        "from": {
+          "part": "esc1",
+          "pin": "SIG"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "10"
+        },
+        "color": "orange",
+        "points": []
+      },
+      {
+        "id": "w10",
+        "from": {
+          "part": "esc1",
+          "pin": "GND"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "GND.3"
+        },
+        "color": "black",
+        "points": []
+      },
+      {
+        "id": "w11",
+        "from": {
+          "part": "esc1",
+          "pin": "VBAT"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "VIN"
+        },
+        "color": "red",
+        "points": []
+      },
+      {
+        "id": "w12",
+        "from": {
+          "part": "tof1",
+          "pin": "VCC"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "5V"
+        },
+        "color": "red",
+        "points": []
+      },
+      {
+        "id": "w13",
+        "from": {
+          "part": "tof1",
+          "pin": "GND"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "GND.1"
+        },
+        "color": "black",
+        "points": []
+      },
+      {
+        "id": "w14",
+        "from": {
+          "part": "tof1",
+          "pin": "SDA"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "A4"
+        },
+        "color": "blue",
+        "points": []
+      },
+      {
+        "id": "w15",
+        "from": {
+          "part": "tof1",
+          "pin": "SCL"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "A5"
+        },
+        "color": "yellow",
+        "points": []
+      }
+    ],
+    "code": "// Wall climber: a ducted fan sucks the robot onto the wall, then the wheels drive it up.\n// The ESC on D10 runs the fan; the L298N drives the wheels (ENA D6, IN1 D8, IN2 D7 left;\n// ENB D5, IN3 D4, IN4 D2 right). A VL53L0X on the tail looks down the wall at the floor.\n#include <Servo.h>\n#include <Wire.h>\n#include <VL53L0X.h>\n\nconst int ENA = 6, IN1 = 8, IN2 = 7, ENB = 5, IN3 = 4, IN4 = 2;\nconst int ESC_PIN = 10;\nconst int TARGET_MM = 1000;  // climb until the nose is 1 m up\nconst int HOLD = 90;         // duty that holds the robot still against gravity\nconst int KP = 2;            // extra duty per mm below the target\n\nServo esc;\nVL53L0X tof;\n\nvoid drive(int speed) {\n  digitalWrite(IN1, speed >= 0 ? HIGH : LOW);\n  digitalWrite(IN2, speed >= 0 ? LOW : HIGH);\n  digitalWrite(IN3, speed >= 0 ? HIGH : LOW);\n  digitalWrite(IN4, speed >= 0 ? LOW : HIGH);\n  analogWrite(ENA, abs(speed));\n  analogWrite(ENB, abs(speed));\n}\n\nvoid setup() {\n  Serial.begin(115200);\n  int outs[] = {ENA, IN1, IN2, ENB, IN3, IN4};\n  for (int p : outs) pinMode(p, OUTPUT);\n  drive(0);\n  Wire.begin();\n  tof.setTimeout(100);\n  tof.init();\n\n  // Arm the ESC: it needs a low throttle for a second before it spins the fan.\n  esc.attach(ESC_PIN, 1000, 2000);\n  esc.writeMicroseconds(1000);\n  delay(1200);\n  // Full suction, and give the air under the skirt time to reach full pressure.\n  esc.writeMicroseconds(2000);\n  delay(800);\n  Serial.println(\"suction on\");\n}\n\nbool atTop = false;\n\nvoid loop() {\n  int height = tof.readRangeSingleMillimeters();\n  // Under 30 mm or over 2 m the VL53L0X reports 8190 or more: no valid reading.\n  bool valid = height < 2000;\n  Serial.print(\"height \");\n  Serial.println(height);\n  if (valid && height >= TARGET_MM && !atTop) {\n    atTop = true;\n    Serial.println(\"top\");\n  }\n  if (atTop) {\n    // Hold on. A gear motor at duty 0 only brakes softly, and the robot would roll back down:\n    // HOLD balances its weight, and the height error corrects any drift (a P controller).\n    int err = valid ? TARGET_MM - height : 0;\n    drive(0);\n  } else {\n    drive(200);\n  }\n  delay(20);\n}\n",
+    "robot": {
+      "version": 2,
+      "name": "Wall climber",
+      "bodies": [
+        {
+          "id": "chassis",
+          "at": [0, 0, 0],
+          "parts": [
+            {
+              "id": "plate",
+              "part": "chassis-2wd",
+              "at": [0, 0, 0],
+              "rot": [0, 0, 0]
+            },
+            {
+              "id": "motorL",
+              "part": "motor-jga25",
+              "at": [0.0515, -0.0128, -0.04],
+              "rot": [0, 90, 0]
+            },
+            {
+              "id": "motorR",
+              "part": "motor-jga25",
+              "at": [0.0515, -0.0128, 0.04],
+              "rot": [0, -90, 0]
+            },
+            {
+              "id": "caster",
+              "part": "caster-ball",
+              "at": [-0.075, -0.0233, 0],
+              "rot": [0, 0, 0]
+            },
+            {
+              "id": "skirt",
+              "part": "skirt-suction",
+              "at": [0.04, -0.0383, 0],
+              "rot": [0, 0, 0]
+            },
+            {
+              "id": "fan",
+              "part": "fan-ducted-64",
+              "at": [0.04, 0.0265, 0],
+              "rot": [0, 0, 0]
+            },
+            {
+              "id": "pack",
+              "part": "battery-lipo-2s-1000",
+              "at": [-0.055, 0.0085, 0],
+              "rot": [0, 0, 0]
+            },
+            {
+              "id": "uno",
+              "part": "board-uno",
+              "at": [-0.055, 0.0155, 0],
+              "rot": [0, 0, 0]
+            },
+            {
+              "id": "tofMount",
+              "part": "sensor-tof",
+              "at": [0.1, 0.06, 0.05],
+              "rot": [0, 180, 0]
+            }
+          ],
+          "custom": [],
+          "fixedRotation": false
+        },
+        {
+          "id": "left",
+          "at": [0.0515, -0.0128, -0.075],
+          "parts": [
+            {
+              "id": "wheelL",
+              "part": "wheel-65",
+              "at": [0, 0, 0],
+              "rot": [0, 0, 0]
+            }
+          ],
+          "custom": [],
+          "fixedRotation": false
+        },
+        {
+          "id": "right",
+          "at": [0.0515, -0.0128, 0.075],
+          "parts": [
+            {
+              "id": "wheelR",
+              "part": "wheel-65",
+              "at": [0, 0, 0],
+              "rot": [0, 0, 0]
+            }
+          ],
+          "custom": [],
+          "fixedRotation": false
+        }
+      ],
+      "joints": [
+        {
+          "id": "left",
+          "type": "revolute",
+          "parent": "chassis",
+          "child": "left",
+          "anchor": [0.0515, -0.0128, -0.075],
+          "axis": [0, 0, -1],
+          "drive": {
+            "motor": "motorL",
+            "input": "l298n1:A"
+          }
+        },
+        {
+          "id": "right",
+          "type": "revolute",
+          "parent": "chassis",
+          "child": "right",
+          "anchor": [0.0515, -0.0128, 0.075],
+          "axis": [0, 0, -1],
+          "drive": {
+            "motor": "motorR",
+            "input": "l298n1:B"
+          }
+        }
+      ],
+      "fixed": false,
+      "tools": [],
+      "belts": [],
+      "launchers": [],
+      "suction": [
+        {
+          "part": "skirt",
+          "input": "esc1"
+        }
+      ],
+      "cables": [],
+      "muscles": [],
+      "sensors": [
+        {
+          "part": "tof1",
+          "kind": "tof",
+          "position": [0.098, 0.06, 0.05],
+          "yaw": 180,
+          "pitch": 0,
+          "noise": 1
+        }
+      ],
+      "battery": {
+        "part": "pack"
+      }
+    },
+    "world": {
+      "version": 1,
+      "name": "Climbing wall",
+      "floor": {
+        "kind": "flat",
+        "size": [4, 4],
+        "color": "#d6d3d1"
+      },
+      "walls": [
+        {
+          "from": [0.22, -1],
+          "to": [0.22, 1],
+          "height": 3,
+          "thickness": 0.04,
+          "color": "#e7e5e4"
+        }
+      ],
+      "obstacles": [
+        {
+          "shape": "box",
+          "size": [0.004, 0.01, 0.6],
+          "position": [0.2015, 1.1, 0],
+          "color": "#dc2626"
+        }
+      ],
+      "spawn": {
+        "position": [0.1537, 0],
+        "heading": 0,
+        "pitch": 90
+      }
+    }
+  }
+}

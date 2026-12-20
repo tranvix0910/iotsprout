@@ -225,18 +225,21 @@ export const worldSpec = z.object({
   sheets: z.array(sheet).max(16).default([]),
   tags: z.array(floorTag).max(256).default([]),
   /**
-   * Where the robot starts: [x, z] on the floor and a heading. `elevation` lifts the robot's
+   * Where the robot starts: [x, z] on the floor, a heading (degrees about +y) and a pitch
+   * (degrees nose up, applied after the heading: a wall climber starts with pitch 90, standing
+   * on its tail with its underside against a wall in front of it). `elevation` lifts the robot's
    * lowest point that far above the floor (a boat put in at the waterline), default 0.
    */
   spawn: z
     .object({
       position: point2,
       heading: finite,
+      pitch: finite.min(-90).max(90).default(0),
       elevation: finite.min(0).max(100).optional(),
       /** Forward speed at the start, m/s: a hand-launched or catapulted aircraft. */
       speed: finite.min(0).max(50).optional(),
     })
-    .default({ position: [0, 0], heading: 0 }),
+    .default({ position: [0, 0], heading: 0, pitch: 0 }),
   /**
    * Water (T15.23, T15.24): the surface height above the floor, its current (m/s along x and
    * z), over the whole floor or over `area` ([x, z] corners of a rectangle). Robots in it get

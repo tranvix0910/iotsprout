@@ -1,0 +1,35 @@
+{
+  "world": {
+    "version": 1,
+    "name": "Rehab bench",
+    "floor": {
+      "kind": "flat",
+      "size": [2, 2]
+    }
+  },
+  "runMs": 10000,
+  "rules": [
+    {
+      "type": "partConnected",
+      "part": "emg1",
+      "pin": "SIG",
+      "toNet": "uno:A0",
+      "label": "The EMG sensor's signal goes to A0"
+    },
+    {
+      "type": "servoAngle",
+      "joint": "elbow",
+      "angle": 225,
+      "tolerance": 15,
+      "afterMs": 6500,
+      "label": "The forearm is lifted level"
+    },
+    {
+      "type": "servoAngle",
+      "joint": "elbow",
+      "angle": 135,
+      "tolerance": 15,
+      "label": "The servo lowers the arm when the muscle relaxes"
+    }
+  ]
+}

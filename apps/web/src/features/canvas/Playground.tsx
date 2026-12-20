@@ -67,7 +67,8 @@ type Tab = "serial" | "plotter" | "problems" | "network";
 /** The playground: a saved or example project in the workbench. */
 export default function Playground() {
   // ?example=<id> (search results link to examples) picks the first example shown.
-  const [wanted] = useState(() => new URLSearchParams(window.location.search).get("example") ?? "");
+  const [query] = useState(() => new URLSearchParams(window.location.search));
+  const wanted = query.get("example") ?? "";
   const [first] = useState(() => circuitExample(wanted) ?? EXAMPLES[0]!);
   const [exampleId, setExampleId] = useState(first.id);
   const example = exampleById(exampleId);
@@ -159,6 +160,7 @@ export default function Playground() {
         </>
       }
       info={example && <span className="text-stone-400">{example.summary}</span>}
+      initialView={query.get("view") === "sandbox" ? "sandbox" : undefined}
     />
   );
 }
@@ -181,6 +183,7 @@ export function Workbench({
   info,
   ref,
   lockBoard,
+  initialView = "circuit",
 }: {
   store: CanvasStore;
   code: string;
@@ -194,6 +197,8 @@ export function Workbench({
   ref?: Ref<WorkbenchHandle>;
   /** Show the board without a selector (lessons are written and graded for their board). */
   lockBoard?: boolean;
+  /** The tab shown first once a robot project is open (`?view=sandbox` from the simulator page). */
+  initialView?: "circuit" | "sandbox";
 }) {
   const ready = useWokwiElements();
   const project = useStore(store, (s) => s.project);
@@ -208,7 +213,7 @@ export function Workbench({
     () => project.parts.filter((p) => p.type === "rc-receiver").map((p) => p.id),
     [project.parts],
   );
-  const [view, setView] = useState<"circuit" | "robot" | "world" | "sandbox">("circuit");
+  const [view, setView] = useState<"circuit" | "robot" | "world" | "sandbox">(initialView);
   const shown = sandbox ? view : "circuit";
   const editor = useRef<CodeEditorHandle>(null);
   const partsPanel = useRef<HTMLElement>(null);

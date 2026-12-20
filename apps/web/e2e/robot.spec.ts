@@ -215,3 +215,22 @@ test.describe("robotics pages", () => {
     }
   });
 });
+
+test("the simulator page lists every robot type and opens a starter in the Sandbox tab", async ({
+  page,
+}) => {
+  await page.goto("/robotics/simulator");
+  await expect(page.locator("li[data-robot]")).toHaveCount(ROBOT_TYPES.length);
+  const ready = ROBOT_TYPES.filter((r) => r.example || r.id === "W1" || r.id === "A2").length;
+  await expect(page.getByTestId("sim-count")).toHaveText(
+    `${ready} of ${ROBOT_TYPES.length} robot types are ready to run.`,
+  );
+  await page
+    .locator('li[data-robot="W1"]')
+    .getByRole("link", { name: /Run in 3D/ })
+    .click();
+  const w1 = ROBOT_TYPES.find((r) => r.id === "W1")!.example ?? "robot-avoider";
+  await expect(page).toHaveURL(new RegExp(`example=${w1}&view=sandbox`));
+  await expect(page.getByRole("tab", { name: "Sandbox" })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByTestId("sandbox-idle")).toBeVisible({ timeout: 45_000 });
+});

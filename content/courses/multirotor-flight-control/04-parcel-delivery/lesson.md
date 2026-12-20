@@ -35,7 +35,16 @@ The sketch opens the hook when all three are true for half a second:
 
 Half a second of "all true" filters out a pass through the target at speed or a gust that swings it through. Then the mission moves on: two seconds after the drop it lands.
 
-This is a **state machine**: fly to target → hold steady → drop → wait → land. Real missions are long lists of these states.
+This is a **state machine**. Real missions are long lists of these states.
+
+```blocks
+title Parcel delivery mission
+row fly:state:"FLY TO TARGET" hold:state:"HOLD STEADY" drop:state:"DROP" wait:state:"WAIT" land:state:"LAND"
+edge fly -> hold "last waypoint"
+edge hold -> drop "over for 0.5 s"
+edge drop -> wait "hook open"
+edge wait -> land "2 s"
+```
 
 ### Real hardware
 

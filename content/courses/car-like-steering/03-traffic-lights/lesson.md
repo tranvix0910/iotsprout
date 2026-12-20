@@ -97,6 +97,14 @@ void loop() {
 
 Why brake? With `drive(0)` the L298N stops pushing, but the car rolls on several centimetres, out of the sensor's view of the lamp. Then it never sees green. A short pulse of full reverse stops it within about a centimetre, as a motor's **active braking** does. A memory variable like `waiting` that decides what the loop does is called a **state**; the next lesson builds a whole **state machine**.
 
+```blocks
+title Stop on red, go on green
+row go:state:"DRIVING" wait:state:"WAITING"
+edge go -> wait "red or yellow"
+back wait -> go "green"
+note wait "brake, then drive(0)"
+```
+
 Run it. The car drives up, stops beside the red light, waits, and drives on when it turns green.
 
 When you check your work, the grader runs 12 seconds and checks that the car reaches the intersection **between 4 and 9 seconds**: not before the light turns green at 4 s (it ran the red) and not too late (it never went on). It must also hit nothing.

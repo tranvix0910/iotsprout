@@ -1,10 +1,11 @@
 "use client";
-import { MECH_PARTS, type RobotSpec } from "@iotsprout/robot";
-import { OrbitControls } from "@react-three/drei";
+import type { RobotSpec } from "@iotsprout/robot";
+import { Environment, Lightformer, OrbitControls } from "@react-three/drei";
 import { Canvas, type ThreeEvent } from "@react-three/fiber";
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { robotMeshes } from "../meshes";
+import { loadPartModel } from "../partModels";
 import { snapPosition, snapsOf } from "./edit";
 
 /**
@@ -33,11 +34,30 @@ export default function BuilderScene({
       data-testid="builder-scene"
       dpr={[1, 2]}
       camera={{ position: [0.32, 0.26, 0.32], fov: 45, near: 0.005, far: 50 }}
+      gl={{ toneMapping: THREE.ACESFilmicToneMapping }}
       onPointerMissed={() => onSelect(undefined)}
     >
       <color attach="background" args={["#1c1917"]} />
-      <hemisphereLight args={["#ffffff", "#57534e", 1.3]} />
-      <directionalLight position={[1, 2, 1]} intensity={1.2} />
+      <hemisphereLight args={["#ffffff", "#57534e", 0.6]} />
+      <directionalLight position={[1, 2, 1]} intensity={1.4} />
+      {/* The same code-built studio as the sandbox, so the part models look the same here. */}
+      <Environment resolution={256} frames={1}>
+        <Lightformer form="rect" intensity={3} position={[0, 5, -4]} scale={[10, 4, 1]} />
+        <Lightformer
+          form="rect"
+          intensity={1.5}
+          position={[-5, 2, 1]}
+          rotation-y={Math.PI / 2}
+          scale={[6, 3, 1]}
+        />
+        <Lightformer
+          form="rect"
+          intensity={1}
+          position={[5, 1.5, 2]}
+          rotation-y={-Math.PI / 2}
+          scale={[6, 2, 1]}
+        />
+      </Environment>
       <gridHelper args={[1, 20, "#57534e", "#292524"]} position={[0, -0.06, 0]} />
       <Robot robot={robot} selected={selected} onSelect={onSelect} />
       <Snaps
@@ -63,29 +83,43 @@ function Robot({
   onSelect(part: string): void;
 }) {
   const group = useRef<THREE.Group>(null);
-  const meshes = useMemo(() => robotMeshes(robot, true), [robot]);
+  const meshes = useMemo(() => robotMeshes(robot, false), [robot]);
+  // Part models load after the first draw and replace a part's children; bump to re-tag them.
+  const [loaded, setLoaded] = useState(0);
+  useEffect(() => {
+    let live = true;
+    void Promise.all(robot.bodies.flatMap((b) => b.parts.map((p) => loadPartModel(p.part)))).then(
+      () => live && setTimeout(() => live && setLoaded((n) => n + 1), 0),
+    );
+    return () => {
+      live = false;
+    };
+  }, [robot]);
   useEffect(() => {
     const g = group.current;
     if (!g) return;
     g.clear();
-    // robotMeshes lists primitives per body in part order; tag each with its part id.
+    // robotMeshes draws each part as a child group named by its part id; custom shapes have no part.
     for (const b of robot.bodies) {
       const body = meshes.get(b.id);
       if (!body) continue;
       body.position.set(...b.at);
-      const owners = b.parts.flatMap((p) => MECH_PARTS[p.part]!.geometry.map(() => p.id));
-      body.children.forEach((m, i) => {
-        m.userData.part = owners[i];
-        const mesh = m as THREE.Mesh;
-        if (owners[i] === selected) {
-          mesh.material = (mesh.material as THREE.Material).clone();
-          (mesh.material as THREE.MeshLambertMaterial).emissive?.set("#4ade80");
-          (mesh.material as THREE.MeshLambertMaterial).emissiveIntensity = 0.35;
-        }
-      });
+      for (const child of body.children) {
+        if (!(child instanceof THREE.Group)) continue;
+        const id = child.name;
+        child.traverse((o) => {
+          o.userData.part = id;
+          const mesh = o as THREE.Mesh;
+          if (id === selected && mesh.isMesh) {
+            mesh.material = (mesh.material as THREE.Material).clone();
+            (mesh.material as THREE.MeshLambertMaterial).emissive?.set("#4ade80");
+            (mesh.material as THREE.MeshLambertMaterial).emissiveIntensity = 0.35;
+          }
+        });
+      }
       g.add(body);
     }
-  }, [meshes, robot, selected]);
+  }, [meshes, robot, selected, loaded]);
   return (
     <group
       ref={group}

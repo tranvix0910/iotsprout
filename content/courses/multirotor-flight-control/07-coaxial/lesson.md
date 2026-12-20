@@ -38,9 +38,22 @@ gRoll.writeMicroseconds(servoUs(90 + VECTOR_SIGN * gr));
 
 and the same for pitch. It uses `writeMicroseconds()` instead of `write()`, because `write()` only moves in whole degrees. On a gimbal, one degree is a visible jerk that the loop keeps hunting around. A microsecond step is about 0.1°.
 
+```blocks
+title Gimbal lean loop (roll axis)
+row imu:"roll (filter)" -> pd:"0.6·roll + 0.35·rate" -> lim:"limit ±20°" -> sgn:"× VECTOR_SIGN" -> servo:"roll servo D5" -> coax:plant:"coax"
+back coax -> imu "lean"
+```
+
 ### Yaw on the gyro
 
 As on the tricopter, the heading comes from integrating the gyro's Z rate, and a cascade turns the heading error into a wanted rate (1 °/s per degree, at most 20 °/s). A PI loop turns the rate error into the speed difference `u`. The upper motor gets `thr - u` and the lower one `thr + u`. The integral learns the small difference between the props' twists. The lower prop works in the upper one's downwash, so the two are never exactly equal.
+
+```blocks
+title Coaxial yaw cascade
+row in:io:"wanted heading" -> s1:sum -> kh:"× 1, ≤ 20 °/s" -> r:io:"wanted rate" -> s2:sum -> pi:"PI → u" -> mix:"upper thr − u, lower thr + u" -> coax:plant:"coax"
+back coax -> s2 "yaw rate (gyro)"
+back coax -> s1 "heading (∫ gyro)"
+```
 
 ## Step 1: Check the wiring
 

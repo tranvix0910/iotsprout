@@ -42,6 +42,18 @@ duty = duty_ahead + KP · (gap − 20 cm)
 
 The feedforward does most of the work: if all cars are the same, the same duty gives the same speed, and the gap stays as it is. The feedback fixes what the feedforward gets wrong (a weaker motor, a slipping wheel). The follower then publishes its own duty, so the car behind it gets the same news one link later.
 
+One follower as a block diagram. The duty of the car ahead arrives over MQTT and is added after the sonar loop, and the result is shared with the car behind:
+
+```blocks
+title Platoon follower: feedforward plus sonar feedback
+row want:io:"20 cm" -> s:sum -> kp:"KP" -> add:sum -> motors:"L298N + motors" -> car:plant:"follower"
+row ahead:io:"platoon/(n−1)/duty"@3 pub:io:"platoon/n/duty"
+edge ahead -> add
+edge add -> pub "own duty"
+sign want -> s -
+back car -> s + "gap (sonar)"
+```
+
 ## Step 1: Check the wiring
 
 The L298N is on ENA 9, IN1 8, IN2 7, IN3 5, IN4 4, ENB 3. The HC-SR04 is on TRIG D11 and ECHO D12, with VCC on 5V and GND on GND. Each car has the same circuit; the canvas shows it once.

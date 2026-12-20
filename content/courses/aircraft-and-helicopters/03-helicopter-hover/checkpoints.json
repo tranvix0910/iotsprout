@@ -1,0 +1,44 @@
+{
+  "runMs": 25000,
+  "rules": [
+    {
+      "type": "partConnected",
+      "part": "servo4",
+      "pin": "PWM",
+      "toNet": "nano:10",
+      "label": "The tail pitch servo's signal goes to D10"
+    },
+    {
+      "type": "partConnected",
+      "part": "esc1",
+      "pin": "SIG",
+      "toNet": "nano:9",
+      "label": "The ESC's signal goes to D9"
+    },
+    {
+      "type": "holdAltitude",
+      "altitude": 1,
+      "tolerance": 0.15,
+      "fromMs": 11000,
+      "toMs": 18000,
+      "label": "It hovers at 1 m ± 15 cm"
+    },
+    {
+      "type": "holdHeading",
+      "heading": 0,
+      "tolerance": 15,
+      "label": "It keeps its nose within 15° of where it took off"
+    },
+    {
+      "type": "maxTilt",
+      "maxDeg": 15,
+      "label": "It never tilts more than 15°"
+    },
+    {
+      "type": "reachZone",
+      "zone": "apron",
+      "stay": true,
+      "label": "It lands back within 3 m of the pad"
+    }
+  ]
+}

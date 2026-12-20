@@ -33,6 +33,15 @@ u = K_p·θ + K_d·θ̇ + K_x·x + K_v·v
 
 The gains are in the sketch's units (degrees, degrees per second, cm and cm/s). The full-state controller is the same shape that LQR produces for this system; lesson 1 explains LQR.
 
+```blocks
+title Cart-pole full-state controller
+row penc:"pivot encoder" -> pd:"KP·θ + KD·θ̇" -> s:sum -> pwm:"constrain ±255" -> drv:"TB6612 + motor" -> cart:plant:"cart + rod"
+row cenc:"wheel encoder"@1 -> xv:"KX·x + KV·v"@2
+edge xv -> s
+back cart -> penc "rod angle"
+back cart -> cenc "cart position"
+```
+
 ### Reading the angle from an encoder
 
 A **quadrature encoder** has two outputs, A and B, square waves a quarter period apart. Which one leads tells you the direction. Counting only A's rising edges gives one count per line. Counting every change of A gives two, and on each change "A differs from B" means one direction, "A equals B" the other. The pivot encoder has 2000 lines, so the sketch gets 4000 counts per turn: 0.09° per count. That resolution matters: with 1000 counts per turn (0.36° each), the angle jumps in steps as large as the corrections the controller makes, the rate estimate is noisy, and the rod wobbles until it falls.

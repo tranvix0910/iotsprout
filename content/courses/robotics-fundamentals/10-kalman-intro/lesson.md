@@ -43,6 +43,16 @@ A measurement z arrives, with variance R (**measurement noise**). Blend it in wi
 
 K is between 0 and 1. If our estimate is very unsure (P ≫ R), K ≈ 1: trust the sensor. If the sensor is very noisy (R ≫ P), K ≈ 0: keep the prediction. Each update shrinks P.
 
+```blocks
+title Kalman filter: predict, then update
+row v:io:"speed v" -> pred:"x += v·dt, P += Q" -> s:sum -> k:"× K = P/(P+R)" -> upd:"x += K·y" -> out:io:"estimate x"
+row z:io:"sensor z"@1
+edge z -> s "measured"
+back pred -> s "predicted"
+back upd -> pred + "next step"
+note s "y = z − x"
+```
+
 ## Step 1: Set up the noise
 
 The robot drives at 0.2 m/s with 0.1 s steps. Each step really moves 2 cm ± 2 cm (uniform), so Q = 0.0004 m² is a fair guess. The sensor has σ = 5 cm, so R = 0.0025 m².

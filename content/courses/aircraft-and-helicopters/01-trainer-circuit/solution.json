@@ -1,0 +1,784 @@
+{
+  "version": 1,
+  "board": "arduino-nano",
+  "parts": [
+    {
+      "id": "nano",
+      "type": "arduino-nano",
+      "x": 0,
+      "y": 260,
+      "rotation": 0,
+      "props": {}
+    },
+    {
+      "id": "esc1",
+      "type": "esc",
+      "x": 330,
+      "y": 0,
+      "rotation": 0,
+      "props": {
+        "kv": 920,
+        "volts": 11.1
+      }
+    },
+    {
+      "id": "servo1",
+      "type": "servo",
+      "x": 520,
+      "y": 260,
+      "rotation": 0,
+      "props": {}
+    },
+    {
+      "id": "servo2",
+      "type": "servo",
+      "x": 680,
+      "y": 260,
+      "rotation": 0,
+      "props": {}
+    },
+    {
+      "id": "servo3",
+      "type": "servo",
+      "x": 840,
+      "y": 260,
+      "rotation": 0,
+      "props": {}
+    },
+    {
+      "id": "imu1",
+      "type": "mpu6050",
+      "x": 0,
+      "y": 60,
+      "rotation": 0,
+      "props": {}
+    },
+    {
+      "id": "baro1",
+      "type": "bmp280",
+      "x": 170,
+      "y": 60,
+      "rotation": 0,
+      "props": {}
+    },
+    {
+      "id": "gps1",
+      "type": "gps-neo6m",
+      "x": 0,
+      "y": -60,
+      "rotation": 0,
+      "props": {}
+    }
+  ],
+  "wires": [
+    {
+      "id": "w1",
+      "from": {
+        "part": "esc1",
+        "pin": "SIG"
+      },
+      "to": {
+        "part": "nano",
+        "pin": "9"
+      },
+      "color": "orange",
+      "points": []
+    },
+    {
+      "id": "w2",
+      "from": {
+        "part": "esc1",
+        "pin": "GND"
+      },
+      "to": {
+        "part": "nano",
+        "pin": "GND.2"
+      },
+      "color": "black",
+      "points": []
+    },
+    {
+      "id": "w3",
+      "from": {
+        "part": "esc1",
+        "pin": "VBAT"
+      },
+      "to": {
+        "part": "nano",
+        "pin": "VIN"
+      },
+      "color": "red",
+      "points": []
+    },
+    {
+      "id": "w4",
+      "from": {
+        "part": "servo1",
+        "pin": "PWM"
+      },
+      "to": {
+        "part": "nano",
+        "pin": "3"
+      },
+      "color": "orange",
+      "points": []
+    },
+    {
+      "id": "w5",
+      "from": {
+        "part": "servo1",
+        "pin": "V+"
+      },
+      "to": {
+        "part": "nano",
+        "pin": "5V"
+      },
+      "color": "red",
+      "points": []
+    },
+    {
+      "id": "w6",
+      "from": {
+        "part": "servo1",
+        "pin": "GND"
+      },
+      "to": {
+        "part": "nano",
+        "pin": "GND.2"
+      },
+      "color": "black",
+      "points": []
+    },
+    {
+      "id": "w7",
+      "from": {
+        "part": "servo2",
+        "pin": "PWM"
+      },
+      "to": {
+        "part": "nano",
+        "pin": "5"
+      },
+      "color": "orange",
+      "points": []
+    },
+    {
+      "id": "w8",
+      "from": {
+        "part": "servo2",
+        "pin": "V+"
+      },
+      "to": {
+        "part": "nano",
+        "pin": "5V"
+      },
+      "color": "red",
+      "points": []
+    },
+    {
+      "id": "w9",
+      "from": {
+        "part": "servo2",
+        "pin": "GND"
+      },
+      "to": {
+        "part": "nano",
+        "pin": "GND.2"
+      },
+      "color": "black",
+      "points": []
+    },
+    {
+      "id": "w10",
+      "from": {
+        "part": "servo3",
+        "pin": "PWM"
+      },
+      "to": {
+        "part": "nano",
+        "pin": "6"
+      },
+      "color": "orange",
+      "points": []
+    },
+    {
+      "id": "w11",
+      "from": {
+        "part": "servo3",
+        "pin": "V+"
+      },
+      "to": {
+        "part": "nano",
+        "pin": "5V"
+      },
+      "color": "red",
+      "points": []
+    },
+    {
+      "id": "w12",
+      "from": {
+        "part": "servo3",
+        "pin": "GND"
+      },
+      "to": {
+        "part": "nano",
+        "pin": "GND.2"
+      },
+      "color": "black",
+      "points": []
+    },
+    {
+      "id": "w13",
+      "from": {
+        "part": "imu1",
+        "pin": "VCC"
+      },
+      "to": {
+        "part": "nano",
+        "pin": "5V"
+      },
+      "color": "red",
+      "points": []
+    },
+    {
+      "id": "w14",
+      "from": {
+        "part": "imu1",
+        "pin": "GND"
+      },
+      "to": {
+        "part": "nano",
+        "pin": "GND.1"
+      },
+      "color": "black",
+      "points": []
+    },
+    {
+      "id": "w15",
+      "from": {
+        "part": "imu1",
+        "pin": "SDA"
+      },
+      "to": {
+        "part": "nano",
+        "pin": "A4"
+      },
+      "color": "blue",
+      "points": []
+    },
+    {
+      "id": "w16",
+      "from": {
+        "part": "imu1",
+        "pin": "SCL"
+      },
+      "to": {
+        "part": "nano",
+        "pin": "A5"
+      },
+      "color": "yellow",
+      "points": []
+    },
+    {
+      "id": "w17",
+      "from": {
+        "part": "baro1",
+        "pin": "VCC"
+      },
+      "to": {
+        "part": "nano",
+        "pin": "5V"
+      },
+      "color": "red",
+      "points": []
+    },
+    {
+      "id": "w18",
+      "from": {
+        "part": "baro1",
+        "pin": "GND"
+      },
+      "to": {
+        "part": "nano",
+        "pin": "GND.1"
+      },
+      "color": "black",
+      "points": []
+    },
+    {
+      "id": "w19",
+      "from": {
+        "part": "baro1",
+        "pin": "SDA"
+      },
+      "to": {
+        "part": "nano",
+        "pin": "A4"
+      },
+      "color": "blue",
+      "points": []
+    },
+    {
+      "id": "w20",
+      "from": {
+        "part": "baro1",
+        "pin": "SCL"
+      },
+      "to": {
+        "part": "nano",
+        "pin": "A5"
+      },
+      "color": "yellow",
+      "points": []
+    },
+    {
+      "id": "w21",
+      "from": {
+        "part": "gps1",
+        "pin": "VCC"
+      },
+      "to": {
+        "part": "nano",
+        "pin": "5V"
+      },
+      "color": "red",
+      "points": []
+    },
+    {
+      "id": "w22",
+      "from": {
+        "part": "gps1",
+        "pin": "GND"
+      },
+      "to": {
+        "part": "nano",
+        "pin": "GND.1"
+      },
+      "color": "black",
+      "points": []
+    },
+    {
+      "id": "w23",
+      "from": {
+        "part": "gps1",
+        "pin": "TX"
+      },
+      "to": {
+        "part": "nano",
+        "pin": "0"
+      },
+      "color": "green",
+      "points": []
+    }
+  ],
+  "code": "// Trainer plane: take off, fly the circuit, land in the zone.\n// Nano: ESC on D9, aileron servo on D3, elevator on D5, rudder on D6. MPU6050 and BMP280 on I2C,\n// NEO-6M GPS on RX (D0).\n#include <Wire.h>\n#include <Servo.h>\n\n// A PID controller's gains and its running integral. Declared first: the Arduino IDE puts the\n// prototypes of every function near the top of the sketch, and pidStep() below needs the type.\nstruct Pid {\n  float kp, ki, kd, iMax;\n  float i;\n};\n\n// ---------- MPU6050 (I2C address 0x68): raw registers, no library ----------\nconst uint8_t MPU = 0x68;\n\nvoid mpuWrite(uint8_t reg, uint8_t v) {\n  Wire.beginTransmission(MPU);\n  Wire.write(reg);\n  Wire.write(v);\n  Wire.endTransmission();\n}\n\nvoid mpuBegin() {\n  mpuWrite(0x6B, 0);     // PWR_MGMT_1: wake up\n  mpuWrite(0x1B, 0x08);  // GYRO_CONFIG: +-500 deg/s, 65.5 counts per deg/s\n  mpuWrite(0x1C, 0x10);  // ACCEL_CONFIG: +-8 g, 4096 counts per g\n}\n\nfloat ax, ay, az;  // acceleration, g (chip axes)\nfloat gx, gy, gz;  // rotation rate, deg/s (chip axes)\n\nvoid mpuRead() {\n  Wire.beginTransmission(MPU);\n  Wire.write(0x3B);  // ACCEL_XOUT_H: 14 bytes of accel, temperature, gyro\n  Wire.endTransmission(false);\n  Wire.requestFrom(MPU, (uint8_t)14);\n  int16_t v[7];\n  for (int i = 0; i < 7; i++) {\n    uint8_t hi = Wire.read();\n    uint8_t lo = Wire.read();\n    v[i] = (int16_t)((hi << 8) | lo);\n  }\n  ax = v[0] / 4096.0;\n  ay = v[1] / 4096.0;\n  az = v[2] / 4096.0;\n  gx = v[4] / 65.5;\n  gy = v[5] / 65.5;\n  gz = v[6] / 65.5;\n}\n\n// Gyro offsets, measured while the drone sits still before arming.\nfloat gx0 = 0, gy0 = 0, gz0 = 0;\nfloat roll = 0, pitch = 0;          // degrees, right side down and nose up positive\n\nvoid calibrateGyro() {\n  // Wait until it is still: a gyro offset measured while the frame settles would be wrong for\n  // the whole flight (flight controllers refuse to arm while you move the drone, for this).\n  float last = 0;\n  for (int quiet = 0; quiet < 50;) {\n    mpuRead();\n    quiet = fabs(gx - last) < 2 && fabs(gx) < 20 ? quiet + 1 : 0;\n    last = gx;\n    delay(4);\n  }\n  for (int i = 0; i < 200; i++) {\n    mpuRead();\n    gx0 += gx;\n    gy0 += gy;\n    gz0 += gz;\n    delay(2);\n  }\n  gx0 /= 200;\n  gy0 /= 200;\n  gz0 /= 200;\n  // Start the filter at the accelerometer's angle: sitting still, it is right. (A test rig\n  // rests against its stop, a drone may stand on a slope.)\n  roll = degrees(atan2(ay, az));\n  pitch = degrees(atan2(ax, az));\n}\n\n// ---------- Attitude: complementary filter ----------\n// The gyro is smooth but drifts; the accelerometer knows where \"down\" is but is noisy, and\n// while the drone accelerates it points the wrong way (a multirotor's accelerometer feels\n// mostly the thrust, straight down its own axis, whatever the tilt). So trust the gyro and pull\n// only very slowly toward the accelerometer: 0.1% per 4 ms step is a time constant of 4 s, long\n// enough to ride through a manoeuvre, short enough to cancel gyro drift.\nfloat rollRate, pitchRate, yawRate; // degrees/s in the same sense\n\nvoid updateAttitude(float dt) {\n  mpuRead();\n  rollRate = gx - gx0;      // chip X points to the nose; right side down turns about +X\n  pitchRate = -(gy - gy0);  // chip Y points left; nose up turns about -Y\n  yawRate = gz - gz0;       // chip Z is up; turning left is positive\n  // Tilted right side down, gravity pulls the chip toward its left side (+Y).\n  float accRoll = degrees(atan2(ay, az));\n  float accPitch = degrees(atan2(ax, az));\n  roll = 0.999 * (roll + rollRate * dt) + 0.001 * accRoll;\n  pitch = 0.999 * (pitch + pitchRate * dt) + 0.001 * accPitch;\n}\n\n// ---------- PID ----------\n// Error e, its rate of change de (taken from a sensor, not differenced, so it has no kick).\nfloat pidStep(Pid &p, float e, float de, float dt) {\n  p.i = constrain(p.i + e * dt, -p.iMax, p.iMax);\n  return p.kp * e + p.ki * p.i + p.kd * de;\n}\n\n// A surface servo 'deg' degrees off its centre (90). Servo.h maps 0..180 deg to 544..2400 us.\nvoid surface(Servo &s, float deg) {\n  s.writeMicroseconds(544 + (int)((90 + deg) * 1856.0 / 180.0));\n}\n\n// The shortest way round from one heading to another, -180..180 degrees.\nfloat wrap180(float d) {\n  while (d > 180) d -= 360;\n  while (d < -180) d += 360;\n  return d;\n}\n\n#include <Adafruit_BMP280.h>\nAdafruit_BMP280 bmp;\n\n// ---------- Attitude for a plane ----------\n// The drone filter pulls roll and pitch toward the accelerometer's \"down\". A turning plane\n// banks, and in a balanced turn the accelerometer feels the turn's push exactly along the\n// plane's own floor: it reads \"level\" at any bank. Left alone, the filter would slowly level\n// the estimate while the plane is still banked. The fix: the turn's acceleration is the speed\n// times the turn rate (a = V * omega), so take it out of the reading first.\nfloat heading = 0;  // degrees, 0 along the runway (east), positive turning left\nfloat airspeed = 0; // m/s: GPS ground speed (the airfield has no wind)\nbool trustAccel = false;\n\nvoid planeAttitude(float dt) {\n  mpuRead();\n  rollRate = gx - gx0;\n  pitchRate = -(gy - gy0);\n  yawRate = gz - gz0;\n  // The gyros turn with the plane: banked 30 deg left in a level turn, the \"pitch\" gyro feels\n  // half the turn and the \"yaw\" gyro 87% of it, though neither pitch nor heading is what\n  // changes in a body sense. Turn body rates into rates of roll, pitch and heading (the Euler\n  // angle equations, in any flight dynamics textbook) before integrating.\n  float r = radians(roll), cr = cos(r), sr = sin(r), cp = cos(radians(pitch));\n  float tp = tan(radians(pitch));\n  roll += (rollRate + (pitchRate * sr - yawRate * cr) * tp) * dt;\n  pitch += (pitchRate * cr + yawRate * sr) * dt;\n  heading += (yawRate * cr - pitchRate * sr) / cp * dt;\n  heading = wrap180(heading);\n  if (trustAccel) {\n    // Turning at omega rad/s at speed V: V * omega sideways (chip Y) and up (chip Z), in g.\n    float ay2 = ay - radians(yawRate) * airspeed / 9.81;\n    float az2 = az + radians(-pitchRate) * airspeed / 9.81;\n    roll = 0.9995 * roll + 0.0005 * degrees(atan2(ay2, az2));\n    pitch = 0.9995 * pitch + 0.0005 * degrees(atan2(ax, az2));\n  }\n}\n\n// ---------- Height: BMP280 + accelerometer ----------\nfloat baseAlt;          // pressure altitude on the ground, m\nfloat h = 0, vz = 0;    // height above the start (m) and climb rate (m/s)\nfloat aBias = 0;\nunsigned long lastBaro = 0;\n\nvoid baroBegin() {\n  bmp.begin(0x76);\n  // 16x pressure, 2x temperature, no standby: a reading every 44 ms (the default is 2 a second).\n  bmp.setSampling(Adafruit_BMP280::MODE_NORMAL, Adafruit_BMP280::SAMPLING_X2,\n                  Adafruit_BMP280::SAMPLING_X16, Adafruit_BMP280::FILTER_OFF,\n                  Adafruit_BMP280::STANDBY_MS_1);\n  baseAlt = 0;\n  for (int i = 0; i < 40; i++) {\n    delay(45);\n    baseAlt += bmp.readAltitude(1013.25) / 40;\n  }\n}\n\nvoid updateHeight(float dt, unsigned long now) {\n  // The accelerometer's upward part, minus 1 g, is the vertical acceleration.\n  float p = radians(pitch), r = radians(roll);\n  float up = ax * sin(p) + ay * sin(r) * cos(p) + az * cos(r) * cos(p);\n  float aUp = (up - 1) * 9.81 - aBias;\n  vz += aUp * dt;\n  h += vz * dt;\n  if (now - lastBaro > 44000) {\n    lastBaro = now;\n    float e = (bmp.readAltitude(1013.25) - baseAlt) - h;\n    h += 0.1 * e;\n    vz += 0.3 * e;\n    aBias -= 0.05 * e;\n  }\n}\n\n// ---------- GPS (NEO-6M on Serial, 9600 baud) ----------\n// Position as whole minutes of arc in units of 0.00001' (about 2 cm): an AVR float has only\n// 7 digits, too few for ddmm.mmmmm.\nlong lat0, lon0, lat, lon;\nbool fix = false, gpsNew = false;\nfloat gpsSpeed = 0, gpsCourse = 0;  // m/s, degrees clockwise from north\nbool courseNew = false;\nfloat px = 0, pz = 0;               // where we are: metres east and south of the start\nchar line[90];\nint len = 0;\n\nlong nmeaMin(const char *s, char hemi) {\n  const char *dot = strchr(s, '.');\n  if (!dot) return 0;\n  long whole = atol(s);\n  long frac = 0;\n  int digits = 0;\n  for (const char *c = dot + 1; *c >= '0' && *c <= '9' && digits < 5; c++, digits++)\n    frac = frac * 10 + (*c - '0');\n  while (digits++ < 5) frac *= 10;\n  long v = ((whole / 100) * 60 + whole % 100) * 100000L + frac;\n  return (hemi == 'S' || hemi == 'W') ? -v : v;\n}\n\nvoid field(const char *s, int k, char *out) {\n  while (k > 0 && *s) if (*s++ == ',') k--;\n  int i = 0;\n  while (*s && *s != ',' && *s != '*' && i < 15) out[i++] = *s++;\n  out[i] = 0;\n}\n\nvoid readGps() {\n  while (Serial.available()) {\n    char c = Serial.read();\n    if (c == '$') len = 0;\n    if (len < 89) line[len++] = c;\n    if (c != '\\n') continue;\n    line[len] = 0;\n    char a[16], b[16], g[16], q[16];\n    if (strncmp(line, \"$GPRMC\", 6) == 0) {\n      field(line, 7, a);  // speed over ground, knots\n      field(line, 8, b);  // track, degrees clockwise from north (empty when standing still)\n      gpsSpeed = atof(a) * 0.514444;\n      if (b[0]) {\n        gpsCourse = atof(b);\n        courseNew = true;\n      }\n      continue;\n    }\n    if (strncmp(line, \"$GPGGA\", 6) != 0) continue;\n    field(line, 6, q);\n    if (q[0] == '0' || q[0] == 0) continue;\n    field(line, 2, a);\n    field(line, 3, q);\n    field(line, 4, b);\n    field(line, 5, g);\n    lat = nmeaMin(a, q[0]);\n    lon = nmeaMin(b, g[0]);\n    if (!fix) {\n      lat0 = lat;\n      lon0 = lon;\n      fix = true;\n    }\n    gpsNew = true;\n  }\n}\n\n// Metres east and south of the first fix (a minute of latitude is 1852 m).\nfloat gpsX() { return (lon - lon0) * 0.01852 * cos(radians(lat0 / 6e6)); }\nfloat gpsZ() { return -(lat - lat0) * 0.01852; }\n\n// GPS gives a fix once a second; at 12 m/s that is 12 m between fixes. In between, fly the\n// position forward along the heading at the GPS speed (dead reckoning), and pull it toward each\n// fix. The fix is about 0.2 s old when its sentence has arrived (it is sent at 9600 baud\n// after two others), so move it on by that much first.\nvoid updatePosition(float dt) {\n  readGps();\n  airspeed = gpsSpeed;\n  float hr = radians(heading);\n  px += airspeed * cos(hr) * dt;\n  pz -= airspeed * sin(hr) * dt;\n  if (gpsNew) {\n    gpsNew = false;\n    float fx = gpsX() + airspeed * cos(hr) * 0.2;\n    float fz = gpsZ() - airspeed * sin(hr) * 0.2;\n    px += 0.6 * (fx - px);\n    pz += 0.6 * (fz - pz);\n  }\n  // In the air the GPS track is where the nose points (no wind, no slip): it corrects the gyro\n  // heading's slow drift. The NMEA track is clockwise from north; ours is anticlockwise from east.\n  if (courseNew) {\n    courseNew = false;\n    if (airspeed > 4) heading += 0.3 * wrap180((90 - gpsCourse) - heading);\n  }\n}\n\n// The heading (our convention) from here to a point.\nfloat bearingTo(float x, float z) { return degrees(atan2(-(z - pz), x - px)); }\n\nServo esc, ail, ele, rud;\n\n// +1 when more than 90 deg on the aileron servo rolls right (check it on the bench!).\nconst float AILERON_SIGN = 1;\n// The cruise speed and the slowest speed the autopilot flies at, m/s. The wing stalls near 8.\nconst float CRUISE = 12, MIN_SPEED = 10;\n\n// The circuit, metres east and south of the start (the runway's west end) and height, m:\n// climb out east past the runway, turn left (north), fly back west, then line up.\nconst int NWP = 4;\nconst float WP[NWP][3] = {{100, 0, 8}, {125, -44, 10}, {-40, -44, 10}, {-68, -25, 8}};\n// Aim point on the centre line (z = 0), 10 m past the start, on a 1:20 glide path. The plane\n// floats a few metres in the flare and rolls about 20 m, stopping well inside the zone.\nconst float TOUCH_X = 10, GLIDE = 0.05;\n\n// Flight phases. Plain ints, not an enum: the Arduino IDE writes a prototype of setMode() near\n// the top of the sketch, before an enum declared here would exist.\nconst int ROLL = 0, CLIMB_AND_CIRCUIT = 1, FINAL = 2, FLARE = 3, ROLLOUT = 4;\nint mode = ROLL;\nconst char *NAMES[] = {\"roll\", \"nav\", \"final\", \"flare\", \"rollout\"};\nunsigned long flareAt;\nint wp = 0;\nunsigned long last;\n\nvoid setMode(int m) {\n  mode = m;\n  Serial.println(NAMES[m]);\n}\n\nvoid setup() {\n  Serial.begin(9600);\n  Wire.begin();\n  Wire.setClock(400000);\n  mpuBegin();\n  baroBegin();\n  esc.attach(9, 1000, 2000);\n  esc.writeMicroseconds(1000);  // arm the ESC: a second at minimum throttle\n  ail.attach(3);\n  ele.attach(5);\n  rud.attach(6);\n  surface(ail, 0);\n  surface(ele, 0);\n  surface(rud, 0);\n  calibrateGyro();\n  roll = pitch = 0;  // standing on its wheels, near enough level\n  delay(1500);\n  while (!fix) readGps();  // no take-off without a GPS fix\n  px = gpsX();\n  pz = gpsZ();\n  setMode(ROLL);\n  last = micros();\n}\n\nvoid loop() {\n  unsigned long now = micros();\n  float dt = (now - last) / 1e6;\n  last = now;\n  planeAttitude(dt);\n  updateHeight(dt, now);\n  updatePosition(dt);\n\n  float wantPitch = 0, wantRoll = 0, thr = 1, rudder = 0;\n  if (mode == ROLL) {\n    // Full throttle, the rudder (and the nose wheel with it) keeping straight down the runway.\n    // Accelerating, the accelerometer's \"down\" leans back: trust the gyro alone until airborne.\n    rudder = 2 * heading;\n    if (airspeed > MIN_SPEED) {\n      trustAccel = true;\n      setMode(CLIMB_AND_CIRCUIT);\n    }\n  }\n  if (mode == CLIMB_AND_CIRCUIT) {\n    float ex = WP[wp][0] - px, ez = WP[wp][1] - pz;\n    if (sqrt(ex * ex + ez * ez) < 12) {\n      if (wp < NWP - 1) wp++;\n      else setMode(FINAL);\n    }\n    // Height error to a pitch (nose up to climb), damped by the climb rate.\n    wantPitch = constrain(2 * (WP[wp][2] - h) - 2 * vz, -8, 12);\n    // Heading error to a bank: bank left (negative roll) to turn left.\n    wantRoll = constrain(-0.8 * wrap180(bearingTo(WP[wp][0], WP[wp][1]) - heading), -20, 20);\n    // Throttle holds the speed.\n    thr = constrain(0.55 + 0.15 * (CRUISE - airspeed), 0.2, 1);\n  }\n  if (mode == FINAL) {\n    // Aim at a point 40 m ahead on the centre line: the closer to the line, the straighter.\n    float aim = max(px + 40, 0.0);\n    float b = degrees(atan2(pz, aim - px));\n    wantRoll = constrain(-1.2 * wrap180(b - heading) + 0.3 * yawRate, -25, 25);\n    // Follow the glide path down to the touchdown point; a bank needs a little more nose up.\n    float want = max(0.3, (TOUCH_X - px) * GLIDE);\n    wantPitch = constrain(2 * (want - h) - 2 * (vz + airspeed * GLIDE), -8, 8) + 0.15 * abs(roll);\n    // On the glide path the power, not the nose, sets the speed: hold MIN_SPEED + 0.5.\n    thr = constrain(0.35 + 0.2 * (MIN_SPEED + 0.5 - airspeed), 0, 1);\n    if (h < 1.5) {\n      flareAt = now;\n      setMode(FLARE);\n    }\n  }\n  if (mode == FLARE) {\n    // The flare: power back and the nose raised just enough to slow the sink to 0.2 m/s, so\n    // the wing (not the wheels) takes the energy out. The plane floats, slowing, and settles\n    // onto its main wheels. Wings level, and no rudder: the nose must point where the plane is\n    // going when the wheels touch, or their grip sideways trips it over a wing.\n    thr = h > 0.4 ? 0.2 : 0;\n    wantPitch = constrain(3 + 15 * (-0.2 - vz), 0, 10);\n    wantRoll = 0;\n    if (now - flareAt > 4000000) setMode(ROLLOUT);\n  }\n  // Attitude loops: surface angle from the error and the rate (the \"D\" part damps it).\n  float e = constrain(2 * (wantPitch - pitch) - 0.3 * pitchRate, -25, 25);\n  float a = constrain(1.2 * (wantRoll - roll) - 0.15 * rollRate, -18, 18);\n  if (mode == ROLLOUT) {\n    // On the ground: bumps fool the attitude estimate, so stop flying the attitude and let the\n    // grass stop it.\n    // No steering either: touching down a little off the centre line is fine, but swinging the\n    // nose wheel round at speed trips the plane over a wing. Full up elevator keeps the weight\n    // off the nose wheel, so a bump cannot dig it in (pilots call it \"holding the nose off\").\n    e = 25;\n    a = 0;\n    thr = 0;\n  }\n  surface(ele, e);\n  surface(ail, AILERON_SIGN * a);\n  surface(rud, constrain(0.5 * a + rudder, -25, 25));  // a little rudder with the ailerons\n  esc.writeMicroseconds(1000 + (int)(1000 * constrain(thr, 0.0, 1.0)));\n  delay(4);\n}\n",
+  "robot": {
+    "version": 2,
+    "name": "1 m trainer plane",
+    "bodies": [
+      {
+        "id": "fuselage",
+        "at": [0, 0, 0],
+        "parts": [
+          {
+            "id": "fuselage",
+            "part": "fuselage-plane",
+            "at": [0, 0, 0],
+            "rot": [0, 0, 0]
+          },
+          {
+            "id": "wing",
+            "part": "wing-1000",
+            "at": [0.05, 0.055, 0],
+            "rot": [0, 0, 2]
+          },
+          {
+            "id": "aileron-left",
+            "part": "surface-aileron",
+            "at": [-0.04, 0.055, -0.33],
+            "rot": [0, 0, 0]
+          },
+          {
+            "id": "aileron-right",
+            "part": "surface-aileron",
+            "at": [-0.04, 0.055, 0.33],
+            "rot": [0, 0, 0]
+          },
+          {
+            "id": "hstab",
+            "part": "tail-h-stab",
+            "at": [-0.66, 0.012, 0],
+            "rot": [0, 0, -1]
+          },
+          {
+            "id": "elevator",
+            "part": "surface-elevator",
+            "at": [-0.71, 0.012, 0],
+            "rot": [0, 0, 0]
+          },
+          {
+            "id": "fin",
+            "part": "tail-v-fin",
+            "at": [-0.66, 0.015, 0],
+            "rot": [0, 0, 0]
+          },
+          {
+            "id": "rudder",
+            "part": "surface-rudder",
+            "at": [-0.71, 0.085, 0],
+            "rot": [90, 0, 0]
+          },
+          {
+            "id": "gear",
+            "part": "gear-plane-main",
+            "at": [0.02, -0.035, 0],
+            "rot": [0, 0, 0]
+          },
+          {
+            "id": "nose-gear",
+            "part": "gear-plane-nose",
+            "at": [0.28, -0.035, 0],
+            "rot": [0, 0, 0]
+          },
+          {
+            "id": "motor1",
+            "part": "motor-2212",
+            "at": [0.36, 0, 0],
+            "rot": [0, 0, -90],
+            "link": {
+              "motor": "esc1",
+              "driver": "esc1"
+            }
+          },
+          {
+            "id": "prop1",
+            "part": "prop-9060",
+            "at": [0, 0, 0],
+            "rot": [0, 0, 0],
+            "mount": {
+              "to": "motor1",
+              "onto": "prop",
+              "snap": "hub"
+            }
+          },
+          {
+            "id": "pack",
+            "part": "battery-lipo-3s-2200",
+            "at": [0.17, -0.012, 0],
+            "rot": [0, 0, 0]
+          },
+          {
+            "id": "servo-ail",
+            "part": "servo-sg90",
+            "at": [0.06, 0.03, 0.03],
+            "rot": [0, 0, 0],
+            "link": {
+              "motor": "servo1"
+            }
+          },
+          {
+            "id": "servo-ele",
+            "part": "servo-sg90",
+            "at": [-0.05, -0.005, -0.02],
+            "rot": [0, 0, 0],
+            "link": {
+              "motor": "servo2"
+            }
+          },
+          {
+            "id": "servo-rud",
+            "part": "servo-sg90",
+            "at": [-0.05, -0.005, 0.02],
+            "rot": [0, 0, 0],
+            "link": {
+              "motor": "servo3"
+            }
+          },
+          {
+            "id": "nano",
+            "part": "board-nano",
+            "at": [0.06, -0.011, 0],
+            "rot": [0, 0, 0]
+          },
+          {
+            "id": "imu",
+            "part": "module-mpu6050",
+            "at": [0, -0.005, 0],
+            "rot": [0, 0, 0],
+            "link": {
+              "sensor": "imu1"
+            }
+          },
+          {
+            "id": "gps",
+            "part": "sensor-gps",
+            "at": [-0.05, -0.001, 0],
+            "rot": [0, 0, 0],
+            "link": {
+              "sensor": "gps1"
+            }
+          },
+          {
+            "id": "compass",
+            "part": "sensor-compass",
+            "at": [-0.05, 0.007, 0.03],
+            "rot": [0, 0, 0],
+            "link": {
+              "sensor": "compass1"
+            }
+          },
+          {
+            "id": "baro",
+            "part": "module-bmp280",
+            "at": [0.03, -0.005, 0.02],
+            "rot": [0, 0, 0],
+            "link": {
+              "sensor": "baro1"
+            }
+          }
+        ],
+        "custom": [],
+        "fixedRotation": false
+      },
+      {
+        "id": "wheel-left",
+        "at": [0.02, -0.13, -0.16],
+        "parts": [
+          {
+            "id": "wheel-left-tyre",
+            "part": "wheel-plane-55",
+            "at": [0, 0, 0],
+            "rot": [0, 0, 0]
+          }
+        ],
+        "custom": [],
+        "fixedRotation": false
+      },
+      {
+        "id": "wheel-right",
+        "at": [0.02, -0.13, 0.16],
+        "parts": [
+          {
+            "id": "wheel-right-tyre",
+            "part": "wheel-plane-55",
+            "at": [0, 0, 0],
+            "rot": [0, 0, 0]
+          }
+        ],
+        "custom": [],
+        "fixedRotation": false
+      },
+      {
+        "id": "wheel-nose",
+        "at": [0.28, -0.135, 0],
+        "parts": [
+          {
+            "id": "wheel-nose-tyre",
+            "part": "wheel-plane-55",
+            "at": [0, 0, 0],
+            "rot": [0, 0, 0]
+          }
+        ],
+        "custom": [],
+        "fixedRotation": false
+      }
+    ],
+    "joints": [
+      {
+        "id": "wheel-left-axle",
+        "type": "revolute",
+        "parent": "fuselage",
+        "child": "wheel-left",
+        "anchor": [0.02, -0.13, -0.16],
+        "axis": [0, 0, 1]
+      },
+      {
+        "id": "wheel-right-axle",
+        "type": "revolute",
+        "parent": "fuselage",
+        "child": "wheel-right",
+        "anchor": [0.02, -0.13, 0.16],
+        "axis": [0, 0, 1]
+      },
+      {
+        "id": "wheel-nose-axle",
+        "type": "revolute",
+        "parent": "fuselage",
+        "child": "wheel-nose",
+        "anchor": [0.28, -0.135, 0],
+        "axis": [0, 0, 1]
+      }
+    ],
+    "fixed": false,
+    "tools": [],
+    "belts": [],
+    "launchers": [],
+    "suction": [],
+    "cables": [],
+    "muscles": [],
+    "sensors": [
+      {
+        "part": "imu1",
+        "kind": "imu",
+        "position": [0, -0.005, 0],
+        "yaw": 0,
+        "pitch": 0,
+        "noise": 1
+      },
+      {
+        "part": "gps1",
+        "kind": "gps",
+        "position": [-0.05, 0.005, 0],
+        "yaw": 0,
+        "pitch": 0,
+        "noise": 0.2
+      },
+      {
+        "part": "compass1",
+        "kind": "compass",
+        "position": [-0.05, 0.015, 0.03],
+        "yaw": 0,
+        "pitch": 0,
+        "noise": 1
+      },
+      {
+        "part": "baro1",
+        "kind": "barometer",
+        "position": [0.03, -0.005, 0.02],
+        "yaw": 0,
+        "pitch": 0,
+        "noise": 1
+      }
+    ],
+    "aero": {
+      "surfaces": [
+        {
+          "part": "aileron-left",
+          "wing": "wing",
+          "servo": "servo-ail",
+          "sign": 1,
+          "ratio": 1
+        },
+        {
+          "part": "aileron-right",
+          "wing": "wing",
+          "servo": "servo-ail",
+          "sign": -1,
+          "ratio": 1
+        },
+        {
+          "part": "elevator",
+          "wing": "hstab",
+          "servo": "servo-ele",
+          "sign": -1,
+          "ratio": 1
+        },
+        {
+          "part": "rudder",
+          "wing": "fin",
+          "servo": "servo-rud",
+          "sign": -1,
+          "ratio": 1
+        }
+      ],
+      "rotorHeads": []
+    },
+    "battery": {
+      "part": "pack"
+    }
+  },
+  "world": {
+    "version": 1,
+    "name": "Airfield",
+    "floor": {
+      "kind": "flat",
+      "size": [400, 300],
+      "color": "#6f9e4f",
+      "friction": 0.6,
+      "lines": [
+        {
+          "points": [
+            [-60, 0],
+            [40, 0]
+          ],
+          "width": 0.3,
+          "color": "#f5f5f4"
+        },
+        {
+          "points": [
+            [-60, -4],
+            [40, -4]
+          ],
+          "width": 0.2,
+          "color": "#f5f5f4"
+        },
+        {
+          "points": [
+            [-60, 4],
+            [40, 4]
+          ],
+          "width": 0.2,
+          "color": "#f5f5f4"
+        }
+      ]
+    },
+    "goals": [
+      {
+        "id": "landing",
+        "center": [-60, 0],
+        "halfSize": [50, 10],
+        "color": "#facc15"
+      },
+      {
+        "id": "corner1",
+        "center": [40, 0],
+        "radius": 15,
+        "color": "#60a5fa"
+      },
+      {
+        "id": "corner2",
+        "center": [65, -44],
+        "radius": 15,
+        "color": "#60a5fa"
+      },
+      {
+        "id": "corner3",
+        "center": [-100, -44],
+        "radius": 15,
+        "color": "#60a5fa"
+      },
+      {
+        "id": "corner4",
+        "center": [-128, -25],
+        "radius": 15,
+        "color": "#60a5fa"
+      }
+    ],
+    "obstacles": [
+      {
+        "id": "runway",
+        "shape": "box",
+        "size": [100, 0.002, 8],
+        "position": [-10, 0.001, 0],
+        "color": "#8db86b"
+      },
+      {
+        "shape": "cylinder",
+        "radius": 0.05,
+        "height": 4,
+        "position": [-60, 2, 15],
+        "color": "#e5e7eb"
+      },
+      {
+        "shape": "box",
+        "size": [12, 5, 10],
+        "position": [-20, 2.5, 40],
+        "color": "#9ca3af"
+      }
+    ],
+    "spawn": {
+      "position": [-60, 0],
+      "heading": 0
+    }
+  }
+}

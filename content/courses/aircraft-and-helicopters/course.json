@@ -1,0 +1,12 @@
+{
+  "title": "Airplanes and helicopters",
+  "slug": "aircraft-and-helicopters",
+  "summary": "Fly things with wings and rotors: lift, drag and angle of attack, the stall, control surfaces and how they move a plane, an autopilot that takes off, flies a circuit and lands, elevon mixing on a flying wing, collective, cyclic and the tail rotor on a helicopter, and the transition of a quad-plane from hover to wing flight.",
+  "level": "advanced",
+  "lessons": [
+    "01-trainer-circuit",
+    "02-flying-wing-elevons",
+    "03-helicopter-hover",
+    "04-vtol-transition"
+  ]
+}

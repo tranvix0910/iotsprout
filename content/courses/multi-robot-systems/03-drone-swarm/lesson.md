@@ -39,6 +39,17 @@ v = (x_now − x_before) / (t_now − t_before)
 
 smoothed (70 % old, 30 % new) because GPS positions are noisy. It adds that velocity to the speed its position loop asks for, so it flies along with the leader and only corrects the remaining error.
 
+Put together, one follower's loop looks like this. Every position on it is in the shared frame:
+
+```blocks
+title Swarm follower: leader plus offset, with feedforward
+row lead:io:"leader position (MQTT)" -> tgt:sum -> e:sum -> loop:"position loop" -> ff:sum -> fc:"flight controller" -> drone:plant:"drone"
+row off:io:"OFFSET[id]"@1 lv:io:"feedforward: leader velocity"@4
+edge off -> tgt
+edge lv -> ff
+back drone -> e "own GPS + START[id]"
+```
+
 ## Step 1: Check the circuit
 
 Each drone has four ESCs on D9, D10, D11 and D6, an MPU6050 and a VL53L0X on I2C (A4/A5), and the GPS on the Nano's Serial at 9600 baud. It is the multirotor course's GPS quad; the canvas shows one.

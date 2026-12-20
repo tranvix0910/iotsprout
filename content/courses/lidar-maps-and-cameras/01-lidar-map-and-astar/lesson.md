@@ -52,6 +52,17 @@ h = max(dx, dy) + (√2 − 1) · min(dx, dy)
 
 Walls can only make the path longer, so the octile distance never overestimates. In whole numbers (tenths of a cell, so no floats): h = 10 · max + 4 · min.
 
+The whole loop in one picture. Odometry from the encoders gives a first guess of the pose, the scan corrects it and goes on the map, A* plans on the map, and the car's move starts the next round:
+
+```blocks
+title Lidar mapping and planning
+row enc:io:"wheel encoders" -> odo:"odometry" -> slam:"correctPose()" -> grid:store:"occupancy grid" -> plan:"astar()" -> way:"drive waypoints" -> car:plant:"car"
+row lidar:io:"RPLIDAR scan"@2
+edge lidar -> slam
+back car -> enc "the car moves"
+note grid "log-odds per 10 cm cell"
+```
+
 ## Step 1: Wire the lidar and the encoders
 
 The RPLIDAR talks over a serial port at 115 200 baud. The Mega has four hardware serial ports; Serial is the USB link to the Serial Monitor, so the lidar gets **Serial1**: the lidar's TX (what it sends) to the Mega's RX1 on D19, and the lidar's RX (what it receives) to TX1 on D18. TX always goes to RX. Power is 5V and GND.

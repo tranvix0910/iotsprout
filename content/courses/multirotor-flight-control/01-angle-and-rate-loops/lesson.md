@@ -22,10 +22,13 @@ The drone is the 450 quad. The sketch has everything but the two lines that comp
 - The **outer loop** (angle loop) compares the angle you want with the angle the filter measures, and asks for a **rotation rate** to fix it: "you are 5° tilted right, roll left at 15°/s".
 - The **inner loop** (rate loop) compares the rate asked for with the rate the gyro measures, and moves thrust between motors to get it.
 
-```
-want angle ─▶(−)─▶ ANGLE_KP ─▶ want rate ─▶(−)─▶ RATE_KP ─▶ mixer ─▶ motors ─▶ drone
-              ▲                              ▲                                  │
-              └──────── angle (filter) ◀─────┴──── rate (gyro) ◀────────────────┘
+```blocks
+title Cascaded angle and rate control
+row in:io:"want angle" -> s1:sum -> kp:"ANGLE_KP" -> r:io:"want rate" -> s2:sum -> rkp:"RATE_KP" -> mix:"mixer" -> mot:"motors" -> drone:plant:"drone"
+back drone -> s2 "rate (gyro)"
+back drone -> s1 "angle (filter)"
+note s1 "angle error"
+note s2 "rate error"
 ```
 
 Why it works: the rate loop sees the gyro directly, with no filter and no integration, so it reacts at once to any disturbance. It turns the drone into something simple for the outer loop: "a thing that turns at the rate I ask". The outer loop then only needs a P gain: the rate it asks for is proportional to the angle error, and a rate that shrinks as the error shrinks brings the angle in smoothly, like a well-damped spring.

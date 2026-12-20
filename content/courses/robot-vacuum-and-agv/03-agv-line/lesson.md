@@ -35,6 +35,15 @@ position = Σ (i × 1000 × t_i) / Σ t_i, using only eyes darker than a thresho
 
 3500 means centred. The error for the PD controller is position − 3500, from −3500 to +3500. Because the weights use the timing, not just on/off, the position moves smoothly as the line slides under the array, which gives smoother steering than five on/off eyes.
 
+```blocks
+title AGV line-following loop
+row qtr:"QTR-8RC" -> pos:"weighted position" -> s:sum -> pd:"PD" -> mix:"BASE ± turn" -> agv:plant:"AGV"
+row c:io:"3500 (centre)"@2
+edge c -> s -
+back agv -> qtr "line under array"
+note s "error"
+```
+
 ## Step 1: Read the array
 
 ```cpp

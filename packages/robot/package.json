@@ -11,7 +11,9 @@
     "build": "tsc --noEmit",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
-    "test": "vitest run"
+    "test": "vitest run",
+    "models:export": "vitest run --config scripts/export.vitest.config.ts",
+    "models:build": "pnpm models:export && ${BLENDER:-/Applications/Blender.app/Contents/MacOS/Blender} --background --factory-startup --python ../../tools/blender/generate.py -- --parts ../../tools/blender/build/parts.json --out ../../apps/web/public/models/parts && ${BLENDER:-/Applications/Blender.app/Contents/MacOS/Blender} --background --factory-startup --python ../../tools/blender/check.py -- --parts ../../tools/blender/build/parts.json --models ../../apps/web/public/models/parts"
   },
   "dependencies": {
     "zod": "^4.6.7"

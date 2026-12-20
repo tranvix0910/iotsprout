@@ -1,0 +1,44 @@
+{
+  "runMs": 32000,
+  "rules": [
+    {
+      "type": "partConnected",
+      "part": "esc5",
+      "pin": "SIG",
+      "toNet": "nano:5",
+      "label": "The pusher ESC's signal goes to D5"
+    },
+    {
+      "type": "partConnected",
+      "part": "servo2",
+      "pin": "PWM",
+      "toNet": "nano:4",
+      "label": "The elevator servo's signal goes to D4"
+    },
+    {
+      "type": "holdAltitude",
+      "altitude": 8,
+      "tolerance": 0.6,
+      "fromMs": 12000,
+      "toMs": 15000,
+      "label": "It hovers at 8 m as a quad"
+    },
+    {
+      "type": "holdAltitude",
+      "altitude": 8,
+      "tolerance": 1.5,
+      "fromMs": 15000,
+      "label": "It holds 8 m ± 1.5 m through the transition and on the wing"
+    },
+    {
+      "type": "maxTilt",
+      "maxDeg": 20,
+      "label": "It never tilts more than 20°"
+    },
+    {
+      "type": "visitZones",
+      "zones": ["corner1"],
+      "label": "It flies out over the first circuit corner on the wing"
+    }
+  ]
+}

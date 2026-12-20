@@ -40,6 +40,14 @@ Trust the gyro for fast changes and the accelerometer for the long-term average:
 
 angle = α (angle + gyro × dt) + (1 − α) accel
 
+```blocks
+title Complementary filter
+row gyro:io:"gyro rate" -> int:"angle + gyro·dt" -> ka:"× α" -> s:sum -> out:io:"angle"
+row acc:io:"accel angle"@1 -> kb:"× (1 − α)"@2
+edge kb -> s
+back out -> int + "previous angle"
+```
+
 With α = 0.98 at 100 Hz, the accelerometer pulls the angle back with a time constant of about dt / (1 − α) = 0.5 s. Drift cannot build up and the noise is filtered.
 
 ## Step 1: Gyro alone and accelerometer alone

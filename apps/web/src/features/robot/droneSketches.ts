@@ -122,7 +122,7 @@ float pidStep(Pid &p, float e, float de, float dt) {
 `;
 
 /** The downward VL53L0X, read without blocking the loop. */
-const TOF = `#include <VL53L0X.h>
+export const TOF = `#include <VL53L0X.h>
 VL53L0X tof;
 float tofMm = 100;
 

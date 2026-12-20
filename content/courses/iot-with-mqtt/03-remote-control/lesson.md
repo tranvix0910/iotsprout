@@ -68,6 +68,15 @@ A good device also says what it did. After switching the LED, publish its new st
 mqtt.publish("led/state", "on", true);
 ```
 
+```blocks
+title Switch in, state out
+row sw:io:"Switch widget" br:store:"broker" lp:"mqtt.loop()" -> cb:"onMessage()" -> led:plant:"LED pin 9"
+edge sw -> br "led"
+edge br -> lp "on / off"
+back cb -> br "led/state"
+note br "retains led/state"
+```
+
 What you should see: open the [dashboard](/dashboard), add a Switch on `led` and a Text widget on `led/state`. Flip the switch: the LED in the simulator follows, and the text shows the state the board reported.
 
 **Hint:** If the LED never reacts, check that `mqtt.loop();` is inside `loop()`.

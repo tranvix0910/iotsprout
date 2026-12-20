@@ -43,6 +43,14 @@ A **state** is one situation the system can be in. A traffic light has a few, an
 
 Then it goes back to "Cars drive". Writing a table like this before you code is how engineers plan.
 
+```blocks
+title The crossing states
+row cars:state:"Cars drive" ready:state:"Get ready" cross:state:"People cross"
+edge cars -> ready "button pressed"
+edge ready -> cross "1 s"
+back cross -> cars "3 s"
+```
+
 In `setup()`, make the three LED pins outputs and the button pin `INPUT_PULLUP`. Then start in the first state:
 
 ```cpp

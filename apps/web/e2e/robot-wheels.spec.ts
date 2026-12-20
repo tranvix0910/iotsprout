@@ -79,21 +79,12 @@ test.describe("special wheels and balancing starters", () => {
     const fwd = await window(page, 0.3, 1.8, ["x", "z", "heading"]);
     expect(fwd.at(-1)!.v.x! - fwd[0]!.v.x!).toBeGreaterThan(0.2);
     for (const s of fwd) expect(Math.abs(s.v.heading!)).toBeLessThan(5);
-    // A slow CI page may catch only a few samples of the spin leg, close together, so check
-    // the turn rate over the samples it got, with the heading unwrapped: it spins about 400°/s, so the total turn modulo 360° can read as almost nothing.
-    const spin = await window(page, 2.3, 3.4, ["x", "z", "heading"]);
-    // Only pairs under 0.3 s apart (under 180° at 400°/s) unwrap without aliasing.
-    let turned = 0;
-    let dt = 0;
-    for (let i = 1; i < spin.length; i++) {
-      const step = spin[i]!.t - spin[i - 1]!.t;
-      if (step <= 0 || step > 0.3) continue;
-      turned += ((spin[i]!.v.heading! - spin[i - 1]!.v.heading! + 540) % 360) - 180;
-      dt += step;
-    }
-    console.log(`kiwi spin: ${turned.toFixed(1)} deg in ${dt.toFixed(2)} s`);
-    expect(dt).toBeGreaterThan(0);
-    expect(Math.abs(turned) / dt).toBeGreaterThan(100);
+    // Check the turn rate telemetry (the chassis' angular velocity), not heading differences:
+    // it spins about 400°/s, so on a slow CI page headings sampled far apart alias to almost nothing.
+    const spin = await window(page, 2.3, 3.4, ["x", "z", "yawrate"]);
+    const rates = spin.map((s) => Math.abs(s.v.yawrate!)).sort((p, q) => p - q);
+    console.log(`kiwi spin rates: ${rates.map((r) => r.toFixed(0)).join(" ")} deg/s`);
+    expect(rates[Math.floor(rates.length / 2)]!).toBeGreaterThan(100);
     const a = spin[0]!.v,
       b = spin.at(-1)!.v;
     expect(Math.hypot(b.x! - a.x!, b.z! - a.z!)).toBeLessThan(0.1);

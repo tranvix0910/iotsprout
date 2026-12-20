@@ -34,6 +34,18 @@ Car 1's behaviour is a **state machine**: it is always in exactly one of four st
 
 Writing it this way makes each case easy to read and to check, and nothing happens "between" states.
 
+The same machine as a diagram. Car 0's `clear` message on `cross/0` is the only thing that moves car 1 out of WAIT:
+
+```blocks
+title Car 1's crossing state machine
+row din:state:"DRIVE_IN" wait:state:"WAIT" cross:state:"CROSS" done:state:"DONE"
+row car0:io:"car 0: clear on cross/0"@1
+edge din -> wait "at stop line"
+edge wait -> cross "heard clear"
+edge cross -> done "at goal"
+edge car0 -> wait
+```
+
 ## Step 1: Check the wiring
 
 Each car has only its L298N: ENA 9, IN1 8, IN2 7, IN3 5, IN4 4, ENB 3. No sonar: round a corner it would not see the other car anyway.

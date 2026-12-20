@@ -142,6 +142,16 @@ What you should see: upload the sketch and open the Serial Monitor at 115200 bau
 
 Now the dashboard, the simulated sketch and the real board all use your space. Flip the `board/led` switch on the dashboard: the LED on the real board turns on, and so does the LED in a running simulation of Step 1's sketch. Both subscribe to the same topic, and the broker delivers to every subscriber.
 
+```blocks
+title One space, three clients
+row dash:io:"dashboard" br:store:"broker" sim:"simulated sketch"
+row esp:"real ESP32"@2
+edge dash -> br "board/led"
+edge br -> sim "board/led"
+edge br -> esp "board/led"
+note br "last will: offline"
+```
+
 Unplug the board. After a short time `board/status` shows `offline`: the broker sent the last will.
 
 What you should see: one switch controls both LEDs.

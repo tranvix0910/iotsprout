@@ -96,6 +96,13 @@ float stride = STRIDE * constrain(1 + (left ? K_HEADING : -K_HEADING) * heading,
 
 This is a **proportional controller**: the correction is K × error, here K_HEADING = 2 per radian. A 0.1 rad (6°) turn to the left makes the left strides 20% longer and the right ones 20% shorter, which turns the dog back. `constrain` keeps every stride between 30% and 170% of normal, so a big error cannot fold a leg.
 
+```blocks
+title Gyro heading correction
+row gyro:"MPU6050 gyro" -> int:"∫ ω dt" -> k:"K_HEADING" -> str:"stride L / R" -> legs:"leg IK + servos" -> dog:plant:"dog"
+back dog -> gyro "yaw rate"
+note int "heading"
+```
+
 Run it with your `updateHeading()`. The dog trots 1.2 m, and the path trail stays close to the straight line.
 
 When you check your work, the checker trots the dog for 10 seconds. It must reach the green zone 1.2 m ahead, stay within 15 cm of the line on average, and keep its body within 15° of level.

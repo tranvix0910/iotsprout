@@ -24,14 +24,12 @@ An Uno cannot hold a picture, let alone a model. So the work is split three ways
 
 ```blocks
 title Behaviour cloning: who sends what over MQTT
-row cam:io:"camera (simulator)" uno:"Uno: lane keeper" car:plant:"motors"
-row rec:store:"recorder (page)"@1 model:"model (page)"
+row cam:io:"camera (simulator)" -> rec:store:"recorder (page)" -> fit:"train (ridge)" -> model:"model (page)"
+row uno:"Uno: lane keeper"@1 -> car:plant:"motors"
 edge cam -> uno "camera/cam1"
-edge uno -> car "wheel duty"
-edge cam -> rec "camera/cam1/frame"
 edge uno -> rec "drive/turn"
-edge rec -> model "train"
 back model -> uno "drive/cmd"
+note rec "frame + steering pairs"
 ```
 
 The simulator's camera publishes each 32 × 24 frame twice: in small chunks on `camera/cam1` for the Uno, and whole on `camera/cam1/frame` for programs outside the car. The car publishes every steering number it uses on `drive/turn`. The page pairs each steering number with the last whole frame, which gives one training example. Later the page runs the model on each new frame and publishes the result on `drive/cmd`, and the Uno turns it into wheel speeds.

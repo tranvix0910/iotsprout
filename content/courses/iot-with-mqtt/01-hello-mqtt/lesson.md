@@ -16,6 +16,14 @@ In Arduino Basics your board talked to you over a USB cable. In the **internet o
 
 MQTT works like a notice board. Devices never talk to each other directly. Every message goes to a server called the **broker**, which passes it on to whoever asked for it.
 
+```blocks
+title Publish, broker, subscribe
+row uno:"Uno sketch" br:store:"broker" dash:io:"dashboard"
+edge uno -> br "publish hello"
+edge br -> dash "to subscribers"
+note br "keeps retained"
+```
+
 This lesson needs only the board. Sign in so your messages go to the real IoTSprout broker; signed out, they stay inside the page, which is fine for learning.
 
 ## Step 1: Start the library

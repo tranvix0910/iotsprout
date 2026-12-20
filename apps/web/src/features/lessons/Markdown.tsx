@@ -2,6 +2,7 @@ import type { Embeds } from "@iotsprout/content";
 import type { ReactElement } from "react";
 import ReactMarkdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
+import { BlockDiagram } from "./BlockDiagram";
 import { InlineSimulator } from "./InlineSimulator";
 
 /**
@@ -73,15 +74,15 @@ const withoutNode = Object.fromEntries(
 
 const NO_EMBEDS: Embeds = { simulators: {}, images: {} };
 
-/** The project name in a ```simulator block, read from the code element's syntax-tree node. */
-function simulatorName(node: unknown): string | undefined {
+/** The text of a ```<lang> block, read from the code element's syntax-tree node. */
+function fenced(node: unknown, lang: string): string | undefined {
   const code = (node as { children?: { tagName?: string; properties?: { className?: unknown } }[] })
     ?.children?.[0];
   const cls = code?.properties?.className;
-  if (code?.tagName !== "code" || !Array.isArray(cls) || !cls.includes("language-simulator"))
+  if (code?.tagName !== "code" || !Array.isArray(cls) || !cls.includes(`language-${lang}`))
     return undefined;
   const text = (code as { children?: { value?: string }[] }).children?.[0]?.value;
-  return text?.trim();
+  return text;
 }
 
 function embedComponents(embeds: Embeds): Components {
@@ -89,7 +90,9 @@ function embedComponents(embeds: Embeds): Components {
   return {
     ...withoutNode,
     pre: (props) => {
-      const name = simulatorName(props.node);
+      const diagram = fenced(props.node, "blocks");
+      if (diagram !== undefined) return <BlockDiagram source={diagram} />;
+      const name = fenced(props.node, "simulator")?.trim();
       const sim = name !== undefined ? embeds.simulators[name] : undefined;
       if (sim) return <InlineSimulator project={sim.project} hex={sim.hex} />;
       const rest: Record<string, unknown> = { ...props };

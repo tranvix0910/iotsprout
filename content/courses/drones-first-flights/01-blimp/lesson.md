@@ -63,6 +63,14 @@ Run the right motor faster than the left and the blimp turns left. There is no r
 
 The inner rate loop is what makes this work. A blimp keeps turning after you stop pushing, so steering on the heading error alone would overshoot every corner.
 
+```blocks
+title Blimp heading cascade
+row in:io:"leg heading" -> tt:"turnTo()" -> kh:"× 2, max 40 °/s" -> r:io:"wantRate" -> s:sum -> kr:"× RATE_KP" -> mix:"base ± STEER·u" -> esc:"ESCs D9, D10" -> blimp:plant:"blimp"
+back blimp -> s "yawRate (gyro)"
+back blimp -> tt "heading (compass)"
+note tt "heading error"
+```
+
 ### The lap
 
 The sketch flies four compass legs of 10 s: east (90°), north (0°), west (270°) and south (180°). That makes a left-hand square, because in the sandbox north is −z and east is +x. The last leg runs on until the blimp is back over the start. Then the motors stop and the tube points up, and the slightly heavy blimp sinks gently to the floor.

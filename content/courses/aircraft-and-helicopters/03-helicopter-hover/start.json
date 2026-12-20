@@ -1,0 +1,594 @@
+{
+  "version": 1,
+  "board": "arduino-nano",
+  "parts": [
+    {
+      "id": "nano",
+      "type": "arduino-nano",
+      "x": 0,
+      "y": 260,
+      "rotation": 0,
+      "props": {}
+    },
+    {
+      "id": "esc1",
+      "type": "esc",
+      "x": 330,
+      "y": 0,
+      "rotation": 0,
+      "props": {
+        "kv": 3500,
+        "volts": 11.1
+      }
+    },
+    {
+      "id": "servo1",
+      "type": "servo",
+      "x": 520,
+      "y": 260,
+      "rotation": 0,
+      "props": {}
+    },
+    {
+      "id": "servo2",
+      "type": "servo",
+      "x": 680,
+      "y": 260,
+      "rotation": 0,
+      "props": {}
+    },
+    {
+      "id": "servo3",
+      "type": "servo",
+      "x": 840,
+      "y": 260,
+      "rotation": 0,
+      "props": {}
+    },
+    {
+      "id": "servo4",
+      "type": "servo",
+      "x": 1000,
+      "y": 260,
+      "rotation": 0,
+      "props": {}
+    },
+    {
+      "id": "imu1",
+      "type": "mpu6050",
+      "x": 0,
+      "y": 60,
+      "rotation": 0,
+      "props": {}
+    },
+    {
+      "id": "tof1",
+      "type": "vl53l0x",
+      "x": 170,
+      "y": 60,
+      "rotation": 0,
+      "props": {
+        "distance": 100
+      }
+    }
+  ],
+  "wires": [
+    {
+      "id": "w1",
+      "from": {
+        "part": "esc1",
+        "pin": "SIG"
+      },
+      "to": {
+        "part": "nano",
+        "pin": "9"
+      },
+      "color": "orange",
+      "points": []
+    },
+    {
+      "id": "w2",
+      "from": {
+        "part": "esc1",
+        "pin": "GND"
+      },
+      "to": {
+        "part": "nano",
+        "pin": "GND.2"
+      },
+      "color": "black",
+      "points": []
+    },
+    {
+      "id": "w3",
+      "from": {
+        "part": "esc1",
+        "pin": "VBAT"
+      },
+      "to": {
+        "part": "nano",
+        "pin": "VIN"
+      },
+      "color": "red",
+      "points": []
+    },
+    {
+      "id": "w4",
+      "from": {
+        "part": "servo1",
+        "pin": "PWM"
+      },
+      "to": {
+        "part": "nano",
+        "pin": "3"
+      },
+      "color": "orange",
+      "points": []
+    },
+    {
+      "id": "w5",
+      "from": {
+        "part": "servo1",
+        "pin": "V+"
+      },
+      "to": {
+        "part": "nano",
+        "pin": "5V"
+      },
+      "color": "red",
+      "points": []
+    },
+    {
+      "id": "w6",
+      "from": {
+        "part": "servo1",
+        "pin": "GND"
+      },
+      "to": {
+        "part": "nano",
+        "pin": "GND.2"
+      },
+      "color": "black",
+      "points": []
+    },
+    {
+      "id": "w7",
+      "from": {
+        "part": "servo2",
+        "pin": "PWM"
+      },
+      "to": {
+        "part": "nano",
+        "pin": "5"
+      },
+      "color": "orange",
+      "points": []
+    },
+    {
+      "id": "w8",
+      "from": {
+        "part": "servo2",
+        "pin": "V+"
+      },
+      "to": {
+        "part": "nano",
+        "pin": "5V"
+      },
+      "color": "red",
+      "points": []
+    },
+    {
+      "id": "w9",
+      "from": {
+        "part": "servo2",
+        "pin": "GND"
+      },
+      "to": {
+        "part": "nano",
+        "pin": "GND.2"
+      },
+      "color": "black",
+      "points": []
+    },
+    {
+      "id": "w10",
+      "from": {
+        "part": "servo3",
+        "pin": "PWM"
+      },
+      "to": {
+        "part": "nano",
+        "pin": "6"
+      },
+      "color": "orange",
+      "points": []
+    },
+    {
+      "id": "w11",
+      "from": {
+        "part": "servo3",
+        "pin": "V+"
+      },
+      "to": {
+        "part": "nano",
+        "pin": "5V"
+      },
+      "color": "red",
+      "points": []
+    },
+    {
+      "id": "w12",
+      "from": {
+        "part": "servo3",
+        "pin": "GND"
+      },
+      "to": {
+        "part": "nano",
+        "pin": "GND.2"
+      },
+      "color": "black",
+      "points": []
+    },
+    {
+      "id": "w13",
+      "from": {
+        "part": "servo4",
+        "pin": "PWM"
+      },
+      "to": {
+        "part": "nano",
+        "pin": "10"
+      },
+      "color": "orange",
+      "points": []
+    },
+    {
+      "id": "w14",
+      "from": {
+        "part": "servo4",
+        "pin": "V+"
+      },
+      "to": {
+        "part": "nano",
+        "pin": "5V"
+      },
+      "color": "red",
+      "points": []
+    },
+    {
+      "id": "w15",
+      "from": {
+        "part": "servo4",
+        "pin": "GND"
+      },
+      "to": {
+        "part": "nano",
+        "pin": "GND.2"
+      },
+      "color": "black",
+      "points": []
+    },
+    {
+      "id": "w16",
+      "from": {
+        "part": "imu1",
+        "pin": "VCC"
+      },
+      "to": {
+        "part": "nano",
+        "pin": "5V"
+      },
+      "color": "red",
+      "points": []
+    },
+    {
+      "id": "w17",
+      "from": {
+        "part": "imu1",
+        "pin": "GND"
+      },
+      "to": {
+        "part": "nano",
+        "pin": "GND.1"
+      },
+      "color": "black",
+      "points": []
+    },
+    {
+      "id": "w18",
+      "from": {
+        "part": "imu1",
+        "pin": "SDA"
+      },
+      "to": {
+        "part": "nano",
+        "pin": "A4"
+      },
+      "color": "blue",
+      "points": []
+    },
+    {
+      "id": "w19",
+      "from": {
+        "part": "imu1",
+        "pin": "SCL"
+      },
+      "to": {
+        "part": "nano",
+        "pin": "A5"
+      },
+      "color": "yellow",
+      "points": []
+    },
+    {
+      "id": "w20",
+      "from": {
+        "part": "tof1",
+        "pin": "VCC"
+      },
+      "to": {
+        "part": "nano",
+        "pin": "5V"
+      },
+      "color": "red",
+      "points": []
+    },
+    {
+      "id": "w21",
+      "from": {
+        "part": "tof1",
+        "pin": "GND"
+      },
+      "to": {
+        "part": "nano",
+        "pin": "GND.1"
+      },
+      "color": "black",
+      "points": []
+    },
+    {
+      "id": "w22",
+      "from": {
+        "part": "tof1",
+        "pin": "SDA"
+      },
+      "to": {
+        "part": "nano",
+        "pin": "A4"
+      },
+      "color": "blue",
+      "points": []
+    },
+    {
+      "id": "w23",
+      "from": {
+        "part": "tof1",
+        "pin": "SCL"
+      },
+      "to": {
+        "part": "nano",
+        "pin": "A5"
+      },
+      "color": "yellow",
+      "points": []
+    }
+  ],
+  "code": "// 450 helicopter: spool up, hover at 1 m for 12 s holding the heading, land.\n// Nano: ESC on D9, swashplate servos front-left D3, front-right D5, back D6, tail pitch D10.\n// MPU6050 and the downward VL53L0X on I2C.\n#include <Wire.h>\n#include <Servo.h>\n\n// A PID controller's gains and its running integral. Declared first: the Arduino IDE puts the\n// prototypes of every function near the top of the sketch, and pidStep() below needs the type.\nstruct Pid {\n  float kp, ki, kd, iMax;\n  float i;\n};\n\n// ---------- MPU6050 (I2C address 0x68): raw registers, no library ----------\nconst uint8_t MPU = 0x68;\n\nvoid mpuWrite(uint8_t reg, uint8_t v) {\n  Wire.beginTransmission(MPU);\n  Wire.write(reg);\n  Wire.write(v);\n  Wire.endTransmission();\n}\n\nvoid mpuBegin() {\n  mpuWrite(0x6B, 0);     // PWR_MGMT_1: wake up\n  mpuWrite(0x1B, 0x08);  // GYRO_CONFIG: +-500 deg/s, 65.5 counts per deg/s\n  mpuWrite(0x1C, 0x10);  // ACCEL_CONFIG: +-8 g, 4096 counts per g\n}\n\nfloat ax, ay, az;  // acceleration, g (chip axes)\nfloat gx, gy, gz;  // rotation rate, deg/s (chip axes)\n\nvoid mpuRead() {\n  Wire.beginTransmission(MPU);\n  Wire.write(0x3B);  // ACCEL_XOUT_H: 14 bytes of accel, temperature, gyro\n  Wire.endTransmission(false);\n  Wire.requestFrom(MPU, (uint8_t)14);\n  int16_t v[7];\n  for (int i = 0; i < 7; i++) {\n    uint8_t hi = Wire.read();\n    uint8_t lo = Wire.read();\n    v[i] = (int16_t)((hi << 8) | lo);\n  }\n  ax = v[0] / 4096.0;\n  ay = v[1] / 4096.0;\n  az = v[2] / 4096.0;\n  gx = v[4] / 65.5;\n  gy = v[5] / 65.5;\n  gz = v[6] / 65.5;\n}\n\n// Gyro offsets, measured while the drone sits still before arming.\nfloat gx0 = 0, gy0 = 0, gz0 = 0;\nfloat roll = 0, pitch = 0;          // degrees, right side down and nose up positive\n\nvoid calibrateGyro() {\n  // Wait until it is still: a gyro offset measured while the frame settles would be wrong for\n  // the whole flight (flight controllers refuse to arm while you move the drone, for this).\n  float last = 0;\n  for (int quiet = 0; quiet < 50;) {\n    mpuRead();\n    quiet = fabs(gx - last) < 2 && fabs(gx) < 20 ? quiet + 1 : 0;\n    last = gx;\n    delay(4);\n  }\n  for (int i = 0; i < 200; i++) {\n    mpuRead();\n    gx0 += gx;\n    gy0 += gy;\n    gz0 += gz;\n    delay(2);\n  }\n  gx0 /= 200;\n  gy0 /= 200;\n  gz0 /= 200;\n  // Start the filter at the accelerometer's angle: sitting still, it is right. (A test rig\n  // rests against its stop, a drone may stand on a slope.)\n  roll = degrees(atan2(ay, az));\n  pitch = degrees(atan2(ax, az));\n}\n\n// ---------- Attitude: complementary filter ----------\n// The gyro is smooth but drifts; the accelerometer knows where \"down\" is but is noisy, and\n// while the drone accelerates it points the wrong way (a multirotor's accelerometer feels\n// mostly the thrust, straight down its own axis, whatever the tilt). So trust the gyro and pull\n// only very slowly toward the accelerometer: 0.1% per 4 ms step is a time constant of 4 s, long\n// enough to ride through a manoeuvre, short enough to cancel gyro drift.\nfloat rollRate, pitchRate, yawRate; // degrees/s in the same sense\n\nvoid updateAttitude(float dt) {\n  mpuRead();\n  rollRate = gx - gx0;      // chip X points to the nose; right side down turns about +X\n  pitchRate = -(gy - gy0);  // chip Y points left; nose up turns about -Y\n  yawRate = gz - gz0;       // chip Z is up; turning left is positive\n  // Tilted right side down, gravity pulls the chip toward its left side (+Y).\n  float accRoll = degrees(atan2(ay, az));\n  float accPitch = degrees(atan2(ax, az));\n  roll = 0.999 * (roll + rollRate * dt) + 0.001 * accRoll;\n  pitch = 0.999 * (pitch + pitchRate * dt) + 0.001 * accPitch;\n}\n\n// ---------- PID ----------\n// Error e, its rate of change de (taken from a sensor, not differenced, so it has no kick).\nfloat pidStep(Pid &p, float e, float de, float dt) {\n  p.i = constrain(p.i + e * dt, -p.iMax, p.iMax);\n  return p.kp * e + p.ki * p.i + p.kd * de;\n}\n#include <VL53L0X.h>\nVL53L0X tof;\nfloat tofMm = 100;\n\n// A new range is ready every 33 ms. readRangeContinuousMillimeters() would wait for it and\n// stall the attitude loop, so look at the \"sample ready\" bits first and read only then.\nbool tofNew() {\n  if ((tof.readReg(0x13) & 0x07) == 0) return false;  // RESULT_INTERRUPT_STATUS\n  tofMm = tof.readReg16Bit(0x14 + 10);                // RESULT_RANGE_STATUS + 10: range in mm\n  tof.writeReg(0x0B, 0x01);                           // SYSTEM_INTERRUPT_CLEAR\n  return true;\n}\n\nServo esc, sFL, sFR, sBack, sTail;\n\n// +1: more tail pitch when the nose turns left (positive yaw rate) turns it back right.\nconst float TAIL_SIGN = 1;\n// The plan, seconds: spool the head up on flat pitch, lift off, hover at 1 m, land.\nconst float LIFT_AT = 6, LAND_AT = 18;\n// Cyclic trim, degrees of blade pitch (see the cyclic below).\nconst float ROLL_TRIM = 0.45, PITCH_TRIM = -0.05;\n// Blade pitch (deg) per degree of servo travel through the 1:2 ball links.\nconst float K = 0.5;\n\n// A servo 'deg' degrees off its centre, in microseconds (Servo.h: 0..180 deg is 544..2400 us).\nvoid servoDeg(Servo &s, float deg) {\n  s.writeMicroseconds(544 + (int)((90 + deg) * 1856.0 / 180.0));\n}\n\n// Height of the frame centre (9 cm on its skids), climb rate, the height set point.\nfloat h = 0.09, lastH = 0.09, vz = 0, sp = 0.09, iAlt = 0, iYaw = 0;\nunsigned long last, start, lastSample = 0;\n\nvoid setup() {\n  Serial.begin(115200);\n  Wire.begin();\n  Wire.setClock(400000);\n  mpuBegin();\n  tof.setTimeout(50);\n  tof.init();\n  tof.setMeasurementTimingBudget(20000);\n  tof.startContinuous();\n  esc.attach(9, 1000, 2000);\n  esc.writeMicroseconds(1000);\n  sFL.attach(3);\n  sFR.attach(5);\n  sBack.attach(6);\n  sTail.attach(10);\n  calibrateGyro();\n  roll = pitch = 0;  // on the pad, level\n  delay(1500);\n  Serial.println(\"armed\");\n  start = last = micros();\n}\n\nvoid loop() {\n  unsigned long now = micros();\n  float dt = (now - last) / 1e6;\n  last = now;\n  float t = (now - start) / 1e6;\n  // Attitude from the gyro alone. A rotor's thrust is what the accelerometer feels, and it\n  // points down the shaft however the heli leans, so in a hover \"down\" by the accelerometer is\n  // always \"level\". Started level on the pad, the calibrated gyro stays right for a short flight.\n  mpuRead();\n  rollRate = gx - gx0;\n  pitchRate = -(gy - gy0);\n  yawRate = gz - gz0;\n  roll += rollRate * dt;\n  pitch += pitchRate * dt;\n  // The laser sits 6.7 cm under the frame's centre: the height of the centre, tilt corrected.\n  // Closer than its 3 cm minimum (on the pad) it reports out of range: skip those.\n  if (tofNew() && tofMm < 2000) {\n    h = tofMm / 1000.0 * cos(radians(roll)) * cos(radians(pitch)) + 0.067;\n    if (lastSample) vz = 0.6 * vz + 0.4 * (h - lastH) / ((now - lastSample) / 1e6);\n    lastH = h;\n    lastSample = now;\n  }\n  if (t < LIFT_AT) iAlt = iYaw = 0;  // nothing to integrate on the pad\n  // The set point moves toward the plan at 0.4 m/s, so it climbs and descends gently.\n  float target = t < LIFT_AT ? 0.09 : t < LAND_AT ? 1 : 0;\n  float step = constrain(target - sp, -0.4 * dt, 0.4 * dt);\n  sp += step;\n  float e = sp - h;\n  iAlt = constrain(iAlt + e * dt, -2, 2);\n  // Collective (deg of blade pitch): about 4 deg holds the weight at hover.\n  float col = t < LIFT_AT ? 0 : constrain(4 + 3 * e + 2 * (step / dt - vz) + 3 * iAlt, -6, 12);\n  if (t > LAND_AT && h < 0.2) col = -2;  // down: pin it to the pad\n  // Cyclic keeps the disc level: tilt and its rate, plus a trim. The tail rotor pushes the\n  // tail sideways, and that push is a sideways force on the whole heli: it drifts unless the\n  // main disc leans a little against it (on a real heli, the \"tail rotor drift\" you trim out).\n  // ROLL_TRIM and PITCH_TRIM are what this airframe needs, found by hovering and watching it.\n  float rollC = constrain(ROLL_TRIM - 0.15 * roll - 0.05 * rollRate, -6, 6);\n  float pitchC = constrain(PITCH_TRIM - 0.15 * pitch - 0.05 * pitchRate, -6, 6);\n  // Tail: 3 deg of pitch cancels the main rotor's twist; the yaw rate and its integral (the\n  // heading error) trim it.\n  iYaw = constrain(iYaw + yawRate * dt, -50, 50);\n  float tail = 0;  // Step 4: the tail loop: constrain(3 + TAIL_SIGN * (0.05 * yawRate + 0.08 * iYaw), -20, 20)\n  // 120 deg CCPM: collective lifts all three; roll the two front servos opposite; pitch the\n  // back servo against the front pair.\n  float c = col / K, r = rollC / K, p = pitchC / (2 * K);\n  servoDeg(sFL, c + r + p);\n  servoDeg(sFR, c - r + p);\n  servoDeg(sBack, c - 2 * p);\n  servoDeg(sTail, tail / 0.5);\n  // A fixed throttle: the head settles near 2300 rpm (a real heli uses a governor).\n  esc.writeMicroseconds(t < 0.5 ? 1000 : 1750);\n  delay(4);\n}\n",
+  "robot": {
+    "version": 2,
+    "name": "450 helicopter",
+    "bodies": [
+      {
+        "id": "frame",
+        "at": [0, 0, 0],
+        "parts": [
+          {
+            "id": "frame",
+            "part": "fuselage-heli-450",
+            "at": [0, 0, 0],
+            "rot": [0, 0, 0]
+          },
+          {
+            "id": "skids",
+            "part": "landing-skids-450",
+            "at": [0, 0.02, 0],
+            "rot": [0, 0, 0]
+          },
+          {
+            "id": "motor1",
+            "part": "motor-heli-450",
+            "at": [0.04, 0.03, 0],
+            "rot": [0, 0, 0],
+            "link": {
+              "motor": "esc1",
+              "driver": "esc1"
+            }
+          },
+          {
+            "id": "head",
+            "part": "rotor-head-450",
+            "at": [0, 0.2, 0],
+            "rot": [0, 0, 0]
+          },
+          {
+            "id": "tail-rotor",
+            "part": "rotor-tail-450",
+            "at": [-0.5, 0.02, 0.02],
+            "rot": [0, 0, 0]
+          },
+          {
+            "id": "pack",
+            "part": "battery-lipo-3s-2200",
+            "at": [0.07, -0.025, 0],
+            "rot": [0, 0, 0]
+          },
+          {
+            "id": "nano",
+            "part": "board-nano",
+            "at": [-0.04, 0.056, 0],
+            "rot": [0, 0, 0]
+          },
+          {
+            "id": "servo-fl",
+            "part": "servo-sg90",
+            "at": [0.04, 0.06, -0.035],
+            "rot": [0, 0, 0],
+            "link": {
+              "motor": "servo1"
+            }
+          },
+          {
+            "id": "servo-fr",
+            "part": "servo-sg90",
+            "at": [0.04, 0.06, 0.035],
+            "rot": [0, 0, 0],
+            "link": {
+              "motor": "servo2"
+            }
+          },
+          {
+            "id": "servo-back",
+            "part": "servo-sg90",
+            "at": [-0.06, 0.06, 0],
+            "rot": [0, 0, 0],
+            "link": {
+              "motor": "servo3"
+            }
+          },
+          {
+            "id": "servo-tail",
+            "part": "servo-sg90",
+            "at": [-0.12, 0.03, 0.02],
+            "rot": [0, 0, 0],
+            "link": {
+              "motor": "servo4"
+            }
+          },
+          {
+            "id": "imu",
+            "part": "module-mpu6050",
+            "at": [0, -0.05, 0],
+            "rot": [0, 0, 0],
+            "link": {
+              "sensor": "imu1"
+            }
+          },
+          {
+            "id": "tof",
+            "part": "sensor-tof",
+            "at": [0.03, -0.06, 0],
+            "rot": [0, 0, -90],
+            "link": {
+              "sensor": "tof1"
+            }
+          }
+        ],
+        "custom": [],
+        "fixedRotation": false
+      }
+    ],
+    "joints": [],
+    "fixed": false,
+    "tools": [],
+    "belts": [],
+    "launchers": [],
+    "suction": [],
+    "cables": [],
+    "muscles": [],
+    "sensors": [
+      {
+        "part": "imu1",
+        "kind": "imu",
+        "position": [0, -0.05, 0],
+        "yaw": 0,
+        "pitch": 0,
+        "noise": 1
+      },
+      {
+        "part": "tof1",
+        "kind": "tof",
+        "position": [0.03, -0.067, 0],
+        "yaw": 0,
+        "pitch": -90,
+        "noise": 1
+      }
+    ],
+    "aero": {
+      "surfaces": [],
+      "rotorHeads": [
+        {
+          "part": "head",
+          "motor": "motor1",
+          "gear": 0.08666666666666667,
+          "servos": [
+            {
+              "servo": "servo-fl",
+              "collective": 0.16666666666666666,
+              "roll": 0.25,
+              "pitch": 0.16666666666666666
+            },
+            {
+              "servo": "servo-fr",
+              "collective": 0.16666666666666666,
+              "roll": -0.25,
+              "pitch": 0.16666666666666666
+            },
+            {
+              "servo": "servo-back",
+              "collective": 0.16666666666666666,
+              "roll": 0,
+              "pitch": -0.3333333333333333
+            }
+          ],
+          "ccw": false
+        },
+        {
+          "part": "tail-rotor",
+          "from": "head",
+          "gear": 4.5,
+          "servos": [
+            {
+              "servo": "servo-tail",
+              "collective": 0.5,
+              "roll": 0,
+              "pitch": 0
+            }
+          ],
+          "ccw": false
+        }
+      ]
+    },
+    "battery": {
+      "part": "pack"
+    }
+  },
+  "world": {
+    "version": 1,
+    "name": "Helipad",
+    "floor": {
+      "kind": "flat",
+      "size": [60, 60],
+      "color": "#8fa98f"
+    },
+    "goals": [
+      {
+        "id": "pad",
+        "center": [0, 0],
+        "radius": 1,
+        "color": "#facc15"
+      },
+      {
+        "id": "apron",
+        "center": [0, 0],
+        "radius": 3,
+        "color": "#fde68a"
+      },
+      {
+        "id": "pad2",
+        "center": [0, -10],
+        "radius": 1,
+        "color": "#f97316"
+      }
+    ]
+  }
+}

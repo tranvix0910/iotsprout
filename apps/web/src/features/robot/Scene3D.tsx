@@ -1,6 +1,6 @@
 "use client";
 import { signalAt, worldSpec, type WorldSpec } from "@iotsprout/world/spec";
-import { OrbitControls } from "@react-three/drei";
+import { Environment, Lightformer, OrbitControls } from "@react-three/drei";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
@@ -45,7 +45,12 @@ export default function Scene3D(props: {
       data-testid="scene3d"
       shadows={!light}
       dpr={light ? 1 : [1, 2]}
-      gl={{ antialias: !light, powerPreference: light ? "low-power" : "high-performance" }}
+      gl={{
+        antialias: !light,
+        powerPreference: light ? "low-power" : "high-performance",
+        toneMapping: light ? THREE.NoToneMapping : THREE.ACESFilmicToneMapping,
+        toneMappingExposure: 1.05,
+      }}
       camera={{ position: [0.9, 0.7, 0.9], fov: 50, near: 0.01, far: 500 }}
       onCreated={({ gl }) =>
         gl.domElement.addEventListener(
@@ -58,18 +63,45 @@ export default function Scene3D(props: {
       }
     >
       <color attach="background" args={["#1c1917"]} />
-      <hemisphereLight args={["#ffffff", "#57534e", light ? 1.6 : 1.1]} />
+      <hemisphereLight args={["#ffffff", "#57534e", light ? 1.6 : 0.5]} />
       {!light && (
-        <directionalLight
-          position={[3, 5, 2]}
-          intensity={1.6}
-          castShadow
-          shadow-mapSize={[1024, 1024]}
-          shadow-camera-left={-3}
-          shadow-camera-right={3}
-          shadow-camera-top={3}
-          shadow-camera-bottom={-3}
-        />
+        <>
+          {/*
+            A studio environment built from light panels in code (no HDRI file to download):
+            it gives metal and glossy plastic something to reflect, which flat lights cannot.
+            Rendered once into an environment map, so it costs nothing per frame.
+          */}
+          <Environment resolution={256} frames={1}>
+            <Lightformer form="rect" intensity={3} position={[0, 5, -4]} scale={[10, 4, 1]} />
+            <Lightformer
+              form="rect"
+              intensity={1.5}
+              position={[-5, 2, 1]}
+              rotation-y={Math.PI / 2}
+              scale={[6, 3, 1]}
+            />
+            <Lightformer
+              form="rect"
+              intensity={1}
+              position={[5, 1.5, 2]}
+              rotation-y={-Math.PI / 2}
+              scale={[6, 2, 1]}
+            />
+            <Lightformer form="ring" intensity={2} position={[2, 4, 4]} scale={2} />
+          </Environment>
+          <directionalLight
+            position={[3, 5, 2]}
+            intensity={1.4}
+            castShadow
+            shadow-mapSize={[1024, 1024]}
+            shadow-bias={-0.0002}
+            shadow-normalBias={0.02}
+            shadow-camera-left={-3}
+            shadow-camera-right={3}
+            shadow-camera-top={3}
+            shadow-camera-bottom={-3}
+          />
+        </>
       )}
       <SceneContent {...props} />
       <FpsProbe onFps={props.onFps} />

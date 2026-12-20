@@ -28,6 +28,17 @@ The picture then travels the way it would from a camera board to a robot over Wi
 
 Row 0 is the top of the picture and looks toward the horizon. Row 23 is the bottom and looks at the floor just in front of the bumper. With the camera 12 cm up, tilted 30° down, with a 60° vertical view, the bottom row sees the floor about 7 cm ahead of the lens, and the rows above it look further and further away. The sketch uses rows 15 to 22, which look at the floor 15 to 30 cm ahead. That is far enough to see a curve coming and near enough that the lines are several pixels apart and sharp.
 
+Here is the whole control loop. The error is the lane centre minus the picture's middle column, and the steering is KP times that error:
+
+```blocks
+title Camera lane keeping over MQTT
+row cam:io:"camera (simulator)" rows:"rows 15–22" -> centre:"lane centre per row" -> err:sum -> kp:"KP = 7" -> drv:"drive(BASE ± turn)" -> car:plant:"car"
+row mid:io:"middle column 15.5"@3
+edge cam -> rows "camera/cam1"
+edge mid -> err -
+back car -> cam "new view"
+```
+
 ## Step 1: Check the wiring and the subscription
 
 The L298N is wired as in every 2WD car: ENA on D9, IN1 D8, IN2 D7, IN3 D5, IN4 D4, ENB D3. There is no camera on the circuit: its pictures come in over the network module.

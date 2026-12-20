@@ -54,6 +54,14 @@ if (millis() - lastSent >= 500) {
 
 A payload is text, so the number has to be turned into characters first. `itoa(percent, text, 10)` writes the number into `text` in base 10, so 42 becomes `"42"`.
 
+```blocks
+title From knob to dashboard
+row knob:io:"knob" -> adc:"analogRead(A0)" -> map:"map 0–100" -> txt:"itoa → text" br:store:"broker" dash:io:"gauge, chart"
+edge txt -> br "publish knob"
+edge br -> dash
+note txt "every 500 ms"
+```
+
 What you should see: open the [dashboard](/dashboard), add a Gauge and a Chart on the topic `knob`, then turn the knob while the sketch runs. Turned all the way up, it publishes `100`.
 
 **Hint:** If the dashboard shows numbers up to 1023, you are publishing the raw `analogRead` value. Use `map` to turn it into 0 to 100.

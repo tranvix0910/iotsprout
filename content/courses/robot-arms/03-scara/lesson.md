@@ -44,6 +44,14 @@ wrist = 90 − (θ1 + θ2)
 
 so the jaws always close across the world's x axis, whatever the arm angles. Industrial SCARAs call this fourth axis "θ" or "R".
 
+```blocks
+title Arm from above, Z on its own
+row xy:io:"target x, y" -> ik:"IK θ1, θ2, wrist" -> sv:"3 servos" -> arm:plant:"SCARA arm"
+row h:io:"jaw height h"@0 -> st:"steps (80−h)·25" -> drv:"A4988 + T8 screw"
+edge drv -> arm "height"
+note ik "wrist = 90−θ1−θ2"
+```
+
 ## Step 1: Wire the Z driver
 
 The A4988 has its power and its motor connected. Wire its control pins:

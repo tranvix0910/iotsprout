@@ -35,6 +35,16 @@ The robot speeds up by a = F_net / m, where F_net is the drive force minus every
 
 Tyres can only push as hard as friction allows: F_max = μ × N, with N the weight on the driven wheels and μ about 0.6–0.9 for rubber on a floor. Ask for more and the wheel spins.
 
+One Euler step of the robot's motion, repeated every dt:
+
+```blocks
+title From torque to motion
+row pwm:io:"motor torque τ(v)" -> f:"F = τ / r, capped at μN" -> s:sum -> a:"a = F_net / m" -> v:"v += a·dt" -> x:io:"x += v·dt"
+row res:"rolling + slope"@2
+edge res -> s "−"
+back v -> pwm "speed lowers torque"
+```
+
 ## Step 1: The drive force
 
 The robot weighs 1.2 kg and has two 65 mm wheels with 0.08 N·m each at stall (after the gearbox). Fill in `driveForce()`:

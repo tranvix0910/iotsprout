@@ -43,6 +43,15 @@ Nothing glues the cube to the jaws. The jaws squeeze it with a **normal force** 
 
 For the 10 g cube, m·g = 0.098 N, so the jaws need N ≥ 0.06 N each. That sounds easy, but N comes from the servo. The gripper's rack turns the SG90's torque into force: the jaws move 100 mm per servo turn, so F = T·2π / 0.1 m. At its full 0.18 N·m the SG90 squeezes with about 11 N. It only pushes that hard if you command it past the point where the jaws touch the cube: the servo pushes in proportion to how far it is from its target. That is why `CLOSED` is 130°, beyond the 117° at which the jaws touch.
 
+The pick-and-place sequence, each move solved by IK:
+
+```blocks
+title Pick and place
+row above:state:"above cube" -> down:state:"lower" -> grip:state:"close gripper" -> up:state:"lift" -> move:state:"over target" -> drop:state:"lower + open"
+row ik:"base angle + planar IK + wrist down"@1 -> srv:"5 servos"@2
+edge down -> ik "each step"
+```
+
 ## Step 1: Wire the gripper servo
 
 The four arm servos are wired. Wire the gripper's signal:

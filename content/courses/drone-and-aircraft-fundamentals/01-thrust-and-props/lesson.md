@@ -44,6 +44,13 @@ P = T^1.5 / √(2 ρ A)
 
 Real props need about 1.5–2 times this. It shows why bigger props need less power for the same thrust.
 
+From prop speed to whether the drone can hover:
+
+```blocks
+title Prop thrust to hover
+row n:io:"prop speed n" -> t:"T = C_T·ρ·n²·D⁴" -> tot:"× number of rotors" -> tw:"thrust-to-weight" -> hov:io:"hover rpm, hover power"
+```
+
 ## Step 1: Thrust of one prop
 
 Fill in `thrust()`:

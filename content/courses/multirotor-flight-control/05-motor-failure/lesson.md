@@ -50,6 +50,17 @@ score_i = −MIX[i][0] · roll − MIX[i][1] · pitch
 
 and the highest score is the low arm. If the tilt stays past 6° for 100 ms (longer than a gust), that motor is declared dead: it and its opposite are cut, yaw is dropped, the sketch prints `motor 1 failed, landing on four`, and `landNow` makes the height target 0.
 
+The failure detector sits beside the normal attitude loop:
+
+```blocks
+title Motor-out handling
+row imu:"MPU6050" -> pid:"attitude PID" -> mix:"hex mixer" -> esc:"6 ESCs" -> hexa:plant:"hexacopter"
+row det:"detector: tilt toward one arm"@1 -> cut:"cut it and its opposite"@2
+edge imu -> det
+edge cut -> mix
+back hexa -> imu "attitude"
+```
+
 ## Step 1: Fly without detection
 
 Run the start project. It is the same sketch with no failure check. The hexa hovers at 1 m, motor 1 stops at 8 s, the frame tips past 45°, and it falls.

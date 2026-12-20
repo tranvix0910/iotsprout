@@ -46,6 +46,15 @@ To draw a horizontal line, step X only. But a line to (40, 15) mm needs 200 X st
 
 Over 200 X steps, Y steps exactly 75 times, evenly spaced. The pen never leaves the true line by more than half a step: 0.1 mm.
 
+A line in millimetres becomes step pulses on two drivers:
+
+```blocks
+title Plotter line drawing
+row line:io:"line (mm)" -> steps:"× 5 steps/mm" -> bres:"Bresenham: step X, Y or both" -> drv:"2 A4988 (STEP, DIR)" -> pen:plant:"pen on the paper"
+row servo:"pen-lift servo"@3
+edge servo -> pen
+```
+
 ## Step 1: Wire the X driver
 
 The Y driver, both motors and the pen servo are wired. Wire the X driver's control pins:

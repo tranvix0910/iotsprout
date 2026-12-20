@@ -38,6 +38,14 @@ An Arduino pin gives 20 mA. A motor takes amps. A **motor driver** (an H-bridge)
 
 Speed control uses **PWM**: `analogWrite(pin, 128)` switches the full voltage on and off about 490 times a second, on 50% of the time. The motor's inductance and inertia smooth that into roughly half the voltage.
 
+The power chain from the Arduino pin to the wheel:
+
+```blocks
+title Pin, driver, motor, gearbox
+row pin:io:"analogWrite duty" -> drv:"H-bridge (L298N drops ~2 V)" -> mot:"DC motor: τ = k·I" -> gb:"gearbox N:1, η" -> wheel:plant:"wheel: ω/N, τ·N·η"
+back wheel -> mot "back-EMF at speed"
+```
+
 ## Step 1: The motor at half speed
 
 The sketch uses a "130" size motor at 6 V: 9000 rpm no-load, 6 mN·m stall, 2 A stall, 0.15 A no-load. At half speed (4500 rpm):

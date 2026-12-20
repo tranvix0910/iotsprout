@@ -29,6 +29,16 @@ The three eyes sit 40 mm apart across the nose: OUT1 on the left, OUT2 in the mi
 
 At full power the robot drives at about 0.5 m/s. The sketch checks the sensors about every millisecond, but the motors cannot stop the robot at once: reversing the motors brakes it in roughly 0.1 s, during which it travels about half its speed times the time, s = ½·v·t = ½ × 0.5 × 0.1 = 2.5 cm. The eyes are 4 cm ahead of the plate's centre and the border is 2.5 cm wide, so the robot has the border plus a little black to stop in. Turning on the spot instead of backing off does not stop the forward motion first: the nose keeps sliding outward while it turns.
 
+The edge reflex as a small state machine:
+
+```blocks
+title Edge reflex
+row drive:state:"drive forward" -> back:state:"back off" -> turn:state:"turn away from the edge"
+back turn -> drive "done"
+row eyes:io:"3 TCRT5000 (LOW = white)"@0
+edge eyes -> back "edge seen"
+```
+
 ## Step 1: Wire the edge sensor
 
 The motors, the L298N and the sonar are wired already. Connect the edge sensor's outputs to the analog pins, which work as plain digital inputs too:

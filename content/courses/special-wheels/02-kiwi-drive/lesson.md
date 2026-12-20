@@ -43,6 +43,14 @@ Check forward driving, vx = 1, vy = 0, ω = 0:
 
 Wheel 1 at the front stands still and slides sideways; the two rear wheels turn in opposite directions. Sideways, vy = 1, gives 1, −0.5 and −0.5: the front wheel works twice as hard as the rear ones. And ω alone gives the same speed on all three: the robot spins.
 
+Each wheel speed is a dot product with that wheel's rolling direction:
+
+```blocks
+title Kiwi drive kinematics
+row want:io:"vx, vy, ω" -> ik:"v_i = −sin a_i·vx + cos a_i·vy + Rω" -> sc:"scale to PWM" -> mot:"3 N20 motors" -> bot:plant:"round robot"
+note ik "a_i = 0°, 120°, 240°"
+```
+
 ## Step 1: Look at the robot
 
 Open the Robot tab and the Circuit tab. The motor drivers are wired: `drv1` drives wheel 1 (channel A, pins 9, 8, 7) and wheel 2 (channel B, pins 3, 5, 4), `drv2` drives wheel 3 (channel A, pins 10, 12, 13). A positive drive turns each wheel counter-clockwise around the robot, seen from above. So "all three forward" spins the robot to the left, which you can try with `wheel(W1, 150); wheel(W2, 150); wheel(W3, 150);` in `loop()`.

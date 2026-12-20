@@ -55,6 +55,14 @@ With θ2 known, the shoulder points at the target, corrected for the bend. The d
 
 If the target is farther than L1 + L2 = 220 mm, or closer than |L1 − L2| = 20 mm, no triangle exists and cos θ2 comes out above 1 or below −1. The code checks for that and reports "out of reach" instead of sending nonsense to the servos.
 
+From a target point to the servos, and back to check it:
+
+```blocks
+title Two-link arm control
+row tgt:io:"target x, y (mm)" -> ik:"IK: θ1, θ2" -> map:"angle → Servo.write" -> srv:"MG996R + SG90" -> arm:plant:"arm"
+back arm -> ik "FK check of the tip"
+```
+
 ## Step 1: Wire the elbow servo
 
 The shoulder servo is wired: its signal (PWM) goes to D3, and both servos take 5 V and GND from the Uno. Wire the elbow servo's signal:

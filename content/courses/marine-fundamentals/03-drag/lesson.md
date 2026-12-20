@@ -35,6 +35,14 @@ To speed up, a hull must also push the water around it to speed up. The water ac
 
 Power = drag × speed ∝ v³. Twice the speed needs eight times the power. Long-range boats go slowly.
 
+Speed builds until the thrust and the drag balance:
+
+```blocks
+title Thrust against drag
+row thr:io:"thrust T" -> s:sum -> a:"a = F / (m + added mass)" -> v:"speed v" -> out:io:"top speed √(2T / ρ C_d A)"
+back v -> s "drag ½ρ C_d A v²"
+```
+
 ## Step 1: Top speed
 
 Fill in `drag()`:

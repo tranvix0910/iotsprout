@@ -29,6 +29,14 @@ turn = K_p·e + K_d·(e − e_previous)
 
 The proportional term turns toward the line; the derivative term, the change since the last pass, damps the swing so the car does not overshoot. The wheel speeds are base + turn and base − turn.
 
+The race controller is a PD line follower with a speed limit for the bends:
+
+```blocks
+title Line race loop
+row bar:"5-eye bar" -> err:"error e (−2..+2)" -> pd:"Kp·e + Kd·Δe" -> spd:"base − slow-down in bends" -> mot:"wheels: base ± turn" -> car:plant:"car on the track"
+back car -> bar "line position"
+```
+
 ## Step 1: Read the bar
 
 The sketch reads the five eyes every 10 ms:

@@ -36,6 +36,14 @@ Each motor gets throttle plus its sign for each axis:
 
 out_i = throttle + r_i × roll + p_i × pitch + y_i × yaw
 
+The mixer sits between the controller and the four motors:
+
+```blocks
+title X quad mixer
+row cmd:io:"throttle, roll, pitch, yaw" -> mix:"out_i = T + r_i·roll + p_i·pitch + y_i·yaw" -> clip:"clip to motor range" -> esc:"M1..M4" -> quad:plant:"quad frame"
+note clip "saturation loses control authority"
+```
+
 ## Step 1: Hover and roll
 
 At throttle 0.5 and no commands, every motor gets 0.50. A roll command of 0.1 gives the left motors 0.60 and the right ones 0.40.

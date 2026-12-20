@@ -42,6 +42,16 @@ C_D = C_D0 + C_L² / (π e AR)
 
 With the motor off, a plane glides L/D metres forward for every metre it sinks. The best L/D is where induced and parasite drag are equal.
 
+The chain from airspeed to lift, drag and glide:
+
+```blocks
+title Wing forces
+row v:io:"airspeed v, angle α" -> q:"q = ½ρv²" -> cl:"C_L(α), stalls past ~15°" -> lift:"L = q·S·C_L" -> out:io:"stall speed, glide ratio L/D"
+row cd:"C_D = C_D0 + C_L² / (π e AR)"@2 -> drag:"D = q·S·C_D"@3
+edge cl -> cd
+edge drag -> out
+```
+
 ## Step 1: Stall speed
 
 The plane: 1 kg, a 1 m span wing of 0.25 m², C_L,max = 1.2. Its weight is 9.81 N, so v_stall = √(19.62 / (1.225 × 0.25 × 1.2)) = 7.3 m/s.

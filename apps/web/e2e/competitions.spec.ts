@@ -115,7 +115,24 @@ test.describe("leaderboard", () => {
     await signIn(page, "/playground?example=robot-sumo");
     await expect(page.locator('[data-part="uno"]')).toBeVisible({ timeout: 30_000 });
     await page.getByRole("tab", { name: "Sandbox" }).click();
+    const graded = page.waitForResponse(
+      (r) => r.url().endsWith("/api/competitions/sumo") && r.request().method() === "POST",
+      { timeout: 180_000 },
+    );
     await page.getByTestId("submit-run").click();
+    // Grading runs on a worker thread: the server keeps answering the leaderboard meanwhile
+    // (on the request thread each answer would wait for the whole 7–13 s run).
+    let done = false;
+    void graded.then(() => (done = true));
+    let slowest = 0;
+    for (let i = 0; !done; i++) {
+      const t0 = Date.now();
+      expect((await page.request.get("/api/competitions/sumo")).status()).toBe(200);
+      if (i > 0) slowest = Math.max(slowest, Date.now() - t0); // the first one may compile the route
+      await page.waitForTimeout(250);
+    }
+    expect(slowest).toBeLessThan(2000);
+    expect((await graded).status()).toBe(200);
     const result = page.getByTestId("submit-result");
     await expect(result).toHaveAttribute("data-outcome", "accepted", { timeout: 180_000 });
     await expect(result).toContainText("Accepted:");

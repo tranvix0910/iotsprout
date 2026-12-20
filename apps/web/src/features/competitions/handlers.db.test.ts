@@ -116,8 +116,16 @@ describe.skipIf(!url)("competition routes (database)", { timeout: 120_000 }, () 
   it.skipIf(!process.env.COMPILER_URL)(
     "the server re-runs the real sumo starter and ranks its push-out time",
     async () => {
-      const c = {
+      const [{ grade }, { prepareWorld, worldSandbox }] = await Promise.all([
+        import("@iotsprout/grader"),
+        import("@iotsprout/grader/world"),
+      ]);
+      await prepareWorld();
+      const c: h.Ctx = {
         ...serverRunner,
+        // Node cannot load the TypeScript thread entry outside the Next bundle, so grade in
+        // process here; e2e/competitions.spec.ts covers the worker thread.
+        grade: async (p, hex, cp) => grade(p, hex, cp, { sandbox: worldSandbox }),
         db,
         userId: ids.a,
         runs: createRateLimiter({ limit: 5, windowMs: 60_000 }),

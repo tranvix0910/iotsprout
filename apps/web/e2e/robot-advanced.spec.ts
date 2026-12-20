@@ -17,8 +17,8 @@ const CASES: { id: string; example: string; serial: RegExp; id_: string; min: nu
   { id: "A8", example: "robot-lidar-map", serial: /path \d+/, id_: "x", min: -0.5 },
   // Starts mid-way along the bottom straight at x = 0 and follows the lane east.
   { id: "A9", example: "robot-lane-camera", serial: /error/, id_: "x", min: 0.8 },
-  // The leader starts at x = 0 and drives a speed plan east.
-  { id: "A13", example: "robot-platoon", serial: /car 0/, id_: "x", min: 1 },
+  // The leader starts at x = −2.4 and drives a speed plan east.
+  { id: "A13", example: "robot-platoon", serial: /car 0/, id_: "x", min: -1 },
   // Drone 0 takes off and holds about 1 m.
   { id: "D13", example: "drone-swarm", serial: /./, id_: "y", min: 0.6 },
 ];

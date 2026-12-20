@@ -608,8 +608,7 @@ ${
     float ffx = id > 0 ? ${sw.feedforward === false ? "0" : "leadVx"} : 0;
     float ffz = id > 0 ? ${sw.feedforward === false ? "0" : "leadVz"} : 0;
     const float VMAX = id > 0 ? 1.6 : 0.7;`
-    : `    float ex = WP[wp][0] - px, ez = WP[wp][1] - pz;
-    const float ffx = 0, ffz = 0, VMAX = 1;`
+    : `    float ex = WP[wp][0] - px, ez = WP[wp][1] - pz;`
 }
     // Within 40 cm: on to the next one (the last one is held).
     if (sqrt(ex * ex + ez * ez) < 0.4 && wp < NWP - 1) wp++;
@@ -646,14 +645,25 @@ ${
       ix = constrain(ix + ex * dt, -2, 2);
       iz = constrain(iz + ez * dt, -2, 2);
     }
-    // Fly toward the waypoint at no more than VMAX: a speed set point from the distance, then
+${
+  sw
+    ? `    // Fly toward the waypoint at no more than VMAX: a speed set point from the distance, then
     // lean to reach that speed (the outer loop of every GPS flight mode).
     float wantVx = ffx + POS_KP * ex, wantVz = ffz + POS_KP * ez;
     float v = sqrt(wantVx * wantVx + wantVz * wantVz);
     if (v > VMAX) {  // keep the direction, cap the speed
       wantVx *= VMAX / v;
       wantVz *= VMAX / v;
-    }
+    }`
+    : `    // Fly toward the waypoint at no more than 1 m/s: a speed set point from the distance, then
+    // lean to reach that speed (the outer loop of every GPS flight mode).
+    float wantVx = POS_KP * ex, wantVz = POS_KP * ez;
+    float v = sqrt(wantVx * wantVx + wantVz * wantVz);
+    if (v > 1) {  // keep the direction, cap the speed
+      wantVx /= v;
+      wantVz /= v;
+    }`
+}
     wantPitch = -constrain(POS_KD * (wantVx - pvx) + POS_KI * ix, -6, 6);
     wantRoll = constrain(POS_KD * (wantVz - pvz) + POS_KI * iz, -6, 6);
   }

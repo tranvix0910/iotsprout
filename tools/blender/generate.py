@@ -29,6 +29,9 @@ import bmesh
 import bpy
 from mathutils import Matrix, Quaternion, Vector
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import recipes  # noqa: E402  (detailed looks for the most visible parts)
+
 # three.js frame (x right, y up, z towards the viewer) -> Blender frame (x right, y away, z up).
 # The glTF exporter with export_yup=True applies the inverse, so the file is in three.js axes.
 TO_BLENDER = Matrix(((1, 0, 0, 0), (0, 0, -1, 0), (0, 1, 0, 0), (0, 0, 0, 1)))
@@ -481,6 +484,11 @@ def union_boxes(objects, prims):
 
 
 def build_part(part):
+    recipe = recipes.RECIPES.get(part["id"])
+    if recipe:
+        kit = recipes.Kit(sys.modules[__name__], part)
+        recipe(kit, part)
+        return kit.objects
     objects, prims = [], []
     for i, prim in enumerate(part["primitives"]):
         obj = build_primitive(prim, f"{part['id']}_{i}")
@@ -548,6 +556,8 @@ def render_preview(objects, path):
     cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam"))
     scene.collection.objects.link(cam)
     cam.data.lens = 50
+    cam.data.clip_start = size * 0.01
+    cam.data.clip_end = size * 100
     cam.location = centre + Vector((1.1, -1.4, 0.9)) * size * 1.3
     cam.rotation_euler = (centre - cam.location).to_track_quat("-Z", "Y").to_euler()
     scene.camera = cam

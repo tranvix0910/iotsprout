@@ -15,7 +15,7 @@ const URL_ = process.env.COMPILER_URL;
 async function compile(code: string) {
   const res = await fetch(new URL("/compile", URL_), {
     method: "POST",
-    headers: { "content-type": "application/json" },
+    headers: { "content-type": "application/json", connection: "close" },
     body: JSON.stringify({ code, board: "arduino:avr:nano" }),
   });
   const body = (await res.json()) as { ok: boolean; hex?: string; log: string };

@@ -67,6 +67,28 @@ function steerTo(points: [number, number][], duty = 0.6, gain = 1.5): WorldPlugi
   };
 }
 
+/** A test force that holds a robot's chassis at `altitude` m with a PD loop (a flight-controller stand-in). */
+const holdAt = (altitude: number): WorldPlugin => ({
+  name: "hold",
+  beforeStep(w) {
+    const b = w.chassis;
+    let mass = 0;
+    for (const r of w.robotBodies) mass += r.mass();
+    const y = b.translation().y,
+      v = b.linvel().y;
+    b.resetForces(true);
+    b.addForce({ x: 0, y: mass * (9.81 + 40 * (altitude - y) - 12 * v), z: 0 }, true);
+  },
+});
+/** Drives a guest robot at a fixed duty on both wheels. */
+const drive = (duty: number): WorldPlugin => ({
+  name: "drive",
+  beforeStep(w) {
+    w.setInput("left", duty);
+    w.setInput("right", duty);
+  },
+});
+
 describe("world rules", { timeout: 30_000 }, () => {
   it("reachZone: driving into the zone passes, stopping short fails", async () => {
     const world = room({ goals: [{ id: "goal", center: [0.6, 0], radius: 0.1 }] });
@@ -631,8 +653,81 @@ describe("world rules", { timeout: 30_000 }, () => {
     const still = await one({ robot: car, world, rule, ms: 5000 });
     expect(still.passed).toBe(false);
     expect(still.reason).toContain("fell as far back as");
+    // Twice the walker's pace: the car catches it and rides on its heels, inside `max` but under `min`.
+    const close = await one({ robot: car, world, rule, ms: 5000, inputs: both(0.6) });
+    expect(close.passed).toBe(false);
+    const near = Number(/came as close as ([\d.]+) cm/.exec(close.reason)![1]);
+    expect(near).toBeLessThan(20);
     const none = await one({ robot: car, world: room(), rule, ms: 10 });
     expect(none.reason).toContain('no object "walker"');
+  });
+
+  it("platoon: a follower at the right gap passes, one too close or too far behind fails", async () => {
+    // The leader at the spawn, the follower `gap` behind it; both drive at the same duty.
+    const world = (gap: number) => room({ fleet: [{ position: [-gap, 0], heading: 0 }] });
+    const rule = { type: "platoon", min: 0.3, max: 0.8, minDistance: 0.5, minShare: 0.9 };
+    const run = (gap: number, follower = 0.6) =>
+      one({
+        robot: car,
+        world: world(gap),
+        rule,
+        ms: 2500,
+        inputs: both(0.6),
+        guestPlugins: [[drive(follower)]],
+      });
+    const good = await run(0.5);
+    expect(good.passed, good.reason).toBe(true);
+    const tooClose = await run(0.22);
+    expect(tooClose.passed).toBe(false);
+    expect(tooClose.reason).toMatch(/robot 1 was 2\d\.\d cm behind the robot ahead/);
+    const left = await run(0.5, 0);
+    expect(left.passed).toBe(false);
+    expect(left.reason).toContain("behind the robot ahead");
+  });
+
+  it("formation with altitude: both up passes; either robot on the floor fails", async () => {
+    const world = room({ fleet: [{ position: [0, 1], heading: 0 }] });
+    const rule = { type: "formation", offsets: [[0, 1]], tolerance: 0.1, altitude: 0.3 };
+    const run = (lead: boolean, follow: boolean) =>
+      one({
+        robot: car,
+        world,
+        rule,
+        ms: 2500,
+        plugins: lead ? [holdAt(0.5)] : [],
+        guestPlugins: [follow ? [holdAt(0.5)] : []],
+      });
+    const up = await run(true, true);
+    expect(up.passed, up.reason).toBe(true);
+    for (const [lead, follow] of [
+      [false, false],
+      [false, true],
+      [true, false],
+    ] as const) {
+      const r = await run(lead, follow);
+      expect(r.passed, `leader up ${lead}, follower up ${follow}`).toBe(false);
+      expect(r.reason).toContain("at least 0.3 m up");
+    }
+  });
+
+  it("robotsApart: the distance is 3D, so two robots stacked 70 cm apart are 70 cm apart", async () => {
+    // Same floor point; the host held 0.3 m up, the guest (spawned 1 m up) held at 1 m.
+    const world = room({ fleet: [{ position: [0, 0], heading: 0, elevation: 1 }] });
+    const run = (min: number) =>
+      one({
+        robot: car,
+        world,
+        rule: { type: "robotsApart", min, fromMs: 1500 },
+        ms: 2500,
+        plugins: [holdAt(0.3)],
+        guestPlugins: [[holdAt(1)]],
+      });
+    const apart = await run(0.5);
+    expect(apart.passed, apart.reason).toBe(true);
+    expect(apart.reason).toMatch(/never came closer than (6[5-9]|7[0-5])\.\d cm/);
+    const close = await run(0.9);
+    expect(close.passed).toBe(false);
+    expect(close.reason).toMatch(/came within (6[5-9]|7[0-5])\.\d cm/);
   });
 
   it("visitZones: zones in order pass, out of order or missed fails", async () => {

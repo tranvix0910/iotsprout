@@ -56,8 +56,9 @@ const PEN_MS = 5;
 /** A boat tilted past this has capsized. */
 const CAPSIZE_DEG = 75;
 
-type Result = { passed: boolean; reason: string };
-const ok = (reason: string): Result => ({ passed: true, reason });
+type Result = { passed: boolean; reason: string; value?: number };
+const ok = (reason: string, value?: number): Result =>
+  value === undefined ? { passed: true, reason } : { passed: true, reason, value };
 const fail = (reason: string): Result => ({ passed: false, reason });
 const s = (ms: number) => `${(ms / 1000).toFixed(2)} s`;
 const cm = (m: number) => `${(m * 100).toFixed(1)} cm`;
@@ -113,6 +114,23 @@ function zoneProbe(
     },
     result: () => (goal ? check(first, inside) : fail(`The sandbox has no goal zone "${zone}".`)),
   };
+}
+
+type P3 = { x: number; y: number; z: number };
+
+/** Whether the chassis moving from `a` to `b` went through gate `g`'s opening (either way). */
+function crosses(g: World["spec"]["gates"][number], a: P3, b: P3): boolean {
+  const h = (g.heading * Math.PI) / 180;
+  const along = (p: P3) => (p.x - g.center[0]) * Math.cos(h) - (p.z - g.center[1]) * Math.sin(h);
+  const a0 = along(a),
+    a1 = along(b);
+  if (a0 === a1 || Math.sign(a0) === Math.sign(a1)) return false;
+  const f = a0 / (a0 - a1);
+  const x = a.x + f * (b.x - a.x),
+    y = a.y + f * (b.y - a.y),
+    z = a.z + f * (b.z - a.z);
+  const side = (x - g.center[0]) * Math.sin(h) + (z - g.center[1]) * Math.cos(h);
+  return Math.abs(side) <= g.width / 2 && y >= g.elevation && y <= g.elevation + g.height;
 }
 
 function probeFor(rule: WorldRule, w: World): Probe {
@@ -349,21 +367,8 @@ function probeFor(rule: WorldRule, w: World): Probe {
         step(w) {
           const c = chassis(w);
           if (prev)
-            for (const g of gates) {
-              const h = (g.heading * Math.PI) / 180;
-              const along = (p: { x: number; z: number }) =>
-                (p.x - g.center[0]) * Math.cos(h) - (p.z - g.center[1]) * Math.sin(h);
-              const a0 = along(prev),
-                a1 = along(c);
-              if (a0 === a1 || Math.sign(a0) === Math.sign(a1)) continue;
-              const f = a0 / (a0 - a1);
-              const x = prev.x + f * (c.x - prev.x),
-                y = prev.y + f * (c.y - prev.y),
-                z = prev.z + f * (c.z - prev.z);
-              const side = (x - g.center[0]) * Math.sin(h) + (z - g.center[1]) * Math.cos(h);
-              if (Math.abs(side) <= g.width / 2 && y >= g.elevation && y <= g.elevation + g.height)
-                if (passed.at(-1) !== g.id) passed.push(g.id);
-            }
+            for (const g of gates)
+              if (crosses(g, prev, c) && passed.at(-1) !== g.id) passed.push(g.id);
           prev = c;
         },
         result() {
@@ -724,6 +729,116 @@ function probeFor(rule: WorldRule, w: World): Probe {
             : fail(
                 `Only ${pct(share)} of the time had ${rule.minWheels} wheels down (needs ${pct(rule.minShare)}); at ${s(fewestAt)} just ${fewest} touched the ground.`,
               );
+        },
+      };
+    }
+
+    case "pushOut": {
+      const goal = w.spec.goals.find((g) => g.id === rule.zone);
+      const body = w.bodies.get(rule.object);
+      let outAt: number | undefined;
+      let robotOutAt: number | undefined;
+      return {
+        step(w) {
+          if (!goal || !body || outAt !== undefined || w.steps % SAMPLE_MS) return;
+          const c = chassis(w);
+          if (robotOutAt === undefined && !inGoal(goal, c.x, c.z)) robotOutAt = w.steps;
+          const t = body.translation();
+          if (!inGoal(goal, t.x, t.z)) outAt = w.steps;
+        },
+        result() {
+          if (!goal) return fail(`The sandbox has no goal zone "${rule.zone}".`);
+          if (!body) return fail(`The sandbox has no object "${rule.object}".`);
+          if (robotOutAt !== undefined && (outAt === undefined || robotOutAt <= outAt))
+            return fail(`The robot left "${rule.zone}" itself at ${s(robotOutAt)}.`);
+          if (outAt === undefined) return fail(`"${rule.object}" stayed inside "${rule.zone}".`);
+          if (rule.maxMs !== undefined && outAt > rule.maxMs)
+            return fail(
+              `"${rule.object}" went out at ${s(outAt)}, later than ${s(rule.maxMs)}. Find it sooner and push harder.`,
+            );
+          return ok(`"${rule.object}" was pushed out of "${rule.zone}" at ${s(outAt)}.`, outAt);
+        },
+      };
+    }
+
+    case "stayInZone": {
+      const goal = w.spec.goals.find((g) => g.id === rule.zone);
+      let left: { t: number; x: number; z: number } | undefined;
+      return {
+        step(w) {
+          if (!goal || left || w.steps % SAMPLE_MS || w.steps < (rule.fromMs ?? 0)) return;
+          const c = chassis(w);
+          if (!inGoal(goal, c.x, c.z)) left = { t: w.steps, x: c.x, z: c.z };
+        },
+        result: () =>
+          !goal
+            ? fail(`The sandbox has no goal zone "${rule.zone}".`)
+            : left
+              ? fail(
+                  `The robot left "${rule.zone}" at ${s(left.t)} (at x ${left.x.toFixed(2)} m, z ${left.z.toFixed(2)} m). Check the edge sensors.`,
+                )
+              : ok(`The robot stayed inside "${rule.zone}".`),
+      };
+    }
+
+    case "lapTime": {
+      // Gates are checked every step (a fast robot crosses a 2 cm line in a few ms); zones
+      // every SAMPLE_MS like the other zone rules.
+      const start = rule.start ? w.spec.gates.find((g) => g.id === rule.start) : undefined;
+      const gates = rule.gates.map((id) => w.spec.gates.find((g) => g.id === id));
+      const zones = rule.zones.map((id) => w.spec.goals.find((g) => g.id === id));
+      const finish = w.spec.goals.find((g) => g.id === rule.finish);
+      let startedAt: number | undefined = rule.start ? undefined : 0;
+      let gate = 0,
+        zone = 0;
+      let finishedAt: number | undefined;
+      let offLine: { t: number; d: number } | undefined;
+      let prev: { x: number; y: number; z: number } | undefined;
+      return {
+        step(w) {
+          if (finishedAt !== undefined) return;
+          const c = chassis(w);
+          if (prev) {
+            if (startedAt === undefined && start && crosses(start, prev, c)) startedAt = w.steps;
+            else if (startedAt !== undefined && gates[gate] && crosses(gates[gate]!, prev, c))
+              gate++;
+          }
+          prev = c;
+          if (startedAt === undefined || w.steps % SAMPLE_MS) return;
+          if (rule.maxOffLine !== undefined && !offLine) {
+            const d = distanceToLine(w.spec, c.x, c.z);
+            if (d > rule.maxOffLine) offLine = { t: w.steps, d };
+          }
+          if (zones[zone] && inGoal(zones[zone]!, c.x, c.z)) zone++;
+          if (gate === gates.length && zone === zones.length && finish && inGoal(finish, c.x, c.z))
+            finishedAt = w.steps;
+        },
+        result() {
+          const missing =
+            (rule.start && !start && rule.start) ||
+            rule.gates.find((_, i) => !gates[i]) ||
+            rule.zones.find((_, i) => !zones[i]) ||
+            (!finish && rule.finish);
+          if (missing) return fail(`The sandbox has no gate or zone "${missing}".`);
+          if (startedAt === undefined)
+            return fail(`The robot never crossed the start "${rule.start}".`);
+          if (finishedAt === undefined) {
+            const next =
+              gate < gates.length
+                ? `gate "${rule.gates[gate]}"`
+                : zone < zones.length
+                  ? `zone "${rule.zones[zone]}"`
+                  : `the finish "${rule.finish}"`;
+            return fail(`The robot did not finish: it never reached ${next}.`);
+          }
+          if (offLine)
+            return fail(
+              `The robot left the line by ${cm(offLine.d)} at ${s(offLine.t)} (at most ${cm(rule.maxOffLine!)} allowed): the lap must follow the line.`,
+            );
+          const time = finishedAt - startedAt;
+          if (rule.maxMs !== undefined && time > rule.maxMs)
+            return fail(`The run took ${s(time)}, longer than ${s(rule.maxMs)}.`);
+          return ok(`Finished in ${s(time)}.`, time);
         },
       };
     }

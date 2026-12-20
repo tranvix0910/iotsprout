@@ -1,0 +1,26 @@
+{
+  "runMs": 10,
+  "rules": [
+    {
+      "type": "partConnected",
+      "part": "edge1",
+      "pin": "OUT1",
+      "toNet": "uno:A0",
+      "label": "The left edge eye's OUT1 goes to A0"
+    },
+    {
+      "type": "partConnected",
+      "part": "edge1",
+      "pin": "OUT2",
+      "toNet": "uno:A1",
+      "label": "The centre edge eye's OUT2 goes to A1"
+    },
+    {
+      "type": "partConnected",
+      "part": "edge1",
+      "pin": "OUT3",
+      "toNet": "uno:A2",
+      "label": "The right edge eye's OUT3 goes to A2"
+    }
+  ]
+}

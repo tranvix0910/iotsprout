@@ -52,6 +52,7 @@ export * from "./forces/battery";
 export * from "./forces/bldc";
 export * from "./forces/rotor";
 export * from "./forces/wind";
+export * from "./forces/opponent";
 export { buildRotors, flightPlugin, type RotorState } from "./flight";
 export * from "./forces/envelope";
 export { conveyorPlugin, type BeltSpeeds } from "./forces/conveyor";

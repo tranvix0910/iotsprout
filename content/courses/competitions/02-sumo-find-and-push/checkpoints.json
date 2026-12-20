@@ -1,0 +1,17 @@
+{
+  "runMs": 20000,
+  "inputs": [],
+  "rules": [
+    {
+      "label": "The opponent is pushed out",
+      "type": "pushOut",
+      "object": "opponent",
+      "zone": "ring"
+    },
+    {
+      "label": "Your robot stays in the ring",
+      "type": "stayInZone",
+      "zone": "ring"
+    }
+  ]
+}

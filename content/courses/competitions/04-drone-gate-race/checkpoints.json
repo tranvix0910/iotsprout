@@ -1,0 +1,18 @@
+{
+  "runMs": 40000,
+  "inputs": [],
+  "rules": [
+    {
+      "label": "Through the three gates to the pad",
+      "type": "lapTime",
+      "gates": ["g1", "g2", "g3"],
+      "zones": [],
+      "finish": "pad"
+    },
+    {
+      "label": "No gate touched",
+      "type": "noCollision",
+      "movables": false
+    }
+  ]
+}

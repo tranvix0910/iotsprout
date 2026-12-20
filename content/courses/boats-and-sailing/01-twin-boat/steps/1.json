@@ -1,0 +1,19 @@
+{
+  "runMs": 10,
+  "rules": [
+    {
+      "type": "partConnected",
+      "part": "l298n1",
+      "pin": "ENA",
+      "toNet": "uno:9",
+      "label": "ENA goes to D9"
+    },
+    {
+      "type": "partConnected",
+      "part": "l298n1",
+      "pin": "ENB",
+      "toNet": "uno:3",
+      "label": "ENB goes to D3"
+    }
+  ]
+}

@@ -49,6 +49,12 @@ const common = {
    * a primitive massless (an air-filled envelope, a decal).
    */
   weight: finite.min(0).max(1000).default(1),
+  /**
+   * Share of the primitive's volume that pushes water away when submerged (the world's
+   * buoyancy model): 1 for a sealed hull or a solid, less for a flooded frame or a thruster
+   * whose motor is open to the water, 0 for parts that do not count.
+   */
+  displace: finite.min(0).max(1).default(1),
 };
 
 export const primitive = z.discriminatedUnion("shape", [

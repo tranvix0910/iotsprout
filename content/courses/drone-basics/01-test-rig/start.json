@@ -249,6 +249,7 @@
             "color": "#888888",
             "collide": true,
             "weight": 1,
+            "displace": 1,
             "mass": 0.005
           }
         ],

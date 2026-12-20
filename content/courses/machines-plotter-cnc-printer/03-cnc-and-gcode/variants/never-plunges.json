@@ -371,6 +371,7 @@
               "color": "#b8bec6",
               "collide": true,
               "weight": 1,
+              "displace": 1,
               "mass": 0.14256000000000002
             },
             {
@@ -381,6 +382,7 @@
               "color": "#b8bec6",
               "collide": true,
               "weight": 1,
+              "displace": 1,
               "mass": 0.14256000000000002
             },
             {
@@ -391,6 +393,7 @@
               "color": "#b8bec6",
               "collide": true,
               "weight": 1,
+              "displace": 1,
               "mass": 0.10368000000000001
             },
             {
@@ -401,6 +404,7 @@
               "color": "#b8bec6",
               "collide": true,
               "weight": 1,
+              "displace": 1,
               "mass": 0.10368000000000001
             }
           ],
@@ -426,6 +430,7 @@
               "color": "#b8bec6",
               "collide": true,
               "weight": 1,
+              "displace": 1,
               "mass": 0.04536
             },
             {
@@ -436,6 +441,7 @@
               "color": "#b8bec6",
               "collide": true,
               "weight": 1,
+              "displace": 1,
               "mass": 0.04536
             }
           ],
@@ -470,6 +476,7 @@
               "color": "#b8bec6",
               "collide": true,
               "weight": 1,
+              "displace": 1,
               "mass": 0.029160000000000002
             }
           ],

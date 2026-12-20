@@ -351,6 +351,8 @@ walkthrough, common mistakes, exercises, checkpoints, and "going further".
 | Puzzle and game robots         | R13                                       | F    |
 | Special robots                 | X1–X6                                     | F    |
 
+Built as two courses (T15.23, T15.24): "Boats and sailing" (S1–S4) and "Underwater robots" (S5, S6).
+
 ## 8. Task list
 
 Sizes: S ≤ half a day, M ≈ 1–2 days, L ≈ 3–5 days (one developer). `[review]` = a person must check.

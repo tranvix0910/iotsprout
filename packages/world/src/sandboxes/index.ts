@@ -11,6 +11,8 @@ import {
   warehouse,
 } from "./wheeled";
 import { followTrack, gpsPark, marsTerrain, odometryFloor } from "./navigation";
+export { LAKE_BUOYS, diveTank, fishTank, lake, pool, sailingLake } from "./water";
+import { diveTank, fishTank, lake, pool, sailingLake } from "./water";
 import type { WorldSpecInput } from "../worldSpec";
 
 export { lineTrack } from "./lineTrack";
@@ -49,4 +51,9 @@ export const SANDBOXES: Record<string, () => WorldSpecInput> = {
   corridor,
   "living-room": livingRoom,
   warehouse,
+  pool,
+  lake,
+  "sailing-lake": sailingLake,
+  "dive-tank": diveTank,
+  "fish-tank": fishTank,
 };

@@ -1,0 +1,323 @@
+{
+  "about": "The sheet is let all the way out: the sail swings out like a flag and the boat cannot sail close to the wind.",
+  "expect": "fail",
+  "failing": ["It reaches the windward buoy, 12 m upwind, within 30 s"],
+  "reasonIncludes": [],
+  "warnings": [],
+  "project": {
+    "version": 1,
+    "board": "arduino-uno",
+    "parts": [
+      {
+        "id": "uno",
+        "type": "arduino-uno",
+        "x": 0,
+        "y": 200,
+        "rotation": 0,
+        "props": {}
+      },
+      {
+        "id": "rudder",
+        "type": "servo",
+        "x": 240,
+        "y": 0,
+        "rotation": 0,
+        "props": {}
+      },
+      {
+        "id": "winch",
+        "type": "servo",
+        "x": 420,
+        "y": 0,
+        "rotation": 0,
+        "props": {}
+      },
+      {
+        "id": "wind1",
+        "type": "wind-sensor",
+        "x": 440,
+        "y": 160,
+        "rotation": 0,
+        "props": {}
+      }
+    ],
+    "wires": [
+      {
+        "id": "w1",
+        "from": {
+          "part": "rudder",
+          "pin": "PWM"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "10"
+        },
+        "color": "green",
+        "points": []
+      },
+      {
+        "id": "w2",
+        "from": {
+          "part": "rudder",
+          "pin": "V+"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "5V"
+        },
+        "color": "red",
+        "points": []
+      },
+      {
+        "id": "w3",
+        "from": {
+          "part": "rudder",
+          "pin": "GND"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "GND.2"
+        },
+        "color": "black",
+        "points": []
+      },
+      {
+        "id": "w4",
+        "from": {
+          "part": "winch",
+          "pin": "PWM"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "11"
+        },
+        "color": "green",
+        "points": []
+      },
+      {
+        "id": "w5",
+        "from": {
+          "part": "winch",
+          "pin": "V+"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "5V"
+        },
+        "color": "red",
+        "points": []
+      },
+      {
+        "id": "w6",
+        "from": {
+          "part": "winch",
+          "pin": "GND"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "GND.2"
+        },
+        "color": "black",
+        "points": []
+      },
+      {
+        "id": "w7",
+        "from": {
+          "part": "wind1",
+          "pin": "VANE"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "A0"
+        },
+        "color": "blue",
+        "points": []
+      },
+      {
+        "id": "w8",
+        "from": {
+          "part": "wind1",
+          "pin": "SPEED"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "2"
+        },
+        "color": "yellow",
+        "points": []
+      },
+      {
+        "id": "w9",
+        "from": {
+          "part": "wind1",
+          "pin": "GND"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "GND.1"
+        },
+        "color": "black",
+        "points": []
+      }
+    ],
+    "code": "// Sailboat: reach a buoy straight upwind by tacking (zig-zagging) with the wind 45 degrees off the bow.\n#include <Servo.h>\n\nServo rudder, winch;\n\n// Wind vane on A0: each of its 16 positions reads a different voltage (10 kOhm pull-up).\nconst int VANE_COUNTS[16] = {785, 406, 461, 84, 93, 66, 184, 126,\n                             287, 244, 630, 599, 944, 827, 886, 702};\n\n// Where the wind comes from, degrees from the bow: positive on the right, negative on the left.\nfloat windAngle() {\n  int raw = analogRead(A0);\n  int best = 0;\n  for (int i = 1; i < 16; i++)\n    if (abs(raw - VANE_COUNTS[i]) < abs(raw - VANE_COUNTS[best])) best = i;\n  float a = best * 22.5;\n  return a > 180 ? a - 360 : a;\n}\n\nconst float OFF_WIND = 45;          // how close to the wind the boat sails\nconst unsigned long TACK_MS = 5000;  // time on each tack\nint side = 1;                         // +1: wind on the right, -1: on the left\nunsigned long tackedAt = 0;\n\nvoid setup() {\n  rudder.attach(10);\n  winch.attach(11);\n  winch.write(180);    // sheet in: close-hauled\n  rudder.write(90);\n  delay(200);\n  side = windAngle() >= 0 ? 1 : -1;  // keep the wind on the side it is now\n}\n\nvoid loop() {\n  if (millis() - tackedAt > TACK_MS) {  // tack: put the wind on the other side\n    side = -side;\n    tackedAt = millis();\n  }\n  // Too close to the wind: bear away. Too far off: head up. More than 90 turns right.\n  float error = windAngle() - side * OFF_WIND;\n  rudder.write(constrain(90 + 0.8 * error, 55, 125));\n  delay(20);\n}\n",
+    "robot": {
+      "version": 2,
+      "name": "Sailboat",
+      "bodies": [
+        {
+          "id": "hull",
+          "at": [0, 0, 0],
+          "parts": [
+            {
+              "id": "shell",
+              "part": "hull-sail-650",
+              "at": [0, 0, 0],
+              "rot": [0, 0, 0]
+            },
+            {
+              "id": "keel",
+              "part": "keel-bulb",
+              "at": [0, -0.03, 0],
+              "rot": [0, 0, 0]
+            },
+            {
+              "id": "uno",
+              "part": "board-uno",
+              "at": [-0.05, 0.03, 0],
+              "rot": [0, 0, 0]
+            },
+            {
+              "id": "pack",
+              "part": "battery-aa-4",
+              "at": [0.02, 0.04, 0],
+              "rot": [0, 0, 0]
+            },
+            {
+              "id": "winchServo",
+              "part": "servo-sail-winch",
+              "at": [-0.13, 0.04, 0],
+              "rot": [0, 0, 0],
+              "link": {
+                "motor": "winch"
+              }
+            },
+            {
+              "id": "rudderServo",
+              "part": "servo-sg90",
+              "at": [-0.26, 0.04, 0],
+              "rot": [180, 0, 0],
+              "link": {
+                "motor": "rudder"
+              }
+            },
+            {
+              "id": "windMount",
+              "part": "sensor-wind",
+              "at": [0.2, 0.07, 0],
+              "rot": [0, 0, 0]
+            }
+          ],
+          "custom": []
+        },
+        {
+          "id": "rig",
+          "at": [0.07, 0.03, 0],
+          "parts": [
+            {
+              "id": "sail",
+              "part": "sail-rig",
+              "at": [0, 0, 0],
+              "rot": [0, 0, 0]
+            }
+          ],
+          "custom": []
+        },
+        {
+          "id": "rudderBlade",
+          "at": [-0.28, -0.03, 0],
+          "parts": [
+            {
+              "id": "blade",
+              "part": "rudder-boat",
+              "at": [0, 0, 0],
+              "rot": [0, 0, 0]
+            }
+          ],
+          "custom": []
+        }
+      ],
+      "joints": [
+        {
+          "id": "boom",
+          "type": "revolute",
+          "parent": "hull",
+          "child": "rig",
+          "anchor": [0.07, 0.03, 0],
+          "axis": [0, 1, 0],
+          "sheet": {
+            "winch": "winchServo",
+            "input": "winch",
+            "maxDeg": 85
+          }
+        },
+        {
+          "id": "rudder",
+          "type": "revolute",
+          "parent": "hull",
+          "child": "rudderBlade",
+          "anchor": [-0.28, -0.03, 0],
+          "axis": [0, 1, 0],
+          "limits": [-35, 35],
+          "drive": {
+            "motor": "rudderServo",
+            "input": "rudder"
+          }
+        }
+      ],
+      "sensors": [
+        {
+          "part": "wind1",
+          "kind": "wind",
+          "position": [0.2, 0.07, 0],
+          "yaw": 0,
+          "pitch": 0,
+          "noise": 1
+        }
+      ],
+      "battery": {
+        "part": "pack"
+      }
+    },
+    "world": {
+      "version": 1,
+      "name": "Sailing lake",
+      "floor": {
+        "kind": "flat",
+        "size": [30, 30],
+        "color": "#5d6d5b"
+      },
+      "water": {
+        "level": 1,
+        "current": [0, 0]
+      },
+      "wind": {
+        "velocity": [0, 0, 4],
+        "gust": 0
+      },
+      "spawn": {
+        "position": [0, 6],
+        "heading": 135,
+        "elevation": 0.92
+      },
+      "goals": [
+        {
+          "id": "windward",
+          "center": [0, -6],
+          "radius": 2.5,
+          "color": "#dc2626"
+        }
+      ]
+    }
+  }
+}

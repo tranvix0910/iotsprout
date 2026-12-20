@@ -1,0 +1,34 @@
+{
+  "runMs": 6000,
+  "world": "pool",
+  "rules": [
+    {
+      "type": "partConnected",
+      "part": "l298n1",
+      "pin": "ENA",
+      "toNet": "uno:9",
+      "label": "ENA goes to D9"
+    },
+    {
+      "type": "partConnected",
+      "part": "l298n1",
+      "pin": "ENB",
+      "toNet": "uno:3",
+      "label": "ENB goes to D3"
+    },
+    {
+      "type": "stayAfloat",
+      "label": "The boat stays afloat and upright"
+    },
+    {
+      "type": "withinTime",
+      "zone": "finish",
+      "maxMs": 3500,
+      "label": "It reaches the finish buoy within 3.5 s"
+    },
+    {
+      "type": "noCollision",
+      "label": "It stops before the far wall"
+    }
+  ]
+}

@@ -224,11 +224,17 @@ export const worldSpec = z.object({
   signals: z.array(signal).max(64).default([]),
   sheets: z.array(sheet).max(16).default([]),
   tags: z.array(floorTag).max(256).default([]),
-  /** Where the robot starts: [x, z] on the floor and a heading. */
-  spawn: z.object({ position: point2, heading: finite }).default({ position: [0, 0], heading: 0 }),
   /**
-   * Placeholder for boats (T15.23): the water surface height and its current, over the whole
-   * floor or over `area` ([x, z] corners of a rectangle).
+   * Where the robot starts: [x, z] on the floor and a heading. `elevation` lifts the robot's
+   * lowest point that far above the floor (a boat put in at the waterline), default 0.
+   */
+  spawn: z
+    .object({ position: point2, heading: finite, elevation: finite.min(0).max(100).optional() })
+    .default({ position: [0, 0], heading: 0 }),
+  /**
+   * Water (T15.23, T15.24): the surface height above the floor, its current (m/s along x and
+   * z), over the whole floor or over `area` ([x, z] corners of a rectangle). Robots in it get
+   * buoyancy, water drag, thruster, foil and fin forces (marine.ts).
    */
   water: z
     .object({
@@ -239,7 +245,8 @@ export const worldSpec = z.object({
     .optional(),
   /**
    * Steady wind (m/s, world frame) plus seeded gusts with standard deviation `gust` m/s per
-   * horizontal axis (forces/wind.ts). Pushes robots that fly (rotor drag and body drag).
+   * horizontal axis (forces/wind.ts). Sails feel it (marine.ts), and so do robots that fly
+   * (rotor drag and body drag).
    */
   wind: z.object({ velocity: vec3, gust: finite.min(0).max(50).default(0) }).optional(),
   /**

@@ -231,6 +231,15 @@ export const jointSpec = z.object({
    * in µs, for example) goes above `above`. A delivery drone's parcel hangs on one.
    */
   release: z.object({ input: id, above: finite }).optional(),
+  /**
+   * A sail sheet on an undriven revolute joint (a boom on its mast): the winch servo `winch`
+   * (a part instance with servo data), commanded by input `input` (default the joint id), lets
+   * the boom swing out to at most `maxDeg` either side. The wind sets where it sits inside
+   * that range, as a rope can pull but not push (packages/world marine.ts).
+   */
+  sheet: z
+    .object({ winch: id, input: id.optional(), maxDeg: finite.min(1).max(180).default(85) })
+    .optional(),
 });
 export type JointSpec = z.output<typeof jointSpec>;
 
@@ -451,6 +460,22 @@ export const robotSpec = z
           code: "custom",
           path: ["belts", i, "drive", "motor"],
           message: `"${m}" is not a DC motor part`,
+        });
+    });
+    r.joints.forEach((j, i) => {
+      if (!j.sheet) return;
+      const def = MECH_PARTS[parts.get(j.sheet.winch) ?? ""];
+      if (j.type !== "revolute" || j.drive)
+        ctx.addIssue({
+          code: "custom",
+          path: ["joints", i, "sheet"],
+          message: "A sheet needs an undriven revolute joint",
+        });
+      if (!def?.servo)
+        ctx.addIssue({
+          code: "custom",
+          path: ["joints", i, "sheet", "winch"],
+          message: `"${j.sheet.winch}" is not a servo or winch part`,
         });
     });
     r.sensors.forEach((m, i) => {

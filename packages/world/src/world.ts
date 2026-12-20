@@ -33,6 +33,7 @@ import { ackermannAngle } from "./forces/steering";
 import { servoPlugin, stepperPlugin } from "./forces/joints";
 import { buildRotors, flightPlugin, type RotorState } from "./flight";
 import { envelopePlugin, type EnvelopeState } from "./forces/envelope";
+import { marinePlugin, sheetPlugin } from "./marine";
 import { conveyorPlugin } from "./forces/conveyor";
 import { launcherPlugin } from "./forces/launcher";
 import { toolPlugin, type ToolMarks } from "./forces/tools";
@@ -205,6 +206,7 @@ export class World {
     if (this.tires.length) this.addPlugin(tirePlugin);
     if (this.struts.length) this.addPlugin(suspensionPlugin(this.struts));
     for (const p of built.plugins) this.addPlugin(p);
+    if (this.spec.water) this.addPlugin(marinePlugin());
     if (this.robotSpec.belts.length)
       this.addPlugin(conveyorPlugin(this.robotSpec.belts, this.beltSpeeds));
     for (const l of this.robotSpec.launchers) this.addPlugin(launcherPlugin(l));
@@ -518,7 +520,8 @@ export class World {
     if (!Number.isFinite(lowest)) lowest = 0;
     const rot = yaw(this.spec.spawn.heading);
     const [px, pz] = this.spec.spawn.position;
-    const origin = { x: px, y: this.floorHeight(px, pz) - lowest, z: pz };
+    const lift = this.spec.spawn.elevation ?? 0;
+    const origin = { x: px, y: this.floorHeight(px, pz) + lift - lowest, z: pz };
 
     const wheelBodies = new Set(
       placed.filter((p) => p.def.wheel && p.def.wheel.kind !== "caster").map((p) => p.body),
@@ -684,6 +687,10 @@ export class World {
           extension: 0,
         });
       this.joints.set(j.id, joint);
+      const sheet = j.sheet;
+      const winch = sheet && parts.get(sheet.winch)?.servo;
+      if (sheet && winch && j.type === "revolute")
+        plugins.push(sheetPlugin(j.id, sheet.input ?? j.id, winch, sheet.maxDeg));
       const params = drive?.params ?? def?.motor;
       if (j.type === "revolute")
         this.shafts.set(j.id, {

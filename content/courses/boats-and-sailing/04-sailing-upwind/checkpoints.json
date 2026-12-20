@@ -1,0 +1,37 @@
+{
+  "runMs": 30000,
+  "world": "sailing-lake",
+  "rules": [
+    {
+      "type": "partConnected",
+      "part": "wind1",
+      "pin": "VANE",
+      "toNet": "uno:A0",
+      "label": "The wind vane goes to A0"
+    },
+    {
+      "type": "partConnected",
+      "part": "rudder",
+      "pin": "PWM",
+      "toNet": "uno:10",
+      "label": "The rudder servo signal goes to D10"
+    },
+    {
+      "type": "partConnected",
+      "part": "winch",
+      "pin": "PWM",
+      "toNet": "uno:11",
+      "label": "The sail winch signal goes to D11"
+    },
+    {
+      "type": "stayAfloat",
+      "label": "The boat stays afloat and does not capsize"
+    },
+    {
+      "type": "withinTime",
+      "zone": "windward",
+      "maxMs": 30000,
+      "label": "It reaches the windward buoy, 12 m upwind, within 30 s"
+    }
+  ]
+}

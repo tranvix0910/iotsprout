@@ -1,0 +1,377 @@
+{
+  "version": 1,
+  "board": "arduino-uno",
+  "parts": [
+    {
+      "id": "uno",
+      "type": "arduino-uno",
+      "x": 0,
+      "y": 200,
+      "rotation": 0,
+      "props": {}
+    },
+    {
+      "id": "l298n1",
+      "type": "l298n",
+      "x": 230,
+      "y": 0,
+      "rotation": 0,
+      "props": {
+        "enaJumper": false,
+        "enbJumper": false
+      }
+    },
+    {
+      "id": "sonar1",
+      "type": "hc-sr04",
+      "x": 440,
+      "y": 40,
+      "rotation": 0,
+      "props": {}
+    }
+  ],
+  "wires": [
+    {
+      "id": "w1",
+      "from": {
+        "part": "l298n1",
+        "pin": "ENA"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "9"
+      },
+      "color": "green",
+      "points": []
+    },
+    {
+      "id": "w2",
+      "from": {
+        "part": "l298n1",
+        "pin": "IN1"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "8"
+      },
+      "color": "blue",
+      "points": []
+    },
+    {
+      "id": "w3",
+      "from": {
+        "part": "l298n1",
+        "pin": "IN2"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "7"
+      },
+      "color": "orange",
+      "points": []
+    },
+    {
+      "id": "w4",
+      "from": {
+        "part": "l298n1",
+        "pin": "IN3"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "5"
+      },
+      "color": "yellow",
+      "points": []
+    },
+    {
+      "id": "w5",
+      "from": {
+        "part": "l298n1",
+        "pin": "IN4"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "4"
+      },
+      "color": "white",
+      "points": []
+    },
+    {
+      "id": "w6",
+      "from": {
+        "part": "l298n1",
+        "pin": "ENB"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "3"
+      },
+      "color": "purple",
+      "points": []
+    },
+    {
+      "id": "w7",
+      "from": {
+        "part": "l298n1",
+        "pin": "12V"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "VIN"
+      },
+      "color": "red",
+      "points": []
+    },
+    {
+      "id": "w8",
+      "from": {
+        "part": "l298n1",
+        "pin": "GND"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "GND.2"
+      },
+      "color": "black",
+      "points": []
+    },
+    {
+      "id": "w9",
+      "from": {
+        "part": "sonar1",
+        "pin": "VCC"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "5V"
+      },
+      "color": "red",
+      "points": []
+    },
+    {
+      "id": "w10",
+      "from": {
+        "part": "sonar1",
+        "pin": "TRIG"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "11"
+      },
+      "color": "green",
+      "points": []
+    },
+    {
+      "id": "w11",
+      "from": {
+        "part": "sonar1",
+        "pin": "ECHO"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "12"
+      },
+      "color": "blue",
+      "points": []
+    },
+    {
+      "id": "w12",
+      "from": {
+        "part": "sonar1",
+        "pin": "GND"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "GND.1"
+      },
+      "color": "black",
+      "points": []
+    }
+  ],
+  "code": "// Platoon: one sketch on every car. Car 0 leads; car n follows car n - 1.\n// The leader publishes the duty it drives at on \"platoon/<id>/duty\" every 50 ms. A follower\n// drives at the duty of the car ahead (feedforward: it knows what the car ahead is doing\n// before the gap changes) plus a correction from its own front sonar (feedback: it fixes\n// whatever the feedforward got wrong). Each car repeats the duty it drives at for the next.\n#include <EEPROM.h>\n#include <IoTSproutMQTT.h>\nconst int ENA = 9, IN1 = 8, IN2 = 7, IN3 = 5, IN4 = 4, ENB = 3;\n\n// Speeds -255..255 for each side; a negative speed turns that side backward.\nvoid drive(int left, int right) {\n  left = constrain(left, -255, 255);\n  right = constrain(right, -255, 255);\n  digitalWrite(IN1, left >= 0 ? HIGH : LOW);\n  digitalWrite(IN2, left >= 0 ? LOW : HIGH);\n  digitalWrite(IN3, right >= 0 ? HIGH : LOW);\n  digitalWrite(IN4, right >= 0 ? LOW : HIGH);\n  analogWrite(ENA, abs(left));\n  analogWrite(ENB, abs(right));\n}\n\nvoid driverPins() {\n  int outs[] = {ENA, IN1, IN2, IN3, IN4, ENB};\n  for (int p : outs) pinMode(p, OUTPUT);\n}\n\nconst int TRIG = 11, ECHO = 12;\nconst int GAP_CM = 20;      // gap to hold to the car in front, by its sonar\nconst float KP = 4;        // duty per cm of gap error\nIoTSproutMQTT mqtt;\nint id;                      // this car's place: 0 leads\nint aheadDuty = 0;           // the car in front's duty, from MQTT\nchar myTopic[24], aheadTopic[24];\n\nlong sonarCm() {\n  digitalWrite(TRIG, LOW);\n  delayMicroseconds(2);\n  digitalWrite(TRIG, HIGH);\n  delayMicroseconds(10);\n  digitalWrite(TRIG, LOW);\n  long us = pulseIn(ECHO, HIGH, 25000);\n  return us == 0 ? 400 : us / 58;\n}\n\nvoid onMessage(const char* topic, const uint8_t* payload, unsigned int length) {\n  char buf[8];\n  unsigned int n = min(length, sizeof buf - 1);\n  memcpy(buf, payload, n);\n  buf[n] = 0;\n  if (strcmp(topic, aheadTopic) == 0) aheadDuty = atoi(buf);\n}\n\n// The leader's plan: speed up, cruise, slow down, stop (duty over time).\nint leaderDuty(unsigned long ms) {\n  if (ms < 1000) return 0;\n  if (ms < 6000) return 170;\n  if (ms < 9000) return 110;\n  return 0;\n}\n\nvoid setup() {\n  Serial.begin(115200);\n  driverPins();\n  pinMode(TRIG, OUTPUT);\n  pinMode(ECHO, INPUT);\n  id = EEPROM.read(0);\n  if (id == 255) id = 0;  // a fresh EEPROM reads 0xFF: lead\n  sprintf(myTopic, \"platoon/%d/duty\", id);\n  sprintf(aheadTopic, \"platoon/%d/duty\", id - 1);\n  mqtt.begin();\n  while (!mqtt.connected()) delay(10);\n  mqtt.onMessage(onMessage);\n  if (id > 0) mqtt.subscribe(aheadTopic);\n  Serial.print(\"car \");\n  Serial.println(id);\n}\n\nvoid loop() {\n  mqtt.loop();\n  int duty;\n  if (id == 0) {\n    duty = leaderDuty(millis());\n  } else {\n    long error = sonarCm() - GAP_CM;  // positive: too far back\n    duty = aheadDuty + KP * error;\n    // Never drive into the car ahead: a gap under half the target stops at once.\n    if (error < -GAP_CM / 2) duty = 0;\n    duty = constrain(duty, -120, 220);\n  }\n  drive(duty, duty);\n  static unsigned long sent = 0;\n  if (millis() - sent >= 50) {\n    sent = millis();\n    char buf[8];\n    itoa(duty, buf, 10);\n    mqtt.publish(myTopic, buf);\n  }\n  delay(10);\n}\n",
+  "robot": {
+    "version": 2,
+    "name": "Platoon car",
+    "bodies": [
+      {
+        "id": "chassis",
+        "at": [0, 0, 0],
+        "parts": [
+          {
+            "id": "plate",
+            "part": "chassis-2wd",
+            "at": [0, 0, 0],
+            "rot": [0, 0, 0]
+          },
+          {
+            "id": "motorL",
+            "part": "motor-tt",
+            "at": [0.04, -0.0128, -0.045],
+            "rot": [0, 0, 0],
+            "link": {
+              "motor": "m1",
+              "driver": "l298n1",
+              "channel": "A"
+            }
+          },
+          {
+            "id": "motorR",
+            "part": "motor-tt",
+            "at": [0.04, -0.0128, 0.045],
+            "rot": [180, 0, 0],
+            "link": {
+              "motor": "m2",
+              "driver": "l298n1",
+              "channel": "B"
+            }
+          },
+          {
+            "id": "caster",
+            "part": "caster-ball",
+            "at": [-0.075, -0.0233, 0],
+            "rot": [0, 0, 0]
+          },
+          {
+            "id": "pack",
+            "part": "battery-aa-4",
+            "at": [-0.045, 0.009, 0],
+            "rot": [0, 0, 0]
+          },
+          {
+            "id": "uno",
+            "part": "board-uno",
+            "at": [0.03, 0.0015, 0],
+            "rot": [0, 0, 0]
+          },
+          {
+            "id": "sonarMount",
+            "part": "sensor-hcsr04",
+            "at": [0.105, 0.012, 0],
+            "rot": [0, 0, 0],
+            "link": {
+              "sensor": "sonar1"
+            }
+          }
+        ],
+        "custom": [],
+        "fixedRotation": false
+      },
+      {
+        "id": "left",
+        "at": [0.0515, -0.0128, -0.075],
+        "parts": [
+          {
+            "id": "wheelL",
+            "part": "wheel-65",
+            "at": [0, 0, 0],
+            "rot": [0, 0, 0]
+          }
+        ],
+        "custom": [],
+        "fixedRotation": false
+      },
+      {
+        "id": "right",
+        "at": [0.0515, -0.0128, 0.075],
+        "parts": [
+          {
+            "id": "wheelR",
+            "part": "wheel-65",
+            "at": [0, 0, 0],
+            "rot": [0, 0, 0]
+          }
+        ],
+        "custom": [],
+        "fixedRotation": false
+      }
+    ],
+    "joints": [
+      {
+        "id": "left",
+        "type": "revolute",
+        "parent": "chassis",
+        "child": "left",
+        "anchor": [0.0515, -0.0128, -0.075],
+        "axis": [0, 0, -1],
+        "drive": {
+          "motor": "motorL",
+          "input": "l298n1:A"
+        }
+      },
+      {
+        "id": "right",
+        "type": "revolute",
+        "parent": "chassis",
+        "child": "right",
+        "anchor": [0.0515, -0.0128, 0.075],
+        "axis": [0, 0, -1],
+        "drive": {
+          "motor": "motorR",
+          "input": "l298n1:B"
+        }
+      }
+    ],
+    "fixed": false,
+    "tools": [],
+    "belts": [],
+    "launchers": [],
+    "suction": [],
+    "cables": [],
+    "muscles": [],
+    "sensors": [
+      {
+        "part": "sonar1",
+        "kind": "sonar",
+        "position": [0.113, 0.012, 0],
+        "yaw": 0,
+        "pitch": 0,
+        "noise": 1
+      }
+    ],
+    "battery": {
+      "part": "pack"
+    }
+  },
+  "world": {
+    "version": 1,
+    "name": "Platoon road",
+    "floor": {
+      "kind": "flat",
+      "size": [10, 2],
+      "color": "#3a3d42",
+      "friction": 0.9,
+      "lines": [
+        {
+          "points": [
+            [-4.5, -0.3],
+            [4.5, -0.3]
+          ],
+          "width": 0.02,
+          "color": "#f5f5f5"
+        },
+        {
+          "points": [
+            [-4.5, 0.3],
+            [4.5, 0.3]
+          ],
+          "width": 0.02,
+          "color": "#f5f5f5"
+        }
+      ]
+    },
+    "spawn": {
+      "position": [-2.4, 0],
+      "heading": 0
+    },
+    "fleet": [
+      {
+        "position": [-2.7, 0],
+        "heading": 0
+      },
+      {
+        "position": [-3, 0],
+        "heading": 0
+      }
+    ]
+  }
+}

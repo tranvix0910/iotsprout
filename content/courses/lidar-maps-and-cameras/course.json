@@ -1,0 +1,7 @@
+{
+  "title": "Lidar, maps and cameras",
+  "slug": "lidar-maps-and-cameras",
+  "summary": "Give a car two long-range senses. A spinning lidar builds an occupancy grid of a room, A* plans a path through it and scan matching keeps the car's position honest; a small camera sees the lane lines and steers the car between them.",
+  "level": "advanced",
+  "lessons": ["01-lidar-map-and-astar", "02-camera-lane-keeping"]
+}

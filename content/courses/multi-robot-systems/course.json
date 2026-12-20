@@ -1,0 +1,7 @@
+{
+  "title": "Multi-robot systems",
+  "slug": "multi-robot-systems",
+  "summary": "Several robots in one world, one board each, talking over MQTT: three cars drive in a convoy, two cars share a crossroads they cannot see round, and three quadcopters fly a triangle behind a leader.",
+  "level": "advanced",
+  "lessons": ["01-platoon", "02-crossroads", "03-drone-swarm"]
+}

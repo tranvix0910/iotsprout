@@ -1,0 +1,12 @@
+{
+  "runMs": 10,
+  "rules": [
+    {
+      "type": "partConnected",
+      "part": "lidar1",
+      "pin": "TX",
+      "toNet": "mega:19",
+      "label": "The lidar's TX goes to RX1 (D19)"
+    }
+  ]
+}

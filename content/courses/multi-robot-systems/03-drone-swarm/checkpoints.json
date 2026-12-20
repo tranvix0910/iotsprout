@@ -1,0 +1,51 @@
+{
+  "world": {
+    "version": 1,
+    "name": "Swarm field",
+    "floor": {
+      "kind": "flat",
+      "size": [30, 30],
+      "color": "#4d7c0f",
+      "friction": 0.9
+    },
+    "spawn": {
+      "position": [0, 0],
+      "heading": 0
+    },
+    "fleet": [
+      {
+        "position": [0, 1.5],
+        "heading": 0
+      },
+      {
+        "position": [0, -1.5],
+        "heading": 0
+      }
+    ],
+    "geoOrigin": {
+      "lat": 48.8584,
+      "lon": 2.2945,
+      "alt": 35
+    }
+  },
+  "runMs": 20000,
+  "rules": [
+    {
+      "type": "formation",
+      "offsets": [
+        [-1.5, 1.2],
+        [-1.5, -1.2]
+      ],
+      "tolerance": 0.6,
+      "altitude": 1,
+      "minShare": 0.8,
+      "fromMs": 9000,
+      "label": "Drones 1 and 2 hold their places in the triangle"
+    },
+    {
+      "type": "robotsApart",
+      "min": 0.8,
+      "label": "The drones always keep 80 cm apart"
+    }
+  ]
+}

@@ -216,8 +216,14 @@ const COURSES_IN_PLAN_ORDER: RobotCourse[] = [
   },
   {
     slug: "lidar-mapping-and-cameras",
-    title: "Lidar, mapping and cameras",
-    robots: ["A8", "A9", "A13"],
+    title: "Lidar, maps and cameras",
+    robots: ["A8", "A9"],
+    wave: "E",
+  },
+  {
+    slug: "multi-robot-systems",
+    title: "Multi-robot systems",
+    robots: ["A13", "D13"],
     wave: "E",
   },
   { slug: "competitions", title: "Competitions", robots: ["W14"], wave: "D" },
@@ -231,7 +237,7 @@ const COURSES_IN_PLAN_ORDER: RobotCourse[] = [
   {
     slug: "swarms-and-machine-learning",
     title: "Swarms and machine learning",
-    robots: ["A12", "D13"],
+    robots: ["A12"],
     wave: "F",
   },
   { slug: "puzzle-and-game-robots", title: "Puzzle and game robots", robots: ["R13"], wave: "F" },
@@ -882,7 +888,7 @@ export const ROBOT_TYPES: RobotType[] = [
     ],
     starter: "Drive three robots in a convoy",
     example: "robot-platoon",
-    courses: ["lidar-mapping-and-cameras"],
+    courses: ["multi-robot-systems"],
   },
   {
     id: "L1",
@@ -1637,7 +1643,7 @@ export const ROBOT_TYPES: RobotType[] = [
     ],
     starter: "Fly three drones in a triangle",
     example: "drone-swarm",
-    courses: ["swarms-and-machine-learning"],
+    courses: ["multi-robot-systems"],
   },
   {
     id: "S1",

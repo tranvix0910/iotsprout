@@ -345,13 +345,14 @@ walkthrough, common mistakes, exercises, checkpoints, and "going further".
 | Aircraft and helicopters       | D5–D11                                    | E–F  |
 | Boats and underwater robots    | S1–S6                                     | D–E  |
 | Outdoor autonomous vehicles    | A7, W8, S3                                | D–E  |
-| Lidar, mapping and cameras     | A8, A9, A13                               | E    |
+| Lidar, maps and cameras        | A8, A9                                    | E    |
+| Multi-robot systems            | A13, D13                                  | E    |
 | Competitions                   | W14, sumo, line racing, drone gate racing | D    |
-| Swarms and machine learning    | A12, D13                                  | F    |
+| Swarms and machine learning    | A12                                       | F    |
 | Puzzle and game robots         | R13                                       | F    |
 | Special robots                 | X1–X6                                     | F    |
 
-Built as two courses (T15.23, T15.24): "Boats and sailing" (S1–S4) and "Underwater robots" (S5, S6).
+Built as two courses (T15.23, T15.24): "Boats and sailing" (S1–S4) and "Underwater robots" (S5, S6). T15.27–T15.29 split the lidar course: "Lidar, maps and cameras" (A8, A9) and "Multi-robot systems" (A13 platoon and crossroads, D13 swarm); A12 stays in "Swarms and machine learning", which is not built yet.
 
 ## 8. Task list
 

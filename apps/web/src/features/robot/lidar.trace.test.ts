@@ -12,7 +12,15 @@ it.skipIf(!process.env.TRACE)(
     await prepareWorld();
     const { lidarSketch } = await import("./advancedSketches");
     const p = lidarProject(lidarSketch({ slam: process.env.NOSLAM ? false : undefined }));
-    if (process.env.SPIN) p.code = "#define SPIN_TEST\n" + p.code;
+    if (process.env.SPIN)
+      p.code = p.code.replace(
+        "void loop() {",
+        `void loop() { odometry(); drive(${process.env.SPIN}); static unsigned long d = 0;
+  if (millis() - d > 500) { d = millis(); Serial.print("pose "); Serial.print(px, 2); Serial.print(" ");
+  Serial.print(pz, 2); Serial.print(" "); Serial.println(degrees(theta), 0); }
+  return; }
+void loop2() {`,
+      );
     const res = await fetch(new URL("/compile", process.env.COMPILER_URL), {
       method: "POST",
       headers: { "content-type": "application/json" },
@@ -34,7 +42,13 @@ it.skipIf(!process.env.TRACE)(
       {
         sandbox: (r, pr, cp, net) => {
           const sb = worldSandbox(r, pr, cp, net);
-          r.onSerial((t) => (serial += t));
+          r.onSerial((t) => {
+            serial += t;
+            if (t.includes("\n") && /pose[^\n]*$/.test(serial.slice(0, serial.lastIndexOf("\n")))) {
+              const c = sb.world.chassis.translation();
+              serial += `   TRUTH ${c.x.toFixed(2)} ${c.z.toFixed(2)} ${headingOf(sb.world.chassis.rotation()).toFixed(0)}\n`;
+            }
+          });
           return {
             ...sb,
             runFor(ms) {

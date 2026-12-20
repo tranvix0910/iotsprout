@@ -152,7 +152,7 @@ volatile long ticksL = 0, ticksR = 0;
 void countLeft() { ticksL += digitalRead(ENC_LA) == digitalRead(ENC_LB) ? -1 : 1; }
 void countRight() { ticksR += digitalRead(ENC_RA) == digitalRead(ENC_RB) ? -1 : 1; }
 const float M_PER_TICK = 3.14159 * 0.065 / 40;
-const float TRACK = 0.17;  // effective wheel track, m (calibrated as in the odometry lesson)
+const float TRACK = 0.15;  // wheel track, m: the wheels sit 75 mm either side of the centre
 
 // ---------- Pose (x east, z south, m; theta counter-clockwise from +x, rad) ----------
 float px = ${LIDAR_START[0]}, pz = ${LIDAR_START[1]}, theta = 0;
@@ -291,7 +291,7 @@ void correctPose() {
       bt = theta + i * 0.02;
     }
   }
-  if (best >= base + 3) theta = bt;
+  if (best >= base + 3 && best * 4 >= base * 5) theta = bt;
   base = matchScore(theta, px, pz);
   best = base;
   float bx = px, bz = pz;
@@ -305,7 +305,7 @@ void correctPose() {
         bz = pz + j * 0.03;
       }
     }
-  if (best >= base + 3) {
+  if (best >= base + 3 && best * 4 >= base * 5) {
     px = bx;
     pz = bz;
   }
@@ -437,7 +437,7 @@ void loop() {
     // A scan taken while spinning on the spot is smeared (the head turns 5.5 times a second,
     // the car up to twice): leave it off the map.
     if (!spinning) {
-      ${o.slam === false ? "" : "if (turns > 3) correctPose();\n      "}mapScan();
+      ${o.slam === false ? "" : "if (turns > 10) correctPose();\n      "}mapScan();
     }
     // Replan on the fresh map every second. Stop first: the motors would keep their last
     // command while the Mega plans.

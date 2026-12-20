@@ -87,6 +87,33 @@ describe("competition rules", { timeout: 60_000 }, () => {
     expect(noGate.reason).toContain('no gate or zone "nope"');
   });
 
+  it("lapTime: maxOffLine refuses a lap that leaves the line", async () => {
+    const world = (lineZ: number): WorldSpecInput => ({
+      version: 1,
+      floor: {
+        kind: "flat",
+        size: [6, 6],
+        lines: [
+          {
+            points: [
+              [-1, lineZ],
+              [2, lineZ],
+            ],
+          },
+        ],
+      },
+      spawn: { position: [0, 0], heading: 0 },
+      gates: [{ id: "start", center: [0.3, 0], width: 0.4 }],
+      goals: [{ id: "end", center: [1.3, 0], radius: 0.1 }],
+    });
+    const rule = { type: "lapTime", start: "start", finish: "end", maxOffLine: 0.1 };
+    const on = await one(twoWheelCar(), world(0), rule, 4000, car(1));
+    expect(on.passed, on.reason).toBe(true);
+    const off = await one(twoWheelCar(), world(0.3), rule, 4000, car(1));
+    expect(off.passed).toBe(false);
+    expect(off.reason).toContain("left the line");
+  });
+
   it("lapTime: a gate skipped means no finish", async () => {
     const world: WorldSpecInput = {
       version: 1,

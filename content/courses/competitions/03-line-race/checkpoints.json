@@ -8,7 +8,8 @@
       "start": "start",
       "gates": [],
       "zones": ["half"],
-      "finish": "finish"
+      "finish": "finish",
+      "maxOffLine": 0.2
     }
   ]
 }

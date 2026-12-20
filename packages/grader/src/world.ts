@@ -792,6 +792,7 @@ function probeFor(rule: WorldRule, w: World): Probe {
       let gate = 0,
         zone = 0;
       let finishedAt: number | undefined;
+      let offLine: { t: number; d: number } | undefined;
       let prev: { x: number; y: number; z: number } | undefined;
       return {
         step(w) {
@@ -804,6 +805,10 @@ function probeFor(rule: WorldRule, w: World): Probe {
           }
           prev = c;
           if (startedAt === undefined || w.steps % SAMPLE_MS) return;
+          if (rule.maxOffLine !== undefined && !offLine) {
+            const d = distanceToLine(w.spec, c.x, c.z);
+            if (d > rule.maxOffLine) offLine = { t: w.steps, d };
+          }
           if (zones[zone] && inGoal(zones[zone]!, c.x, c.z)) zone++;
           if (gate === gates.length && zone === zones.length && finish && inGoal(finish, c.x, c.z))
             finishedAt = w.steps;
@@ -826,6 +831,10 @@ function probeFor(rule: WorldRule, w: World): Probe {
                   : `the finish "${rule.finish}"`;
             return fail(`The robot did not finish: it never reached ${next}.`);
           }
+          if (offLine)
+            return fail(
+              `The robot left the line by ${cm(offLine.d)} at ${s(offLine.t)} (at most ${cm(rule.maxOffLine!)} allowed): the lap must follow the line.`,
+            );
           const time = finishedAt - startedAt;
           if (rule.maxMs !== undefined && time > rule.maxMs)
             return fail(`The run took ${s(time)}, longer than ${s(rule.maxMs)}.`);

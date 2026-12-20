@@ -42,6 +42,8 @@ export const OFFICIAL: Record<Competition["id"], Official> = {
           start: "start",
           zones: ["half"],
           finish: "finish",
+          // The PD starter strays up to ~15 cm in the hairpin; cutting the infield goes far more.
+          maxOffLine: 0.2,
           label: "One full lap",
         },
       ],

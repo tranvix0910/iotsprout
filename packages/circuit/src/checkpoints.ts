@@ -389,6 +389,8 @@ const worldRules = [
    * A timed run (T15.25): the clock starts when the robot crosses gate `start` (or at 0), and
    * stops when it reaches zone `finish` after passing `gates` and visiting `zones`, each in
    * order, after the start. Passes when that happens within `maxMs`; its value is the time, ms.
+   * With `maxOffLine` (m), the chassis centre must stay that close to a floor line from the start
+   * to the finish, so a line race cannot be won by cutting across the infield.
    */
   z.object({
     ...base,
@@ -398,6 +400,7 @@ const worldRules = [
     zones: z.array(Id).max(64).default([]),
     finish: Id,
     maxMs: PositiveMs.optional(),
+    maxOffLine: z.number().finite().positive().max(10).optional(),
   }),
 ] as const;
 

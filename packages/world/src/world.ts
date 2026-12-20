@@ -808,13 +808,37 @@ export class World {
         },
       ];
     });
-    if (rolling.length)
+    if (rolling.length) {
       plugins.push(rollingPlugin(rolling, robotMass(r).mass, this.spec.gravity, STEP_S));
-    // A hand launch: every body starts moving forward along the spawn heading.
+      // Three free axles under a light airframe chatter at Rapier's default 4 iterations: a
+      // parked trainer shook its IMU at up to 2.3 °/s, so its gyro calibration never settled.
+      // 16 iterations bring that to 0.5 °/s.
+      this.physics.numSolverIterations = LEG_SOLVER_ITERATIONS;
+    }
+    // A hand launch: every body starts moving forward along the spawn heading. With
+    // `launchMs` the robot is held still at its spawn pose until then (the firmware calibrates
+    // its gyro in the launcher's hand), and thrown at that step.
     const launch = this.spec.spawn.speed;
+    const launchAt = this.spec.spawn.launchMs ?? 0;
     if (launch) {
       const f = rotate(rot, { x: launch, y: 0, z: 0 });
-      for (const b of bodies.values()) b.setLinvel(f, true);
+      if (launchAt === 0) for (const b of bodies.values()) b.setLinvel(f, true);
+      else {
+        const held = [...bodies.values()].map((b) => ({ b, at: b.translation(), q: b.rotation() }));
+        const still = { x: 0, y: 0, z: 0 };
+        plugins.push({
+          name: "launcher",
+          beforeStep(w) {
+            if (w.steps > launchAt) return;
+            for (const h of held) {
+              h.b.setTranslation(h.at, true);
+              h.b.setRotation(h.q, true);
+              h.b.setAngvel(still, true);
+              h.b.setLinvel(w.steps === launchAt ? f : still, true);
+            }
+          },
+        });
+      }
     }
     return { chassis: bodies.get(root)!, plugins, size, floats: envelopes.length > 0, aero };
   }

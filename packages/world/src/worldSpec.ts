@@ -238,6 +238,8 @@ export const worldSpec = z.object({
       elevation: finite.min(0).max(100).optional(),
       /** Forward speed at the start, m/s: a hand-launched or catapulted aircraft. */
       speed: finite.min(0).max(50).optional(),
+      /** With `speed`: hold the robot still at the spawn pose until this step (ms), then throw it. */
+      launchMs: z.number().int().min(0).max(60_000).optional(),
     })
     .default({ position: [0, 0], heading: 0, pitch: 0 }),
   /**

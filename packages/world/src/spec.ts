@@ -36,6 +36,11 @@ export {
   parkingLot,
   raceTrack,
   street,
+  CIRCUIT,
+  RUNWAY,
+  airfield,
+  helipad,
+  launchField,
 } from "./sandboxes";
 export * from "./sandboxes/wheeled";
 export { storedRobotSpec };

@@ -65,6 +65,7 @@ export const partName = (id: string) => MECH_PARTS[id]?.name ?? id;
 export const roboticsPaths = () => [
   "/robotics",
   "/robotics/catalog",
+  "/robotics/competitions",
   ...ROBOT_TYPES.map(robotHref),
 ];
 

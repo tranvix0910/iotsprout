@@ -7,6 +7,8 @@ import type { RobotRun } from "./run";
 import { Telemetry } from "./Telemetry";
 import { TopDown2D } from "./TopDown2D";
 import { Transmitter } from "./Transmitter";
+import { competitionOf } from "../competitions/list";
+import { SubmitPanel } from "../competitions/SubmitPanel";
 
 // three.js and @react-three/fiber load only when the 3D view is shown.
 const Scene3D = dynamic(() => import("./Scene3D"), {
@@ -81,13 +83,17 @@ export default function SandboxView({
   world,
   receivers,
   sendInput,
+  code,
 }: {
   run: RobotRun | undefined;
   robot: unknown;
   world: unknown;
   receivers: string[];
   sendInput(part: string, name: string, value: number): void;
+  /** The sketch in the editor, for a competition submission. */
+  code?: string;
 }) {
+  const competition = competitionOf(world);
   const [webgl] = useState(hasWebGL);
   const [lost, setLost] = useState(false);
   // Slow machines and reduced-motion users start in the light mode with the top-down view.
@@ -276,6 +282,7 @@ export default function SandboxView({
             </section>
           </>
         )}
+        {competition && code !== undefined && <SubmitPanel competition={competition} code={code} />}
         <Transmitter receivers={receivers} send={sendInput} focusTarget={panel} />
       </aside>
     </div>

@@ -1,0 +1,14 @@
+{
+  "runMs": 30000,
+  "inputs": [],
+  "rules": [
+    {
+      "label": "One full lap",
+      "type": "lapTime",
+      "start": "start",
+      "gates": [],
+      "zones": ["half"],
+      "finish": "finish"
+    }
+  ]
+}

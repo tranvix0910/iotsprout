@@ -1,0 +1,432 @@
+{
+  "warnings": [],
+  "reasonIncludes": [],
+  "about": "A proportional gain of 15 steers too gently for the hairpin: the car runs wide off the line.",
+  "expect": "fail",
+  "failing": ["One full lap"],
+  "project": {
+    "version": 1,
+    "board": "arduino-uno",
+    "parts": [
+      {
+        "id": "uno",
+        "type": "arduino-uno",
+        "x": 0,
+        "y": 200,
+        "rotation": 0,
+        "props": {}
+      },
+      {
+        "id": "l298n1",
+        "type": "l298n",
+        "x": 230,
+        "y": 0,
+        "rotation": 0,
+        "props": {
+          "enaJumper": false,
+          "enbJumper": false
+        }
+      },
+      {
+        "id": "line1",
+        "type": "line-sensor-5",
+        "x": 440,
+        "y": 40,
+        "rotation": 0,
+        "props": {}
+      }
+    ],
+    "wires": [
+      {
+        "id": "w1",
+        "from": {
+          "part": "l298n1",
+          "pin": "ENA"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "9"
+        },
+        "color": "green",
+        "points": []
+      },
+      {
+        "id": "w2",
+        "from": {
+          "part": "l298n1",
+          "pin": "IN1"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "8"
+        },
+        "color": "blue",
+        "points": []
+      },
+      {
+        "id": "w3",
+        "from": {
+          "part": "l298n1",
+          "pin": "IN2"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "7"
+        },
+        "color": "orange",
+        "points": []
+      },
+      {
+        "id": "w4",
+        "from": {
+          "part": "l298n1",
+          "pin": "IN3"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "5"
+        },
+        "color": "yellow",
+        "points": []
+      },
+      {
+        "id": "w5",
+        "from": {
+          "part": "l298n1",
+          "pin": "IN4"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "4"
+        },
+        "color": "white",
+        "points": []
+      },
+      {
+        "id": "w6",
+        "from": {
+          "part": "l298n1",
+          "pin": "ENB"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "3"
+        },
+        "color": "purple",
+        "points": []
+      },
+      {
+        "id": "w7",
+        "from": {
+          "part": "l298n1",
+          "pin": "12V"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "VIN"
+        },
+        "color": "red",
+        "points": []
+      },
+      {
+        "id": "w8",
+        "from": {
+          "part": "l298n1",
+          "pin": "GND"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "GND.2"
+        },
+        "color": "black",
+        "points": []
+      },
+      {
+        "id": "w9",
+        "from": {
+          "part": "line1",
+          "pin": "VCC"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "5V"
+        },
+        "color": "red",
+        "points": []
+      },
+      {
+        "id": "w10",
+        "from": {
+          "part": "line1",
+          "pin": "GND"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "GND.1"
+        },
+        "color": "black",
+        "points": []
+      },
+      {
+        "id": "w11",
+        "from": {
+          "part": "line1",
+          "pin": "OUT1"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "A0"
+        },
+        "color": "yellow",
+        "points": []
+      },
+      {
+        "id": "w12",
+        "from": {
+          "part": "line1",
+          "pin": "OUT2"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "A1"
+        },
+        "color": "blue",
+        "points": []
+      },
+      {
+        "id": "w13",
+        "from": {
+          "part": "line1",
+          "pin": "OUT3"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "A2"
+        },
+        "color": "white",
+        "points": []
+      },
+      {
+        "id": "w14",
+        "from": {
+          "part": "line1",
+          "pin": "OUT4"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "A3"
+        },
+        "color": "orange",
+        "points": []
+      },
+      {
+        "id": "w15",
+        "from": {
+          "part": "line1",
+          "pin": "OUT5"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "A4"
+        },
+        "color": "green",
+        "points": []
+      }
+    ],
+    "code": "// Line race: follow the loop as fast as the line lets you. A PD controller on a 5-eye bar\n// (OUT1 left on A0 ... OUT5 right on A4; HIGH over the black line). The lap clock starts\n// when the robot drives through the green start gate and stops in the finish zone behind it.\nconst int ENA = 9, IN1 = 8, IN2 = 7, IN3 = 5, IN4 = 4, ENB = 3;  // L298N\n\n// Set each side's speed, -255 (full backward) to 255 (full forward).\nvoid drive(int left, int right) {\n  left = constrain(left, -255, 255);\n  right = constrain(right, -255, 255);\n  digitalWrite(IN1, left >= 0 ? HIGH : LOW);\n  digitalWrite(IN2, left >= 0 ? LOW : HIGH);\n  digitalWrite(IN3, right >= 0 ? HIGH : LOW);\n  digitalWrite(IN4, right >= 0 ? LOW : HIGH);\n  analogWrite(ENA, abs(left));\n  analogWrite(ENB, abs(right));\n}\n\nvoid motorPins() {\n  int outs[] = {ENA, IN1, IN2, IN3, IN4, ENB};\n  for (int p : outs) pinMode(p, OUTPUT);\n}\n\nconst int EYES[5] = {A0, A1, A2, A3, A4};\nconst int BASE = 230;                 // speed on a straight\nconst float KP = 15, KD = 160;    // proportional and derivative gains\nfloat lastError = 0;\n\nvoid setup() {\n  motorPins();\n  for (int p : EYES) pinMode(p, INPUT);\n}\n\nvoid loop() {\n  int seen = 0;\n  float sum = 0;\n  for (int i = 0; i < 5; i++)\n    if (digitalRead(EYES[i]) == HIGH) {\n      sum += i - 2;\n      seen++;\n    }\n  // Lost the line: keep turning the way it went last.\n  float error = seen ? sum / seen : (lastError < 0 ? -2.5 : 2.5);\n  float turn = KP * error + KD * (error - lastError);\n  lastError = error;\n  // Slow down in bends: the bigger the error, the lower the base speed.\n  int base = BASE - 25 * abs(error);\n  drive(base + turn, base - turn);\n  delay(10);\n}\n",
+    "robot": {
+      "version": 2,
+      "name": "2WD line follower (5 eyes)",
+      "bodies": [
+        {
+          "id": "chassis",
+          "at": [0, 0, 0],
+          "parts": [
+            {
+              "id": "plate",
+              "part": "chassis-2wd",
+              "at": [0, 0, 0],
+              "rot": [0, 0, 0]
+            },
+            {
+              "id": "motorL",
+              "part": "motor-tt",
+              "at": [0.04, -0.0128, -0.045],
+              "rot": [0, 0, 0],
+              "link": {
+                "motor": "m1",
+                "driver": "l298n1",
+                "channel": "A"
+              }
+            },
+            {
+              "id": "motorR",
+              "part": "motor-tt",
+              "at": [0.04, -0.0128, 0.045],
+              "rot": [180, 0, 0],
+              "link": {
+                "motor": "m2",
+                "driver": "l298n1",
+                "channel": "B"
+              }
+            },
+            {
+              "id": "caster",
+              "part": "caster-ball",
+              "at": [-0.075, -0.0233, 0],
+              "rot": [0, 0, 0]
+            },
+            {
+              "id": "pack",
+              "part": "battery-aa-4",
+              "at": [-0.045, 0.009, 0],
+              "rot": [0, 0, 0]
+            },
+            {
+              "id": "uno",
+              "part": "board-uno",
+              "at": [0.03, 0.0015, 0],
+              "rot": [0, 0, 0]
+            },
+            {
+              "id": "eyes",
+              "part": "sensor-line-5",
+              "at": [0.1, -0.006, 0],
+              "rot": [0, 0, 0],
+              "link": {
+                "sensor": "line1"
+              }
+            }
+          ],
+          "custom": [],
+          "fixedRotation": false
+        },
+        {
+          "id": "left",
+          "at": [0.0515, -0.0128, -0.075],
+          "parts": [
+            {
+              "id": "wheelL",
+              "part": "wheel-65",
+              "at": [0, 0, 0],
+              "rot": [0, 0, 0]
+            }
+          ],
+          "custom": [],
+          "fixedRotation": false
+        },
+        {
+          "id": "right",
+          "at": [0.0515, -0.0128, 0.075],
+          "parts": [
+            {
+              "id": "wheelR",
+              "part": "wheel-65",
+              "at": [0, 0, 0],
+              "rot": [0, 0, 0]
+            }
+          ],
+          "custom": [],
+          "fixedRotation": false
+        }
+      ],
+      "joints": [
+        {
+          "id": "left",
+          "type": "revolute",
+          "parent": "chassis",
+          "child": "left",
+          "anchor": [0.0515, -0.0128, -0.075],
+          "axis": [0, 0, -1],
+          "drive": {
+            "motor": "motorL",
+            "input": "l298n1:A"
+          }
+        },
+        {
+          "id": "right",
+          "type": "revolute",
+          "parent": "chassis",
+          "child": "right",
+          "anchor": [0.0515, -0.0128, 0.075],
+          "axis": [0, 0, -1],
+          "drive": {
+            "motor": "motorR",
+            "input": "l298n1:B"
+          }
+        }
+      ],
+      "fixed": false,
+      "tools": [],
+      "belts": [],
+      "launchers": [],
+      "sensors": [
+        {
+          "part": "line1",
+          "kind": "line",
+          "position": [0.1, -0.008, 0],
+          "yaw": 0,
+          "pitch": -90,
+          "noise": 1
+        }
+      ],
+      "battery": {
+        "part": "pack"
+      }
+    },
+    "world": {
+      "version": 1,
+      "name": "Line race",
+      "floor": {
+        "kind": "flat",
+        "size": [3.6, 2.2],
+        "lines": [
+          {
+            "points": [
+              [-1.2, 0.7],
+              [0, 0.7],
+              [1.2, 0.7],
+              [1.45, 0.35],
+              [1.2, 0],
+              [0.4, -0.05],
+              [0.15, -0.35],
+              [0.4, -0.7],
+              [1.2, -0.7],
+              [-1.2, -0.7],
+              [-1.45, 0]
+            ],
+            "closed": true,
+            "smooth": true
+          }
+        ]
+      },
+      "spawn": {
+        "position": [-0.9, 0.7],
+        "heading": 0
+      },
+      "gates": [
+        {
+          "id": "start",
+          "center": [-0.6, 0.7],
+          "width": 0.36,
+          "height": 0.2,
+          "color": "#16a34a"
+        }
+      ],
+      "goals": [
+        {
+          "id": "half",
+          "center": [0.4, -0.7],
+          "radius": 0.15,
+          "color": "#f59e0b"
+        },
+        {
+          "id": "finish",
+          "center": [-0.75, 0.7],
+          "radius": 0.12,
+          "color": "#16a34a"
+        }
+      ]
+    }
+  }
+}

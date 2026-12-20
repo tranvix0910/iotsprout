@@ -8,16 +8,17 @@ import { grade } from "@iotsprout/grader";
 import { prepareWorld, worldSandbox } from "@iotsprout/grader/world";
 import { sumoRing } from "@iotsprout/world/spec";
 import { describe, expect, it } from "vitest";
+import { OFFICIAL } from "../competitions/official";
 import { raceProject, sumoProject } from "./competitionSamples";
 import { raceSketch, sumoSketch } from "./competitionSketches";
 
 const URL_ = process.env.COMPILER_URL;
 
-async function compile(code: string) {
+async function compile(code: string, board = "arduino:avr:uno") {
   const res = await fetch(new URL("/compile", URL_), {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ code, board: "arduino:avr:uno" }),
+    body: JSON.stringify({ code, board }),
   });
   const body = (await res.json()) as { ok: boolean; hex?: string; log: string };
   expect(body.ok, body.log).toBe(true);
@@ -26,7 +27,10 @@ async function compile(code: string) {
 
 async function run(project: Project, runMs: number, rules: unknown[]) {
   await prepareWorld();
-  const hex = await compile(project.code);
+  const hex = await compile(
+    project.code,
+    project.board === "arduino-nano" ? "arduino:avr:nano" : "arduino:avr:uno",
+  );
   const r = grade(project, hex, Checkpoints.parse({ runMs, rules }), { sandbox: worldSandbox });
   return Object.fromEntries(r.results.map((x) => [x.rule.type, x]));
 }
@@ -77,5 +81,19 @@ describe.skipIf(!URL_)("competition starters", { timeout: 600_000 }, () => {
       { type: "lapTime", start: "start", zones: ["half"], finish: "finish" },
     ]);
     expect(r.lapTime!.passed).toBe(false);
+  });
+
+  it("every official competition grades its own starter as accepted, with a time", async () => {
+    for (const [id, o] of Object.entries(OFFICIAL)) {
+      await prepareWorld();
+      const p = o.project();
+      const hex = await compile(
+        p.code,
+        p.board === "arduino-nano" ? "arduino:avr:nano" : "arduino:avr:uno",
+      );
+      const r = grade(p, hex, o.checkpoints, { sandbox: worldSandbox });
+      expect(r.passed, `${id}: ${JSON.stringify(r.results.map((x) => x.reason))}`).toBe(true);
+      expect(r.results.find((x) => x.rule.type === o.score)?.value, id).toBeGreaterThan(0);
+    }
   });
 });

@@ -1,16 +1,20 @@
 import {
-  bodyPrimitives,
+  IDENTITY_Q,
   parseRobotSpec,
+  place,
   placeParts,
+  sub,
   type PlacedPrimitive,
   type RobotSpec,
 } from "@iotsprout/robot";
 import * as THREE from "three";
+import { instancePartModel, loadPartModel } from "./partModels";
 
 /*
- * Procedural visuals (plan section 4): every robot body is drawn from the same primitives its
- * colliders are built from (packages/robot geometry), so what the learner sees is what the
- * physics simulates. No downloaded models. Geometries and materials are shared and cached.
+ * Robot visuals (plan section 4). Every part is first drawn from the same primitives its
+ * colliders are built from (packages/robot geometry), then replaced by its detailed model,
+ * generated in Blender from those same primitives (tools/blender), so what the learner sees
+ * stays where the physics is. Geometries and materials are shared and cached.
  */
 
 const geometries = new Map<string, THREE.BufferGeometry>();
@@ -79,7 +83,20 @@ export function material(color: string, light: boolean): THREE.Material {
   return m;
 }
 
-/** One mesh per primitive of each body, in the body's own frame, keyed by body id. */
+function primitiveMesh(p: PlacedPrimitive, light: boolean): THREE.Mesh {
+  const mesh = new THREE.Mesh(geometryOf(p.prim, light), material(p.prim.color, light));
+  mesh.position.set(...p.at);
+  mesh.quaternion.set(...p.rot);
+  mesh.castShadow = !light;
+  return mesh;
+}
+
+/**
+ * One group per body, in the body's own frame, keyed by body id. Each catalog part is its own
+ * sub-group at the part's pose: drawn from its primitives at once, then (unless `light`)
+ * swapped for its detailed model (partModels.ts) when that has loaded. Custom shapes a robot
+ * adds to a body have no model and stay primitives.
+ */
 export function robotMeshes(input: unknown, light: boolean): Map<string, THREE.Group> {
   let spec: RobotSpec;
   try {
@@ -92,13 +109,23 @@ export function robotMeshes(input: unknown, light: boolean): Map<string, THREE.G
   for (const b of spec.bodies) {
     const group = new THREE.Group();
     group.name = b.id;
-    for (const { prim, at, rot } of bodyPrimitives(spec, b.id, placed)) {
-      const mesh = new THREE.Mesh(geometryOf(prim, light), material(prim.color, light));
-      mesh.position.set(...at);
-      mesh.quaternion.set(...rot);
-      mesh.castShadow = !light;
-      group.add(mesh);
+    for (const p of placed) {
+      if (p.body !== b.id) continue;
+      const part = new THREE.Group();
+      part.name = p.instance.id;
+      part.position.set(...sub(p.at, b.at));
+      part.quaternion.set(...p.rot);
+      for (const g of p.def.geometry)
+        part.add(primitiveMesh(place(g, [0, 0, 0], IDENTITY_Q), light));
+      group.add(part);
+      if (!light)
+        void loadPartModel(p.def.id).then((model) => {
+          if (!model) return;
+          part.clear();
+          part.add(instancePartModel(model, true));
+        });
     }
+    for (const c of b.custom) group.add(primitiveMesh(place(c, [0, 0, 0], IDENTITY_Q), light));
     out.set(b.id, group);
   }
   return out;

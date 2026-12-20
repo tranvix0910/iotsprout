@@ -319,6 +319,8 @@ export const SLIDERS: Record<string, Slider[]> = {
     ["speed", "Wind speed", 0, 100, 0.5, "km/h"],
     ["direction", "Wind from", 0, 337.5, 22.5, "°"],
   ],
+  "emg-sensor": [["activation", "Muscle activation", 0, 1, 0.01, ""]],
+  fsr: [["force", "Force on the pad", 0, 20, 0.1, "N"]],
   "touch-panel": [
     ["x", "Touch X", 0, 1, 0.01, ""],
     ["y", "Touch Y", 0, 1, 0.01, ""],

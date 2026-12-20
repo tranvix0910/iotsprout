@@ -47,6 +47,13 @@ export function boardText(boards: string | undefined): string {
 
 export const robotHref = (r: Pick<RobotType, "slug">) => `/robotics/${r.slug}`;
 
+/** The playground example a robot type opens: its own starter, or the 2WD avoider for W1 and A2. */
+export const starterOf = (r: RobotType) =>
+  r.example ?? (r.id === "W1" || r.id === "A2" ? "robot-avoider" : undefined);
+
+/** Opens a playground example straight in the 3D sandbox. */
+export const sandboxHref = (example: string) => `/playground?example=${example}&view=sandbox`;
+
 export const robotsByGroup = (): { group: RobotGroup; robots: RobotType[] }[] =>
   (Object.keys(ROBOT_GROUPS) as RobotGroup[]).map((group) => ({
     group,
@@ -65,6 +72,7 @@ export const partName = (id: string) => MECH_PARTS[id]?.name ?? id;
 export const roboticsPaths = () => [
   "/robotics",
   "/robotics/catalog",
+  "/robotics/simulator",
   ...ROBOT_TYPES.map(robotHref),
 ];
 

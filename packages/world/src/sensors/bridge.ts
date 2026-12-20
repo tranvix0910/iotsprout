@@ -454,6 +454,40 @@ function mount(w: World, spec: SensorMount, device: Fields, own: Set<number>): M
         },
       };
     }
+    case "emg": {
+      if (!has("activation")) return;
+      // The electrodes read the wearer's muscle (forces/humanArm.ts) that the mount names.
+      return {
+        ...base,
+        update(w) {
+          device.activation = w.muscles.get(spec.muscle ?? "")?.activation ?? 0;
+        },
+      };
+    }
+    case "fsr": {
+      if (!has("force")) return;
+      // The pad: the contact force between its body's colliders and anything outside the robot,
+      // the normal impulse Rapier's solver applied last step over the step time.
+      const body = (spec.body && w.bodies.get(spec.body)) || w.chassis;
+      return {
+        ...base,
+        update(w) {
+          let f = 0;
+          for (let i = 0; i < body.numColliders(); i++) {
+            const mine = body.collider(i);
+            w.physics.contactPairsWith(mine, (other) => {
+              const ob = other.parent();
+              if (other.isSensor() || other.handle === w.floorCollider.handle) return;
+              if (ob && own.has(ob.handle)) return;
+              w.physics.contactPair(mine, other, (m) => {
+                for (let k = 0; k < m.numContacts(); k++) f += m.contactImpulse(k) / STEP_S;
+              });
+            });
+          }
+          device.force = f;
+        },
+      };
+    }
     case "wind": {
       if (!has("speed", "direction")) return;
       return {

@@ -1,0 +1,52 @@
+{
+  "world": {
+    "version": 1,
+    "name": "Cable rig",
+    "floor": {
+      "kind": "flat",
+      "size": [3, 3],
+      "color": "#d6d3d1"
+    },
+    "obstacles": [
+      {
+        "shape": "cylinder",
+        "radius": 0.003,
+        "height": 2.2,
+        "position": [0, 1.1, 0],
+        "color": "#2d3436"
+      },
+      {
+        "shape": "box",
+        "size": [0.12, 0.01, 0.06],
+        "position": [0.04, 1.6, 0],
+        "color": "#b45309"
+      }
+    ],
+    "spawn": {
+      "position": [0, 0],
+      "heading": 0
+    }
+  },
+  "runMs": 6000,
+  "rules": [
+    {
+      "type": "partConnected",
+      "part": "limit1",
+      "pin": "SIG",
+      "toNet": "uno:2",
+      "label": "The limit switch's signal goes to D2"
+    },
+    {
+      "type": "holdAltitude",
+      "altitude": 1.5,
+      "tolerance": 0.04,
+      "fromMs": 4500,
+      "label": "The robot climbs to the stop and holds there"
+    },
+    {
+      "type": "serialContains",
+      "text": "top",
+      "label": "The sketch reports the top"
+    }
+  ]
+}

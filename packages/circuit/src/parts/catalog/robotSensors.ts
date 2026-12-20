@@ -543,7 +543,84 @@ export const rplidarA1: PartDef = {
     ),
 };
 
+const emgPins = row(
+  [
+    ["VCC", "power"],
+    ["GND", "ground"],
+    ["SIG", "analog"],
+  ],
+  { x: 0, y: 20 },
+  "y",
+);
+/** A MyoWare-style EMG muscle sensor: three snap electrodes and the envelope output on SIG. */
+export const emgSensor: PartDef = {
+  type: "emg-sensor",
+  element: "iotsprout-emg-sensor",
+  label: "EMG muscle sensor (MyoWare-style)",
+  keywords: "emg muscle myoware electromyography envelope prosthetic exoskeleton analog",
+  group: "sensors",
+  width: 110,
+  height: 56,
+  pins: emgPins,
+  behaviors: [],
+  defaults: { activation: 0, gain: 3.2 },
+  model: "emg-sensor",
+  live: { level: 0 },
+  draw: () =>
+    svg(
+      110,
+      56,
+      board(110, 56, "#c0392b") +
+        // The three electrode snaps: two on the muscle, the reference off it.
+        `<circle cx="40" cy="28" r="9" fill="#d6d6d6" stroke="#7f8c8d"/>` +
+        `<circle cx="70" cy="28" r="9" fill="#d6d6d6" stroke="#7f8c8d"/>` +
+        `<circle cx="96" cy="14" r="6" fill="#d6d6d6" stroke="#7f8c8d"/>` +
+        // The envelope LED glows with the muscle's activation.
+        `<circle cx="96" cy="40" r="4" fill="#f1c40f" data-opacity="level" style="opacity:0"/>` +
+        text(60, 52, "EMG", 6) +
+        header(emgPins, "left"),
+    ),
+};
+
+const fsrPins = row(
+  [
+    ["VCC", "power"],
+    ["OUT", "analog"],
+    ["GND", "ground"],
+  ],
+  { x: 0, y: 10 },
+  "y",
+);
+/** An FSR 402 with its 10 kΩ divider resistor on a small board: OUT rises with the force. */
+export const fsr: PartDef = {
+  type: "fsr",
+  element: "iotsprout-fsr",
+  label: "Force sensor (FSR 402 + 10 kΩ)",
+  keywords: "fsr force sensitive resistor pressure touch grip squeeze 402 analog",
+  group: "sensors",
+  width: 100,
+  height: 44,
+  pins: fsrPins,
+  behaviors: [],
+  defaults: { force: 0 },
+  model: "fsr",
+  live: { pressed: false },
+  draw: () =>
+    svg(
+      100,
+      44,
+      board(46, 44, PCB_BLUE) +
+        `<rect x="46" y="19" width="22" height="6" fill="#c9a227"/>` +
+        `<circle cx="80" cy="22" r="17" fill="#2b2b2b" stroke="#c9a227" stroke-width="2"/>` +
+        `<g data-show="pressed" style="display:none"><circle cx="80" cy="22" r="9" fill="#e67e22" opacity="0.7"/></g>` +
+        text(24, 40, "FSR", 6) +
+        header(fsrPins, "left"),
+    ),
+};
+
 export const ROBOT_SENSORS = [
+  emgSensor,
+  fsr,
   vl53l0x,
   vl53l1x,
   qmc5883l,

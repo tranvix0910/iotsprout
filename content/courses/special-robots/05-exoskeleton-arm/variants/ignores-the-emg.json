@@ -1,0 +1,318 @@
+{
+  "about": "Lifts whatever the EMG says: when the wearer relaxes, the servo keeps forcing the elbow up.",
+  "expect": "fail",
+  "failing": ["The servo lowers the arm when the muscle relaxes"],
+  "reasonIncludes": [],
+  "warnings": [],
+  "project": {
+    "version": 1,
+    "board": "arduino-uno",
+    "parts": [
+      {
+        "id": "uno",
+        "type": "arduino-uno",
+        "x": 0,
+        "y": 220,
+        "rotation": 0,
+        "props": {}
+      },
+      {
+        "id": "servo1",
+        "type": "servo",
+        "x": 300,
+        "y": -80,
+        "rotation": 0,
+        "props": {}
+      },
+      {
+        "id": "emg1",
+        "type": "emg-sensor",
+        "x": 300,
+        "y": 120,
+        "rotation": 0,
+        "props": {
+          "activation": 0
+        }
+      }
+    ],
+    "wires": [
+      {
+        "id": "w1",
+        "from": {
+          "part": "servo1",
+          "pin": "PWM"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "9"
+        },
+        "color": "green",
+        "points": []
+      },
+      {
+        "id": "w2",
+        "from": {
+          "part": "servo1",
+          "pin": "V+"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "VIN"
+        },
+        "color": "red",
+        "points": []
+      },
+      {
+        "id": "w3",
+        "from": {
+          "part": "servo1",
+          "pin": "GND"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "GND.1"
+        },
+        "color": "black",
+        "points": []
+      },
+      {
+        "id": "w4",
+        "from": {
+          "part": "emg1",
+          "pin": "VCC"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "5V"
+        },
+        "color": "red",
+        "points": []
+      },
+      {
+        "id": "w5",
+        "from": {
+          "part": "emg1",
+          "pin": "GND"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "GND.2"
+        },
+        "color": "black",
+        "points": []
+      },
+      {
+        "id": "w6",
+        "from": {
+          "part": "emg1",
+          "pin": "SIG"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "A0"
+        },
+        "color": "green",
+        "points": []
+      }
+    ],
+    "code": "// Exoskeleton arm assist: an EMG sensor on the biceps (A0) tells when the wearer is trying to\n// lift. The DS3218 servo on the elbow (D9) then lifts the forearm with them, so their muscle\n// and the servo share the 2 kg load; when the muscle relaxes, the servo lowers the arm.\n#include <Servo.h>\n\nconst int EMG_PIN = A0, SERVO_PIN = 9;\n// Servo angles: 135 with the forearm hanging down, 225 with it level (a 270-degree servo).\nconst int DOWN = 135, UP = 225;\nconst int THRESHOLD = 300;   // envelope counts: above this, the muscle is working\nconst float ALPHA = 0.1;     // smoothing of the envelope (low-pass filter)\n\nServo elbow;\nfloat level = 0;\nint angle = DOWN;\n\nvoid setup() {\n  Serial.begin(115200);\n  // The DS3218 takes 500-2500 us for its 270 degrees.\n  elbow.attach(SERVO_PIN, 500, 2500);\n  elbow.write(map(angle, 0, 270, 0, 180));\n}\n\nvoid loop() {\n  level = ALPHA * analogRead(EMG_PIN) + (1 - ALPHA) * level;\n  bool lifting = true;\n  // Follow the wearer: move one degree per 10 ms toward up or down.\n  if (lifting && angle < UP) angle++;\n  if (!lifting && angle > DOWN) angle--;\n  elbow.write(map(angle, 0, 270, 0, 180));\n\n  static unsigned long last = 0;\n  if (millis() - last >= 250) {\n    last = millis();\n    Serial.print(\"emg \");\n    Serial.print((int)level);\n    Serial.print(lifting ? \" assist \" : \" rest \");\n    Serial.println(angle);\n  }\n  delay(10);\n}\n",
+    "robot": {
+      "version": 2,
+      "name": "Exoskeleton arm assist",
+      "bodies": [
+        {
+          "id": "stand",
+          "at": [0, 0, 0],
+          "parts": [
+            {
+              "id": "upperCuff",
+              "part": "cuff-exo",
+              "at": [0, 0.59, 0],
+              "rot": [0, 0, 90]
+            },
+            {
+              "id": "emgPad",
+              "part": "sensor-emg",
+              "at": [-0.047, 0.62, 0],
+              "rot": [0, 0, 0]
+            },
+            {
+              "id": "servo",
+              "part": "servo-ds3218",
+              "at": [0, 0.5, 0.055],
+              "rot": [90, 0, 0],
+              "link": {
+                "motor": "servo1"
+              }
+            },
+            {
+              "id": "uno",
+              "part": "board-uno",
+              "at": [-0.12, 0.018, 0.08],
+              "rot": [0, 0, 0]
+            }
+          ],
+          "custom": [
+            {
+              "shape": "box",
+              "size": [0.3, 0.012, 0.3],
+              "at": [-0.08, 0.006, 0],
+              "rot": [0, 0, 0],
+              "color": "#57534e",
+              "collide": true,
+              "weight": 1,
+              "displace": 1,
+              "mass": 2
+            },
+            {
+              "shape": "box",
+              "size": [0.03, 0.7, 0.03],
+              "at": [-0.08, 0.362, -0.08],
+              "rot": [0, 0, 0],
+              "color": "#7f8c8d",
+              "collide": true,
+              "weight": 1,
+              "displace": 1,
+              "mass": 0.6
+            },
+            {
+              "shape": "capsule",
+              "radius": 0.04,
+              "height": 0.22,
+              "at": [0, 0.65, 0],
+              "rot": [0, 0, 0],
+              "color": "#f0c8a0",
+              "collide": true,
+              "weight": 1,
+              "displace": 1,
+              "mass": 0
+            }
+          ],
+          "fixedRotation": false
+        },
+        {
+          "id": "forearm",
+          "at": [0, 0.5, 0],
+          "parts": [
+            {
+              "id": "arm",
+              "part": "arm-forearm",
+              "at": [0, 0, 0],
+              "rot": [0, 0, -90]
+            },
+            {
+              "id": "cuff",
+              "part": "cuff-exo",
+              "at": [0, -0.12, 0],
+              "rot": [0, 0, -90]
+            }
+          ],
+          "custom": [
+            {
+              "shape": "cylinder",
+              "radius": 0.012,
+              "height": 0.12,
+              "at": [0.012, -0.29, 0],
+              "rot": [90, 0, 0],
+              "color": "#2d3436",
+              "collide": true,
+              "weight": 1,
+              "displace": 1,
+              "mass": 0.2
+            },
+            {
+              "shape": "cylinder",
+              "radius": 0.035,
+              "height": 0.025,
+              "at": [0.012, -0.29, -0.06],
+              "rot": [90, 0, 0],
+              "color": "#2d3436",
+              "collide": true,
+              "weight": 1,
+              "displace": 1,
+              "mass": 0.9
+            },
+            {
+              "shape": "cylinder",
+              "radius": 0.035,
+              "height": 0.025,
+              "at": [0.012, -0.29, 0.06],
+              "rot": [90, 0, 0],
+              "color": "#2d3436",
+              "collide": true,
+              "weight": 1,
+              "displace": 1,
+              "mass": 0.9
+            }
+          ],
+          "fixedRotation": false
+        }
+      ],
+      "joints": [
+        {
+          "id": "elbow",
+          "type": "revolute",
+          "parent": "stand",
+          "child": "forearm",
+          "anchor": [0, 0.5, 0],
+          "axis": [0, 0, 1],
+          "drive": {
+            "motor": "servo",
+            "input": "servo1"
+          }
+        }
+      ],
+      "fixed": true,
+      "tools": [],
+      "belts": [],
+      "launchers": [],
+      "suction": [],
+      "cables": [],
+      "muscles": [
+        {
+          "id": "biceps",
+          "script": [
+            {
+              "ms": 1500,
+              "level": 0.05,
+              "rampMs": 0
+            },
+            {
+              "ms": 6000,
+              "level": 1,
+              "rampMs": 400
+            },
+            {
+              "ms": 60000,
+              "level": 0.05,
+              "rampMs": 600
+            }
+          ],
+          "loop": false,
+          "joint": "elbow",
+          "maxTorque": 6.5,
+          "damping": 0.2
+        }
+      ],
+      "sensors": [
+        {
+          "part": "emg1",
+          "kind": "emg",
+          "position": [0, 0, 0],
+          "yaw": 0,
+          "pitch": 0,
+          "muscle": "biceps",
+          "noise": 1
+        }
+      ]
+    },
+    "world": {
+      "version": 1,
+      "name": "Rehab bench",
+      "floor": {
+        "kind": "flat",
+        "size": [2, 2]
+      }
+    }
+  }
+}

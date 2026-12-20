@@ -560,6 +560,9 @@
       "tools": [],
       "belts": [],
       "launchers": [],
+      "suction": [],
+      "cables": [],
+      "muscles": [],
       "sensors": [
         {
           "part": "imu1",

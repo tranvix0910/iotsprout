@@ -377,6 +377,9 @@
         }
       ],
       "launchers": [],
+      "suction": [],
+      "cables": [],
+      "muscles": [],
       "sensors": [
         {
           "part": "color1",

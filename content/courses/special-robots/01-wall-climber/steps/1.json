@@ -1,0 +1,12 @@
+{
+  "runMs": 10,
+  "rules": [
+    {
+      "type": "partConnected",
+      "part": "esc1",
+      "pin": "SIG",
+      "toNet": "uno:10",
+      "label": "The ESC's signal goes to D10"
+    }
+  ]
+}

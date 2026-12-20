@@ -17,6 +17,7 @@ describe("sitemap", () => {
     expect(paths).toContain("/robotics");
     expect(paths).toContain("/robotics/catalog");
     expect(paths).toContain("/robotics/two-wheel-drive");
-    expect(paths.filter((p) => p.startsWith("/robotics/")).length).toBe(73);
+    expect(paths).toContain("/robotics/competitions");
+    expect(paths.filter((p) => p.startsWith("/robotics/")).length).toBe(74);
   });
 });

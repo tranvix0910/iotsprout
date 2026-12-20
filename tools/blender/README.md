@@ -26,7 +26,7 @@ Rebuild after any change to a part's primitives in `packages/robot/src/catalog/`
 
 ## Adding detail
 
-`recipes.py` draws the 78 most visible parts from scratch: wheels with tread and spoked rims, mecanum rollers, tracks, TT and JGA25 gear motors, servos, NEMA17, brushless motors, twisted propellers, Uno, Nano, Pico, ESP32 and L298N boards, battery packs, chassis plates, multirotor frames, sensors, knuckles and coil-overs. Add a function `r_<name>(k, part)` there and register the part id in `RECIPES`; the `Kit` passed in has helpers for boxes, cylinders, tubes, tyres, blades, pin headers and chips.
+Every one of the 186 parts has a recipe. `recipes.py` draws the most visible 78 from scratch ( wheels with tread and spoked rims, mecanum rollers, tracks, TT and JGA25 gear motors, servos, NEMA17, brushless motors, twisted propellers, Uno, Nano, Pico, ESP32 and L298N boards, battery packs, chassis plates, multirotor frames, sensors, knuckles and coil-overs), and `recipes_more.py` the other 108 (arms, grippers, linear axes, aircraft, boats, drone rigs and the remaining sensors). Add a function `r_<name>(k, part)` there and register the part id in `RECIPES`; the `Kit` passed in has helpers for boxes, cylinders, tubes, tyres, blades, pin headers and chips.
 
 Parts without a recipe use the styled catalog primitives: materials come from `finish_of()` and small details from `details()` in `generate.py`.
 

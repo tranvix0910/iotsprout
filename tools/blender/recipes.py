@@ -1010,3 +1010,13 @@ RECIPES["sensor-tof"] = lambda k, p: r_sensor_board(k, p, PCB_PURPLE, eye_color=
 RECIPES["sensor-color"] = lambda k, p: r_sensor_board(k, p, PCB_BLUE, eye_color="#fafafa", eyes=1, face="x")
 RECIPES.update(_ids(["knuckle-steering", "knuckle-steering-10"], r_knuckle))
 RECIPES.update(_ids(["strut-coilover", "strut-coilover-10"], r_coilover))
+
+
+# The rest of the catalog lives in recipes_more.py (it imports the helpers above).
+def _load_more():
+    import recipes_more
+
+    RECIPES.update(recipes_more.RECIPES)
+
+
+_load_more()

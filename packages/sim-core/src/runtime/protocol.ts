@@ -132,6 +132,11 @@ export interface PhysicsTelemetry {
   }[];
   /** Conveyor belt speeds by part id, m/s. */
   belts?: Record<string, number>;
+  /**
+   * The other robots of a several-robot sandbox (T15.27), in fleet order (robot 1 first):
+   * chassis position (m), heading (degrees) and speed over the floor (m/s).
+   */
+  fleet?: { position: Vec3; heading: number; speed: number }[];
 }
 
 export interface ReplayResult {
@@ -167,6 +172,18 @@ export interface PhysicsSession {
 export interface PhysicsFactory {
   /** Loads the physics engine (WASM). Called once before the first create. */
   init(): Promise<void>;
-  /** Builds the sandbox for a "robot" message; `engine` is the running board, for bridges. */
-  create(load: { robot: unknown; world: unknown; seed?: number }, engine: Engine): PhysicsSession;
+  /**
+   * How many more robots the sandbox of a "robot" message holds (its `fleet` places, T15.27).
+   * The host runs one more board per robot, each with the same firmware and device models.
+   */
+  fleet?(load: { robot: unknown; world: unknown; seed?: number }): number;
+  /**
+   * Builds the sandbox for a "robot" message; `engine` is the running board, for bridges, and
+   * `guests` the boards of the other robots, in fleet order.
+   */
+  create(
+    load: { robot: unknown; world: unknown; seed?: number },
+    engine: Engine,
+    guests?: Engine[],
+  ): PhysicsSession;
 }

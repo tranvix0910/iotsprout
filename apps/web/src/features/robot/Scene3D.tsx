@@ -95,6 +95,9 @@ function SceneContent({
   const ground = useMemo(() => (spec ? staticWorld(spec, light) : undefined), [spec, light]);
   const parts = useMemo(() => {
     const m = new Map<string, THREE.Object3D>(robotMeshes(robot, light));
+    // The other robots of a several-robot sandbox (T15.27) stream as "r1:chassis"...
+    for (let i = 1; i <= (spec?.fleet.length ?? 0); i++)
+      for (const [id, o] of robotMeshes(robot, light)) m.set(`r${i}:${id}`, o);
     if (spec) for (const [id, o] of worldBodies(spec, light)) m.set(id, o);
     return m;
   }, [robot, spec, light]);

@@ -23,8 +23,9 @@ import {
   AvrRunner,
   LoopbackNetwork,
   NETWORK_MODULE_ADDRESS,
-  NetworkModule,
+  NetworkMux,
   loadHex,
+  type NetworkModule,
   topicMatches,
   usesNetwork,
   type ArduinoPin,
@@ -63,7 +64,16 @@ export interface Sandbox {
   evaluate(rule: WorldRule): { passed: boolean; reason: string };
   free(): void;
 }
-export type SandboxFactory = (runner: AvrRunner, project: Project, cp: Checkpoints) => Sandbox;
+/**
+ * `net`, when the sketch uses IoTSproutMQTT, makes network modules on the run's in-memory
+ * broker: the boards of the other robots in a several-robot sandbox (T15.27) get one each.
+ */
+export type SandboxFactory = (
+  runner: AvrRunner,
+  project: Project,
+  cp: Checkpoints,
+  net?: () => NetworkModule,
+) => Sandbox;
 
 export interface GradeOptions {
   /** How often the circuit is re-resolved, in simulated ms. Inputs react within one step. */
@@ -145,15 +155,19 @@ function run(
   const runner = new AvrRunner(loadHex(hex));
   // Sketches using IoTSproutMQTT get a broker in memory, so MQTT lessons grade offline.
   let loop: LoopbackNetwork | undefined;
+  let mux: NetworkMux | undefined;
   const messages: (LoopbackMessage & { at: number })[] = [];
   if (usesNetwork(project.code)) {
     loop = new LoopbackNetwork();
-    const net = new NetworkModule(loop);
-    loop.attach(net);
+    // A mux, so the boards of several robots share the broker (T15.27).
+    mux = new NetworkMux(loop);
+    runner.addI2CDevice(NETWORK_MODULE_ADDRESS, mux.module());
+    loop.attach(mux);
     loop.onMessage((m) => messages.push({ ...m, at: runner.millis }));
-    runner.addI2CDevice(NETWORK_MODULE_ADDRESS, net);
   }
-  const sandbox = needsWorld(cp) ? makeSandbox?.(runner, project, cp) : undefined;
+  const sandbox = needsWorld(cp)
+    ? makeSandbox?.(runner, project, cp, mux && (() => mux.module()))
+    : undefined;
   const glue = new CircuitGlue(runner, sandbox?.drives);
   const trace: Trace = {
     serial: { text: "", at: [] },

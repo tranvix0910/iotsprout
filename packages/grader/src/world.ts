@@ -8,9 +8,10 @@ import {
 } from "@iotsprout/circuit";
 import { MECH_PARTS, parseRobotSpec } from "@iotsprout/robot";
 import {
+  AvrRunner,
+  NETWORK_MODULE_ADDRESS,
   attachModel,
   partDevice,
-  type AvrRunner,
   type Engine,
   type ModelRunner,
 } from "@iotsprout/sim-core";
@@ -115,7 +116,25 @@ function zoneProbe(
   };
 }
 
-function probeFor(rule: WorldRule, w: World): Probe {
+/** The world of robot `n` in a several-robot sandbox (T15.27): 0 is the host. */
+function robotWorld(w: World, n: number): World | undefined {
+  return n === 0 ? w : w.guests[n - 1];
+}
+
+function probeFor(rule: WorldRule, host: World): Probe {
+  const n = "robot" in rule ? rule.robot : 0;
+  const w = robotWorld(host, n);
+  if (!w) {
+    const missing = fail(`The sandbox has no robot ${n}.`);
+    return { step() {}, result: () => missing };
+  }
+  if (n === 0) return probeOne(rule, w);
+  // Rules about another robot watch that robot's world, stepped by the host.
+  const p = probeOne(rule, w);
+  return { step: () => p.step(w), result: () => p.result(w) };
+}
+
+function probeOne(rule: WorldRule, w: World): Probe {
   switch (rule.type) {
     case "reachZone":
       return zoneProbe(w, rule.zone, (first, inside) => {
@@ -692,6 +711,120 @@ function probeFor(rule: WorldRule, w: World): Probe {
       };
     }
 
+    case "platoon": {
+      const all = [w, ...w.guests];
+      let good = 0,
+        n = 0,
+        worst = { gap: 0, at: 0, robot: 1 };
+      const odo = odometer();
+      return {
+        step(w) {
+          if (w.steps % SAMPLE_MS || w.steps < (rule.fromMs ?? 0)) return;
+          const lead = all[0]!.chassis.translation();
+          odo.add(lead.x, lead.z);
+          n++;
+          let ok_ = true;
+          for (let i = 1; i < all.length; i++) {
+            const a = all[i - 1]!.chassis.translation(),
+              b = all[i]!.chassis.translation();
+            const gap = Math.hypot(a.x - b.x, a.z - b.z);
+            if (gap < rule.min || gap > rule.max) {
+              ok_ = false;
+              const off = gap < rule.min ? rule.min - gap : gap - rule.max;
+              const was = worst.gap < rule.min ? rule.min - worst.gap : worst.gap - rule.max;
+              if (worst.gap === 0 || off > was) worst = { gap, at: w.steps, robot: i };
+            }
+          }
+          if (ok_) good++;
+        },
+        result() {
+          if (all.length < 2) return fail("A platoon needs at least two robots in the sandbox.");
+          if (!n) return fail("The run ended before the check started.");
+          if (odo.total < rule.minDistance)
+            return fail(
+              `The leader moved only ${cm(odo.total)} (needs ${cm(rule.minDistance)}). Is it driving?`,
+            );
+          const share = good / n;
+          const pct = (v: number) => `${Math.round(v * 100)}%`;
+          return share >= rule.minShare
+            ? ok(
+                `Every gap stayed in range ${pct(share)} of the time over ${odo.total.toFixed(2)} m.`,
+              )
+            : fail(
+                `The gaps stayed ${cm(rule.min)}–${cm(rule.max)} only ${pct(share)} of the time (needs ${pct(rule.minShare)}); robot ${worst.robot} was ${cm(worst.gap)} behind the robot ahead at ${s(worst.at)}.`,
+              );
+        },
+      };
+    }
+
+    case "formation": {
+      const all = [w, ...w.guests];
+      let good = 0,
+        n = 0,
+        worst = { err: 0, at: 0, robot: 1 };
+      return {
+        step(w) {
+          if (w.steps % SAMPLE_MS || w.steps < (rule.fromMs ?? 0)) return;
+          const lead = all[0]!.chassis.translation();
+          n++;
+          let ok_ = rule.altitude === undefined || lead.y >= rule.altitude;
+          rule.offsets.forEach(([ox, oz], k) => {
+            const g = all[k + 1];
+            if (!g) return void (ok_ = false);
+            const p = g.chassis.translation();
+            const err = Math.hypot(p.x - lead.x - ox, p.z - lead.z - oz);
+            if (err > rule.tolerance || (rule.altitude !== undefined && p.y < rule.altitude)) {
+              ok_ = false;
+              if (err > worst.err) worst = { err, at: w.steps, robot: k + 1 };
+            }
+          });
+          if (ok_) good++;
+        },
+        result() {
+          if (all.length < rule.offsets.length + 1)
+            return fail(
+              `The formation has ${rule.offsets.length + 1} places but the sandbox has ${all.length} robots.`,
+            );
+          if (!n) return fail("The run ended before the check started.");
+          const share = good / n;
+          const pct = (v: number) => `${Math.round(v * 100)}%`;
+          const height = rule.altitude !== undefined ? `, at least ${rule.altitude} m up` : "";
+          return share >= rule.minShare
+            ? ok(`The robots held the formation${height} ${pct(share)} of the time.`)
+            : fail(
+                `The robots held the formation${height} only ${pct(share)} of the time (needs ${pct(rule.minShare)}); robot ${worst.robot} was ${cm(worst.err)} from its place at ${s(worst.at)}.`,
+              );
+        },
+      };
+    }
+
+    case "robotsApart": {
+      const all = [w, ...w.guests];
+      let closest = Infinity,
+        at = 0,
+        pair = [0, 1];
+      return {
+        step(w) {
+          if (w.steps % SAMPLE_MS || w.steps < (rule.fromMs ?? 0)) return;
+          for (let i = 0; i < all.length; i++)
+            for (let j = i + 1; j < all.length; j++) {
+              const a = all[i]!.chassis.translation(),
+                b = all[j]!.chassis.translation();
+              const d = Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
+              if (d < closest) [closest, at, pair] = [d, w.steps, [i, j]];
+            }
+        },
+        result() {
+          if (all.length < 2) return fail("The sandbox has only one robot.");
+          return closest >= rule.min
+            ? ok(`The robots never came closer than ${cm(closest)}.`)
+            : fail(
+                `Robots ${pair[0]} and ${pair[1]} came within ${cm(closest)} of each other at ${s(at)} (at least ${cm(rule.min)}).`,
+              );
+        },
+      };
+    }
+
     case "wheelsOnGround": {
       const wheels = w.wheels.map((x) => x.body);
       let good = 0,
@@ -759,7 +892,7 @@ function sandboxOf(project: Project, cp: Checkpoints): WorldSpecInput {
  * The grader's physics: the robot in its sandbox with the actuator and sensor bridges, run
  * in lockstep with the board. Pass it as `GradeOptions.sandbox` after `await prepareWorld()`.
  */
-export const worldSandbox: SandboxFactory = (runner: AvrRunner, project, cp): Sandbox => {
+export const worldSandbox: SandboxFactory = (runner: AvrRunner, project, cp, net): Sandbox => {
   const raw = (project as Project & { robot?: unknown }).robot;
   if (!raw) throw new Error("This project has no robot to grade");
   const robot = parseRobotSpec(raw);
@@ -767,16 +900,38 @@ export const worldSandbox: SandboxFactory = (runner: AvrRunner, project, cp): Sa
   // sensor bridge feeds.
   const models = runner as unknown as ModelRunner;
   const drives = new Set<string>();
-  for (const spec of modelBindings(project)) {
+  const bindings = modelBindings(project);
+  for (const spec of bindings) {
     const instance = attachModel(models, spec.model, spec);
     for (const pin of instance?.drives ?? []) drives.add(pin);
   }
-  // The bridges only read the engine's device models.
-  const engine = { models } as Engine;
+  const bridges = (m: ModelRunner) => [
+    // The bridges only read the engine's device models.
+    ...actuatorBridge()({ models: m } as Engine),
+    sensorPlugin((part) => partDevice(m, part)),
+  ];
   const world = new World(robot, sandboxOf(project, cp), {
     seed: cp.seed ?? 1,
-    plugins: [...actuatorBridge()(engine), sensorPlugin((part) => partDevice(models, part))],
+    plugins: bridges(models),
   });
+  // Several robots (T15.27): one more Uno per fleet place, the same firmware and circuit, its
+  // robot number in EEPROM byte 0 (0 for the first), and the same in-memory broker.
+  runner.eeprom.writeMemory(0, 0);
+  const guests: AvrRunner[] = [];
+  try {
+    for (let i = 0; i < world.spec.fleet.length; i++) {
+      const g = new AvrRunner(runner.program, runner.board);
+      g.eeprom.writeMemory(0, i + 1);
+      if (net) g.addI2CDevice(NETWORK_MODULE_ADDRESS, net());
+      const gm = g as unknown as ModelRunner;
+      for (const spec of bindings) attachModel(gm, spec.model, spec);
+      world.addGuest(bridges(gm));
+      guests.push(g);
+    }
+  } catch (e) {
+    world.free();
+    throw e;
+  }
   const probes = new Map(
     cp.rules.filter(isWorldRule).map((r) => [r as WorldRule, probeFor(r, world)] as const),
   );
@@ -787,6 +942,7 @@ export const worldSandbox: SandboxFactory = (runner: AvrRunner, project, cp): Sa
       owed += ms;
       while (owed >= 1 - 1e-9) {
         runner.runFor(1);
+        for (const g of guests) g.runFor(1);
         world.step();
         for (const p of probes.values()) p.step(world);
         owed -= 1;

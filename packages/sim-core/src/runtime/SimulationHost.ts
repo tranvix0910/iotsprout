@@ -1,5 +1,6 @@
 import { attachModel, type ModelInstance } from "../devices/models";
-import { NETWORK_MODULE_ADDRESS, NetworkModule } from "../net/NetworkModule";
+import { NETWORK_MODULE_ADDRESS } from "../net/NetworkModule";
+import { NetworkMux } from "../net/NetworkMux";
 import { createEngine, SIM_BOARDS, type Engine, type SimBoard } from "./engines";
 import type {
   FromWorker,
@@ -30,7 +31,9 @@ export class SimulationHost {
   private load_:
     | { board: SimBoard; hex?: string; bin?: string; models: ModelSpec[]; network: boolean }
     | undefined;
-  private network: NetworkModule | undefined;
+  private network: NetworkMux | undefined;
+  /** Boards of the other robots in a several-robot sandbox (T15.27), in fleet order. */
+  private guests: Engine[] = [];
   private netConnected = false;
   private scheduler: Scheduler | undefined;
   private devices = new Map<string, ModelInstance>();
@@ -157,11 +160,14 @@ export class SimulationHost {
   private buildSession(): void {
     this.session?.free();
     this.session = undefined;
+    this.guests = [];
     const engine = this.engine;
     if (!this.robot || !this.physics || !this.physicsLoaded || !engine) return;
     try {
-      this.session = this.physics.create(this.robot, engine);
+      this.guests = this.fleetEngines(this.physics.fleet?.(this.robot) ?? 0);
+      this.session = this.physics.create(this.robot, engine, this.guests);
     } catch (e) {
+      this.guests = [];
       this.post({ type: "error", message: e instanceof Error ? e.message : String(e) });
       return;
     }
@@ -169,6 +175,25 @@ export class SimulationHost {
     this.lastPoses = -Infinity;
     this.post({ type: "world", bodies: this.session.bodies.map((b) => ({ ...b })) });
     this.postPoses();
+  }
+
+  /**
+   * One more board per extra robot (T15.27), running the same firmware and device models as
+   * the first. Each robot's EEPROM byte 0 holds its number (0 for the first), so one sketch can
+   * play leader or follower. They share the first board's network connection.
+   */
+  private fleetEngines(n: number): Engine[] {
+    const load = this.load_!;
+    this.engine?.avr?.eeprom.writeMemory(0, 0);
+    if (n <= 0) return [];
+    if (!this.engine?.avr) throw new Error("Several robots in one sandbox need AVR boards");
+    return Array.from({ length: n }, (_, i) => {
+      const e = createEngine(load.board, load);
+      e.avr!.eeprom.writeMemory(0, i + 1);
+      if (this.network) e.avr!.addI2CDevice(NETWORK_MODULE_ADDRESS, this.network.module());
+      for (const spec of load.models) attachModel(e.models, spec.model, spec);
+      return e;
+    });
   }
 
   /**
@@ -182,6 +207,7 @@ export class SimulationHost {
     this.owed += ms;
     while (this.owed >= 1 - 1e-9) {
       engine.runFor(1);
+      for (const g of this.guests) g.runFor(1);
       session.step();
       this.owed -= 1;
     }
@@ -209,14 +235,15 @@ export class SimulationHost {
     // lesson needs MQTT.
     if (load.network && engine.avr) {
       const post = this.post;
-      const net = new NetworkModule({
+      // A mux, so the boards of a several-robot sandbox can share the page's connection.
+      const net = new NetworkMux({
         publish: (topic, payload, retain) =>
           post({ type: "net", op: "publish", topic, payload, retain }),
         subscribe: (filter) => post({ type: "net", op: "subscribe", filter }),
         unsubscribe: (filter) => post({ type: "net", op: "unsubscribe", filter }),
       });
       net.setConnected(this.netConnected);
-      engine.avr.addI2CDevice(NETWORK_MODULE_ADDRESS, net);
+      engine.avr.addI2CDevice(NETWORK_MODULE_ADDRESS, net.module());
       this.network = net;
     }
     for (const spec of load.models) {

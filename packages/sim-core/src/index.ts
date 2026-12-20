@@ -151,6 +151,7 @@ export {
   type MqttTransport,
 } from "./net/mqttBridge";
 export { LoopbackNetwork, type LoopbackMessage } from "./net/LoopbackNetwork";
+export { NetworkMux } from "./net/NetworkMux";
 export { topicMatches, validFilter, validTopic } from "./net/topics";
 export {
   Esp32Client,

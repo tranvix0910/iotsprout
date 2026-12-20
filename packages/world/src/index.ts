@@ -3,6 +3,7 @@ export { Rng } from "./rng";
 export {
   POSE_STRIDE,
   STEP_S,
+  MAX_FLEET,
   World,
   jointAngle,
   type BodyInfo,
@@ -78,7 +79,15 @@ export * from "./forces/fin";
 export { linkInput, marinePlugin, sheetPlugin } from "./marine";
 export { actuatorBridge, actuatorInput, type ActuatorBridgeOptions } from "./actuators/bridge";
 export { headingOf, rotate, yaw, type Quat, type V3 } from "./math";
-export { createSession, type PhysicsSession, type RobotLoad } from "./session";
+export {
+  createSession,
+  fleetBodyId,
+  fleetHash,
+  fleetSize,
+  replayFleet,
+  type PhysicsSession,
+  type RobotLoad,
+} from "./session";
 export { physicsFactory, type BridgeFactory } from "./physicsFactory";
 export { servoPlugin, stepperPlugin, type ShaftMount } from "./forces/joints";
 export { sensorBridge, sensorPlugin } from "./sensors/bridge";

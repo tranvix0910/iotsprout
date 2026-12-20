@@ -57,6 +57,11 @@ export interface WheelInfo {
   friction: number;
   /** Roller angle to the wheel axis, degrees (mecanum ±45, omni 90). */
   rollerAngle?: number;
+  /**
+   * Rolling resistance coefficient C_rr on a free (undriven) axle: a plane's wheels on grass
+   * (about 0.1). The world brakes the axle with C_rr × the wheel's share of the weight.
+   */
+  rollingResistance?: number;
 }
 
 /** A mechanical part a learner can put on a robot. */
@@ -99,6 +104,12 @@ export interface MechPart {
    * along its length. Parts with a `foil` get their drag from the foil model instead.
    */
   hullDrag?: [number, number, number];
+  /**
+   * Air drag area C_D·A of a fuselage or pod, m² (packages/world aero.ts): it drags along the
+   * relative wind at the part's origin. A robot with wings gets its parasite drag from these and
+   * from the wings' C_D0 instead of the bluff-body drag of its bounding box.
+   */
+  dragArea?: number;
   /**
    * A tool that marks the world (T15.17): a pen draws while its tip touches a surface, a laser
    * dots the first surface its beam hits within `range`, a cutter grooves a surface its tip

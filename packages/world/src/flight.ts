@@ -127,7 +127,8 @@ export function flightPlugin(rotors: RotorState[], areas: DragAreas, dt: number)
         const vel = add(r.body.linvel(), cross(r.body.angvel(), arm));
         const rel = sub(vel, air); // the rotor's speed through the air
         const axial = dot(rel, axis);
-        const height = at.y - w.floorHeight(at.x, at.z);
+        // Ground effect only for a rotor blowing at the floor (not a plane's tractor prop).
+        const height = axis.y > 0.7 ? at.y - w.floorHeight(at.x, at.z) : Infinity;
         const thrust = rotorThrust(r.constants, r.speed, axial, height);
         const inPlane = sub(rel, scale(axis, axial));
         const force = add(scale(axis, thrust), scale(inPlane, -ROTOR_DRAG * thrust));

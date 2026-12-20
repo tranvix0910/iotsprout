@@ -159,7 +159,12 @@ export interface FinParams {
   thrustCoefficient: number;
 }
 
-/** Lift and drag data of a wing or tail surface (thin-airfoil theory, Anderson ch. 4–5). */
+/**
+ * A lifting surface in air: a wing, a tailplane or a fin (packages/world forces/wing.ts). The
+ * world cuts it into spanwise strips; each strip gets lift and drag from its own angle of
+ * attack (lifting-line slope up to the stall, flat plate beyond; Anderson, "Fundamentals of
+ * Aerodynamics", ch. 4–5), so a rolling wing damps itself and a stalled tip drops.
+ */
 export interface WingParams {
   /** Planform area, m². */
   area: number;
@@ -167,20 +172,49 @@ export interface WingParams {
   span: number;
   /** Lift-curve slope per radian (≈ 2π·AR/(AR+2) for a finite wing). */
   clAlpha: number;
-  /** Stall angle of attack, degrees. */
+  /** Stall angle of attack, degrees: lift collapses past it. */
   stallDeg: number;
   /** Zero-lift drag coefficient. */
   cd0: number;
+  /** Zero-lift angle of attack, degrees: negative for a cambered section (Clark-Y about −3.5). */
+  alpha0Deg?: number;
+  /** Unit normal (lift side) in the part frame. Default +y. */
+  normal?: [number, number, number];
+  /** Unit chord direction in the part frame, leading edge forward. Default +x. */
+  chord?: [number, number, number];
+  /** Centre of the planform in the part frame, m. Default the part origin. */
+  at?: [number, number, number];
+  /**
+   * Dihedral, degrees: each half tilts up by this much toward its tip. In a sideslip the
+   * leading wing then meets the air at a larger angle and lifts more, which rolls the plane
+   * away from the slip: what keeps a trainer from sliding into a spiral.
+   */
+  dihedralDeg?: number;
+  /** Leading-edge sweep, degrees: strips further out sit further back (a flying wing). */
+  sweepDeg?: number;
+  /** Spanwise strips the world cuts it into. Default 6 (2 for small fins). */
+  strips?: number;
 }
 
-/** A movable control surface (aileron, elevator, rudder, elevon) on a wing or tail. */
+/**
+ * A movable control surface (aileron, elevator, rudder, elevon) hinged behind a wing or tail.
+ * It does not lift on its own: it changes the angle of attack of the wing strips in front of
+ * it by τ·δ (the flap effectiveness of thin-airfoil theory), where δ is its deflection.
+ */
 export interface SurfaceParams {
   area: number;
+  /** Span along the hinge, m. */
+  span: number;
+  /** Chord from hinge to trailing edge, m. */
+  chord: number;
   /** Largest deflection either way, degrees. */
   maxDeflection: number;
 }
 
-/** A helicopter rotor head: blades, radius and collective range. */
+/**
+ * A helicopter rotor head (main or tail) for the blade-element model (packages/world
+ * forces/rotorHead.ts). Spin axis is the part's +y (main) or as mounted (tail).
+ */
 export interface RotorHeadParams {
   blades: number;
   /** Blade tip radius, m. */
@@ -189,4 +223,18 @@ export interface RotorHeadParams {
   chord: number;
   /** Collective pitch range, degrees. */
   collective: [number, number];
+  /** Spin axis (thrust direction at positive pitch) in the part frame. Default +y. */
+  axis?: [number, number, number];
+  /** Largest cyclic pitch either way, degrees (0 for a tail rotor). */
+  cyclic?: number;
+  /** Blade section lift-curve slope per radian (≈ 5.7 for a real blade). Default 5.7. */
+  liftSlope?: number;
+  /** Blade profile drag coefficient. Default 0.011. */
+  cd0?: number;
+  /** Rotor speed time constant (head and drive train inertia), s. Default 0.5. */
+  tau?: number;
+  /** Hub stiffness of the head's dampers: moment per radian of disc tilt, N·m/rad. */
+  hubStiffness?: number;
+  /** Lock number γ (blade aerodynamic to inertial forces), for the disc's lag. Default 3. */
+  lock?: number;
 }

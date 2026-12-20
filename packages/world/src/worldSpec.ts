@@ -229,7 +229,13 @@ export const worldSpec = z.object({
    * lowest point that far above the floor (a boat put in at the waterline), default 0.
    */
   spawn: z
-    .object({ position: point2, heading: finite, elevation: finite.min(0).max(100).optional() })
+    .object({
+      position: point2,
+      heading: finite,
+      elevation: finite.min(0).max(100).optional(),
+      /** Forward speed at the start, m/s: a hand-launched or catapulted aircraft. */
+      speed: finite.min(0).max(50).optional(),
+    })
     .default({ position: [0, 0], heading: 0 }),
   /**
    * Water (T15.23, T15.24): the surface height above the floor, its current (m/s along x and

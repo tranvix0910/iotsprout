@@ -186,6 +186,57 @@ export const launcherSpec = z.object({
 });
 export type LauncherSpec = z.output<typeof launcherSpec>;
 
+/**
+ * A control surface (aileron, elevator, rudder, elevon) on a wing, moved by a servo (T15.22).
+ * The servo's angle off its centre, times `ratio` (the horn and linkage) and `sign`, is the
+ * surface's deflection δ (positive trailing edge down, or to the left for a fin), clamped to the
+ * surface's travel. It changes the angle of attack of the strips of `wing` it sits behind
+ * (packages/world forces/wing.ts). The surface stays a fixed part of its body: the world does
+ * not move its mesh.
+ */
+export const controlSurfaceSpec = z.object({
+  /** The surface part instance (catalog `surface` data). */
+  part: id,
+  /** The wing, tailplane or fin part instance it is hinged to (catalog `wing` data). */
+  wing: id,
+  /** The servo part instance that moves it (its circuit link names the world input). */
+  servo: id,
+  sign: z.union([z.literal(1), z.literal(-1)]).default(1),
+  ratio: finite.positive().max(5).default(1),
+});
+export type ControlSurfaceSpec = z.output<typeof controlSurfaceSpec>;
+
+/**
+ * A helicopter rotor (T15.22): a rotor head part spun by a brushless motor through a gear
+ * (`motor`, its circuit link is the ESC) or by another head (`from`, a tail rotor on the torque
+ * tube). Blade pitch comes from servos: each servo's angle off centre (degrees) adds
+ * `collective`, `roll` and `pitch` degrees of blade pitch (a swashplate's mixing, written out).
+ * Roll is the disc tilting right side down, pitch nose up. `ccw`: the rotor turns
+ * counter-clockwise seen from its thrust side, so the body is twisted clockwise.
+ */
+export const rotorHeadSpec = z
+  .object({
+    part: id,
+    motor: id.optional(),
+    from: id.optional(),
+    /** Rotor turns per motor (or driving head) turn: 13/150 on a 450 heli's main gear. */
+    gear: finite.positive().max(100),
+    servos: z
+      .array(
+        z.object({
+          servo: id,
+          collective: finite.min(-5).max(5).default(0),
+          roll: finite.min(-5).max(5).default(0),
+          pitch: finite.min(-5).max(5).default(0),
+        }),
+      )
+      .max(4)
+      .default([]),
+    ccw: z.boolean().default(false),
+  })
+  .refine((h) => h.motor ?? h.from, "A rotor head needs a motor or a driving head");
+export type RotorHeadSpec = z.output<typeof rotorHeadSpec>;
+
 export const JOINT_TYPES = ["revolute", "prismatic", "ball", "fixed"] as const;
 
 export const jointSpec = z.object({
@@ -267,6 +318,13 @@ export const robotSpec = z
      * average (packages/world forces/differential.ts).
      */
     differential: z.object({ left: id, right: id }).optional(),
+    /** Control surfaces and helicopter rotors (T15.22, packages/world aero.ts). */
+    aero: z
+      .object({
+        surfaces: z.array(controlSurfaceSpec).max(16).default([]),
+        rotorHeads: z.array(rotorHeadSpec).max(4).default([]),
+      })
+      .optional(),
     /**
      * The pack that feeds every motor: a part instance with battery data, or params directly.
      * Without one, motors see their rated voltage (a bench supply).
@@ -451,6 +509,38 @@ export const robotSpec = z
           });
       });
     partWith(r.tools, "tool", "tool");
+    const hasPart = (pid: string, key: "surface" | "wing" | "servo" | "rotorHead" | "brushless") =>
+      !!MECH_PARTS[parts.get(pid) ?? ""]?.[key];
+    r.aero?.surfaces.forEach((c, i) => {
+      for (const [k, key] of [
+        ["part", "surface"],
+        ["wing", "wing"],
+        ["servo", "servo"],
+      ] as const)
+        if (!hasPart(c[k], key))
+          ctx.addIssue({
+            code: "custom",
+            path: ["aero", "surfaces", i, k],
+            message: `"${c[k]}" is not a ${key} part`,
+          });
+    });
+    r.aero?.rotorHeads.forEach((h, i) => {
+      const bad = (k: string, message: string) =>
+        ctx.addIssue({ code: "custom", path: ["aero", "rotorHeads", i, k], message });
+      if (!hasPart(h.part, "rotorHead")) bad("part", `"${h.part}" is not a rotor head part`);
+      if (h.motor && !hasPart(h.motor, "brushless"))
+        bad("motor", `"${h.motor}" is not a brushless motor`);
+      if (h.from && !r.aero!.rotorHeads.some((o) => o.part === h.from && o !== h))
+        bad("from", `"${h.from}" is not another rotor head`);
+      h.servos.forEach((s, j) => {
+        if (!hasPart(s.servo, "servo"))
+          ctx.addIssue({
+            code: "custom",
+            path: ["aero", "rotorHeads", i, "servos", j, "servo"],
+            message: `"${s.servo}" is not a servo part`,
+          });
+      });
+    });
     partWith(r.belts, "belt", "belt");
     partWith(r.launchers, "launcher", "launcher");
     r.belts.forEach((b, i) => {

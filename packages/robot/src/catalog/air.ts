@@ -368,6 +368,8 @@ export const AIR: MechPart[] = [
       snap("inside", [0, -0.02, 0], [0, 1, 0]),
     ],
     source: "EPO foam trainer fuselage with a carbon tail boom",
+    // A streamlined 80 mm pod (C_D ≈ 0.1 on its frontal area) plus the boom: Hoerner ch. 6.
+    dragArea: 0.0012,
   }),
   definePart({
     id: "wing-1000",
@@ -382,7 +384,17 @@ export const AIR: MechPart[] = [
     ],
     source: "Clark-Y foam trainer wing, 1000 × 180 mm (AR 5.6)",
     // a = 2π·AR/(AR + 2) for AR = 5.6 (Anderson, "Fundamentals of Aerodynamics", eq. 5.69 simplified)
-    wing: { area: 0.18, span: 1.0, clAlpha: (2 * Math.PI * 5.56) / 7.56, stallDeg: 15, cd0: 0.02 },
+    // Clark-Y: zero lift at −3.5°, so the wing lifts C_L ≈ 0.27 at zero incidence.
+    wing: {
+      area: 0.18,
+      span: 1.0,
+      clAlpha: (2 * Math.PI * 5.56) / 7.56,
+      stallDeg: 15,
+      cd0: 0.02,
+      alpha0Deg: -3.5,
+      dihedralDeg: 5,
+      strips: 8,
+    },
   }),
   definePart({
     id: "wing-flying-800",
@@ -412,7 +424,19 @@ export const AIR: MechPart[] = [
       snap("inside", [0, -0.015, 0], [0, 1, 0]),
     ],
     source: "Swept EPP flying wing, 800 mm span, about 0.1 m² area",
-    wing: { area: 0.1, span: 0.8, clAlpha: (2 * Math.PI * 6.4) / 8.4, stallDeg: 13, cd0: 0.025 },
+    // A reflexed section (zero lift at 0°) swept back 20°: the swept tips behind the centre of
+    // mass act as the tail, which is what makes a flying wing stable in pitch.
+    wing: {
+      area: 0.1,
+      span: 0.8,
+      clAlpha: (2 * Math.PI * 6.4) / 8.4,
+      stallDeg: 13,
+      cd0: 0.025,
+      at: [-0.02, 0, 0],
+      sweepDeg: 20,
+      strips: 8,
+    },
+    dragArea: 0.0015,
   }),
   definePart({
     id: "wing-vtol-1200",
@@ -430,9 +454,21 @@ export const AIR: MechPart[] = [
       snap("motor-rear-left", [-0.25, -0.006, -0.25], [0, 1, 0]),
       snap("motor-rear-right", [-0.25, -0.006, 0.25], [0, 1, 0]),
       snap("root", [0, -0.009, 0], [0, -1, 0]),
+      snap("aileron-left", [-0.1, 0, -0.42], [-1, 0, 0], "hinge"),
+      snap("aileron-right", [-0.1, 0, 0.42], [-1, 0, 0], "hinge"),
     ],
     source: "Quad-plane VTOL wing, 1200 × 200 mm, two booms for four lift motors",
-    wing: { area: 0.24, span: 1.2, clAlpha: (2 * Math.PI * 6) / 8, stallDeg: 15, cd0: 0.025 },
+    wing: {
+      area: 0.24,
+      span: 1.2,
+      clAlpha: (2 * Math.PI * 6) / 8,
+      stallDeg: 15,
+      cd0: 0.025,
+      alpha0Deg: -3,
+      strips: 8,
+    },
+    // The booms and the four stopped props drag in cruise.
+    dragArea: 0.004,
   }),
   definePart({
     id: "tail-h-stab",
@@ -445,7 +481,14 @@ export const AIR: MechPart[] = [
       snap("elevator", [-0.05, 0, 0], [-1, 0, 0], "hinge"),
     ],
     source: "Foam tailplane, 350 × 100 mm",
-    wing: { area: 0.035, span: 0.35, clAlpha: (2 * Math.PI * 3.5) / 5.5, stallDeg: 14, cd0: 0.02 },
+    wing: {
+      area: 0.035,
+      span: 0.35,
+      clAlpha: (2 * Math.PI * 3.5) / 5.5,
+      stallDeg: 14,
+      cd0: 0.02,
+      strips: 2,
+    },
   }),
   definePart({
     id: "tail-v-fin",
@@ -458,7 +501,17 @@ export const AIR: MechPart[] = [
       snap("rudder", [-0.05, 0.07, 0], [-1, 0, 0], "hinge"),
     ],
     source: "Foam fin, 140 × 100 mm",
-    wing: { area: 0.014, span: 0.14, clAlpha: (2 * Math.PI * 1.4) / 3.4, stallDeg: 16, cd0: 0.02 },
+    // A fin lifts sideways: its normal is +z, its span runs up from the boom.
+    wing: {
+      area: 0.014,
+      span: 0.14,
+      clAlpha: (2 * Math.PI * 1.4) / 3.4,
+      stallDeg: 16,
+      cd0: 0.02,
+      at: [0, 0.07, 0],
+      normal: [0, 0, 1],
+      strips: 2,
+    },
   }),
   ...(
     [
@@ -479,7 +532,7 @@ export const AIR: MechPart[] = [
         snap("horn", [-chord / 3, 0.002, 0], [0, 1, 0], "horn"),
       ],
       source: `${name}, ${span * 1000} × ${chord * 1000} mm foam surface`,
-      surface: { area: span * chord, maxDeflection: deflection },
+      surface: { area: span * chord, span, chord, maxDeflection: deflection },
     }),
   ),
   definePart({
@@ -496,7 +549,17 @@ export const AIR: MechPart[] = [
       snap("swashplate", [0, -0.01, 0.012], [0, 0, 1], "horn"),
     ],
     source: "450-class collective-pitch head with 325 mm blades (rotor radius 0.36 m)",
-    rotorHead: { blades: 2, radius: 0.36, chord: 0.035, collective: [-12, 12] },
+    // A flybarless head on stiff dampers: about 4 N·m per radian of disc tilt.
+    rotorHead: {
+      blades: 2,
+      radius: 0.36,
+      chord: 0.035,
+      collective: [-12, 12],
+      cyclic: 8,
+      tau: 0.6,
+      hubStiffness: 4,
+      lock: 3,
+    },
   }),
   definePart({
     id: "rotor-tail-450",
@@ -505,14 +568,22 @@ export const AIR: MechPart[] = [
     mass: 0.02,
     geometry: [
       cyl(0.006, 0.02, [0, 0, 0], { rot: [90, 0, 0], color: "#7f8c8d" }),
-      box([0.12, 0.016, 0.002], [0, 0, 0.01], { color: CARBON, collide: false }),
+      box([0.19, 0.016, 0.002], [0, 0, 0.01], { color: CARBON, collide: false }),
     ],
     snaps: [
       snap("boom", [0, 0, -0.01], [0, 0, -1]),
       snap("pitch", [0, 0.008, 0], [0, 1, 0], "horn"),
     ],
-    source: "450-class tail rotor, 60 mm blades",
-    rotorHead: { blades: 2, radius: 0.06, chord: 0.016, collective: [-20, 20] },
+    source: "450-class tail rotor, 60 mm blades on a 35 mm hub (radius 95 mm)",
+    // It spins about the part's z, as drawn; positive pitch pushes toward −z.
+    rotorHead: {
+      blades: 2,
+      radius: 0.095,
+      chord: 0.016,
+      collective: [-20, 20],
+      tau: 0.05,
+      axis: [0, 0, -1],
+    },
   }),
   definePart({
     id: "fuselage-heli-450",
@@ -531,6 +602,92 @@ export const AIR: MechPart[] = [
       snap("servos", [0.05, 0, 0.035], [0, 0, 1]),
     ],
     source: "450-class heli frame with landing skids and a 400 mm boom",
+  }),
+  definePart({
+    id: "motor-heli-450",
+    name: "450 helicopter motor (3500 KV) with pinion",
+    category: "propulsion",
+    mass: 0.07,
+    geometry: [cyl(0.014, 0.035, [0, -0.0175, 0], { color: "#8e44ad" })],
+    snaps: [snap("base", [0, 0, 0], [0, 1, 0])],
+    source: "450-class heli motor: 3500 KV, 70 g, 13-tooth pinion on a 150-tooth main gear",
+    brushless: { kv: 3500, maxCurrent: 35, resistance: 0.05 },
+  }),
+  definePart({
+    id: "gear-plane-main",
+    name: "Main landing gear (wire, 1 m trainer)",
+    category: "aero",
+    mass: 0.04,
+    geometry: [
+      box([0.01, 0.1, 0.01], [0, -0.05, -0.1], { rot: [-25, 0, 0], color: ALU_COLOR }),
+      box([0.01, 0.1, 0.01], [0, -0.05, 0.1], { rot: [25, 0, 0], color: ALU_COLOR }),
+    ],
+    snaps: [
+      snap("top", [0, 0, 0], [0, 1, 0]),
+      snap("axle-left", [0, -0.095, -0.12], [0, 0, -1], "axle"),
+      snap("axle-right", [0, -0.095, 0.12], [0, 0, 1], "axle"),
+    ],
+    source: "3 mm piano-wire main gear, 240 mm track, 95 mm tall",
+  }),
+  definePart({
+    id: "gear-plane-nose",
+    name: "Nose gear leg (1 m trainer)",
+    category: "aero",
+    mass: 0.02,
+    geometry: [box([0.008, 0.1, 0.008], [0, -0.05, 0], { color: ALU_COLOR })],
+    snaps: [snap("top", [0, 0, 0], [0, 1, 0]), snap("axle", [0, -0.1, 0], [0, 0, 1], "axle")],
+    source: "Nose leg in a steering block, 100 mm",
+  }),
+  definePart({
+    id: "wheel-plane-55",
+    name: "55 mm foam plane wheel",
+    category: "wheel",
+    mass: 0.012,
+    geometry: [cyl(0.0275, 0.018, [0, 0, 0], { rot: [90, 0, 0], color: "#2b2b2b" })],
+    snaps: [
+      snap("hub-left", [0, 0, -0.009], [0, 0, -1], "axle"),
+      snap("hub-right", [0, 0, 0.009], [0, 0, 1], "axle"),
+    ],
+    source: "55 mm × 18 mm EVA foam wheel, 12 g",
+    // Small wheels on short grass: C_rr ≈ 0.1 (rolling resistance tables for turf).
+    wheel: { kind: "plain", radius: 0.0275, width: 0.018, friction: 0.9, rollingResistance: 0.1 },
+  }),
+  definePart({
+    id: "skid-flying-wing",
+    name: "Belly skid (flying wing)",
+    category: "aero",
+    mass: 0.01,
+    geometry: [box([0.16, 0.012, 0.03], [0, -0.006, 0], { color: CARBON })],
+    snaps: [snap("top", [0, 0, 0], [0, 1, 0])],
+    source: "Packing-tape belly skid for landing on grass",
+    friction: 0.35,
+  }),
+  definePart({
+    id: "tail-vtol",
+    name: "VTOL tail (booms, tailplane and fin)",
+    category: "aero",
+    mass: 0.06,
+    geometry: [
+      box([0.4, 0.012, 0.012], [0, 0, -0.25], { color: CARBON }),
+      box([0.4, 0.012, 0.012], [0, 0, 0.25], { color: CARBON }),
+      box([0.11, 0.005, 0.5], [-0.2, 0.006, 0], { color: FOAM }),
+    ],
+    snaps: [
+      snap("root", [0.2, 0, 0], [1, 0, 0]),
+      snap("elevator", [-0.255, 0.006, 0], [-1, 0, 0], "hinge"),
+      snap("fin-left", [-0.2, 0.006, -0.25], [0, 1, 0]),
+      snap("fin-right", [-0.2, 0.006, 0.25], [0, 1, 0]),
+    ],
+    source: "Twin carbon booms, 500 × 110 mm tailplane between them",
+    wing: {
+      area: 0.055,
+      span: 0.5,
+      clAlpha: (2 * Math.PI * 4.5) / 6.5,
+      stallDeg: 14,
+      cd0: 0.02,
+      at: [-0.2, 0.006, 0],
+      strips: 2,
+    },
   }),
   definePart({
     id: "envelope-blimp",

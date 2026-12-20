@@ -34,6 +34,8 @@ export interface SumoTuning {
   /** How long to back off and turn after the edge sensor sees white, ms. */
   backMs: number;
   turnMs: number;
+  /** Keep charging this long after the sonar last saw the opponent, ms. */
+  holdMs: number;
 }
 
 export const SUMO_TUNING: SumoTuning = {
@@ -43,6 +45,7 @@ export const SUMO_TUNING: SumoTuning = {
   search: 150,
   backMs: 250,
   turnMs: 300,
+  holdMs: 800,
 };
 
 /**
@@ -63,9 +66,14 @@ const unsigned long START_MS = ${t.startMs};  // the rules' start delay
 const int SEE_CM = ${t.seeCm};                  // the ring is 77 cm across
 const int ATTACK = ${t.attack}, SEARCH = ${t.search};
 const unsigned long BACK_MS = ${t.backMs}, TURN_MS = ${t.turnMs};
+// Touching the opponent, the sonar is closer than its 2 cm minimum and hears no echo, so keep
+// charging for a while after it last saw something.
+const unsigned long HOLD_MS = ${t.holdMs};
+unsigned long lastSeen = 0;
 
-enum State { WAIT, SEARCHING, ATTACK_ST, BACK_OFF, TURN };
-State state = WAIT;
+// States as plain ints: the Arduino IDE writes function prototypes above an enum's declaration.
+const int WAIT = 0, SEARCHING = 1, ATTACK_ST = 2, BACK_OFF = 3, TURN = 4;
+int state = WAIT;
 unsigned long since = 0;
 int turnDir = 1;  // +1 turns right, -1 left
 
@@ -87,7 +95,7 @@ int edgeSeen() {
   return 2;
 }
 
-void enter(State s) {
+void enter(int s) {
   state = s;
   since = millis();
   Serial.println(s == SEARCHING ? "search" : s == ATTACK_ST ? "attack" : s == BACK_OFF ? "edge" : "turn");
@@ -115,6 +123,7 @@ void loop() {
     enter(BACK_OFF);
   }
   long cm = distanceCm();
+  if (cm < SEE_CM) lastSeen = now;
   switch (state) {
     case BACK_OFF:
       drive(-200, -200);
@@ -130,8 +139,8 @@ void loop() {
       break;
     case ATTACK_ST:
       drive(ATTACK, ATTACK);
-      // Lost it for a moment (it slid sideways): search again.
-      if (cm >= SEE_CM && now - since > 400) enter(SEARCHING);
+      // Not seen for HOLD_MS (it slid away sideways): search again.
+      if (now - lastSeen > HOLD_MS) enter(SEARCHING);
       break;
     default:
       break;

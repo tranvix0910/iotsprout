@@ -61,7 +61,7 @@ export function sumoRing(ai: "hunter" | "passive" = "hunter"): WorldSpecInput {
         ai,
         // A 3 s start delay, as the rules require of both robots after the start signal.
         startMs: 3000,
-        power: 0.55,
+        power: 0.5,
         ring: "ring",
       },
     ],

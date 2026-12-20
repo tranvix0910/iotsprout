@@ -197,13 +197,14 @@ export const CHASSIS: MechPart[] = [
     mass: 0.35,
     geometry: [
       box([0.1, 0.004, 0.1], [0, 0, 0], { color: "#5a5a5a" }),
-      // The scoop: a wedge across the front, 12 mm below the plate at its tip and rising to
-      // 12 mm above it at the plate's edge, so an opponent that drives into it rides up its slope.
-      // (Points are [x, z] before the 90° turn about x, which maps z to −y.)
+      // The scoop: a wedge across the front, its tip 12 mm below the plate centre and its top
+      // level with the plate 35 mm further back, a 22° slope, so an opponent that drives into
+      // it rides up and loses grip. (Points are [x, z] before the 90° turn about x, which maps
+      // z to −y.)
       extrude(
         [
-          [0.05, -0.012],
-          [0.05, 0.012],
+          [0.03, -0.002],
+          [0.03, 0.012],
           [0.065, 0.012],
         ],
         0.1,

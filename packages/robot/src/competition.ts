@@ -56,7 +56,7 @@ export function sumoRobot(): RobotSpecInput {
           {
             id: "sonarMount",
             part: "sensor-hcsr04",
-            at: [0.04, 0.016, 0],
+            at: [0.022, 0.016, 0],
             link: { sensor: "sonar1" },
           },
           {
@@ -91,7 +91,7 @@ export function sumoRobot(): RobotSpecInput {
       },
     ],
     sensors: [
-      { part: "sonar1", kind: "sonar", position: [0.048, 0.016, 0] },
+      { part: "sonar1", kind: "sonar", position: [0.03, 0.016, 0] },
       // Three eyes 40 mm apart across the nose, looking down: OUT1 left, OUT2 centre, OUT3 right.
       {
         part: "edge1",

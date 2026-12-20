@@ -1,0 +1,58 @@
+{
+  "world": {
+    "version": 1,
+    "name": "Target range",
+    "floor": {
+      "kind": "flat",
+      "size": [5, 2],
+      "color": "#a3b18a"
+    },
+    "spawn": {
+      "position": [-1, 0],
+      "heading": 0
+    },
+    "goals": [
+      {
+        "id": "target",
+        "center": [1, 0],
+        "radius": 0.3,
+        "color": "#d62828"
+      }
+    ]
+  },
+  "runMs": 5000,
+  "rules": [
+    {
+      "type": "partConnected",
+      "part": "servo3",
+      "pin": "PWM",
+      "toNet": "uno:6",
+      "label": "The feed servo's signal goes to D6"
+    },
+    {
+      "type": "partConnected",
+      "part": "l298n1",
+      "pin": "ENA",
+      "toNet": "uno:11",
+      "label": "The flywheels' ENA goes to D11"
+    },
+    {
+      "type": "objectInZone",
+      "object": "launcher:ball1",
+      "zone": "target",
+      "label": "Ball 1 ends on the target"
+    },
+    {
+      "type": "objectInZone",
+      "object": "launcher:ball2",
+      "zone": "target",
+      "label": "Ball 2 ends on the target"
+    },
+    {
+      "type": "objectInZone",
+      "object": "launcher:ball3",
+      "zone": "target",
+      "label": "Ball 3 ends on the target"
+    }
+  ]
+}

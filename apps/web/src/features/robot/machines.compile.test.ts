@@ -8,7 +8,7 @@ import { grade } from "@iotsprout/grader";
 import { prepareWorld, worldSandbox } from "@iotsprout/grader/world";
 import { ARM2, CNC, ik2, PLOTTER, PRINTER } from "@iotsprout/robot";
 import { beforeAll, describe, expect, it } from "vitest";
-import { MACHINE_EXAMPLES } from "./machineSamples";
+import { DELTA_CIRCLE, MACHINE_EXAMPLES } from "./machineSamples";
 
 const URL_ = process.env.COMPILER_URL;
 
@@ -135,7 +135,22 @@ export const MACHINE_EXPECT: Record<
     ],
     serial: ["layer 5", "done"],
   },
-  "robot-delta": { runMs: 5000, rules: [{ type: "maxTilt", maxDeg: 1 }], serial: ["circle done"] },
+  "robot-delta": {
+    runMs: 5000,
+    rules: [
+      { type: "maxTilt", maxDeg: 1 },
+      // The laser under the effector dots the 30 mm circle on the floor (DELTA_CIRCLE).
+      {
+        type: "drawingMatches",
+        tool: "pointer",
+        target: DELTA_CIRCLE,
+        closed: true,
+        tolerance: 0.004,
+        minPrecision: 0.8,
+      },
+    ],
+    serial: ["circle done"],
+  },
   "robot-conveyor": {
     runMs: 6000,
     rules: [

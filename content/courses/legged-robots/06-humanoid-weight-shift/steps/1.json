@@ -1,0 +1,12 @@
+{
+  "runMs": 10,
+  "rules": [
+    {
+      "type": "partConnected",
+      "part": "servo10",
+      "pin": "PWM",
+      "toNet": "pca1:PWM9",
+      "label": "The right ankle roll servo goes to PCA9685 output 9"
+    }
+  ]
+}

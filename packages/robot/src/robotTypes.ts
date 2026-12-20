@@ -129,13 +129,13 @@ const COURSES_IN_PLAN_ORDER: RobotCourse[] = [
   {
     slug: "robot-arms",
     title: "Robot arms",
-    robots: ["R2", "R3", "R4", "R13"],
+    robots: ["R2", "R3", "R4", "R8", "R13"],
     wave: "C",
   },
   {
     slug: "machines-plotter-cnc-printer",
     title: "Machines: plotter, CNC and 3D printer",
-    robots: ["R1", "R5", "R6", "R7"],
+    robots: ["R1", "R5", "R6", "R7", "R10"],
     wave: "B–E",
   },
   { slug: "conveyor-and-sorting", title: "Conveyor and sorting", robots: ["R9"], wave: "C" },
@@ -155,7 +155,7 @@ const COURSES_IN_PLAN_ORDER: RobotCourse[] = [
   {
     slug: "legged-robots",
     title: "Legged robots",
-    robots: ["L1", "L3", "L4", "L5", "L6"],
+    robots: ["L1", "L2", "L3", "L4", "L5", "L6"],
     wave: "C–E",
   },
   {
@@ -943,19 +943,24 @@ export const ROBOT_TYPES: RobotType[] = [
     wave: "E",
     summary:
       "A biped with six to ten servos that can shift its weight and keep its centre of mass over the standing foot.",
-    mechanism: "6–10 servos via PCA9685",
-    simulation: "servo joints on a PCA9685, static balance on the centre of mass",
+    mechanism:
+      "10 MG90S servos via a PCA9685: hip roll, hip pitch, knee, ankle pitch and ankle roll per leg",
+    simulation:
+      "ten servo joints with the MG90S's speed and torque limits on PCA9685 channels; flat 90 × 55 mm soles with friction, so it stays up only while its centre of mass is over a foot (static balance)",
     boards: "U, M",
     parts: [
       "body-biped-otto",
       "servo-mg90s",
       "bracket-servo-u",
+      "leg-segment",
       "foot-biped",
       "driver-pca9685",
-      "board-mega",
+      "battery-lipo-2s-1000",
+      "board-uno",
     ],
     starter: "Stand on one foot, then walk",
-    courses: [],
+    example: "robot-humanoid",
+    courses: ["legged-robots"],
   },
   {
     id: "L3",
@@ -1220,7 +1225,7 @@ export const ROBOT_TYPES: RobotType[] = [
     parts: ["servo-mg996r", "effector-delta", "board-uno"],
     starter: "Move the effector along a circle",
     example: "robot-delta",
-    courses: [],
+    courses: ["robot-arms"],
   },
   {
     id: "R9",
@@ -1261,7 +1266,7 @@ export const ROBOT_TYPES: RobotType[] = [
     parts: ["servo-mg996r", "servo-sg90", "launcher-flywheel", "driver-l298n", "board-uno"],
     starter: "Hit a target 2 m away with a soft ball",
     example: "robot-turret",
-    courses: [],
+    courses: ["machines-plotter-cnc-printer"],
   },
   {
     id: "R11",

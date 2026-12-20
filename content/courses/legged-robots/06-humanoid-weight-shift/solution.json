@@ -1,0 +1,1000 @@
+{
+  "version": 1,
+  "board": "arduino-uno",
+  "parts": [
+    {
+      "id": "uno",
+      "type": "arduino-uno",
+      "x": 0,
+      "y": 260,
+      "rotation": 0,
+      "props": {}
+    },
+    {
+      "id": "pca1",
+      "type": "pca9685",
+      "x": 300,
+      "y": 300,
+      "rotation": 0,
+      "props": {}
+    },
+    {
+      "id": "servo1",
+      "type": "servo",
+      "x": 560,
+      "y": -90,
+      "rotation": 0,
+      "props": {}
+    },
+    {
+      "id": "servo2",
+      "type": "servo",
+      "x": 750,
+      "y": -90,
+      "rotation": 0,
+      "props": {}
+    },
+    {
+      "id": "servo3",
+      "type": "servo",
+      "x": 940,
+      "y": -90,
+      "rotation": 0,
+      "props": {}
+    },
+    {
+      "id": "servo4",
+      "type": "servo",
+      "x": 1130,
+      "y": -90,
+      "rotation": 0,
+      "props": {}
+    },
+    {
+      "id": "servo5",
+      "type": "servo",
+      "x": 560,
+      "y": 40,
+      "rotation": 0,
+      "props": {}
+    },
+    {
+      "id": "servo6",
+      "type": "servo",
+      "x": 750,
+      "y": 40,
+      "rotation": 0,
+      "props": {}
+    },
+    {
+      "id": "servo7",
+      "type": "servo",
+      "x": 940,
+      "y": 40,
+      "rotation": 0,
+      "props": {}
+    },
+    {
+      "id": "servo8",
+      "type": "servo",
+      "x": 1130,
+      "y": 40,
+      "rotation": 0,
+      "props": {}
+    },
+    {
+      "id": "servo9",
+      "type": "servo",
+      "x": 560,
+      "y": 170,
+      "rotation": 0,
+      "props": {}
+    },
+    {
+      "id": "servo10",
+      "type": "servo",
+      "x": 750,
+      "y": 170,
+      "rotation": 0,
+      "props": {}
+    }
+  ],
+  "wires": [
+    {
+      "id": "w1",
+      "from": {
+        "part": "pca1",
+        "pin": "VCC"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "5V"
+      },
+      "color": "red",
+      "points": []
+    },
+    {
+      "id": "w2",
+      "from": {
+        "part": "pca1",
+        "pin": "GND"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "GND.1"
+      },
+      "color": "black",
+      "points": []
+    },
+    {
+      "id": "w3",
+      "from": {
+        "part": "pca1",
+        "pin": "SDA"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "A4"
+      },
+      "color": "blue",
+      "points": []
+    },
+    {
+      "id": "w4",
+      "from": {
+        "part": "pca1",
+        "pin": "SCL"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "A5"
+      },
+      "color": "yellow",
+      "points": []
+    },
+    {
+      "id": "w5",
+      "from": {
+        "part": "pca1",
+        "pin": "V+"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "VIN"
+      },
+      "color": "orange",
+      "points": []
+    },
+    {
+      "id": "w6",
+      "from": {
+        "part": "servo1",
+        "pin": "PWM"
+      },
+      "to": {
+        "part": "pca1",
+        "pin": "PWM0"
+      },
+      "color": "green",
+      "points": []
+    },
+    {
+      "id": "w7",
+      "from": {
+        "part": "servo1",
+        "pin": "V+"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "VIN"
+      },
+      "color": "red",
+      "points": []
+    },
+    {
+      "id": "w8",
+      "from": {
+        "part": "servo1",
+        "pin": "GND"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "GND.2"
+      },
+      "color": "black",
+      "points": []
+    },
+    {
+      "id": "w9",
+      "from": {
+        "part": "servo2",
+        "pin": "PWM"
+      },
+      "to": {
+        "part": "pca1",
+        "pin": "PWM1"
+      },
+      "color": "green",
+      "points": []
+    },
+    {
+      "id": "w10",
+      "from": {
+        "part": "servo2",
+        "pin": "V+"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "VIN"
+      },
+      "color": "red",
+      "points": []
+    },
+    {
+      "id": "w11",
+      "from": {
+        "part": "servo2",
+        "pin": "GND"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "GND.2"
+      },
+      "color": "black",
+      "points": []
+    },
+    {
+      "id": "w12",
+      "from": {
+        "part": "servo3",
+        "pin": "PWM"
+      },
+      "to": {
+        "part": "pca1",
+        "pin": "PWM2"
+      },
+      "color": "green",
+      "points": []
+    },
+    {
+      "id": "w13",
+      "from": {
+        "part": "servo3",
+        "pin": "V+"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "VIN"
+      },
+      "color": "red",
+      "points": []
+    },
+    {
+      "id": "w14",
+      "from": {
+        "part": "servo3",
+        "pin": "GND"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "GND.2"
+      },
+      "color": "black",
+      "points": []
+    },
+    {
+      "id": "w15",
+      "from": {
+        "part": "servo4",
+        "pin": "PWM"
+      },
+      "to": {
+        "part": "pca1",
+        "pin": "PWM3"
+      },
+      "color": "green",
+      "points": []
+    },
+    {
+      "id": "w16",
+      "from": {
+        "part": "servo4",
+        "pin": "V+"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "VIN"
+      },
+      "color": "red",
+      "points": []
+    },
+    {
+      "id": "w17",
+      "from": {
+        "part": "servo4",
+        "pin": "GND"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "GND.2"
+      },
+      "color": "black",
+      "points": []
+    },
+    {
+      "id": "w18",
+      "from": {
+        "part": "servo5",
+        "pin": "PWM"
+      },
+      "to": {
+        "part": "pca1",
+        "pin": "PWM4"
+      },
+      "color": "green",
+      "points": []
+    },
+    {
+      "id": "w19",
+      "from": {
+        "part": "servo5",
+        "pin": "V+"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "VIN"
+      },
+      "color": "red",
+      "points": []
+    },
+    {
+      "id": "w20",
+      "from": {
+        "part": "servo5",
+        "pin": "GND"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "GND.2"
+      },
+      "color": "black",
+      "points": []
+    },
+    {
+      "id": "w21",
+      "from": {
+        "part": "servo6",
+        "pin": "PWM"
+      },
+      "to": {
+        "part": "pca1",
+        "pin": "PWM5"
+      },
+      "color": "green",
+      "points": []
+    },
+    {
+      "id": "w22",
+      "from": {
+        "part": "servo6",
+        "pin": "V+"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "VIN"
+      },
+      "color": "red",
+      "points": []
+    },
+    {
+      "id": "w23",
+      "from": {
+        "part": "servo6",
+        "pin": "GND"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "GND.2"
+      },
+      "color": "black",
+      "points": []
+    },
+    {
+      "id": "w24",
+      "from": {
+        "part": "servo7",
+        "pin": "PWM"
+      },
+      "to": {
+        "part": "pca1",
+        "pin": "PWM6"
+      },
+      "color": "green",
+      "points": []
+    },
+    {
+      "id": "w25",
+      "from": {
+        "part": "servo7",
+        "pin": "V+"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "VIN"
+      },
+      "color": "red",
+      "points": []
+    },
+    {
+      "id": "w26",
+      "from": {
+        "part": "servo7",
+        "pin": "GND"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "GND.2"
+      },
+      "color": "black",
+      "points": []
+    },
+    {
+      "id": "w27",
+      "from": {
+        "part": "servo8",
+        "pin": "PWM"
+      },
+      "to": {
+        "part": "pca1",
+        "pin": "PWM7"
+      },
+      "color": "green",
+      "points": []
+    },
+    {
+      "id": "w28",
+      "from": {
+        "part": "servo8",
+        "pin": "V+"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "VIN"
+      },
+      "color": "red",
+      "points": []
+    },
+    {
+      "id": "w29",
+      "from": {
+        "part": "servo8",
+        "pin": "GND"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "GND.2"
+      },
+      "color": "black",
+      "points": []
+    },
+    {
+      "id": "w30",
+      "from": {
+        "part": "servo9",
+        "pin": "PWM"
+      },
+      "to": {
+        "part": "pca1",
+        "pin": "PWM8"
+      },
+      "color": "green",
+      "points": []
+    },
+    {
+      "id": "w31",
+      "from": {
+        "part": "servo9",
+        "pin": "V+"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "VIN"
+      },
+      "color": "red",
+      "points": []
+    },
+    {
+      "id": "w32",
+      "from": {
+        "part": "servo9",
+        "pin": "GND"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "GND.2"
+      },
+      "color": "black",
+      "points": []
+    },
+    {
+      "id": "w33",
+      "from": {
+        "part": "servo10",
+        "pin": "PWM"
+      },
+      "to": {
+        "part": "pca1",
+        "pin": "PWM9"
+      },
+      "color": "green",
+      "points": []
+    },
+    {
+      "id": "w34",
+      "from": {
+        "part": "servo10",
+        "pin": "V+"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "VIN"
+      },
+      "color": "red",
+      "points": []
+    },
+    {
+      "id": "w35",
+      "from": {
+        "part": "servo10",
+        "pin": "GND"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "GND.2"
+      },
+      "color": "black",
+      "points": []
+    }
+  ],
+  "code": "// 10-servo humanoid: stand on one foot, then step, by moving the centre of mass.\n// PCA9685 channels: left leg 0-4, right leg 5-9, each leg in the order hip roll, hip pitch,\n// knee, ankle pitch, ankle roll. 90 everywhere is standing straight.\n// Signs: positive hip pitch swings the foot forward, a knee bends with a negative angle, a\n// positive hip roll swings the foot to the robot's left. With both feet down, both hips at +a\n// and both ankles at -a lean the legs and slide the body to the right, over the right foot.\n#include <Wire.h>\n\n// --- PCA9685 servo driver at I2C address 0x40, written register by register ---\nconst uint8_t PCA = 0x40;\n\nvoid pcaWrite(uint8_t reg, uint8_t v) {\n  Wire.beginTransmission(PCA);\n  Wire.write(reg);\n  Wire.write(v);\n  Wire.endTransmission();\n}\n\nvoid pcaBegin() {\n  Wire.begin();\n  pcaWrite(0x00, 0x10);  // MODE1: sleep, so the prescaler can be set\n  pcaWrite(0xFE, 121);   // PRE_SCALE: 25 MHz / (4096 * 50 Hz) - 1 = 121\n  pcaWrite(0x00, 0x20);  // wake up, auto-increment on\n  delay(1);              // the oscillator needs 500 us to start\n}\n\n// Servo angle 0-180 degrees to a pulse of 544-2400 us (as Servo.h), on channel ch.\nvoid servoAngle(uint8_t ch, float deg) {\n  deg = constrain(deg, 0, 180);\n  uint16_t us = 544 + deg * (2400 - 544) / 180.0;\n  uint16_t off = (uint32_t)us * 4096 / 20000;  // 4096 counts per 20 ms period\n  Wire.beginTransmission(PCA);\n  Wire.write(0x06 + 4 * ch);  // LEDn_ON_L; ON = 0, OFF = the pulse length\n  Wire.write(0);\n  Wire.write(0);\n  Wire.write(off & 0xFF);\n  Wire.write(off >> 8);\n  Wire.endTransmission();\n}\n\n// --- One leg: hip roll, knee bend and swing, with the foot kept flat on the floor ---\n// roll: sideways lean (degrees); bend: how far the knee folds (lifts the foot);\n// swing: hip pitch forward. The ankle undoes the hip and knee so the sole stays level.\nvoid setLeg(int first, float roll, float bend, float swing) {\n  float hip = bend + swing;\n  float knee = -2 * bend;\n  servoAngle(first + 0, 90 + roll);\n  servoAngle(first + 1, 90 + hip);\n  servoAngle(first + 2, 90 + knee);\n  servoAngle(first + 3, 90 - (hip + knee));\n  servoAngle(first + 4, 90 - roll);\n}\n\nconst int LEFT = 0, RIGHT = 5;\nconst float SHIFT = 14;   // sideways lean that puts the centre of mass over one foot\nconst float CROUCH = 10;  // knees always a little bent: a straight knee cannot absorb a bump\nconst float LIFT = 28;    // knee bend of the leg in the air: about 2 cm of foot clearance\nconst float STEP = 10;    // hip swing: each step moves the foot 2 x 10 degrees\nconst unsigned long MOVE_MS = 600;\n\n// Current pose of both legs: roll, bend, swing for left then right.\nfloat now[6] = {0, 0, 0, 0, 0, 0};\n\n// Move both legs to a new pose in small steps over MOVE_MS, then hold for holdMs.\n// Slow moves matter: a fast lean throws the body past the foot.\nvoid moveTo(float lr, float lb, float ls, float rr, float rb, float rs, int holdMs) {\n  float to[6] = {lr, lb, ls, rr, rb, rs};\n  float from[6];\n  for (int i = 0; i < 6; i++) from[i] = now[i];\n  for (int k = 1; k <= 30; k++) {\n    float f = k / 30.0;\n    for (int i = 0; i < 6; i++) now[i] = from[i] + f * (to[i] - from[i]);\n    setLeg(LEFT, now[0], now[1], now[2]);\n    setLeg(RIGHT, now[3], now[4], now[5]);\n    delay(MOVE_MS / 30);\n  }\n  delay(holdMs);\n}\n\nvoid setup() {\n  Serial.begin(115200);\n  pcaBegin();\n  moveTo(0, 0, 0, 0, 0, 0, 400);                    // stand straight\n  moveTo(0, CROUCH, 0, 0, CROUCH, 0, 400);          // bend the knees a little\n  // Stand on the right foot: lean right, then fold the left knee.\n  moveTo(SHIFT, CROUCH, 0, SHIFT, CROUCH, 0, 400);\n  moveTo(SHIFT, LIFT, 0, SHIFT, CROUCH, 0, 1000);\n  Serial.println(\"on one foot\");\n  moveTo(SHIFT, CROUCH, 0, SHIFT, CROUCH, 0, 400);  // put it down again\n  Serial.println(\"walking\");\n}\n\nvoid loop() {\n  // Right foot carries the robot: lift the left, swing it forward, put it down.\n  moveTo(SHIFT, CROUCH, -STEP, SHIFT, CROUCH, STEP, 600);\n  moveTo(SHIFT, LIFT, -STEP, SHIFT, CROUCH, STEP, 200);\n  moveTo(SHIFT, LIFT, STEP, SHIFT, CROUCH, -STEP, 200);\n  moveTo(SHIFT, CROUCH, STEP, SHIFT, CROUCH, -STEP, 400);\n  // Lean onto the left foot, and the same with the right leg.\n  moveTo(-SHIFT, CROUCH, STEP, -SHIFT, CROUCH, -STEP, 600);\n  moveTo(-SHIFT, CROUCH, STEP, -SHIFT, LIFT, -STEP, 200);\n  moveTo(-SHIFT, CROUCH, -STEP, -SHIFT, LIFT, STEP, 200);\n  moveTo(-SHIFT, CROUCH, -STEP, -SHIFT, CROUCH, STEP, 400);\n  Serial.println(\"step\");\n}\n",
+  "robot": {
+    "version": 2,
+    "name": "10-servo humanoid",
+    "bodies": [
+      {
+        "id": "torso",
+        "at": [0, 0, 0],
+        "parts": [
+          {
+            "id": "torso",
+            "part": "body-biped-otto",
+            "at": [0, 0, 0],
+            "rot": [0, 0, 0]
+          },
+          {
+            "id": "uno",
+            "part": "board-uno",
+            "at": [0, 0.0225, 0],
+            "rot": [0, 90, 0]
+          },
+          {
+            "id": "pca",
+            "part": "driver-pca9685",
+            "at": [-0.03, 0.005, 0],
+            "rot": [0, 0, 90]
+          },
+          {
+            "id": "pack",
+            "part": "battery-lipo-2s-1000",
+            "at": [0, 0.0345, 0],
+            "rot": [0, 90, 0]
+          },
+          {
+            "id": "l-hip-roll-servo",
+            "part": "servo-mg90s",
+            "at": [0, -0.010499999999999999, -0.025],
+            "rot": [0, 0, 90]
+          },
+          {
+            "id": "r-hip-roll-servo",
+            "part": "servo-mg90s",
+            "at": [0, -0.010499999999999999, 0.025],
+            "rot": [0, 0, 90]
+          }
+        ],
+        "custom": [],
+        "fixedRotation": false
+      },
+      {
+        "id": "l-hip",
+        "at": [0, -0.0265, -0.025],
+        "parts": [
+          {
+            "id": "l-hip-bracket",
+            "part": "bracket-servo-u",
+            "at": [0, -0.022, 0],
+            "rot": [180, 0, 0]
+          },
+          {
+            "id": "l-hip-pitch-servo",
+            "part": "servo-mg90s",
+            "at": [0, -0.02, 0],
+            "rot": [90, 0, 0]
+          }
+        ],
+        "custom": [],
+        "fixedRotation": false
+      },
+      {
+        "id": "l-thigh",
+        "at": [0, -0.0465, -0.025],
+        "parts": [
+          {
+            "id": "l-thigh",
+            "part": "leg-segment",
+            "at": [0, 0, 0],
+            "rot": [0, 0, 0]
+          },
+          {
+            "id": "l-knee-servo",
+            "part": "servo-mg90s",
+            "at": [0, -0.06, 0],
+            "rot": [90, 0, 0]
+          }
+        ],
+        "custom": [],
+        "fixedRotation": false
+      },
+      {
+        "id": "l-shin",
+        "at": [0, -0.1065, -0.025],
+        "parts": [
+          {
+            "id": "l-shin",
+            "part": "leg-segment",
+            "at": [0, 0, 0],
+            "rot": [0, 0, 0]
+          },
+          {
+            "id": "l-ankle-pitch-servo",
+            "part": "servo-mg90s",
+            "at": [0, -0.06, 0],
+            "rot": [90, 0, 0]
+          }
+        ],
+        "custom": [],
+        "fixedRotation": false
+      },
+      {
+        "id": "l-ankle",
+        "at": [0, -0.16649999999999998, -0.025],
+        "parts": [
+          {
+            "id": "l-ankle-roll-servo",
+            "part": "servo-mg90s",
+            "at": [0, -0.0075, 0],
+            "rot": [0, 0, 90]
+          }
+        ],
+        "custom": [],
+        "fixedRotation": false
+      },
+      {
+        "id": "l-foot",
+        "at": [0, -0.1815, -0.025],
+        "parts": [
+          {
+            "id": "l-foot",
+            "part": "foot-biped",
+            "at": [0.005, -0.008, 0],
+            "rot": [0, 0, 0]
+          }
+        ],
+        "custom": [
+          {
+            "shape": "box",
+            "size": [0.09, 0.003, 0.055],
+            "at": [0.01, -0.011, -0.01],
+            "rot": [0, 0, 0],
+            "color": "#b8bec6",
+            "collide": true,
+            "weight": 1,
+            "displace": 1,
+            "mass": 0.040095,
+            "friction": 0.9
+          }
+        ],
+        "fixedRotation": false
+      },
+      {
+        "id": "r-hip",
+        "at": [0, -0.0265, 0.025],
+        "parts": [
+          {
+            "id": "r-hip-bracket",
+            "part": "bracket-servo-u",
+            "at": [0, -0.022, 0],
+            "rot": [180, 0, 0]
+          },
+          {
+            "id": "r-hip-pitch-servo",
+            "part": "servo-mg90s",
+            "at": [0, -0.02, 0],
+            "rot": [90, 0, 0]
+          }
+        ],
+        "custom": [],
+        "fixedRotation": false
+      },
+      {
+        "id": "r-thigh",
+        "at": [0, -0.0465, 0.025],
+        "parts": [
+          {
+            "id": "r-thigh",
+            "part": "leg-segment",
+            "at": [0, 0, 0],
+            "rot": [0, 0, 0]
+          },
+          {
+            "id": "r-knee-servo",
+            "part": "servo-mg90s",
+            "at": [0, -0.06, 0],
+            "rot": [90, 0, 0]
+          }
+        ],
+        "custom": [],
+        "fixedRotation": false
+      },
+      {
+        "id": "r-shin",
+        "at": [0, -0.1065, 0.025],
+        "parts": [
+          {
+            "id": "r-shin",
+            "part": "leg-segment",
+            "at": [0, 0, 0],
+            "rot": [0, 0, 0]
+          },
+          {
+            "id": "r-ankle-pitch-servo",
+            "part": "servo-mg90s",
+            "at": [0, -0.06, 0],
+            "rot": [90, 0, 0]
+          }
+        ],
+        "custom": [],
+        "fixedRotation": false
+      },
+      {
+        "id": "r-ankle",
+        "at": [0, -0.16649999999999998, 0.025],
+        "parts": [
+          {
+            "id": "r-ankle-roll-servo",
+            "part": "servo-mg90s",
+            "at": [0, -0.0075, 0],
+            "rot": [0, 0, 90]
+          }
+        ],
+        "custom": [],
+        "fixedRotation": false
+      },
+      {
+        "id": "r-foot",
+        "at": [0, -0.1815, 0.025],
+        "parts": [
+          {
+            "id": "r-foot",
+            "part": "foot-biped",
+            "at": [0.005, -0.008, 0],
+            "rot": [0, 0, 0]
+          }
+        ],
+        "custom": [
+          {
+            "shape": "box",
+            "size": [0.09, 0.003, 0.055],
+            "at": [0.01, -0.011, 0.01],
+            "rot": [0, 0, 0],
+            "color": "#b8bec6",
+            "collide": true,
+            "weight": 1,
+            "displace": 1,
+            "mass": 0.040095,
+            "friction": 0.9
+          }
+        ],
+        "fixedRotation": false
+      }
+    ],
+    "joints": [
+      {
+        "id": "l-hip-roll",
+        "type": "revolute",
+        "parent": "torso",
+        "child": "l-hip",
+        "anchor": [0, -0.0265, -0.025],
+        "axis": [1, 0, 0],
+        "limits": [-90, 90],
+        "drive": {
+          "motor": "l-hip-roll-servo",
+          "input": "pca1:0"
+        }
+      },
+      {
+        "id": "l-hip-pitch",
+        "type": "revolute",
+        "parent": "l-hip",
+        "child": "l-thigh",
+        "anchor": [0, -0.0465, -0.025],
+        "axis": [0, 0, 1],
+        "limits": [-90, 90],
+        "drive": {
+          "motor": "l-hip-pitch-servo",
+          "input": "pca1:1"
+        }
+      },
+      {
+        "id": "l-knee",
+        "type": "revolute",
+        "parent": "l-thigh",
+        "child": "l-shin",
+        "anchor": [0, -0.1065, -0.025],
+        "axis": [0, 0, 1],
+        "limits": [-90, 90],
+        "drive": {
+          "motor": "l-knee-servo",
+          "input": "pca1:2"
+        }
+      },
+      {
+        "id": "l-ankle-pitch",
+        "type": "revolute",
+        "parent": "l-shin",
+        "child": "l-ankle",
+        "anchor": [0, -0.16649999999999998, -0.025],
+        "axis": [0, 0, 1],
+        "limits": [-90, 90],
+        "drive": {
+          "motor": "l-ankle-pitch-servo",
+          "input": "pca1:3"
+        }
+      },
+      {
+        "id": "l-ankle-roll",
+        "type": "revolute",
+        "parent": "l-ankle",
+        "child": "l-foot",
+        "anchor": [0, -0.1815, -0.025],
+        "axis": [1, 0, 0],
+        "limits": [-90, 90],
+        "drive": {
+          "motor": "l-ankle-roll-servo",
+          "input": "pca1:4"
+        }
+      },
+      {
+        "id": "r-hip-roll",
+        "type": "revolute",
+        "parent": "torso",
+        "child": "r-hip",
+        "anchor": [0, -0.0265, 0.025],
+        "axis": [1, 0, 0],
+        "limits": [-90, 90],
+        "drive": {
+          "motor": "r-hip-roll-servo",
+          "input": "pca1:5"
+        }
+      },
+      {
+        "id": "r-hip-pitch",
+        "type": "revolute",
+        "parent": "r-hip",
+        "child": "r-thigh",
+        "anchor": [0, -0.0465, 0.025],
+        "axis": [0, 0, 1],
+        "limits": [-90, 90],
+        "drive": {
+          "motor": "r-hip-pitch-servo",
+          "input": "pca1:6"
+        }
+      },
+      {
+        "id": "r-knee",
+        "type": "revolute",
+        "parent": "r-thigh",
+        "child": "r-shin",
+        "anchor": [0, -0.1065, 0.025],
+        "axis": [0, 0, 1],
+        "limits": [-90, 90],
+        "drive": {
+          "motor": "r-knee-servo",
+          "input": "pca1:7"
+        }
+      },
+      {
+        "id": "r-ankle-pitch",
+        "type": "revolute",
+        "parent": "r-shin",
+        "child": "r-ankle",
+        "anchor": [0, -0.16649999999999998, 0.025],
+        "axis": [0, 0, 1],
+        "limits": [-90, 90],
+        "drive": {
+          "motor": "r-ankle-pitch-servo",
+          "input": "pca1:8"
+        }
+      },
+      {
+        "id": "r-ankle-roll",
+        "type": "revolute",
+        "parent": "r-ankle",
+        "child": "r-foot",
+        "anchor": [0, -0.1815, 0.025],
+        "axis": [1, 0, 0],
+        "limits": [-90, 90],
+        "drive": {
+          "motor": "r-ankle-roll-servo",
+          "input": "pca1:9"
+        }
+      }
+    ],
+    "fixed": false,
+    "tools": [],
+    "belts": [],
+    "launchers": [],
+    "suction": [],
+    "cables": [],
+    "muscles": [],
+    "sensors": [],
+    "battery": {
+      "part": "pack"
+    }
+  },
+  "world": {
+    "version": 1,
+    "name": "Walking floor",
+    "floor": {
+      "kind": "flat",
+      "size": [4, 3]
+    },
+    "walls": [
+      {
+        "from": [-1.95, -1.45],
+        "to": [1.95, -1.45],
+        "height": 0.15,
+        "thickness": 0.02
+      },
+      {
+        "from": [1.95, -1.45],
+        "to": [1.95, 1.45],
+        "height": 0.15,
+        "thickness": 0.02
+      },
+      {
+        "from": [1.95, 1.45],
+        "to": [-1.95, 1.45],
+        "height": 0.15,
+        "thickness": 0.02
+      },
+      {
+        "from": [-1.95, 1.45],
+        "to": [-1.95, -1.45],
+        "height": 0.15,
+        "thickness": 0.02
+      }
+    ],
+    "spawn": {
+      "position": [-0.5, 0],
+      "heading": 0
+    },
+    "goals": [
+      {
+        "id": "finish",
+        "center": [-0.15000000000000002, 0],
+        "radius": 0.15
+      }
+    ]
+  }
+}

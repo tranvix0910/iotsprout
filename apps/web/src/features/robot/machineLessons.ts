@@ -1,11 +1,12 @@
 import type { Project } from "@iotsprout/circuit";
 import { ARM2, CNC, ik2, PLOTTER, PRINTER } from "@iotsprout/robot";
 import type { WorldSpecInput } from "@iotsprout/world/spec";
-import { MACHINE_EXAMPLES } from "./machineSamples";
-import type { RobotProject } from "./samples";
+import { DELTA_CIRCLE } from "./machineSamples";
+import { ROBOT_EXAMPLES, type RobotProject } from "./samples";
 
 /*
- * The projects and checkpoints of the arm, machine and conveyor lessons (T15.17), built from
+ * The projects and checkpoints of the arm, machine and conveyor lessons (T15.17) and of the
+ * humanoid lesson in legged-robots, built from
  * the starter projects so a lesson's robot, circuit and sandbox are the ones its robot page
  * opens. machineLessons.gen.test.ts writes them to content/courses; each lesson's text is
  * written by hand next to them.
@@ -39,7 +40,7 @@ interface LessonDef {
   variants: Record<string, Variant>;
 }
 
-const example = (id: string) => MACHINE_EXAMPLES.find((e) => e.id === id)!.project;
+const example = (id: string) => ROBOT_EXAMPLES.find((e) => e.id === id)!.project;
 
 function edit(code: string, edits: [string, string][] = []): string {
   for (const [find, replace] of edits) {
@@ -315,6 +316,71 @@ float rankX(char rank) { return 100; }`,
       },
     },
   },
+  {
+    course: "robot-arms",
+    slug: "05-delta-robot",
+    example: "robot-delta",
+    start: [
+      [
+        `  float A = 2 * UPPER * u, B = 2 * UPPER * h;
+  float C = UPPER * UPPER + u * u + h * h + w * w - LOWER * LOWER;
+  float R = sqrt(A * A + B * B);
+  return atan2(B, A) - acos(constrain(C / R, -1, 1));  // the elbow-out branch`,
+        `  // Step 3: solve A cos(t) + B sin(t) = C for the arm angle t.
+  return 0;`,
+      ],
+    ],
+    checkpoints: {
+      runMs: 5000,
+      rules: [
+        wired("servo1", "PWM", "uno:3", "Arm 1's servo signal goes to D3"),
+        wired("servo3", "PWM", "uno:6", "Arm 3's servo signal goes to D6"),
+        {
+          type: "drawingMatches",
+          tool: "pointer",
+          target: DELTA_CIRCLE,
+          closed: true,
+          tolerance: 0.004,
+          minPrecision: 0.8,
+          label: "The effector traces the 30 mm circle",
+        },
+        { type: "serialContains", text: "circle done", label: "The sketch finishes the circle" },
+      ],
+    },
+    steps: {
+      1: [
+        wired("servo1", "PWM", "uno:3", "Arm 1's servo signal goes to D3"),
+        wired("servo3", "PWM", "uno:6", "Arm 3's servo signal goes to D6"),
+      ],
+    },
+    startUnwired: ["servo3:PWM"],
+    variants: {
+      "no-effector-offset": {
+        about:
+          "Forgets that the rods meet the effector 30 mm from its centre: each arm solves for a point too far out, and the circle shrinks and sinks.",
+        expect: "fail",
+        failing: ["The effector traces the 30 mm circle"],
+        edits: [
+          [
+            "float u = x * cos(phi) - z * sin(phi) + EFF - BASE;",
+            "float u = x * cos(phi) - z * sin(phi) - BASE;",
+          ],
+        ],
+      },
+      "arms-not-rotated": {
+        about:
+          "Solves every arm as if it pointed along +x (phi = 0): all three servos get the same angle, so the effector only moves up and down.",
+        expect: "fail",
+        failing: ["The effector traces the 30 mm circle"],
+        edits: [
+          [
+            "arm[i].write(90 + degrees(armAngle(i * 2 * PI / 3, x, y, z)));",
+            "arm[i].write(90 + degrees(armAngle(0, x, y, z)));",
+          ],
+        ],
+      },
+    },
+  },
   // -------------------------------------------------------------------------------------------
   // Machines: plotter, CNC and 3D printer
   {
@@ -585,6 +651,66 @@ float rankX(char rank) { return 100; }`,
       },
     },
   },
+  {
+    course: "machines-plotter-cnc-printer",
+    slug: "05-ball-turret",
+    example: "robot-turret",
+    start: [
+      [
+        `void fire() {
+  feed.write(150);  // push one ball between the wheels
+  delay(300);
+  feed.write(30);
+  delay(500);
+}`,
+        `// Step 3: swing the feed servo past 90 to push one ball in, then back.
+void fire() {
+}`,
+      ],
+    ],
+    checkpoints: {
+      runMs: 5000,
+      rules: [
+        wired("servo3", "PWM", "uno:6", "The feed servo's signal goes to D6"),
+        wired("l298n1", "ENA", "uno:11", "The flywheels' ENA goes to D11"),
+        ...[1, 2, 3].map((i) => ({
+          type: "objectInZone",
+          object: `launcher:ball${i}`,
+          zone: "target",
+          label: `Ball ${i} ends on the target`,
+        })),
+      ],
+    },
+    steps: {
+      1: [
+        wired("servo3", "PWM", "uno:6", "The feed servo's signal goes to D6"),
+        wired("l298n1", "ENA", "uno:11", "The flywheels' ENA goes to D11"),
+      ],
+    },
+    startUnwired: ["servo3:PWM"],
+    variants: {
+      "fires-before-spin-up": {
+        about:
+          "Fires after 0.3 s instead of 1.5 s: the flywheels are at a quarter of their speed, and every ball drops short.",
+        expect: "fail",
+        failing: ["Ball 1 ends on the target", "Ball 2 ends on the target"],
+        edits: [["delay(1500);            // spin up", "delay(300);             // spin up"]],
+      },
+      "too-much-power": {
+        about:
+          "Runs the flywheels at 43% (110) instead of 35%: the balls leave 20% faster and roll past the target.",
+        expect: "fail",
+        failing: ["Ball 1 ends on the target"],
+        edits: [["analogWrite(ENA, 90);", "analogWrite(ENA, 110);"]],
+      },
+      "steeper-aim": {
+        about:
+          "Aims at 15° instead of 10°: at this low speed the ball rolls most of the way, so the range barely changes and the balls still stop on the target.",
+        expect: "pass",
+        edits: [["tilt.write(90 + 10);", "tilt.write(90 + 15);"]],
+      },
+    },
+  },
   // -------------------------------------------------------------------------------------------
   // Conveyor and sorting
   {
@@ -657,6 +783,79 @@ float rankX(char rank) { return 100; }`,
       },
     },
   },
+  // -------------------------------------------------------------------------------------------
+  // Legged robots: the humanoid (L2)
+  {
+    course: "legged-robots",
+    slug: "06-humanoid-weight-shift",
+    example: "robot-humanoid",
+    start: [
+      [
+        `  moveTo(SHIFT, CROUCH, 0, SHIFT, CROUCH, 0, 400);
+  moveTo(SHIFT, LIFT, 0, SHIFT, CROUCH, 0, 1000);
+  Serial.println("on one foot");`,
+        `  // Step 3: lean onto the right foot (both hips SHIFT), then fold the left knee to LIFT.`,
+      ],
+      [
+        `  moveTo(SHIFT, CROUCH, -STEP, SHIFT, CROUCH, STEP, 600);
+  moveTo(SHIFT, LIFT, -STEP, SHIFT, CROUCH, STEP, 200);
+  moveTo(SHIFT, LIFT, STEP, SHIFT, CROUCH, -STEP, 200);
+  moveTo(SHIFT, CROUCH, STEP, SHIFT, CROUCH, -STEP, 400);
+  // Lean onto the left foot, and the same with the right leg.
+  moveTo(-SHIFT, CROUCH, STEP, -SHIFT, CROUCH, -STEP, 600);
+  moveTo(-SHIFT, CROUCH, STEP, -SHIFT, LIFT, -STEP, 200);
+  moveTo(-SHIFT, CROUCH, -STEP, -SHIFT, LIFT, STEP, 200);
+  moveTo(-SHIFT, CROUCH, -STEP, -SHIFT, CROUCH, STEP, 400);
+  Serial.println("step");`,
+        `  // Step 4: lean right, lift and swing the left leg, put it down; then the same on the left.
+  delay(1000);`,
+      ],
+    ],
+    startUnwired: ["servo10:PWM"],
+    checkpoints: {
+      runMs: 40_000,
+      rules: [
+        wired("servo10", "PWM", "pca1:PWM9", "The right ankle roll servo goes to PCA9685 output 9"),
+        {
+          type: "serialContains",
+          text: "on one foot",
+          label: "The robot balances on its right foot",
+        },
+        {
+          type: "maxTilt",
+          maxDeg: 15,
+          label: "The body never tilts more than 15° (it does not fall)",
+        },
+        {
+          type: "withinTime",
+          zone: "finish",
+          maxMs: 40_000,
+          label: "It walks 20 cm forward, into the green zone, within 40 s",
+        },
+      ],
+    },
+    steps: {
+      1: [
+        wired("servo10", "PWM", "pca1:PWM9", "The right ankle roll servo goes to PCA9685 output 9"),
+      ],
+    },
+    variants: {
+      "lift-without-leaning": {
+        about:
+          "Lifts the foot without leaning first (SHIFT 0): the centre of mass stays between the feet, over nothing, and the robot falls toward the lifted leg.",
+        expect: "fail",
+        failing: ["The body never tilts more than 15° (it does not fall)"],
+        edits: [["const float SHIFT = 14;", "const float SHIFT = 0;"]],
+      },
+      "fast-moves": {
+        about:
+          "Moves each pose in 100 ms instead of 600 ms: the lean throws the body past the standing foot and the robot topples.",
+        expect: "fail",
+        failing: ["The body never tilts more than 15° (it does not fall)"],
+        edits: [["const unsigned long MOVE_MS = 600;", "const unsigned long MOVE_MS = 100;"]],
+      },
+    },
+  },
 ];
 
 /** Every file the generator writes under content/courses, with its JSON body. */
@@ -670,7 +869,10 @@ export function lessonFiles(): { path: string; body: unknown }[] {
       path: `${dir}/start.json`,
       body: withCode(base, edit(base.code, l.start), l.startUnwired),
     });
-    out.push({ path: `${dir}/checkpoints.json`, body: { world: base.world, ...l.checkpoints } });
+    out.push({
+      path: `${dir}/checkpoints.json`,
+      body: { world: l.checkpoints.world ?? base.world, ...l.checkpoints },
+    });
     for (const [n, rules] of Object.entries(l.steps ?? {}))
       out.push({ path: `${dir}/steps/${n}.json`, body: { runMs: 10, rules } });
     for (const [name, v] of Object.entries(l.variants))

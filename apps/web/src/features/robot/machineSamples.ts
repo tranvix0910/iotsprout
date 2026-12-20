@@ -421,6 +421,15 @@ export const printerProject = () =>
     printer3d(),
     buildPlate(),
   );
+/**
+ * The circle the delta starter traces, as floor points [x, z] in metres: radius 30 mm around
+ * the frame's axis. Its sketch's z points the other way from the world's (z = −30·sin a).
+ */
+export const DELTA_CIRCLE: [number, number][] = Array.from({ length: 36 }, (_, i) => {
+  const a = (i * Math.PI) / 18;
+  return [0.03 * Math.cos(a), 0.03 * Math.sin(a)];
+});
+
 export const deltaProject = () =>
   project([servoParts([3, 5, 6])], DELTA_SKETCH, deltaRobot(), flat("Delta workspace"));
 export const conveyorProject = () =>

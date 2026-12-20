@@ -546,6 +546,7 @@ export function Workbench({
                   sendInput={sim.input}
                   cloning={code.includes('"drive/cmd"')}
                   running={sim.running}
+                  code={code}
                 />
               </section>
             )}

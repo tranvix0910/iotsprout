@@ -19,4 +19,5 @@ export * from "./machines";
 export * from "./gcode";
 export * from "./kinematics";
 export * from "./advanced";
+export * from "./competition";
 export * from "./specials";

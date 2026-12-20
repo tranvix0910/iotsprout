@@ -591,18 +591,24 @@ export const ROBOT_TYPES: RobotType[] = [
     wave: "D",
     summary:
       "A heavy, low robot that tries to push its opponent out of a round ring while staying inside the white edge.",
-    mechanism: "heavy 2WD, line sensors at the edge",
-    simulation: "round ring, 2 robots push each other, the opponent is a built-in AI",
+    mechanism:
+      "a 4 mm steel plate with a scoop, two N20 gear motors on 43 mm wheels (L298N), an HC-SR04 looking ahead and a three-eye edge sensor bar under the nose; 497 g, inside the mini sumo class's 10 × 10 cm and 500 g",
+    simulation:
+      "a 77 cm mini sumo ring with a white border; the built-in opponent is a 500 g two-wheeled robot whose AI turns toward you and pushes, and backs off at the edge. Its wheels push with a gear motor's speed-force line and grip up to μ·N, so the robot that gets its scoop under the other takes its grip away",
+    algorithm:
+      "a state machine: wait 3 s for the start, spin to search, charge what the sonar sees, and back off and turn when an edge eye sees white",
     boards: "U",
     parts: [
       "chassis-sumo",
-      "motor-jga25",
+      "motor-n20",
       "wheel-43",
-      "sensor-line-5",
+      "sensor-edge-3",
       "sensor-hcsr04",
+      "battery-lipo-2s-1000",
       "board-uno",
     ],
     starter: "Find and push the built-in opponent out of the ring",
+    example: "robot-sumo",
     courses: ["competitions"],
   },
   {

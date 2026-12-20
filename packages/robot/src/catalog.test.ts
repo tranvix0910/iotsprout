@@ -132,7 +132,7 @@ describe("Catalog", () => {
     W11: ["chassis-ackermann", "chassis-trailer", "hitch-ball", "wheel-rc-65"],
     W12: ["chassis-round", "sensor-bumper", "sensor-ir-obstacle", "caster-swivel"],
     W13: ["chassis-2wd", "sensor-rfid", "wheel-mecanum-60-left"],
-    W14: ["chassis-sumo", "motor-n20", "wheel-43", "sensor-line-5"],
+    W14: ["chassis-sumo", "motor-n20", "wheel-43", "sensor-edge-3"],
     W15: ["chassis-bike", "fork-bike", "wheel-bike-70", "servo-sg90"],
     A1: ["sensor-line-5", "sensor-qtr8"],
     A2: ["sensor-hcsr04", "mount-sensor-servo"],

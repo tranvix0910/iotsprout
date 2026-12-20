@@ -15,6 +15,7 @@ export {
   type Sheet,
   type Signal,
   type WorldSpec,
+  type Opponent,
   type WorldSpecInput,
 } from "./worldSpec";
 export {
@@ -36,6 +37,9 @@ export {
   parkingLot,
   raceTrack,
   street,
+  SUMO_RING_RADIUS,
+  lineRace,
+  sumoRing,
 } from "./sandboxes";
 export * from "./sandboxes/wheeled";
 export * from "./sandboxes/advanced";

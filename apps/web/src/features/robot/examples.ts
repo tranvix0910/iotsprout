@@ -344,6 +344,23 @@ export const ROBOT_EXAMPLE_LIST = [
     summary:
       "The camera car drives the lane loop while the Behaviour cloning panel records its pictures and steering; train a small model in the page and let it drive the car over MQTT.",
   },
+  // Competitions (T15.25): titles must match competitionSamples.ts.
+  {
+    id: "robot-sumo",
+    title: "Robot: mini sumo",
+    summary:
+      "A 500 g sumo robot finds the built-in opponent with its sonar and pushes it out of the ring.",
+  },
+  {
+    id: "robot-line-race",
+    title: "Robot: line race",
+    summary: "A fast 5-eye PD line follower laps the race loop against the clock.",
+  },
+  {
+    id: "drone-gate-race",
+    title: "Drone: gate race",
+    summary: "The GPS quad flies through three gates and lands on the pad against the clock.",
+  },
   // Special robots (T15.33): titles must match specialRobotSamples.ts (examples.test.ts).
   {
     id: "robot-wall-climber",

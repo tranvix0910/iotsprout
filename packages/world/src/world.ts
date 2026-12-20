@@ -41,6 +41,7 @@ import { rollerWheelPlugin, type RollerWheel } from "./forces/rollerWheel";
 import { trackPlugin, type Track } from "./forces/track";
 import { suspensionPlugin, type Strut } from "./forces/suspension";
 import { tirePlugin, type Tire } from "./forces/tire";
+import { opponentPlugin, type OpponentState } from "./forces/opponent";
 import {
   rampCorners,
   signalAt,
@@ -177,6 +178,8 @@ export class World {
   readonly tires: Tire[] = [];
   /** Prismatic joints with a spring: the suspension force model drives them every step. */
   readonly struts: Strut[] = [];
+  /** Built-in opponent robots (W14) and the duties their AI chose this step. */
+  readonly opponents: OpponentState[] = [];
   private readonly inputs = new Map<string, number>();
   private stepping = false;
   private staged: [string, number][] = [];
@@ -206,6 +209,7 @@ export class World {
     if (this.tires.length) this.addPlugin(tirePlugin);
     if (this.struts.length) this.addPlugin(suspensionPlugin(this.struts));
     for (const p of built.plugins) this.addPlugin(p);
+    if (this.opponents.length) this.addPlugin(opponentPlugin(this.opponents));
     if (this.spec.water) this.addPlugin(marinePlugin());
     if (this.robotSpec.belts.length)
       this.addPlugin(conveyorPlugin(this.robotSpec.belts, this.beltSpeeds));
@@ -484,6 +488,27 @@ export class World {
       this.colors.set(this.collider(shapeDesc(s), body).handle, s.color);
       this.scriptedPaths.push({ body, path, y: s.y });
       this.stream(s.id, "scripted", body);
+    }
+    for (const o of this.spec.opponents) {
+      // A frictionless box: the opponent model (forces/opponent.ts) adds its wheels' forces.
+      const [lx, ly, lz] = o.size;
+      const body = this.physics.createRigidBody(
+        RAPIER.RigidBodyDesc.dynamic()
+          .setTranslation(o.position[0], this.floorHeight(...o.position) + ly / 2, o.position[1])
+          .setRotation(yaw(o.heading))
+          .setCanSleep(false),
+      );
+      const collider = this.collider(
+        RAPIER.ColliderDesc.cuboid(lx / 2, ly / 2, lz / 2)
+          .setFriction(0)
+          .setFrictionCombineRule(RAPIER.CoefficientCombineRule.Min)
+          .setMass(o.mass),
+        body,
+      );
+      this.colors.set(collider.handle, o.color);
+      // Streamed like a pushable object, so the page draws it and lists its position.
+      this.stream(o.id, "movable", body);
+      this.opponents.push({ spec: o, body, collider, duties: [0, 0] });
     }
   }
 

@@ -39,6 +39,8 @@ export interface RuleResult {
   passed: boolean;
   /** Why it passed or failed, in words a learner understands. */
   reason: string;
+  /** A measured score, for timed rules (lapTime, pushOut): milliseconds. */
+  value?: number;
 }
 
 export interface GradeResult {
@@ -60,7 +62,7 @@ export interface Sandbox {
   readonly drives: ReadonlySet<string>;
   /** Runs the CPU and the world together for `ms` simulated ms. */
   runFor(ms: number): void;
-  evaluate(rule: WorldRule): { passed: boolean; reason: string };
+  evaluate(rule: WorldRule): { passed: boolean; reason: string; value?: number };
   free(): void;
 }
 export type SandboxFactory = (runner: AvrRunner, project: Project, cp: Checkpoints) => Sandbox;
@@ -119,10 +121,10 @@ export function grade(
   }
   try {
     const results = checkpoints.rules.map((rule) => {
-      const { passed, reason } = isWorldRule(rule)
+      const r: { passed: boolean; reason: string; value?: number } = isWorldRule(rule)
         ? sandbox!.evaluate(rule)
         : evaluate(rule, project, trace);
-      return { rule, description: describeCheckpoint(rule), passed, reason };
+      return { rule, description: describeCheckpoint(rule), ...r };
     });
     return { passed: results.every((r) => r.passed), results };
   } finally {

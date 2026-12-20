@@ -218,5 +218,32 @@ export function worldBodies(spec: WorldSpec, light: boolean): Map<string, THREE.
     mesh.castShadow = !light;
     out.set(s.id, mesh);
   }
+  for (const o of spec.opponents) out.set(o.id, opponentMesh(o.size, o.color, light));
   return out;
+}
+
+/**
+ * A built-in sumo opponent (forces/opponent.ts): its box body with a darker scoop on the nose
+ * and two wheels on the sides, all procedural. Only the box collides; the rest is drawn.
+ */
+function opponentMesh(size: [number, number, number], color: string, light: boolean) {
+  const [lx, ly, lz] = size;
+  const g = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.BoxGeometry(lx, ly, lz * 0.8), material(color, light));
+  body.castShadow = !light;
+  g.add(body);
+  const scoop = new THREE.Mesh(
+    new THREE.BoxGeometry(0.004, ly * 0.8, lz),
+    material("#3f3f46", light),
+  );
+  scoop.position.set(lx / 2, -ly * 0.1, 0);
+  g.add(scoop);
+  const r = ly / 2;
+  const wheel = new THREE.CylinderGeometry(r, r, lz * 0.1, light ? 12 : 24).rotateX(Math.PI / 2);
+  for (const side of [-1, 1]) {
+    const m = new THREE.Mesh(wheel, material("#1b1b1b", light));
+    m.position.set(-lx * 0.15, 0, side * lz * 0.45);
+    g.add(m);
+  }
+  return g;
 }

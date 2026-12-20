@@ -130,6 +130,9 @@ export const WORLD_RULES = [
   "followDistance",
   "visitZones",
   "wheelsOnGround",
+  "pushOut",
+  "stayInZone",
+  "lapTime",
 ] as const;
 export type WorldRuleType = (typeof WORLD_RULES)[number];
 
@@ -368,6 +371,33 @@ const worldRules = [
     minWheels: z.number().int().min(1).max(64),
     minShare: z.number().finite().min(0).max(1).default(0.95),
     fromMs: Ms.optional(),
+  }),
+  /**
+   * Sumo (T15.25): object `object` (an opponent or a movable) leaves goal zone `zone` by
+   * `maxMs` while the robot is still inside it. Its value is the time it went out, ms.
+   */
+  z.object({
+    ...base,
+    type: z.literal("pushOut"),
+    object: Id,
+    zone: Id,
+    maxMs: PositiveMs.optional(),
+  }),
+  /** The robot never leaves goal zone `zone` after `fromMs` (its centre stays inside). */
+  z.object({ ...base, type: z.literal("stayInZone"), zone: Id, fromMs: Ms.optional() }),
+  /**
+   * A timed run (T15.25): the clock starts when the robot crosses gate `start` (or at 0), and
+   * stops when it reaches zone `finish` after passing `gates` and visiting `zones`, each in
+   * order, after the start. Passes when that happens within `maxMs`; its value is the time, ms.
+   */
+  z.object({
+    ...base,
+    type: z.literal("lapTime"),
+    start: Id.optional(),
+    gates: z.array(Id).max(64).default([]),
+    zones: z.array(Id).max(64).default([]),
+    finish: Id,
+    maxMs: PositiveMs.optional(),
   }),
 ] as const;
 
@@ -651,5 +681,11 @@ export function describeCheckpoint(rule: Checkpoint): string {
       return `The robot visits ${rule.zones.join(", ")}${rule.ordered && rule.zones.length > 1 ? " in order" : ""}`;
     case "wheelsOnGround":
       return `At least ${rule.minWheels} wheels stay on the ground`;
+    case "pushOut":
+      return `"${rule.object}" is pushed out of "${rule.zone}"${rule.maxMs ? ` within ${rule.maxMs / 1000} s` : ""}`;
+    case "stayInZone":
+      return `The robot stays inside "${rule.zone}"`;
+    case "lapTime":
+      return `The robot finishes in "${rule.finish}"${rule.maxMs ? ` within ${rule.maxMs / 1000} s` : ""}`;
   }
 }

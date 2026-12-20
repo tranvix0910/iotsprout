@@ -203,6 +203,33 @@ export const scripted = z.intersection(
   }),
 );
 
+/**
+ * A built-in opponent robot (W14 sumo): a two-wheeled box driven by the opponent model in
+ * forces/opponent.ts. `ai` "hunter" turns toward the learner's robot and pushes, backing off
+ * at the white edge of the `ring` goal zone; "passive" never drives (its motors brake, as a
+ * switched-off robot's do). `power` is its motor duty, 0–1; it waits `startMs` before moving.
+ */
+export const opponent = z.object({
+  id,
+  position: point2,
+  heading: finite.default(0),
+  /** Mass, kg (mini sumo: 0.5 at most). */
+  mass: positive.max(5).default(0.5),
+  /** Body size [x, y, z], m: length, height, width. */
+  size: z
+    .tuple([positive.max(0.5), positive.max(0.5), positive.max(0.5)])
+    .default([0.1, 0.04, 0.1]),
+  color: color.default("#b91c1c"),
+  ai: z.enum(["hunter", "passive"]).default("hunter"),
+  power: finite.min(0).max(1).default(0.6),
+  startMs: z.number().int().min(0).max(600_000).default(0),
+  /** Goal zone (a circle) the hunter stays inside. */
+  ring: id.optional(),
+  /** Tyre friction on the floor. */
+  friction: finite.min(0).max(2).default(0.9),
+});
+export type Opponent = z.output<typeof opponent>;
+
 export const worldSpec = z.object({
   version: z.literal(1),
   name: z.string().max(100).default("Sandbox"),
@@ -224,6 +251,7 @@ export const worldSpec = z.object({
   signals: z.array(signal).max(64).default([]),
   sheets: z.array(sheet).max(16).default([]),
   tags: z.array(floorTag).max(256).default([]),
+  opponents: z.array(opponent).max(4).default([]),
   /**
    * Where the robot starts: [x, z] on the floor and a heading. `elevation` lifts the robot's
    * lowest point that far above the floor (a boat put in at the waterline), default 0.

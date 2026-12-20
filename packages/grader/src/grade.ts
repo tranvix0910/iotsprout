@@ -88,6 +88,11 @@ export interface GradeOptions {
    * circuit-only grading never loads Rapier.
    */
   sandbox?: SandboxFactory;
+  /**
+   * A program outside the firmware on the run's broker (A12: a trained model that reads camera
+   * frames and publishes steering). Called once with the in-memory broker before the run.
+   */
+  network?: (broker: LoopbackNetwork) => void;
 }
 
 interface Edge {
@@ -126,7 +131,14 @@ export function grade(
     throw new Error("These checkpoints need the 3D sandbox (see GradeOptions.sandbox)");
   if (needsRun(checkpoints)) {
     if (hex === undefined) throw new Error("These checkpoints need the compiled sketch");
-    ({ trace, sandbox } = run(project, hex, checkpoints, options.stepMs ?? 1, options.sandbox));
+    ({ trace, sandbox } = run(
+      project,
+      hex,
+      checkpoints,
+      options.stepMs ?? 1,
+      options.sandbox,
+      options.network,
+    ));
   } else {
     const none = { serial: { text: "", at: [] }, toggles: new Map(), levels: new Map() };
     trace = { ...none, parts: new Map(), runMs: checkpoints.runMs, mqtt: undefined };
@@ -150,6 +162,7 @@ function run(
   cp: Checkpoints,
   stepMs: number,
   makeSandbox: SandboxFactory | undefined,
+  outside?: (broker: LoopbackNetwork) => void,
 ): { trace: Trace; sandbox: Sandbox | undefined } {
   if (!(stepMs > 0)) throw new Error("stepMs must be positive");
   for (const input of cp.inputs)
@@ -171,6 +184,7 @@ function run(
     runner.addI2CDevice(NETWORK_MODULE_ADDRESS, mux.module());
     loop.attach(mux);
     loop.onMessage((m) => messages.push({ ...m, at: runner.millis }));
+    outside?.(loop);
   }
   const sandbox = needsWorld(cp)
     ? makeSandbox?.(

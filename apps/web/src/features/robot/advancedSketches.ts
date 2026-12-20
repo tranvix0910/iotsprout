@@ -523,6 +523,8 @@ export interface LaneOptions {
   sign?: 1 | -1;
   /** Remember each row's half lane width, so one line is enough in a curve (default true). */
   memory?: boolean;
+  /** A12 teacher: also publish each steering command on "drive/turn" for recording. */
+  teach?: boolean;
 }
 
 /**
@@ -535,6 +537,7 @@ export function laneSketch(o: LaneOptions = {}): string {
   const kp = o.kp ?? 7;
   const sign = o.sign ?? 1;
   const memory = o.memory ?? true;
+  const teach = o.teach ?? false;
   return `// Lane keeping with a camera (A9). The camera on the mast sees the floor ahead as a 32 × 24
 // greyscale picture, 10 a second. An Uno cannot take a picture itself (2 KB of RAM, no camera
 // bus), so the simulator sends each picture over MQTT on "camera/cam1": 8 messages of 3 rows,
@@ -588,7 +591,15 @@ void steer() {
   if (n == 0) return;  // lost the lane: keep the last command
   float error = sum / n;  // pixels; negative: the lane's centre is to the left
   int turn = ${sign === 1 ? "" : "-"}KP * error;
-  drive(BASE + turn, BASE - turn);
+  drive(BASE + turn, BASE - turn);${
+    teach
+      ? `
+  // A12: share the steering, so a program outside the car can learn it from the pictures.
+  char buf[8];
+  itoa(turn, buf, 10);
+  mqtt.publish("drive/turn", buf);`
+      : ""
+  }
   static int frames = 0;
   if (++frames % 10 == 0) {
     Serial.print("error ");
@@ -717,6 +728,55 @@ void loop() {
     drive(driving ? DUTY : 0, driving ? DUTY : 0);
   }
   delay(10);
+}
+`;
+}
+
+/**
+ * A12: the car end of behaviour cloning. The model runs outside the firmware (in the page,
+ * apps/web/src/features/robot/cloning.ts); it reads the camera and publishes a steering number
+ * on "drive/turn" for every picture. The Uno only turns that number into wheel speeds.
+ */
+export function cloneSketch(): string {
+  return `// Behaviour cloning (A12): driven by a model that runs outside the car. The model reads each
+// camera picture and publishes how hard to turn on "drive/turn" (a number, + steers right),
+// ten times a second. The Uno adds and subtracts it from a cruise speed, like the lane keeper.
+#include <IoTSproutMQTT.h>
+${DRIVE}
+
+const int BASE = 120;  // cruise duty
+const unsigned long LOST_MS = 500;  // no command for this long: stop
+IoTSproutMQTT mqtt;
+unsigned long lastCmd = 0;
+bool started = false;
+
+void onMessage(const char* topic, const uint8_t* payload, unsigned int length) {
+  char buf[8];
+  unsigned int n = min(length, sizeof buf - 1);
+  memcpy(buf, payload, n);
+  buf[n] = 0;
+  int turn = constrain(atoi(buf), -120, 120);
+  drive(BASE + turn, BASE - turn);
+  lastCmd = millis();
+  if (!started) Serial.println("model driving");
+  started = true;
+}
+
+void setup() {
+  Serial.begin(115200);
+  driverPins();
+  mqtt.begin();
+  while (!mqtt.connected()) delay(10);
+  mqtt.onMessage(onMessage);
+  mqtt.subscribe("drive/turn");
+  lastCmd = millis();
+  drive(BASE, BASE);  // straight ahead until the model's first command
+}
+
+void loop() {
+  mqtt.loop();
+  // A model that stops talking must not leave the car driving blind.
+  if (started && millis() - lastCmd > LOST_MS) drive(0, 0);
 }
 `;
 }

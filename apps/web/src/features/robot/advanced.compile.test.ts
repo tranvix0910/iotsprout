@@ -7,7 +7,13 @@ import { Checkpoints, type Project } from "@iotsprout/circuit";
 import { grade } from "@iotsprout/grader";
 import { prepareWorld, worldSandbox } from "@iotsprout/grader/world";
 import { beforeAll, describe, expect, it } from "vitest";
-import { intersectionSketch, laneSketch, lidarSketch, platoonSketch } from "./advancedSketches";
+import {
+  cloneSketch,
+  intersectionSketch,
+  laneSketch,
+  lidarSketch,
+  platoonSketch,
+} from "./advancedSketches";
 import { laneLoopCentre } from "@iotsprout/world/spec";
 import {
   ADVANCED_EXAMPLES,
@@ -16,6 +22,7 @@ import {
   lidarProject,
   platoonProject,
 } from "./advancedSamples";
+import { autopilot, recorder, train, type Sample } from "./cloning";
 import { SWARM_OFFSETS, swarmProject } from "./droneSamples";
 
 const URL_ = process.env.COMPILER_URL;
@@ -32,9 +39,15 @@ async function compile(code: string, board = "arduino:avr:uno"): Promise<string>
 }
 
 const fqbn = (p: Project) => (p.board === "arduino-mega" ? "arduino:avr:mega" : "arduino:avr:uno");
-const run = async (project: Project, rules: unknown[], runMs: number) =>
+const run = async (
+  project: Project,
+  rules: unknown[],
+  runMs: number,
+  network?: Parameters<typeof grade>[3] extends infer O ? NonNullable<O>["network"] : never,
+) =>
   grade(project, await compile(project.code, fqbn(project)), Checkpoints.parse({ runMs, rules }), {
     sandbox: worldSandbox,
+    network,
   });
 
 const PLATOON_RULES = [
@@ -159,4 +172,24 @@ describe.skipIf(!URL_)("advanced starter projects", () => {
     expect(r.passed).toBe(false);
     expect(r.results[2]!.reason).toMatch(/came within/);
   }, 300_000);
+
+  it("A12: a model trained on the lane keeper's pictures and steering drives the lap itself", async () => {
+    const samples: Sample[] = [];
+    // Record: the lane keeper drives and publishes its steering; the page pairs it with frames.
+    await run(laneProject(laneSketch({ teach: true })), [{ type: "noCollision" }], 30000, (b) => {
+      recorder(b, samples);
+    });
+    expect(samples.length).toBeGreaterThan(200);
+    const model = train(samples);
+    // Drive: the Uno only follows "drive/turn"; the model publishes it for every frame.
+    const r = await run(laneProject(cloneSketch()), LANE_RULES, 30000, (b) => {
+      autopilot(b, model);
+    });
+    expect(r.passed, JSON.stringify(r.results.map((x) => x.reason))).toBe(true);
+  }, 900_000);
+
+  it("A12: without a model the car drives straight off the lane", async () => {
+    const r = await run(laneProject(cloneSketch()), LANE_RULES, 30000);
+    expect(r.passed).toBe(false);
+  }, 900_000);
 });

@@ -605,6 +605,9 @@
     "tools": [],
     "belts": [],
     "launchers": [],
+    "suction": [],
+    "cables": [],
+    "muscles": [],
     "sensors": []
   },
   "world": {

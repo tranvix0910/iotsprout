@@ -233,6 +233,16 @@ export const ELECTRONICS: MechPart[] = [
     "GY-521 MPU6050 breakout: 21 × 16 mm, 2 g",
     0.004,
   ),
+  board(
+    "module-bmp280",
+    "BMP280 barometer module outline",
+    0.001,
+    0.015,
+    0.012,
+    "#6c3483",
+    "GY-BMP280 breakout: 15 × 12 mm, 1 g, 3 µA in normal mode",
+    0.001,
+  ),
 ];
 
 /** A small sensor: a body plus a "lens" face on +x. */

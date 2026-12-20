@@ -50,6 +50,10 @@ export * from "./forces/servo";
 export * from "./forces/stepper";
 export * from "./forces/battery";
 export * from "./forces/bldc";
+export * from "./forces/rotor";
+export * from "./forces/wind";
+export { buildRotors, flightPlugin, type RotorState } from "./flight";
+export * from "./forces/envelope";
 export { conveyorPlugin, type BeltSpeeds } from "./forces/conveyor";
 export { AIR_DENSITY, launcherPlugin, vacuumRange } from "./forces/launcher";
 export {

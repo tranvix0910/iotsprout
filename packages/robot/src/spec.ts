@@ -227,6 +227,11 @@ export const jointSpec = z.object({
    */
   loop: z.boolean().optional(),
   /**
+   * A latch that lets go: the joint is removed for good once world input `input` (a servo pulse
+   * in µs, for example) goes above `above`. A delivery drone's parcel hangs on one.
+   */
+  release: z.object({ input: id, above: finite }).optional(),
+  /**
    * A sail sheet on an undriven revolute joint (a boom on its mast): the winch servo `winch`
    * (a part instance with servo data), commanded by input `input` (default the joint id), lets
    * the boom swing out to at most `maxDeg` either side. The wind sets where it sits inside

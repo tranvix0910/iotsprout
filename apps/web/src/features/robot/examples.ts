@@ -180,6 +180,48 @@ export const ROBOT_EXAMPLE_LIST = [
     summary: "One motor and eight linkage legs: Theo Jansen's walking mechanism.",
   },
   {
+    id: "drone-gimbal-rig",
+    title: "Drone: single-axis test rig",
+    summary: "Hold a bar level on two motors with a PID loop, the safe first step to flight.",
+  },
+  {
+    id: "drone-quad-hover",
+    title: "Drone: quadcopter hover",
+    summary: "A 450 quad takes off, holds 1 m on its downward laser and lands.",
+  },
+  {
+    id: "drone-quad-gates",
+    title: "Drone: quadcopter through gates",
+    summary: "The quad flies GPS waypoints through three gates and lands on the pad.",
+  },
+  {
+    id: "drone-delivery",
+    title: "Drone: parcel delivery",
+    summary: "Fly to the target circle and open the hook to drop the parcel.",
+  },
+  {
+    id: "drone-hexa-failure",
+    title: "Drone: hexacopter motor failure",
+    summary: "A hexacopter loses a motor at 8 s, notices it and lands upright on four.",
+  },
+  {
+    id: "drone-blimp",
+    title: "Drone: indoor blimp",
+    summary:
+      "A helium blimp holds 1.5 m on its laser and flies a square lap of the hall on its compass.",
+  },
+  {
+    id: "drone-tricopter",
+    title: "Drone: tricopter yaw",
+    summary: "A Y3 tricopter hovers at 1 m and turns 90° by tilting its tail motor with a servo.",
+  },
+  {
+    id: "drone-coaxial",
+    title: "Drone: coaxial hover",
+    summary:
+      "Two props on one axis: hover without spinning, yaw on the speed difference, lean by tilting the lower rotor.",
+  },
+  {
     id: "robot-twin-boat",
     title: "Robot: twin-propeller boat",
     summary: "A catamaran with two thrusters crosses the pool straight to the finish buoy.",

@@ -1,0 +1,668 @@
+{
+  "warnings": [],
+  "reasonIncludes": [],
+  "about": "The dead motor is cut, but its opposite partner keeps running: five motors cannot balance, and the hexa tips past 20°.",
+  "expect": "fail",
+  "failing": ["It never tilts more than 20°"],
+  "project": {
+    "version": 1,
+    "board": "arduino-nano",
+    "parts": [
+      {
+        "id": "nano",
+        "type": "arduino-nano",
+        "x": 0,
+        "y": 260,
+        "rotation": 0,
+        "props": {}
+      },
+      {
+        "id": "esc1",
+        "type": "esc",
+        "x": 330,
+        "y": 0,
+        "rotation": 0,
+        "props": {
+          "kv": 920,
+          "volts": 11.1
+        }
+      },
+      {
+        "id": "esc2",
+        "type": "esc",
+        "x": 500,
+        "y": 0,
+        "rotation": 0,
+        "props": {
+          "kv": 920,
+          "volts": 11.1
+        }
+      },
+      {
+        "id": "esc3",
+        "type": "esc",
+        "x": 670,
+        "y": 0,
+        "rotation": 0,
+        "props": {
+          "kv": 920,
+          "volts": 11.1
+        }
+      },
+      {
+        "id": "esc4",
+        "type": "esc",
+        "x": 330,
+        "y": 130,
+        "rotation": 0,
+        "props": {
+          "kv": 920,
+          "volts": 11.1
+        }
+      },
+      {
+        "id": "esc5",
+        "type": "esc",
+        "x": 500,
+        "y": 130,
+        "rotation": 0,
+        "props": {
+          "kv": 920,
+          "volts": 11.1
+        }
+      },
+      {
+        "id": "esc6",
+        "type": "esc",
+        "x": 670,
+        "y": 130,
+        "rotation": 0,
+        "props": {
+          "kv": 920,
+          "volts": 11.1
+        }
+      },
+      {
+        "id": "imu1",
+        "type": "mpu6050",
+        "x": 0,
+        "y": 60,
+        "rotation": 0,
+        "props": {}
+      },
+      {
+        "id": "tof1",
+        "type": "vl53l0x",
+        "x": 170,
+        "y": 60,
+        "rotation": 0,
+        "props": {
+          "distance": 100
+        }
+      }
+    ],
+    "wires": [
+      {
+        "id": "w1",
+        "from": {
+          "part": "esc1",
+          "pin": "SIG"
+        },
+        "to": {
+          "part": "nano",
+          "pin": "3"
+        },
+        "color": "orange",
+        "points": []
+      },
+      {
+        "id": "w2",
+        "from": {
+          "part": "esc1",
+          "pin": "GND"
+        },
+        "to": {
+          "part": "nano",
+          "pin": "GND.2"
+        },
+        "color": "black",
+        "points": []
+      },
+      {
+        "id": "w3",
+        "from": {
+          "part": "esc1",
+          "pin": "VBAT"
+        },
+        "to": {
+          "part": "nano",
+          "pin": "VIN"
+        },
+        "color": "red",
+        "points": []
+      },
+      {
+        "id": "w4",
+        "from": {
+          "part": "esc2",
+          "pin": "SIG"
+        },
+        "to": {
+          "part": "nano",
+          "pin": "5"
+        },
+        "color": "orange",
+        "points": []
+      },
+      {
+        "id": "w5",
+        "from": {
+          "part": "esc2",
+          "pin": "GND"
+        },
+        "to": {
+          "part": "nano",
+          "pin": "GND.2"
+        },
+        "color": "black",
+        "points": []
+      },
+      {
+        "id": "w6",
+        "from": {
+          "part": "esc2",
+          "pin": "VBAT"
+        },
+        "to": {
+          "part": "nano",
+          "pin": "VIN"
+        },
+        "color": "red",
+        "points": []
+      },
+      {
+        "id": "w7",
+        "from": {
+          "part": "esc3",
+          "pin": "SIG"
+        },
+        "to": {
+          "part": "nano",
+          "pin": "6"
+        },
+        "color": "orange",
+        "points": []
+      },
+      {
+        "id": "w8",
+        "from": {
+          "part": "esc3",
+          "pin": "GND"
+        },
+        "to": {
+          "part": "nano",
+          "pin": "GND.2"
+        },
+        "color": "black",
+        "points": []
+      },
+      {
+        "id": "w9",
+        "from": {
+          "part": "esc3",
+          "pin": "VBAT"
+        },
+        "to": {
+          "part": "nano",
+          "pin": "VIN"
+        },
+        "color": "red",
+        "points": []
+      },
+      {
+        "id": "w10",
+        "from": {
+          "part": "esc4",
+          "pin": "SIG"
+        },
+        "to": {
+          "part": "nano",
+          "pin": "9"
+        },
+        "color": "orange",
+        "points": []
+      },
+      {
+        "id": "w11",
+        "from": {
+          "part": "esc4",
+          "pin": "GND"
+        },
+        "to": {
+          "part": "nano",
+          "pin": "GND.2"
+        },
+        "color": "black",
+        "points": []
+      },
+      {
+        "id": "w12",
+        "from": {
+          "part": "esc4",
+          "pin": "VBAT"
+        },
+        "to": {
+          "part": "nano",
+          "pin": "VIN"
+        },
+        "color": "red",
+        "points": []
+      },
+      {
+        "id": "w13",
+        "from": {
+          "part": "esc5",
+          "pin": "SIG"
+        },
+        "to": {
+          "part": "nano",
+          "pin": "10"
+        },
+        "color": "orange",
+        "points": []
+      },
+      {
+        "id": "w14",
+        "from": {
+          "part": "esc5",
+          "pin": "GND"
+        },
+        "to": {
+          "part": "nano",
+          "pin": "GND.2"
+        },
+        "color": "black",
+        "points": []
+      },
+      {
+        "id": "w15",
+        "from": {
+          "part": "esc5",
+          "pin": "VBAT"
+        },
+        "to": {
+          "part": "nano",
+          "pin": "VIN"
+        },
+        "color": "red",
+        "points": []
+      },
+      {
+        "id": "w16",
+        "from": {
+          "part": "esc6",
+          "pin": "SIG"
+        },
+        "to": {
+          "part": "nano",
+          "pin": "11"
+        },
+        "color": "orange",
+        "points": []
+      },
+      {
+        "id": "w17",
+        "from": {
+          "part": "esc6",
+          "pin": "GND"
+        },
+        "to": {
+          "part": "nano",
+          "pin": "GND.2"
+        },
+        "color": "black",
+        "points": []
+      },
+      {
+        "id": "w18",
+        "from": {
+          "part": "esc6",
+          "pin": "VBAT"
+        },
+        "to": {
+          "part": "nano",
+          "pin": "VIN"
+        },
+        "color": "red",
+        "points": []
+      },
+      {
+        "id": "w19",
+        "from": {
+          "part": "imu1",
+          "pin": "VCC"
+        },
+        "to": {
+          "part": "nano",
+          "pin": "5V"
+        },
+        "color": "red",
+        "points": []
+      },
+      {
+        "id": "w20",
+        "from": {
+          "part": "imu1",
+          "pin": "GND"
+        },
+        "to": {
+          "part": "nano",
+          "pin": "GND.1"
+        },
+        "color": "black",
+        "points": []
+      },
+      {
+        "id": "w21",
+        "from": {
+          "part": "imu1",
+          "pin": "SDA"
+        },
+        "to": {
+          "part": "nano",
+          "pin": "A4"
+        },
+        "color": "blue",
+        "points": []
+      },
+      {
+        "id": "w22",
+        "from": {
+          "part": "imu1",
+          "pin": "SCL"
+        },
+        "to": {
+          "part": "nano",
+          "pin": "A5"
+        },
+        "color": "yellow",
+        "points": []
+      },
+      {
+        "id": "w23",
+        "from": {
+          "part": "tof1",
+          "pin": "VCC"
+        },
+        "to": {
+          "part": "nano",
+          "pin": "5V"
+        },
+        "color": "red",
+        "points": []
+      },
+      {
+        "id": "w24",
+        "from": {
+          "part": "tof1",
+          "pin": "GND"
+        },
+        "to": {
+          "part": "nano",
+          "pin": "GND.1"
+        },
+        "color": "black",
+        "points": []
+      },
+      {
+        "id": "w25",
+        "from": {
+          "part": "tof1",
+          "pin": "SDA"
+        },
+        "to": {
+          "part": "nano",
+          "pin": "A4"
+        },
+        "color": "blue",
+        "points": []
+      },
+      {
+        "id": "w26",
+        "from": {
+          "part": "tof1",
+          "pin": "SCL"
+        },
+        "to": {
+          "part": "nano",
+          "pin": "A5"
+        },
+        "color": "yellow",
+        "points": []
+      }
+    ],
+    "code": "// Hexacopter: hover at 1 m, survive a motor failure and land\n#include <Wire.h>\n#include <Servo.h>\n\n// A PID controller's gains and its running integral. Declared first: the Arduino IDE puts the\n// prototypes of every function near the top of the sketch, and pidStep() below needs the type.\nstruct Pid {\n  float kp, ki, kd, iMax;\n  float i;\n};\n\n// ---------- MPU6050 (I2C address 0x68): raw registers, no library ----------\nconst uint8_t MPU = 0x68;\n\nvoid mpuWrite(uint8_t reg, uint8_t v) {\n  Wire.beginTransmission(MPU);\n  Wire.write(reg);\n  Wire.write(v);\n  Wire.endTransmission();\n}\n\nvoid mpuBegin() {\n  mpuWrite(0x6B, 0);     // PWR_MGMT_1: wake up\n  mpuWrite(0x1B, 0x08);  // GYRO_CONFIG: +-500 deg/s, 65.5 counts per deg/s\n  mpuWrite(0x1C, 0x10);  // ACCEL_CONFIG: +-8 g, 4096 counts per g\n}\n\nfloat ax, ay, az;  // acceleration, g (chip axes)\nfloat gx, gy, gz;  // rotation rate, deg/s (chip axes)\n\nvoid mpuRead() {\n  Wire.beginTransmission(MPU);\n  Wire.write(0x3B);  // ACCEL_XOUT_H: 14 bytes of accel, temperature, gyro\n  Wire.endTransmission(false);\n  Wire.requestFrom(MPU, (uint8_t)14);\n  int16_t v[7];\n  for (int i = 0; i < 7; i++) {\n    uint8_t hi = Wire.read();\n    uint8_t lo = Wire.read();\n    v[i] = (int16_t)((hi << 8) | lo);\n  }\n  ax = v[0] / 4096.0;\n  ay = v[1] / 4096.0;\n  az = v[2] / 4096.0;\n  gx = v[4] / 65.5;\n  gy = v[5] / 65.5;\n  gz = v[6] / 65.5;\n}\n\n// Gyro offsets, measured while the drone sits still before arming.\nfloat gx0 = 0, gy0 = 0, gz0 = 0;\nfloat roll = 0, pitch = 0;          // degrees, right side down and nose up positive\n\nvoid calibrateGyro() {\n  // Wait until it is still: a gyro offset measured while the frame settles would be wrong for\n  // the whole flight (flight controllers refuse to arm while you move the drone, for this).\n  float last = 0;\n  for (int quiet = 0; quiet < 50;) {\n    mpuRead();\n    quiet = fabs(gx - last) < 2 && fabs(gx) < 20 ? quiet + 1 : 0;\n    last = gx;\n    delay(4);\n  }\n  for (int i = 0; i < 200; i++) {\n    mpuRead();\n    gx0 += gx;\n    gy0 += gy;\n    gz0 += gz;\n    delay(2);\n  }\n  gx0 /= 200;\n  gy0 /= 200;\n  gz0 /= 200;\n  // Start the filter at the accelerometer's angle: sitting still, it is right. (A test rig\n  // rests against its stop, a drone may stand on a slope.)\n  roll = degrees(atan2(ay, az));\n  pitch = degrees(atan2(ax, az));\n}\n\n// ---------- Attitude: complementary filter ----------\n// The gyro is smooth but drifts; the accelerometer knows where \"down\" is but is noisy, and\n// while the drone accelerates it points the wrong way (a multirotor's accelerometer feels\n// mostly the thrust, straight down its own axis, whatever the tilt). So trust the gyro and pull\n// only very slowly toward the accelerometer: 0.1% per 4 ms step is a time constant of 4 s, long\n// enough to ride through a manoeuvre, short enough to cancel gyro drift.\nfloat rollRate, pitchRate, yawRate; // degrees/s in the same sense\n\nvoid updateAttitude(float dt) {\n  mpuRead();\n  rollRate = gx - gx0;      // chip X points to the nose; right side down turns about +X\n  pitchRate = -(gy - gy0);  // chip Y points left; nose up turns about -Y\n  yawRate = gz - gz0;       // chip Z is up; turning left is positive\n  // Tilted right side down, gravity pulls the chip toward its left side (+Y).\n  float accRoll = degrees(atan2(ay, az));\n  float accPitch = degrees(atan2(ax, az));\n  roll = 0.999 * (roll + rollRate * dt) + 0.001 * accRoll;\n  pitch = 0.999 * (pitch + pitchRate * dt) + 0.001 * accPitch;\n}\n\n// ---------- PID ----------\n// Error e, its rate of change de (taken from a sensor, not differenced, so it has no kick).\nfloat pidStep(Pid &p, float e, float de, float dt) {\n  p.i = constrain(p.i + e * dt, -p.iMax, p.iMax);\n  return p.kp * e + p.ki * p.i + p.kd * de;\n}\n\n// ---------- ESCs: 1000 us = stop, 2000 us = full throttle ----------\nconst int ESC_PINS[6] = {3, 5, 6, 9, 10, 11};\nServo esc[6];\n\nvoid escBegin() {\n  for (int i = 0; i < 6; i++) {\n    esc[i].attach(ESC_PINS[i], 1000, 2000);\n    esc[i].writeMicroseconds(1000);\n  }\n}\n\n// Throttle 0..1 to each ESC.\nvoid escWrite(int i, float t) {\n  esc[i].writeMicroseconds(1000 + (int)(1000 * constrain(t, 0.0, 1.0)));\n}\n\n// Hexa, motors 1..6 clockwise from the front-right arm (30 deg), seen from above; odd motors\n// spin CCW, even CW. Each row is {roll, pitch, yaw}: roll from the arm's sideways position,\n// pitch from its forward position (cos and sin of the arm angle), yaw from its spin direction.\nfloat MIX[6][3] = {\n  {-0.5, +0.866, -1},  // 1 at 30 deg (front right)\n  {-1.0, +0.0, +1},    // 2 at 90 deg (right)\n  {-0.5, -0.866, -1},  // 3 at 150 deg (rear right)\n  {+0.5, -0.866, +1},  // 4 at 210 deg (rear left)\n  {+1.0, +0.0, -1},    // 5 at 270 deg (left)\n  {+0.5, +0.866, +1},  // 6 at 330 deg (front left)\n};\nbool alive[6] = {true, true, true, true, true, true};\nfloat cmd[6];\n\n#include <VL53L0X.h>\nVL53L0X tof;\nfloat tofMm = 100;\n\n// A new range is ready every 33 ms. readRangeContinuousMillimeters() would wait for it and\n// stall the attitude loop, so look at the \"sample ready\" bits first and read only then.\nbool tofNew() {\n  if ((tof.readReg(0x13) & 0x07) == 0) return false;  // RESULT_INTERRUPT_STATUS\n  tofMm = tof.readReg16Bit(0x14 + 10);                // RESULT_RANGE_STATUS + 10: range in mm\n  tof.writeReg(0x0B, 0x01);                           // SYSTEM_INTERRUPT_CLEAR\n  return true;\n}\n\n// ---------- Tuning ----------\nconst float ANGLE_KP = 3;  // deg/s of rotation wanted per degree of tilt error\nPid rollRateP = {0.0012, 0, 0, 0, 0};\nPid pitchRateP = {0.0012, 0, 0, 0, 0};\nPid altP = {0.25, 0.3, 0.2, 1, 0};\nconst float HOVER = 0.25;\n\n// Height plan: from each time (s after takeoff), fly at that height (m).\nconst int NPLAN = 2;\nconst float PLAN[NPLAN][2] = {{0, 1}, {16, 0}};\n\nfloat height() {\n  // The downward laser measures from the sensor, 1.5 cm under the frame's centre plate. On a\n  // tilted drone it reads the slant distance, so take the vertical part. Returns the height of\n  // the centre plate, which is what \"1 m\" means here (it is 11.5 cm when the drone sits on its\n  // skids).\n  return tofMm / 1000.0 * cos(radians(roll)) * cos(radians(pitch)) + 0.015;\n}\n\nunsigned long last, start;\nfloat sp;              // height set point, m: moves toward the plan at 0.5 m/s\nfloat h, lastH, vz;    // measured height and climb rate\nbool landed = false;\nbool landNow = false;  // set when something goes wrong: land whatever the plan says\n\nvoid setup() {\n  Serial.begin(115200);\n  Wire.begin();\n  Wire.setClock(400000);\n  mpuBegin();\n  tof.setTimeout(50);\n  tof.init();\n  tof.setMeasurementTimingBudget(20000);\n  tof.startContinuous();\n  escBegin();\n  calibrateGyro();\n  delay(1500);  // ESCs arm after a second at 1000 us\n  Serial.println(\"armed\");\n  delay(50);\n  tofNew();\n  h = lastH = height();\n  sp = h;\n  start = last = micros();\n}\n\nvoid loop() {\n  unsigned long now = micros();\n  float dt = (now - last) / 1e6;\n  last = now;\n  float t = (now - start) / 1e6;\n  updateAttitude(dt);\n\n  // Height and climb rate, each time the laser has a new sample (climb rate low-passed).\n  static unsigned long lastSample = 0;\n  if (tofNew()) {\n    float hdt = (now - lastSample) / 1e6;\n    h = height();\n    if (lastSample) vz = 0.6 * vz + 0.4 * (h - lastH) / hdt;\n    lastH = h;\n    lastSample = now;\n  }\n\n  float target = PLAN[0][1];\n  for (int i = 0; i < NPLAN; i++) if (t >= PLAN[i][0]) target = PLAN[i][1];\n  if (landNow) target = 0;\n  float step = constrain(target - sp, -0.5 * dt, 0.5 * dt);\n  sp += step;\n\n  // Asked to land and within 4 cm of resting on the skids: we are down, stop the motors.\n  // (The laser decides this even when the barometer flies: near the ground it is exact.)\n  if (target == 0 && h < 0.155) landed = true;\n  if (landed) {\n    for (int i = 0; i < 6; i++) escWrite(i, 0);\n    delay(4);\n    return;\n  }\n\n  float thr = HOVER + pidStep(altP, sp - h, step / dt - vz, dt);\n\n  // Where to lean: level, or toward the next waypoint.\n  float wantRoll = 0, wantPitch = 0;\n\n  // Cascade: angle error -> wanted rate -> rate error -> motor difference.\n  float r = pidStep(rollRateP, ANGLE_KP * (wantRoll - roll) - rollRate, 0, dt);\n  float p = pidStep(pitchRateP, ANGLE_KP * (wantPitch - pitch) - pitchRate, 0, dt);\n  float y = -0.004 * yawRate;  // just damp any spin\n  // A dead motor: the frame keeps tipping toward one arm although that motor is already asked\n  // for more than the others. Score each motor by how much the tilt points at its arm.\n  static unsigned long suspect = 0;\n  static int dead = -1;\n  if (dead < 0 && (abs(roll) > 6 || abs(pitch) > 6)) {\n    int worst = 0;\n    float best = -1e9;\n    for (int i = 0; i < 6; i++) {\n      // The tilt toward arm i: rolling right lowers the right arms (roll weight < 0).\n      float s = -MIX[i][0] * roll - MIX[i][1] * pitch;\n      if (s > best) {\n        best = s;\n        worst = i;\n      }\n    }\n    if (!suspect) suspect = now;\n    if (now - suspect > 100000) {\n      dead = worst;\n      // Stop it and the motor opposite (3 arms away): the four left are a balanced quad, and a\n      // quad that gives up some yaw authority still holds roll and pitch.\n      alive[dead] = false;\n      // (the opposite motor keeps running)\n      for (int i = 0; i < 6; i++) MIX[i][2] = 0;  // no yaw control on the four: let it turn\n      Serial.print(\"motor \");\n      Serial.print(dead + 1);\n      Serial.println(\" failed, landing on four\");\n      landNow = true;\n    }\n  } else suspect = 0;\n  for (int i = 0; i < 6; i++) {\n    cmd[i] = thr + MIX[i][0] * r + MIX[i][1] * p + MIX[i][2] * y;\n    escWrite(i, alive[i] ? cmd[i] : 0);\n  }\n  delay(4);\n}\n",
+    "robot": {
+      "version": 2,
+      "name": "550 mm hexacopter",
+      "bodies": [
+        {
+          "id": "frame",
+          "at": [0, 0, 0],
+          "parts": [
+            {
+              "id": "frame",
+              "part": "frame-hexa-550",
+              "at": [0, 0, 0],
+              "rot": [0, 0, 0]
+            },
+            {
+              "id": "skids",
+              "part": "landing-skids-450",
+              "at": [0, -0.0015, 0],
+              "rot": [0, 0, 0]
+            },
+            {
+              "id": "motor1",
+              "part": "motor-2212",
+              "at": [0.23815698604072066, 0.002, 0.13749999999999998],
+              "rot": [0, 0, 0],
+              "link": {
+                "motor": "esc1",
+                "driver": "esc1"
+              }
+            },
+            {
+              "id": "prop1",
+              "part": "prop-1045-ccw",
+              "at": [0, 0, 0],
+              "rot": [0, 0, 0],
+              "mount": {
+                "to": "motor1",
+                "onto": "prop",
+                "snap": "hub"
+              }
+            },
+            {
+              "id": "motor2",
+              "part": "motor-2212",
+              "at": [1.683889348827611e-17, 0.002, 0.275],
+              "rot": [0, 0, 0],
+              "link": {
+                "motor": "esc2",
+                "driver": "esc2"
+              }
+            },
+            {
+              "id": "prop2",
+              "part": "prop-1045",
+              "at": [0, 0, 0],
+              "rot": [0, 0, 0],
+              "mount": {
+                "to": "motor2",
+                "onto": "prop",
+                "snap": "hub"
+              }
+            },
+            {
+              "id": "motor3",
+              "part": "motor-2212",
+              "at": [-0.23815698604072066, 0.002, 0.13749999999999998],
+              "rot": [0, 0, 0],
+              "link": {
+                "motor": "esc3",
+                "driver": "esc3"
+              }
+            },
+            {
+              "id": "prop3",
+              "part": "prop-1045-ccw",
+              "at": [0, 0, 0],
+              "rot": [0, 0, 0],
+              "mount": {
+                "to": "motor3",
+                "onto": "prop",
+                "snap": "hub"
+              }
+            },
+            {
+              "id": "motor4",
+              "part": "motor-2212",
+              "at": [-0.23815698604072064, 0.002, -0.13750000000000004],
+              "rot": [0, 0, 0],
+              "link": {
+                "motor": "esc4",
+                "driver": "esc4"
+              }
+            },
+            {
+              "id": "prop4",
+              "part": "prop-1045",
+              "at": [0, 0, 0],
+              "rot": [0, 0, 0],
+              "mount": {
+                "to": "motor4",
+                "onto": "prop",
+                "snap": "hub"
+              }
+            },
+            {
+              "id": "motor5",
+              "part": "motor-2212",
+              "at": [-5.051668046482832e-17, 0.002, -0.275],
+              "rot": [0, 0, 0],
+              "link": {
+                "motor": "esc5",
+                "driver": "esc5"
+              }
+            },
+            {
+              "id": "prop5",
+              "part": "prop-1045-ccw",
+              "at": [0, 0, 0],
+              "rot": [0, 0, 0],
+              "mount": {
+                "to": "motor5",
+                "onto": "prop",
+                "snap": "hub"
+              }
+            },
+            {
+              "id": "motor6",
+              "part": "motor-2212",
+              "at": [0.23815698604072058, 0.002, -0.13750000000000012],
+              "rot": [0, 0, 0],
+              "link": {
+                "motor": "esc6",
+                "driver": "esc6"
+              }
+            },
+            {
+              "id": "prop6",
+              "part": "prop-1045",
+              "at": [0, 0, 0],
+              "rot": [0, 0, 0],
+              "mount": {
+                "to": "motor6",
+                "onto": "prop",
+                "snap": "hub"
+              }
+            },
+            {
+              "id": "pack",
+              "part": "battery-lipo-4s-1500",
+              "at": [0, 0.019, 0],
+              "rot": [0, 0, 0]
+            },
+            {
+              "id": "nano",
+              "part": "board-nano",
+              "at": [0.07, 0.0015, 0],
+              "rot": [0, 0, 0]
+            },
+            {
+              "id": "imu",
+              "part": "module-mpu6050",
+              "at": [0, 0.0375, 0],
+              "rot": [0, 0, 0],
+              "link": {
+                "sensor": "imu1"
+              }
+            },
+            {
+              "id": "tof",
+              "part": "sensor-tof",
+              "at": [0.03, -0.008, 0],
+              "rot": [0, 0, -90],
+              "link": {
+                "sensor": "tof1"
+              }
+            }
+          ],
+          "custom": [],
+          "fixedRotation": false
+        }
+      ],
+      "joints": [],
+      "fixed": false,
+      "tools": [],
+      "belts": [],
+      "launchers": [],
+      "sensors": [
+        {
+          "part": "imu1",
+          "kind": "imu",
+          "position": [0, 0.0375, 0],
+          "yaw": 0,
+          "pitch": 0,
+          "noise": 1
+        },
+        {
+          "part": "tof1",
+          "kind": "tof",
+          "position": [0.03, -0.015, 0],
+          "yaw": 0,
+          "pitch": -90,
+          "noise": 1
+        }
+      ],
+      "battery": {
+        "part": "pack"
+      }
+    },
+    "world": {
+      "version": 1,
+      "name": "Flying field",
+      "floor": {
+        "kind": "flat",
+        "size": [20, 20]
+      },
+      "rotorFailures": [
+        {
+          "atMs": 8000,
+          "rotor": "esc1"
+        }
+      ]
+    }
+  }
+}

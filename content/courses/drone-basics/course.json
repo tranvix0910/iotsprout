@@ -1,0 +1,7 @@
+{
+  "title": "Drone basics",
+  "slug": "drone-basics",
+  "summary": "Why a multirotor flies: thrust and torque of a propeller, a PID loop on a single-axis test rig, how four motors share roll, pitch and yaw (mixing), brushless ESCs, arming, and flying real hardware safely.",
+  "level": "intermediate",
+  "lessons": ["01-test-rig", "02-mixing", "03-escs-and-safety"]
+}

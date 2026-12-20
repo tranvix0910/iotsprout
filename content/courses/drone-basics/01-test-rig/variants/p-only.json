@@ -1,0 +1,329 @@
+{
+  "warnings": [],
+  "reasonIncludes": [],
+  "about": "Only the proportional term: the bar overshoots, swings and slams into its stop, because nothing damps it.",
+  "expect": "fail",
+  "failing": ["The bar stays within 3° of level after 6 s"],
+  "project": {
+    "version": 1,
+    "board": "arduino-nano",
+    "parts": [
+      {
+        "id": "nano",
+        "type": "arduino-nano",
+        "x": 0,
+        "y": 260,
+        "rotation": 0,
+        "props": {}
+      },
+      {
+        "id": "esc1",
+        "type": "esc",
+        "x": 330,
+        "y": 0,
+        "rotation": 0,
+        "props": {
+          "kv": 920,
+          "volts": 11.1
+        }
+      },
+      {
+        "id": "esc2",
+        "type": "esc",
+        "x": 500,
+        "y": 0,
+        "rotation": 0,
+        "props": {
+          "kv": 920,
+          "volts": 11.1
+        }
+      },
+      {
+        "id": "imu1",
+        "type": "mpu6050",
+        "x": 0,
+        "y": 60,
+        "rotation": 0,
+        "props": {}
+      }
+    ],
+    "wires": [
+      {
+        "id": "w1",
+        "from": {
+          "part": "esc1",
+          "pin": "SIG"
+        },
+        "to": {
+          "part": "nano",
+          "pin": "9"
+        },
+        "color": "orange",
+        "points": []
+      },
+      {
+        "id": "w2",
+        "from": {
+          "part": "esc1",
+          "pin": "GND"
+        },
+        "to": {
+          "part": "nano",
+          "pin": "GND.2"
+        },
+        "color": "black",
+        "points": []
+      },
+      {
+        "id": "w3",
+        "from": {
+          "part": "esc1",
+          "pin": "VBAT"
+        },
+        "to": {
+          "part": "nano",
+          "pin": "VIN"
+        },
+        "color": "red",
+        "points": []
+      },
+      {
+        "id": "w4",
+        "from": {
+          "part": "esc2",
+          "pin": "SIG"
+        },
+        "to": {
+          "part": "nano",
+          "pin": "10"
+        },
+        "color": "orange",
+        "points": []
+      },
+      {
+        "id": "w5",
+        "from": {
+          "part": "esc2",
+          "pin": "GND"
+        },
+        "to": {
+          "part": "nano",
+          "pin": "GND.2"
+        },
+        "color": "black",
+        "points": []
+      },
+      {
+        "id": "w6",
+        "from": {
+          "part": "esc2",
+          "pin": "VBAT"
+        },
+        "to": {
+          "part": "nano",
+          "pin": "VIN"
+        },
+        "color": "red",
+        "points": []
+      },
+      {
+        "id": "w7",
+        "from": {
+          "part": "imu1",
+          "pin": "VCC"
+        },
+        "to": {
+          "part": "nano",
+          "pin": "5V"
+        },
+        "color": "red",
+        "points": []
+      },
+      {
+        "id": "w8",
+        "from": {
+          "part": "imu1",
+          "pin": "GND"
+        },
+        "to": {
+          "part": "nano",
+          "pin": "GND.1"
+        },
+        "color": "black",
+        "points": []
+      },
+      {
+        "id": "w9",
+        "from": {
+          "part": "imu1",
+          "pin": "SDA"
+        },
+        "to": {
+          "part": "nano",
+          "pin": "A4"
+        },
+        "color": "blue",
+        "points": []
+      },
+      {
+        "id": "w10",
+        "from": {
+          "part": "imu1",
+          "pin": "SCL"
+        },
+        "to": {
+          "part": "nano",
+          "pin": "A5"
+        },
+        "color": "yellow",
+        "points": []
+      }
+    ],
+    "code": "// Single-axis test rig: hold a bar level on two motors with a PID loop.\n// The bar pivots in the middle; the left motor (ESC on D9) lifts the left end, the right motor\n// (ESC on D10) the right end. More thrust on the right tips the bar left (roll negative).\n#include <Wire.h>\n#include <Servo.h>\n\n// A PID controller's gains and its running integral. Declared first: the Arduino IDE puts the\n// prototypes of every function near the top of the sketch, and pidStep() below needs the type.\nstruct Pid {\n  float kp, ki, kd, iMax;\n  float i;\n};\n\n// ---------- MPU6050 (I2C address 0x68): raw registers, no library ----------\nconst uint8_t MPU = 0x68;\n\nvoid mpuWrite(uint8_t reg, uint8_t v) {\n  Wire.beginTransmission(MPU);\n  Wire.write(reg);\n  Wire.write(v);\n  Wire.endTransmission();\n}\n\nvoid mpuBegin() {\n  mpuWrite(0x6B, 0);     // PWR_MGMT_1: wake up\n  mpuWrite(0x1B, 0x08);  // GYRO_CONFIG: +-500 deg/s, 65.5 counts per deg/s\n  mpuWrite(0x1C, 0x10);  // ACCEL_CONFIG: +-8 g, 4096 counts per g\n}\n\nfloat ax, ay, az;  // acceleration, g (chip axes)\nfloat gx, gy, gz;  // rotation rate, deg/s (chip axes)\n\nvoid mpuRead() {\n  Wire.beginTransmission(MPU);\n  Wire.write(0x3B);  // ACCEL_XOUT_H: 14 bytes of accel, temperature, gyro\n  Wire.endTransmission(false);\n  Wire.requestFrom(MPU, (uint8_t)14);\n  int16_t v[7];\n  for (int i = 0; i < 7; i++) {\n    uint8_t hi = Wire.read();\n    uint8_t lo = Wire.read();\n    v[i] = (int16_t)((hi << 8) | lo);\n  }\n  ax = v[0] / 4096.0;\n  ay = v[1] / 4096.0;\n  az = v[2] / 4096.0;\n  gx = v[4] / 65.5;\n  gy = v[5] / 65.5;\n  gz = v[6] / 65.5;\n}\n\n// Gyro offsets, measured while the drone sits still before arming.\nfloat gx0 = 0, gy0 = 0, gz0 = 0;\nfloat roll = 0, pitch = 0;          // degrees, right side down and nose up positive\n\nvoid calibrateGyro() {\n  // Wait until it is still: a gyro offset measured while the frame settles would be wrong for\n  // the whole flight (flight controllers refuse to arm while you move the drone, for this).\n  float last = 0;\n  for (int quiet = 0; quiet < 50;) {\n    mpuRead();\n    quiet = fabs(gx - last) < 2 && fabs(gx) < 20 ? quiet + 1 : 0;\n    last = gx;\n    delay(4);\n  }\n  for (int i = 0; i < 200; i++) {\n    mpuRead();\n    gx0 += gx;\n    gy0 += gy;\n    gz0 += gz;\n    delay(2);\n  }\n  gx0 /= 200;\n  gy0 /= 200;\n  gz0 /= 200;\n  // Start the filter at the accelerometer's angle: sitting still, it is right. (A test rig\n  // rests against its stop, a drone may stand on a slope.)\n  roll = degrees(atan2(ay, az));\n  pitch = degrees(atan2(ax, az));\n}\n\n// ---------- Attitude: complementary filter ----------\n// The gyro is smooth but drifts; the accelerometer knows where \"down\" is but is noisy, and\n// while the drone accelerates it points the wrong way (a multirotor's accelerometer feels\n// mostly the thrust, straight down its own axis, whatever the tilt). So trust the gyro and pull\n// only very slowly toward the accelerometer: 0.1% per 4 ms step is a time constant of 4 s, long\n// enough to ride through a manoeuvre, short enough to cancel gyro drift.\nfloat rollRate, pitchRate, yawRate; // degrees/s in the same sense\n\nvoid updateAttitude(float dt) {\n  mpuRead();\n  rollRate = gx - gx0;      // chip X points to the nose; right side down turns about +X\n  pitchRate = -(gy - gy0);  // chip Y points left; nose up turns about -Y\n  yawRate = gz - gz0;       // chip Z is up; turning left is positive\n  // Tilted right side down, gravity pulls the chip toward its left side (+Y).\n  float accRoll = degrees(atan2(ay, az));\n  float accPitch = degrees(atan2(ax, az));\n  roll = 0.999 * (roll + rollRate * dt) + 0.001 * accRoll;\n  pitch = 0.999 * (pitch + pitchRate * dt) + 0.001 * accPitch;\n}\n\n// ---------- PID ----------\n// Error e, its rate of change de (taken from a sensor, not differenced, so it has no kick).\nfloat pidStep(Pid &p, float e, float de, float dt) {\n  p.i = constrain(p.i + e * dt, -p.iMax, p.iMax);\n  return p.kp * e + p.ki * p.i + p.kd * de;\n}\n\n// ---------- ESCs: 1000 us = stop, 2000 us = full throttle ----------\nconst int ESC_PINS[2] = {9, 10};\nServo esc[2];\n\nvoid escBegin() {\n  for (int i = 0; i < 2; i++) {\n    esc[i].attach(ESC_PINS[i], 1000, 2000);\n    esc[i].writeMicroseconds(1000);\n  }\n}\n\n// Throttle 0..1 to each ESC.\nvoid escWrite(int i, float t) {\n  esc[i].writeMicroseconds(1000 + (int)(1000 * constrain(t, 0.0, 1.0)));\n}\n\n// Base throttle: about what each motor needs to hold its end up. The PID adds and subtracts.\nconst float BASE = 0.32;\nPid level = {0.012, 0, 0, 20, 0};\n\nunsigned long last;\n\nvoid setup() {\n  Serial.begin(115200);\n  Wire.begin();\n  Wire.setClock(400000);\n  mpuBegin();\n  escBegin();\n  calibrateGyro();\n  delay(1500);  // the ESCs arm after a second at minimum throttle\n  Serial.println(\"armed\");\n  last = micros();\n}\n\nvoid loop() {\n  unsigned long now = micros();\n  float dt = (now - last) / 1e6;\n  last = now;\n  updateAttitude(dt);\n  // Roll positive = right end down. u comes out negative then, so the left motor gets less\n  // and the right motor more: the right end comes back up.\n  float u = pidStep(level, 0 - roll, -rollRate, dt);\n  escWrite(0, BASE + u);  // left\n  escWrite(1, BASE - u);  // right\n  static int n = 0;\n  if (++n % 100 == 0) Serial.println(roll);\n  delay(4);\n}\n",
+    "robot": {
+      "version": 2,
+      "name": "Single-axis test rig",
+      "bodies": [
+        {
+          "id": "bar",
+          "at": [0, 0.3, 0],
+          "parts": [
+            {
+              "id": "bar",
+              "part": "rig-gimbal",
+              "at": [0, 0, 0],
+              "rot": [0, 90, 0]
+            },
+            {
+              "id": "imu",
+              "part": "module-mpu6050",
+              "at": [0, 0.005, 0],
+              "rot": [0, 0, 0],
+              "link": {
+                "sensor": "imu1"
+              }
+            },
+            {
+              "id": "motor1",
+              "part": "motor-1104",
+              "at": [0, 0.005, -0.18],
+              "rot": [0, 0, 0],
+              "link": {
+                "motor": "esc1",
+                "driver": "esc1"
+              }
+            },
+            {
+              "id": "prop1",
+              "part": "prop-3020",
+              "at": [0, 0, 0],
+              "rot": [0, 0, 0],
+              "mount": {
+                "to": "motor1",
+                "onto": "prop",
+                "snap": "hub"
+              }
+            },
+            {
+              "id": "motor2",
+              "part": "motor-1104",
+              "at": [0, 0.005, 0.18],
+              "rot": [0, 0, 0],
+              "link": {
+                "motor": "esc2",
+                "driver": "esc2"
+              }
+            },
+            {
+              "id": "prop2",
+              "part": "prop-3020-ccw",
+              "at": [0, 0, 0],
+              "rot": [0, 0, 0],
+              "mount": {
+                "to": "motor2",
+                "onto": "prop",
+                "snap": "hub"
+              }
+            }
+          ],
+          "custom": [
+            {
+              "shape": "box",
+              "size": [0.01, 0.01, 0.01],
+              "at": [0, 0.01, 0.15],
+              "rot": [0, 0, 0],
+              "color": "#888888",
+              "collide": true,
+              "weight": 1,
+              "displace": 1,
+              "mass": 0.005
+            }
+          ],
+          "fixedRotation": false
+        },
+        {
+          "id": "stand",
+          "at": [0, 0, 0],
+          "parts": [
+            {
+              "id": "stand",
+              "part": "rig-gimbal-stand",
+              "at": [0, 0, 0],
+              "rot": [0, 0, 0]
+            },
+            {
+              "id": "pack",
+              "part": "battery-lipo-2s-1000",
+              "at": [0.1, 0.027, 0],
+              "rot": [0, 0, 0]
+            },
+            {
+              "id": "nano",
+              "part": "board-nano",
+              "at": [-0.08, 0.02, 0],
+              "rot": [0, 0, 0]
+            }
+          ],
+          "custom": [],
+          "fixedRotation": false
+        }
+      ],
+      "joints": [
+        {
+          "id": "pivot",
+          "type": "revolute",
+          "parent": "bar",
+          "child": "stand",
+          "anchor": [0, 0.3, 0],
+          "axis": [1, 0, 0],
+          "limits": [-45, 45]
+        }
+      ],
+      "fixed": false,
+      "tools": [],
+      "belts": [],
+      "launchers": [],
+      "sensors": [
+        {
+          "part": "imu1",
+          "kind": "imu",
+          "position": [0, 0.005, 0],
+          "yaw": 0,
+          "pitch": 0,
+          "noise": 1
+        }
+      ],
+      "battery": {
+        "part": "pack"
+      }
+    },
+    "world": {
+      "version": 1,
+      "name": "Test bench",
+      "floor": {
+        "kind": "flat",
+        "size": [4, 4]
+      }
+    }
+  }
+}

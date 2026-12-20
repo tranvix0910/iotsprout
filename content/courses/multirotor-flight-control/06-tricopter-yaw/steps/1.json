@@ -1,0 +1,19 @@
+{
+  "runMs": 10,
+  "rules": [
+    {
+      "type": "partConnected",
+      "part": "servo1",
+      "pin": "PWM",
+      "toNet": "nano:3",
+      "label": "The tail servo's signal goes to D3"
+    },
+    {
+      "type": "partConnected",
+      "part": "esc3",
+      "pin": "SIG",
+      "toNet": "nano:11",
+      "label": "The tail ESC's signal goes to D11"
+    }
+  ]
+}

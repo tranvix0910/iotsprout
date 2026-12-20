@@ -1,0 +1,65 @@
+{
+  "runMs": 40000,
+  "world": {
+    "version": 1,
+    "name": "Gates course",
+    "floor": {
+      "kind": "flat",
+      "size": [20, 20]
+    },
+    "gates": [
+      {
+        "id": "g1",
+        "center": [2, 0],
+        "width": 1.2,
+        "height": 1,
+        "elevation": 0.6
+      },
+      {
+        "id": "g2",
+        "center": [4.5, 1.5],
+        "width": 1.2,
+        "height": 1,
+        "elevation": 0.6
+      },
+      {
+        "id": "g3",
+        "center": [7, 0],
+        "width": 1.2,
+        "height": 1,
+        "elevation": 0.6
+      }
+    ],
+    "goals": [
+      {
+        "id": "pad",
+        "center": [9, 0],
+        "radius": 0.6
+      }
+    ]
+  },
+  "rules": [
+    {
+      "type": "partConnected",
+      "part": "gps1",
+      "pin": "TX",
+      "toNet": "nano:0",
+      "label": "The GPS's TX goes to the Nano's RX (D0)"
+    },
+    {
+      "type": "passGates",
+      "gates": ["g1", "g2", "g3"],
+      "label": "The quad flies through the three gates in order"
+    },
+    {
+      "type": "reachZone",
+      "zone": "pad",
+      "stay": true,
+      "label": "It lands on the pad"
+    },
+    {
+      "type": "noCollision",
+      "label": "It never touches a gate"
+    }
+  ]
+}

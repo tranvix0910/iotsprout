@@ -62,7 +62,7 @@ for (const slug of courseSlugs()) {
 
         it("lists the parts its solution uses", () => {
           const used = new Set(
-            lesson.solution.parts.map((p) => p.type).filter((t) => t !== "arduino-uno"),
+            lesson.solution.parts.map((p) => p.type).filter((t) => t !== lesson.solution.board),
           );
           expect([...used].sort()).toEqual([...lesson.meta.parts].sort());
         });

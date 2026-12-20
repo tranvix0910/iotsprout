@@ -86,6 +86,26 @@ export interface PropParams {
   ct: number;
   /** Static power coefficient. */
   cp: number;
+  /**
+   * Turns counter-clockwise seen from above (a "reverse" or "R" prop). Default clockwise. The
+   * frame feels the opposite twist, which is what a multirotor yaws with.
+   */
+  ccw?: boolean;
+}
+
+/**
+ * A lighter-than-air gas envelope (a blimp's bag). The world's envelope model
+ * (packages/world forces/envelope.ts) lifts it with (ρ_air − ρ_gas)·g·V at its centre and damps
+ * its turning with the cross-flow drag of a slender body.
+ */
+export interface EnvelopeParams {
+  /** Gas volume, m³. */
+  volume: number;
+  /** Gas density, kg/m³ (helium at 15 °C: 0.169). */
+  gasDensity: number;
+  /** Length along the part's x axis and largest diameter, m. */
+  length: number;
+  diameter: number;
 }
 
 /** A water thruster (motor, propeller and duct as one unit), from its bollard-pull figures. */

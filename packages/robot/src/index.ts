@@ -13,6 +13,7 @@ export * from "./migrate";
 export * from "./wheeled";
 export * from "./legged";
 export * from "./gait";
+export * from "./drones";
 export * from "./arms";
 export * from "./machines";
 export * from "./gcode";

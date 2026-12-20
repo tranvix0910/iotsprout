@@ -31,6 +31,8 @@ import {
 import { differentialPlugin } from "./forces/differential";
 import { ackermannAngle } from "./forces/steering";
 import { servoPlugin, stepperPlugin } from "./forces/joints";
+import { buildRotors, flightPlugin, type RotorState } from "./flight";
+import { envelopePlugin, type EnvelopeState } from "./forces/envelope";
 import { marinePlugin, sheetPlugin } from "./marine";
 import { conveyorPlugin } from "./forces/conveyor";
 import { launcherPlugin } from "./forces/launcher";
@@ -167,6 +169,10 @@ export class World {
    * overlays: application point and force in the world frame, N. Cleared before each step.
    */
   readonly forces = new Map<string, { at: V3; force: V3 }>();
+  /** Rotors (brushless motor + prop pairs) of the robot, with their speed and thrust. */
+  readonly rotors: RotorState[] = [];
+  /** Air velocity this step (steady wind + gust), m/s, world frame. */
+  wind: V3 = { x: 0, y: 0, z: 0 };
   /** Wheels whose wheel kind is "tire": the tyre force model sets their grip every step. */
   readonly tires: Tire[] = [];
   /** Prismatic joints with a spring: the suspension force model drives them every step. */
@@ -206,6 +212,18 @@ export class World {
     for (const l of this.robotSpec.launchers) this.addPlugin(launcherPlugin(l));
     if (this.robotSpec.tools.length) this.addPlugin(toolPlugin(this.robotSpec.tools));
     for (const p of options.plugins ?? []) this.addPlugin(p);
+    // Rotors and wind last: they read the throttles the actuator bridge set this step. Anything
+    // that flies (rotors or a gas envelope) feels the wind and the air's drag.
+    if (this.rotors.length || built.floats) {
+      const size = built.size;
+      this.addPlugin(
+        flightPlugin(
+          this.rotors,
+          { x: size[1] * size[2], y: size[0] * size[2], z: size[0] * size[1] },
+          STEP_S,
+        ),
+      );
+    }
   }
 
   get timeS(): number {
@@ -469,16 +487,36 @@ export class World {
     }
   }
 
-  private buildRobot(): { chassis: RigidBody; plugins: WorldPlugin[] } {
+  private buildRobot(): {
+    chassis: RigidBody;
+    plugins: WorldPlugin[];
+    /** Size of the robot's collider bounding box along x, y, z, m. */
+    size: [number, number, number];
+    /** It has a gas envelope. */
+    floats: boolean;
+  } {
     const r = this.robotSpec;
     const placed = placeParts(r);
     const prims = new Map(r.bodies.map((b) => [b.id, bodyPrimitives(r, b.id, placed)]));
     // Lift the robot so its lowest collider touches the floor.
     let lowest = Infinity;
+    const lo = [Infinity, Infinity, Infinity],
+      hi = [-Infinity, -Infinity, -Infinity];
     for (const b of r.bodies)
       for (const p of prims.get(b.id)!)
-        if (p.prim.collide)
-          lowest = Math.min(lowest, b.at[1] + primitiveBounds(p.prim, p.at, p.rot).min[1]);
+        if (p.prim.collide) {
+          const bb = primitiveBounds(p.prim, p.at, p.rot);
+          lowest = Math.min(lowest, b.at[1] + bb.min[1]);
+          for (let k = 0; k < 3; k++) {
+            lo[k] = Math.min(lo[k]!, b.at[k]! + bb.min[k]!);
+            hi[k] = Math.max(hi[k]!, b.at[k]! + bb.max[k]!);
+          }
+        }
+    const size = [0, 1, 2].map((k) => (hi[k]! > lo[k]! ? hi[k]! - lo[k]! : 0)) as [
+      number,
+      number,
+      number,
+    ];
     if (!Number.isFinite(lowest)) lowest = 0;
     const rot = yaw(this.spec.spawn.heading);
     const [px, pz] = this.spec.spawn.position;
@@ -518,6 +556,22 @@ export class World {
 
     const plugins: WorldPlugin[] = [];
     const parts = new Map(placed.map((p) => [p.instance.id, p.def]));
+    this.rotors.push(...buildRotors(r, placed, bodies));
+    // Gas envelopes (a blimp's bag) lift their body at the envelope's centre.
+    const envelopes: EnvelopeState[] = placed
+      .filter((p) => p.def.envelope)
+      .map((p) => {
+        const o = r.bodies.find((b) => b.id === p.body)!.at;
+        const q = { x: p.rot[0], y: p.rot[1], z: p.rot[2], w: p.rot[3] };
+        return {
+          id: p.instance.id,
+          params: p.def.envelope!,
+          body: bodies.get(p.body)!,
+          at: { x: p.at[0] - o[0], y: p.at[1] - o[1], z: p.at[2] - o[2] },
+          axis: rotate(q, { x: 1, y: 0, z: 0 }),
+        };
+      });
+    if (envelopes.length) plugins.push(envelopePlugin(envelopes, STEP_S));
     // DC-driven joints per motor part: more than one is a differential.
     const sharers = new Map<string, number>();
     for (const j of r.joints)
@@ -600,13 +654,25 @@ export class World {
             : j.type === "ball"
               ? RAPIER.JointData.spherical(a1, a2)
               : RAPIER.JointData.fixed(a1, IDENTITY, a2, IDENTITY);
-      if (j.limits && (j.type === "revolute" || j.type === "prismatic")) {
-        const k = j.type === "revolute" ? Math.PI / 180 : 1;
-        data.limitsEnabled = true;
-        data.limits = [j.limits[0] * k, j.limits[1] * k];
-      }
       const joint = this.physics.createImpulseJoint(data, parent, child, true);
       joint.setContactsEnabled(false);
+      // Rapier 0.21 ignores `limits` on JointData; set them on the joint itself.
+      if (j.limits && (j.type === "revolute" || j.type === "prismatic")) {
+        const k = j.type === "revolute" ? Math.PI / 180 : 1;
+        (joint as RevoluteImpulseJoint).setLimits(j.limits[0] * k, j.limits[1] * k);
+      }
+      const release = j.release;
+      if (release) {
+        let held = true;
+        plugins.push({
+          name: `release:${j.id}`,
+          beforeStep: (w) => {
+            if (!held || !(w.input(release.input, -Infinity) > release.above)) return;
+            held = false;
+            w.physics.removeImpulseJoint(joint, true);
+          },
+        });
+      }
       if (j.spring && j.type === "prismatic")
         // A suspension strut: forces/suspension.ts pushes the child back to its rest position.
         this.struts.push({
@@ -678,7 +744,7 @@ export class World {
       });
     }
     if (r.differential) plugins.push(differentialPlugin(r.differential));
-    return { chassis: bodies.get(root)!, plugins };
+    return { chassis: bodies.get(root)!, plugins, size, floats: envelopes.length > 0 };
   }
 
   /** Colliders of one body, each with its share of the part's mass (geometry.ts). */

@@ -243,8 +243,20 @@ export const worldSpec = z.object({
       area: z.tuple([point2, point2]).optional(),
     })
     .optional(),
-  /** Steady wind (m/s, world frame) plus gusts: sails feel it (marine.ts), and drones (T15.21). */
+  /**
+   * Steady wind (m/s, world frame) plus seeded gusts with standard deviation `gust` m/s per
+   * horizontal axis (forces/wind.ts). Sails feel it (marine.ts), and so do robots that fly
+   * (rotor drag and body drag).
+   */
   wind: z.object({ velocity: vec3, gust: finite.min(0).max(50).default(0) }).optional(),
+  /**
+   * Scripted motor failures for drone lessons: at `atMs` the rotor driven by input `rotor` (an
+   * ESC id on the canvas, or the motor part's id) stops making thrust.
+   */
+  rotorFailures: z
+    .array(z.object({ atMs: z.number().int().min(0).max(3_600_000), rotor: id }))
+    .max(16)
+    .default([]),
   /** Geographic position of the origin, for GPS (T15.20): +x is east, -z is north. */
   geoOrigin: z
     .object({

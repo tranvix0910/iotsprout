@@ -1,5 +1,5 @@
 "use client";
-import { MECH_PARTS, type RobotSpec } from "@iotsprout/robot";
+import type { RobotSpec } from "@iotsprout/robot";
 import { OrbitControls } from "@react-three/drei";
 import { Canvas, type ThreeEvent } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
@@ -68,21 +68,24 @@ function Robot({
     const g = group.current;
     if (!g) return;
     g.clear();
-    // robotMeshes lists primitives per body in part order; tag each with its part id.
+    // robotMeshes draws each part as a child group named by its part id; custom shapes have no part.
     for (const b of robot.bodies) {
       const body = meshes.get(b.id);
       if (!body) continue;
       body.position.set(...b.at);
-      const owners = b.parts.flatMap((p) => MECH_PARTS[p.part]!.geometry.map(() => p.id));
-      body.children.forEach((m, i) => {
-        m.userData.part = owners[i];
-        const mesh = m as THREE.Mesh;
-        if (owners[i] === selected) {
-          mesh.material = (mesh.material as THREE.Material).clone();
-          (mesh.material as THREE.MeshLambertMaterial).emissive?.set("#4ade80");
-          (mesh.material as THREE.MeshLambertMaterial).emissiveIntensity = 0.35;
-        }
-      });
+      for (const child of body.children) {
+        if (!(child instanceof THREE.Group)) continue;
+        const id = child.name;
+        child.traverse((o) => {
+          o.userData.part = id;
+          const mesh = o as THREE.Mesh;
+          if (id === selected && mesh.isMesh) {
+            mesh.material = (mesh.material as THREE.Material).clone();
+            (mesh.material as THREE.MeshLambertMaterial).emissive?.set("#4ade80");
+            (mesh.material as THREE.MeshLambertMaterial).emissiveIntensity = 0.35;
+          }
+        });
+      }
       g.add(body);
     }
   }, [meshes, robot, selected]);

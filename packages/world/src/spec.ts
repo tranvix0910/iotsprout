@@ -15,6 +15,7 @@ export {
   type Sheet,
   type Signal,
   type WorldSpec,
+  type Opponent,
   type WorldSpecInput,
 } from "./worldSpec";
 export {
@@ -41,6 +42,9 @@ export {
   airfield,
   helipad,
   launchField,
+  SUMO_RING_RADIUS,
+  lineRace,
+  sumoRing,
 } from "./sandboxes";
 export * from "./sandboxes/wheeled";
 export { storedRobotSpec };

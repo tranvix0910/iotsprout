@@ -301,6 +301,15 @@ export const MOUNTS: MechPart[] = [
     0.05,
   ),
   sensor(
+    "sensor-edge-3",
+    "Edge sensor bar (3 × TCRT5000, 40 mm apart)",
+    0.008,
+    [0.012, 0.004, 0.095],
+    BLACK,
+    "Three TCRT5000 reflective sensors on a 95 × 12 mm bar, 40 mm apart, as sumo robots use to see the ring's white edge: 8 g",
+    0.05,
+  ),
+  sensor(
     "sensor-qtr8",
     "QTR-8 reflectance array",
     0.003,

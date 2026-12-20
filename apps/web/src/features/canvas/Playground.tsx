@@ -544,6 +544,7 @@ export function Workbench({
                   world={sandbox.world}
                   receivers={receivers}
                   sendInput={sim.input}
+                  code={code}
                 />
               </section>
             )}

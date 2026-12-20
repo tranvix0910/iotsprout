@@ -291,6 +291,30 @@ function probeFor(rule: WorldRule, w: World): Probe {
       };
     }
 
+    case "holdHeading": {
+      let worst = 0,
+        worstAt = -1,
+        n = 0;
+      return {
+        step(w) {
+          if (w.steps < rule.fromMs || (rule.toMs !== undefined && w.steps > rule.toMs)) return;
+          const e = attitude(w.chassis.rotation()).heading - rule.heading;
+          // The shortest way round: 179° and −179° are 2° apart.
+          const d = Math.abs(((((e + 180) % 360) + 360) % 360) - 180);
+          n++;
+          if (d > worst) [worst, worstAt] = [d, w.steps];
+        },
+        result() {
+          if (!n) return fail(`The run ended before ${s(rule.fromMs)}.`);
+          return worst <= rule.tolerance
+            ? ok(`The heading stayed within ${deg(worst)} of ${rule.heading}°.`)
+            : fail(
+                `The heading was ${deg(worst)} off ${rule.heading}° at ${s(worstAt)} (at most ${deg(rule.tolerance)}).`,
+              );
+        },
+      };
+    }
+
     case "hover": {
       const [hx, hz] = rule.position ?? w.spec.spawn.position;
       let drift = 0,

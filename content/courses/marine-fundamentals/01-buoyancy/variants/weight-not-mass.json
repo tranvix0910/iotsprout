@@ -1,0 +1,23 @@
+{
+  "about": "Uses weight in newtons where the formula needs mass: the draft is 9.81 times too deep.",
+  "expect": "fail",
+  "failing": ["The hull floats 2.00 cm deep (1.95 cm in sea water)"],
+  "reasonIncludes": [],
+  "warnings": [],
+  "project": {
+    "version": 1,
+    "board": "arduino-uno",
+    "parts": [
+      {
+        "id": "uno",
+        "type": "arduino-uno",
+        "x": 60,
+        "y": 260,
+        "rotation": 0,
+        "props": {}
+      }
+    ],
+    "wires": [],
+    "code": "// Buoyancy: Archimedes' principle for a box hull, how deep it floats, how much load it can\n// carry and what changes between fresh and salt water.\n\nconst float RHO_FRESH = 1000, RHO_SALT = 1025;  // kg/m^3\nconst float G = 9.81;\n// A small boat hull as a box: 40 cm long, 20 cm wide, 12 cm tall.\nconst float L = 0.40, B = 0.20, H = 0.12;\nconst float BOAT_KG = 1.6;\n\n// A floating body sinks until the water it pushes aside weighs as much as the body.\nfloat draft(float massKg, float rho) { return massKg * G / (rho * L * B); }\n\nvoid setup() {\n  Serial.begin(115200);\n  Serial.print(\"buoyancy at full depth \");\n  Serial.print(RHO_FRESH * G * L * B * H, 1);\n  Serial.println(\" N\");\n\n  Serial.print(\"draft fresh \");\n  Serial.print(draft(BOAT_KG, RHO_FRESH) * 100, 2);\n  Serial.print(\" cm salt \");\n  Serial.print(draft(BOAT_KG, RHO_SALT) * 100, 2);\n  Serial.println(\" cm\");\n\n  // Keep 3 cm of freeboard (hull above the water): the most the boat may weigh loaded.\n  float maxKg = RHO_FRESH * L * B * (H - 0.03);\n  Serial.print(\"max payload \");\n  Serial.print(maxKg - BOAT_KG, 2);\n  Serial.println(\" kg\");\n\n  // An underwater robot is trimmed to neutral: its mass equals the water it displaces.\n  const float ROV_VOLUME = 0.0042;  // m^3\n  const float ROV_KG = 4.0;\n  float net = (RHO_FRESH * ROV_VOLUME - ROV_KG) * G;\n  Serial.print(\"ROV net force \");\n  Serial.print(net, 2);\n  Serial.print(\" N, add \");\n  Serial.print(RHO_FRESH * ROV_VOLUME - ROV_KG, 2);\n  Serial.println(\" kg ballast\");\n}\n\nvoid loop() {}\n"
+  }
+}

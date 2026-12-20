@@ -1,0 +1,15 @@
+{
+  "runMs": 4000,
+  "rules": [
+    {
+      "type": "serialContains",
+      "text": "angle P overshoot 40.3",
+      "label": "Angle-only P overshoots by 40°"
+    },
+    {
+      "type": "serialContains",
+      "text": "cascaded overshoot 5.7 error -0.5",
+      "label": "The cascaded loop settles at 20° with 5.7° overshoot"
+    }
+  ]
+}

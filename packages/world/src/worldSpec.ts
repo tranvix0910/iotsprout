@@ -224,18 +224,24 @@ export const worldSpec = z.object({
   signals: z.array(signal).max(64).default([]),
   sheets: z.array(sheet).max(16).default([]),
   tags: z.array(floorTag).max(256).default([]),
-  /** Where the robot starts: [x, z] on the floor and a heading. */
   /**
-   * Where the robot starts: floor position, heading (degrees about +y) and pitch (degrees nose up,
-   * applied after the heading). A wall climber starts with pitch 90, standing on its tail with
-   * its underside against a wall in front of it.
+   * Where the robot starts: [x, z] on the floor, a heading (degrees about +y) and a pitch
+   * (degrees nose up, applied after the heading: a wall climber starts with pitch 90, standing
+   * on its tail with its underside against a wall in front of it). `elevation` lifts the robot's
+   * lowest point that far above the floor (a boat put in at the waterline), default 0.
    */
   spawn: z
-    .object({ position: point2, heading: finite, pitch: finite.min(-90).max(90).default(0) })
+    .object({
+      position: point2,
+      heading: finite,
+      pitch: finite.min(-90).max(90).default(0),
+      elevation: finite.min(0).max(100).optional(),
+    })
     .default({ position: [0, 0], heading: 0, pitch: 0 }),
   /**
-   * Placeholder for boats (T15.23): the water surface height and its current, over the whole
-   * floor or over `area` ([x, z] corners of a rectangle).
+   * Water (T15.23, T15.24): the surface height above the floor, its current (m/s along x and
+   * z), over the whole floor or over `area` ([x, z] corners of a rectangle). Robots in it get
+   * buoyancy, water drag, thruster, foil and fin forces (marine.ts).
    */
   water: z
     .object({
@@ -244,8 +250,20 @@ export const worldSpec = z.object({
       area: z.tuple([point2, point2]).optional(),
     })
     .optional(),
-  /** Placeholder for drones and sailing (T15.21, T15.23): steady wind plus gusts. */
+  /**
+   * Steady wind (m/s, world frame) plus seeded gusts with standard deviation `gust` m/s per
+   * horizontal axis (forces/wind.ts). Sails feel it (marine.ts), and so do robots that fly
+   * (rotor drag and body drag).
+   */
   wind: z.object({ velocity: vec3, gust: finite.min(0).max(50).default(0) }).optional(),
+  /**
+   * Scripted motor failures for drone lessons: at `atMs` the rotor driven by input `rotor` (an
+   * ESC id on the canvas, or the motor part's id) stops making thrust.
+   */
+  rotorFailures: z
+    .array(z.object({ atMs: z.number().int().min(0).max(3_600_000), rotor: id }))
+    .max(16)
+    .default([]),
   /** Geographic position of the origin, for GPS (T15.20): +x is east, -z is north. */
   geoOrigin: z
     .object({

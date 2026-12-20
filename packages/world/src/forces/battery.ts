@@ -91,4 +91,14 @@ export class Battery {
     this.current = Math.max(0, amps);
     this.soc = Math.max(0, this.soc - (this.current * dt) / (3.6 * this.p.capacity));
   }
+
+  /**
+   * Adds another load in the same step, after `drain` (rotors after the wheel motors): the
+   * current sums, so the next step's voltage sags under both.
+   */
+  add(amps: number, dt: number): void {
+    const a = Math.max(0, amps);
+    this.current += a;
+    this.soc = Math.max(0, this.soc - (a * dt) / (3.6 * this.p.capacity));
+  }
 }

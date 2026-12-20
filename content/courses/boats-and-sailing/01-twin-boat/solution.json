@@ -1,0 +1,258 @@
+{
+  "version": 1,
+  "board": "arduino-uno",
+  "parts": [
+    {
+      "id": "uno",
+      "type": "arduino-uno",
+      "x": 0,
+      "y": 200,
+      "rotation": 0,
+      "props": {}
+    },
+    {
+      "id": "l298n1",
+      "type": "l298n",
+      "x": 230,
+      "y": 0,
+      "rotation": 0,
+      "props": {
+        "enaJumper": false,
+        "enbJumper": false
+      }
+    }
+  ],
+  "wires": [
+    {
+      "id": "w1",
+      "from": {
+        "part": "l298n1",
+        "pin": "ENA"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "9"
+      },
+      "color": "green",
+      "points": []
+    },
+    {
+      "id": "w2",
+      "from": {
+        "part": "l298n1",
+        "pin": "IN1"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "8"
+      },
+      "color": "blue",
+      "points": []
+    },
+    {
+      "id": "w3",
+      "from": {
+        "part": "l298n1",
+        "pin": "IN2"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "7"
+      },
+      "color": "orange",
+      "points": []
+    },
+    {
+      "id": "w4",
+      "from": {
+        "part": "l298n1",
+        "pin": "IN3"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "5"
+      },
+      "color": "yellow",
+      "points": []
+    },
+    {
+      "id": "w5",
+      "from": {
+        "part": "l298n1",
+        "pin": "IN4"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "4"
+      },
+      "color": "white",
+      "points": []
+    },
+    {
+      "id": "w6",
+      "from": {
+        "part": "l298n1",
+        "pin": "ENB"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "3"
+      },
+      "color": "purple",
+      "points": []
+    },
+    {
+      "id": "w7",
+      "from": {
+        "part": "l298n1",
+        "pin": "12V"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "VIN"
+      },
+      "color": "red",
+      "points": []
+    },
+    {
+      "id": "w8",
+      "from": {
+        "part": "l298n1",
+        "pin": "GND"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "GND.2"
+      },
+      "color": "black",
+      "points": []
+    }
+  ],
+  "code": "// Twin-propeller boat: cross the pool straight to the finish buoy, then stop.\n// Left thruster on L298N channel A, right on channel B, as the wheels of a 2WD car.\nconst int ENA = 9, IN1 = 8, IN2 = 7, IN3 = 5, IN4 = 4, ENB = 3;\n\n// Speeds -255..255 for each side; a negative speed turns that side backward.\nvoid drive(int left, int right) {\n  left = constrain(left, -255, 255);\n  right = constrain(right, -255, 255);\n  digitalWrite(IN1, left >= 0 ? HIGH : LOW);\n  digitalWrite(IN2, left >= 0 ? LOW : HIGH);\n  digitalWrite(IN3, right >= 0 ? HIGH : LOW);\n  digitalWrite(IN4, right >= 0 ? LOW : HIGH);\n  analogWrite(ENA, abs(left));\n  analogWrite(ENB, abs(right));\n}\n\nvoid driverPins() {\n  int outs[] = {ENA, IN1, IN2, IN3, IN4, ENB};\n  for (int p : outs) pinMode(p, OUTPUT);\n}\n\nvoid setup() {\n  driverPins();\n  drive(200, 200);   // both thrusters at the same speed: straight ahead\n  delay(1800);       // about 3 m at 1.6 m/s\n  drive(0, 0);       // the boat coasts and stops in the water's drag\n}\n\nvoid loop() {}\n",
+  "robot": {
+    "version": 2,
+    "name": "Twin-propeller boat",
+    "bodies": [
+      {
+        "id": "hull",
+        "at": [0, 0, 0],
+        "parts": [
+          {
+            "id": "pontoons",
+            "part": "hull-catamaran-600",
+            "at": [0, 0, 0],
+            "rot": [0, 0, 0]
+          },
+          {
+            "id": "uno",
+            "part": "board-uno",
+            "at": [0.04, 0.043, 0],
+            "rot": [0, 0, 0]
+          },
+          {
+            "id": "driver",
+            "part": "driver-l298n",
+            "at": [-0.05, 0.043, 0],
+            "rot": [0, 0, 0]
+          },
+          {
+            "id": "pack",
+            "part": "battery-18650-2s",
+            "at": [-0.12, 0.053, 0],
+            "rot": [0, 0, 0]
+          },
+          {
+            "id": "thrusterL",
+            "part": "thruster-mini",
+            "at": [-0.27, -0.045, -0.1],
+            "rot": [0, 0, 0],
+            "link": {
+              "motor": "m1",
+              "driver": "l298n1",
+              "channel": "A"
+            }
+          },
+          {
+            "id": "thrusterR",
+            "part": "thruster-mini",
+            "at": [-0.27, -0.045, 0.1],
+            "rot": [0, 0, 0],
+            "link": {
+              "motor": "m2",
+              "driver": "l298n1",
+              "channel": "B"
+            }
+          }
+        ],
+        "custom": []
+      }
+    ],
+    "joints": [],
+    "sensors": [],
+    "battery": {
+      "part": "pack"
+    }
+  },
+  "world": {
+    "version": 1,
+    "name": "Pool",
+    "floor": {
+      "kind": "flat",
+      "size": [6, 4],
+      "color": "#7fb3d5"
+    },
+    "walls": [
+      {
+        "from": [-3, -2],
+        "to": [3, -2],
+        "height": 0.7,
+        "thickness": 0.1,
+        "color": "#ecf0f1"
+      },
+      {
+        "from": [3, -2],
+        "to": [3, 2],
+        "height": 0.7,
+        "thickness": 0.1,
+        "color": "#ecf0f1"
+      },
+      {
+        "from": [3, 2],
+        "to": [-3, 2],
+        "height": 0.7,
+        "thickness": 0.1,
+        "color": "#ecf0f1"
+      },
+      {
+        "from": [-3, 2],
+        "to": [-3, -2],
+        "height": 0.7,
+        "thickness": 0.1,
+        "color": "#ecf0f1"
+      }
+    ],
+    "water": {
+      "level": 0.5,
+      "current": [0, 0]
+    },
+    "spawn": {
+      "position": [-2, 0],
+      "heading": 0,
+      "elevation": 0.45
+    },
+    "goals": [
+      {
+        "id": "finish",
+        "center": [1.2, 0],
+        "radius": 0.35,
+        "color": "#16a34a"
+      },
+      {
+        "id": "turn",
+        "center": [0.6, -1],
+        "radius": 0.3,
+        "color": "#f97316"
+      }
+    ]
+  }
+}

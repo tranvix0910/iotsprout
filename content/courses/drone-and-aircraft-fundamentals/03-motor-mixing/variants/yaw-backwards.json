@@ -1,0 +1,23 @@
+{
+  "about": "Speeds up the CW props to yaw right: the drone turns the wrong way.",
+  "expect": "fail",
+  "failing": ["Yaw right speeds up the CCW props"],
+  "reasonIncludes": [],
+  "warnings": [],
+  "project": {
+    "version": 1,
+    "board": "arduino-uno",
+    "parts": [
+      {
+        "id": "uno",
+        "type": "arduino-uno",
+        "x": 60,
+        "y": 260,
+        "rotation": 0,
+        "props": {}
+      }
+    ],
+    "wires": [],
+    "code": "// Motor mixing for a quadcopter in X layout: turn throttle, roll, pitch and yaw commands into\n// four motor outputs, then keep every motor inside its range without losing the attitude.\n//\n//      front\n//   M4 (CW)   M2 (CCW)\n//        \\   /\n//         X\n//        /   \\\n//   M3 (CCW)  M1 (CW)\n//      back\n\n// Each motor: +1 or -1 for roll (right side down), pitch (nose up) and yaw (nose right, seen\n// from above that is clockwise). A spinning prop pushes the frame the other way, so a CW prop\n// yaws the frame CCW (nose left): to yaw right, speed up the CCW props.\nconst float MIX[4][3] = {\n  //  roll  pitch  yaw\n  {-1, -1, +1},  // M1 back right, CW\n  {-1, +1, -1},  // M2 front right, CCW\n  {+1, -1, -1},  // M3 back left, CCW\n  {+1, +1, +1},  // M4 front left, CW\n};\n\nvoid mix(float throttle, float roll, float pitch, float yaw, float out[4]) {\n  for (int i = 0; i < 4; i++)\n    out[i] = throttle + MIX[i][0] * roll + MIX[i][1] * pitch + MIX[i][2] * yaw;\n  // Desaturate: if any motor is out of 0..1, shift all four together. That keeps the\n  // DIFFERENCES between motors, which are what tilt and turn the drone.\n  float hi = out[0], lo = out[0];\n  for (int i = 1; i < 4; i++) { hi = max(hi, out[i]); lo = min(lo, out[i]); }\n  float shift = 0;\n  if (hi > 1) shift = 1 - hi;\n  if (lo + shift < 0) shift = -lo;\n  for (int i = 0; i < 4; i++) out[i] = constrain(out[i] + shift, 0, 1);\n}\n\nvoid show(const char *name, float t, float r, float p, float y) {\n  float out[4];\n  mix(t, r, p, y, out);\n  Serial.print(name);\n  for (int i = 0; i < 4; i++) {\n    Serial.print(\" \");\n    Serial.print(out[i], 2);\n  }\n  Serial.println();\n}\n\nvoid setup() {\n  Serial.begin(115200);\n  show(\"hover\", 0.5, 0, 0, 0);\n  show(\"roll right\", 0.5, 0.1, 0, 0);\n  show(\"pitch up\", 0.5, 0, 0.1, 0);\n  show(\"yaw right\", 0.5, 0, 0, 0.1);\n  show(\"full throttle roll\", 0.95, 0.1, 0, 0);\n}\n\nvoid loop() {}\n"
+  }
+}

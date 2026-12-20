@@ -4,6 +4,7 @@ import type { V3, Quat } from "../math";
 import { rotate } from "../math";
 import { RAPIER } from "../rapier";
 import type { SensorMount } from "@iotsprout/robot";
+import { WATER_DENSITY } from "../forces/buoyancy";
 import type { BridgeFactory } from "../physicsFactory";
 import { STEP_S, type World, type WorldPlugin } from "../world";
 import { floorColorAt } from "../worldSpec";
@@ -286,7 +287,9 @@ function mount(w: World, spec: SensorMount, device: Fields, own: Set<number>): M
           const level = w.spec.water?.level ?? 0;
           const depth = Math.max(0, level - at.y);
           const surface = isaPressure((w.spec.geoOrigin?.alt ?? 0) + level);
-          device.pressure = surface + (1029 * 9.80665 * depth) / 100 + rng.normal(0.02 * k);
+          // The sandbox's water is fresh (forces/buoyancy.ts WATER_DENSITY).
+          device.pressure =
+            surface + (WATER_DENSITY * 9.80665 * depth) / 100 + rng.normal(0.02 * k);
         },
       };
     }

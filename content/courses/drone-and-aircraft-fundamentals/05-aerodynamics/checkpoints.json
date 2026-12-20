@@ -1,0 +1,20 @@
+{
+  "runMs": 3000,
+  "rules": [
+    {
+      "type": "serialContains",
+      "text": "stall speed 7.3 m/s",
+      "label": "The plane stalls below 7.3 m/s"
+    },
+    {
+      "type": "serialContains",
+      "text": "cruise Cl 0.44 Cd 0.050 drag 1.10 N",
+      "label": "At 12 m/s: Cl 0.44, Cd 0.050, drag 1.10 N"
+    },
+    {
+      "type": "serialContains",
+      "text": "best L/D 9.2 at 10.8 m/s",
+      "label": "The best glide is 9.2 at 10.8 m/s"
+    }
+  ]
+}

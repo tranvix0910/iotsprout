@@ -14,6 +14,8 @@ describe("robot examples", () => {
       const r = StoredProject.safeParse(e.project);
       expect(r.success, JSON.stringify(r.error?.issues)).toBe(true);
       expect(checkCircuit(e.project)).toEqual([]);
+      const ids = e.project.wires.map((w) => w.id);
+      expect(new Set(ids).size, `${e.id}: duplicate wire ids`).toBe(ids.length);
       expect(await loadRobotExample(e.id)).toBe(e.project);
     }
   });

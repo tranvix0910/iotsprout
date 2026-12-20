@@ -1,0 +1,20 @@
+{
+  "runMs": 3000,
+  "rules": [
+    {
+      "type": "serialContains",
+      "text": "BM 16.7 cm",
+      "label": "BM is 16.7 cm"
+    },
+    {
+      "type": "serialContains",
+      "text": "KG 4 cm GM 13.7 cm moment 0.372 N*m stable",
+      "label": "With the battery low, GM is 13.7 cm"
+    },
+    {
+      "type": "serialContains",
+      "text": "KG 25 cm GM -7.3 cm moment -0.200 N*m capsizes",
+      "label": "A 25 cm high centre of gravity capsizes"
+    }
+  ]
+}

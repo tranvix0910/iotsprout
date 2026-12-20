@@ -1,0 +1,20 @@
+{
+  "runMs": 3000,
+  "rules": [
+    {
+      "type": "serialContains",
+      "text": "P overshoot 0.0 error 30.0",
+      "label": "P alone leaves a 30 rpm error"
+    },
+    {
+      "type": "serialContains",
+      "text": "PI overshoot 19.4",
+      "label": "Too much I overshoots by 19.4 rpm"
+    },
+    {
+      "type": "serialContains",
+      "text": "tuned meets the spec",
+      "label": "Your gains meet the spec"
+    }
+  ]
+}

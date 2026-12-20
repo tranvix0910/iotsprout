@@ -692,15 +692,17 @@ export const LINEAR: MechPart[] = [
     mass: 0.6,
     geometry: [
       box([0.5, 0.01, 0.08], [0, 0, 0], { color: "#2d3436" }),
-      cyl(0.015, 0.09, [0.25, 0, 0], { rot: [90, 0, 0], color: ALU }),
-      cyl(0.015, 0.09, [-0.25, 0, 0], { rot: [90, 0, 0], color: ALU }),
+      // The belt's top run is tangent to the rollers (top 5 mm, radius 15 mm), so a block
+      // reaching the end rides over the roller instead of meeting a 10 mm step.
+      cyl(0.015, 0.09, [0.25, -0.01, 0], { rot: [90, 0, 0], color: ALU }),
+      cyl(0.015, 0.09, [-0.25, -0.01, 0], { rot: [90, 0, 0], color: ALU }),
       ...[-0.2, 0.2].flatMap((x) =>
         [-0.045, 0.045].map((zz) => box([0.02, 0.05, 0.005], [x, -0.04, zz], { color: ALU })),
       ),
     ],
     snaps: [
       snap("belt", [0, 0.005, 0], [0, 1, 0], "mount"),
-      snap("drive", [0.25, 0, 0.045], [0, 0, 1], "shaft"),
+      snap("drive", [0.25, -0.01, 0.045], [0, 0, 1], "shaft"),
     ],
     source: "Desktop belt conveyor, 500 × 80 mm belt on two 30 mm rollers",
     friction: 1,

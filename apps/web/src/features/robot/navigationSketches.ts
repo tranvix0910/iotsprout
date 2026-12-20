@@ -6,7 +6,7 @@
  */
 
 /** The motor and sonar helpers every 2WD sketch here starts with. */
-const DRIVE = `const int ENA = 9, IN1 = 8, IN2 = 7, IN3 = 5, IN4 = 4, ENB = 3;
+export const DRIVE = `const int ENA = 9, IN1 = 8, IN2 = 7, IN3 = 5, IN4 = 4, ENB = 3;
 
 // Speeds -255..255 for each side; a negative speed turns that side backward.
 void drive(int left, int right) {
@@ -462,7 +462,7 @@ void loop() {
 `;
 
 /** NMEA reading and the QMC5883L, shared by the GPS rover and the rocker-bogie. */
-const NAV = `// GPS on Serial (TX to pin 0, 9600 baud): latitude and longitude from each $GPRMC sentence.
+export const NAV = `// GPS on Serial (TX to pin 0, 9600 baud): latitude and longitude from each $GPRMC sentence.
 float lat = 0, lon = 0;
 bool fix = false;
 char line[100];

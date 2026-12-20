@@ -1,0 +1,25 @@
+{
+  "runMs": 3000,
+  "rules": [
+    {
+      "type": "serialContains",
+      "text": "force 4.92 N",
+      "label": "The stall drive force is 4.92 N"
+    },
+    {
+      "type": "serialContains",
+      "text": "accel 3.81 m/s2",
+      "label": "The starting acceleration is 3.81 m/s²"
+    },
+    {
+      "type": "serialContains",
+      "text": "slope 22.8 deg",
+      "label": "The steepest slope is 22.8°"
+    },
+    {
+      "type": "serialContains",
+      "text": "90% speed after 0.25 s",
+      "label": "It reaches 90% of its speed after 0.25 s"
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "runMs": 10,
+  "rules": [
+    {
+      "type": "partConnected",
+      "part": "servo1",
+      "pin": "PWM",
+      "toNet": "nano:5",
+      "label": "The roll servo's signal goes to D5"
+    },
+    {
+      "type": "partConnected",
+      "part": "servo2",
+      "pin": "PWM",
+      "toNet": "nano:6",
+      "label": "The pitch servo's signal goes to D6"
+    }
+  ]
+}

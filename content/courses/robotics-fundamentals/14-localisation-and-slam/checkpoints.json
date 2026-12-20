@@ -1,0 +1,20 @@
+{
+  "runMs": 3000,
+  "rules": [
+    {
+      "type": "serialContains",
+      "text": "step 0 best cell 0 p 0.06",
+      "label": "At first every door looks alike"
+    },
+    {
+      "type": "serialContains",
+      "text": "step 3 best cell 9 p 0.43",
+      "label": "After three moves it is fairly sure: cell 9"
+    },
+    {
+      "type": "serialContains",
+      "text": "step 5 best cell 11 p 0.29",
+      "label": "It keeps tracking the robot: cell 11"
+    }
+  ]
+}

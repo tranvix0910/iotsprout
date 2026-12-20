@@ -116,6 +116,7 @@ export const WORLD_RULES = [
   "pathError",
   "holdAltitude",
   "maxTilt",
+  "holdHeading",
   "hover",
   "passGates",
   "servoAngle",
@@ -203,6 +204,18 @@ const worldRules = [
     maxDeg: z.number().finite().positive().max(180),
     fromMs: Ms.optional(),
     body: Id.optional(),
+  }),
+  /**
+   * The robot's heading (degrees, 0 along +x, positive turning left seen from above) stays within
+   * `tolerance` of `heading` from `fromMs` to `toMs` (or the end). A drone that yaws on command.
+   */
+  z.object({
+    ...base,
+    type: z.literal("holdHeading"),
+    heading: z.number().finite().min(-180).max(180),
+    tolerance: z.number().finite().positive().max(180).default(10),
+    fromMs: Ms.default(0),
+    toMs: PositiveMs.optional(),
   }),
   /**
    * From `fromMs` to the end (at least `minMs` of it), the robot stays within `radius` m of
@@ -608,6 +621,8 @@ export function describeCheckpoint(rule: Checkpoint): string {
       return rule.body
         ? `"${rule.body}" never tilts more than ${rule.maxDeg}°`
         : `The robot never tilts more than ${rule.maxDeg}°`;
+    case "holdHeading":
+      return `The robot holds a heading of ${rule.heading}° ± ${rule.tolerance}°`;
     case "hover":
       return `The robot hovers at ${rule.altitude} m within ${rule.radius} m of its spot`;
     case "passGates":

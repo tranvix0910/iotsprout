@@ -141,6 +141,7 @@
             "color": "#2c3e50",
             "collide": true,
             "weight": 1,
+            "displace": 1,
             "mass": 0.10368000000000001
           }
         ],

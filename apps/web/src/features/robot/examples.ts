@@ -180,6 +180,79 @@ export const ROBOT_EXAMPLE_LIST = [
     summary: "One motor and eight linkage legs: Theo Jansen's walking mechanism.",
   },
   {
+    id: "drone-gimbal-rig",
+    title: "Drone: single-axis test rig",
+    summary: "Hold a bar level on two motors with a PID loop, the safe first step to flight.",
+  },
+  {
+    id: "drone-quad-hover",
+    title: "Drone: quadcopter hover",
+    summary: "A 450 quad takes off, holds 1 m on its downward laser and lands.",
+  },
+  {
+    id: "drone-quad-gates",
+    title: "Drone: quadcopter through gates",
+    summary: "The quad flies GPS waypoints through three gates and lands on the pad.",
+  },
+  {
+    id: "drone-delivery",
+    title: "Drone: parcel delivery",
+    summary: "Fly to the target circle and open the hook to drop the parcel.",
+  },
+  {
+    id: "drone-hexa-failure",
+    title: "Drone: hexacopter motor failure",
+    summary: "A hexacopter loses a motor at 8 s, notices it and lands upright on four.",
+  },
+  {
+    id: "drone-blimp",
+    title: "Drone: indoor blimp",
+    summary:
+      "A helium blimp holds 1.5 m on its laser and flies a square lap of the hall on its compass.",
+  },
+  {
+    id: "drone-tricopter",
+    title: "Drone: tricopter yaw",
+    summary: "A Y3 tricopter hovers at 1 m and turns 90° by tilting its tail motor with a servo.",
+  },
+  {
+    id: "drone-coaxial",
+    title: "Drone: coaxial hover",
+    summary:
+      "Two props on one axis: hover without spinning, yaw on the speed difference, lean by tilting the lower rotor.",
+  },
+  {
+    id: "robot-twin-boat",
+    title: "Robot: twin-propeller boat",
+    summary: "A catamaran with two thrusters crosses the pool straight to the finish buoy.",
+  },
+  {
+    id: "robot-rudder-boat",
+    title: "Robot: rudder-steered boat",
+    summary: "One thruster and a rudder servo: the boat goes ahead and turns round a buoy.",
+  },
+  {
+    id: "robot-gps-boat",
+    title: "Robot: GPS autonomous boat",
+    summary:
+      "A catamaran visits three GPS buoys on a lake with a current, steering by its compass.",
+  },
+  {
+    id: "robot-sailboat",
+    title: "Robot: sailboat tacking upwind",
+    summary: "An RG65-style sailboat steers by its wind vane and tacks to a buoy upwind.",
+  },
+  {
+    id: "robot-rov",
+    title: "Robot: underwater ROV depth hold",
+    summary: "A 4-thruster ROV reads its MS5837 depth sensor and holds 1 m with a PI controller.",
+  },
+  {
+    id: "robot-fish",
+    title: "Robot: robot fish",
+    summary: "A servo flaps a tail fin and the fish swims across the tank.",
+  },
+  {
     id: "robot-pan-tilt",
     title: "Robot: pan-tilt laser",
     summary: "Two servos aim a laser: draw a square with the dot on the wall.",

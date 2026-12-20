@@ -1,0 +1,25 @@
+{
+  "runMs": 3000,
+  "rules": [
+    {
+      "type": "serialContains",
+      "text": "roll right 0.40 0.40 0.60 0.60",
+      "label": "Roll right speeds up the left motors"
+    },
+    {
+      "type": "serialContains",
+      "text": "pitch up 0.40 0.60 0.40 0.60",
+      "label": "Pitch up speeds up the front motors"
+    },
+    {
+      "type": "serialContains",
+      "text": "yaw right 0.40 0.60 0.60 0.40",
+      "label": "Yaw right speeds up the CCW props"
+    },
+    {
+      "type": "serialContains",
+      "text": "full throttle roll 0.80 0.80 1.00 1.00",
+      "label": "At full throttle the mixer keeps the roll difference"
+    }
+  ]
+}

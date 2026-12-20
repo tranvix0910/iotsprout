@@ -86,20 +86,27 @@ export interface RobotType {
   courses: string[];
 }
 
-/** The robotics courses in plan section 7, in learning order. Not written yet: no pages. */
+/**
+ * The robotics courses in plan section 7, in learning order from beginner to advanced: the
+ * /robotics learning path lists them in this order. Theory courses teach no robot of their own.
+ * A course without a content/courses folder yet shows as "coming soon".
+ */
 export interface RobotCourse {
   slug: string;
   title: string;
   robots: string[];
   wave: string;
+  /** Theory course: concepts and maths in sketches, used by the robot courses. */
+  theory?: boolean;
 }
 
-export const ROBOT_COURSES: RobotCourse[] = [
+const COURSES_IN_PLAN_ORDER: RobotCourse[] = [
   {
     slug: "robotics-fundamentals",
-    title: "Robotics fundamentals (theory)",
+    title: "Robotics fundamentals",
     robots: [],
-    wave: "B–E",
+    wave: "B",
+    theory: true,
   },
   {
     slug: "self-driving-basics",
@@ -152,9 +159,28 @@ export const ROBOT_COURSES: RobotCourse[] = [
     wave: "C–E",
   },
   {
+    slug: "drone-basics",
+    title: "Drone basics",
+    robots: ["D1", "D3"],
+    wave: "C–D",
+  },
+  {
+    slug: "multirotor-flight-control",
+    title: "Multirotor flight control",
+    robots: ["D3", "D4", "D5", "D6", "D7", "D12"],
+    wave: "D–E",
+  },
+  {
+    slug: "drone-and-aircraft-fundamentals",
+    title: "Drone and aircraft fundamentals",
+    robots: [],
+    wave: "C",
+    theory: true,
+  },
+  {
     slug: "drones-first-flights",
     title: "Drones: first flights",
-    robots: ["D1", "D2", "D3", "D4"],
+    robots: ["D2"],
     wave: "C–D",
   },
   {
@@ -164,10 +190,23 @@ export const ROBOT_COURSES: RobotCourse[] = [
     wave: "E–F",
   },
   {
-    slug: "boats-and-underwater",
-    title: "Boats and underwater robots",
-    robots: ["S1", "S2", "S3", "S4", "S5", "S6"],
+    slug: "marine-fundamentals",
+    title: "Marine fundamentals",
+    robots: [],
+    wave: "D",
+    theory: true,
+  },
+  {
+    slug: "boats-and-sailing",
+    title: "Boats and sailing",
+    robots: ["S1", "S2", "S3", "S4"],
     wave: "D–E",
+  },
+  {
+    slug: "underwater-robots",
+    title: "Underwater robots",
+    robots: ["S5", "S6"],
+    wave: "E",
   },
   {
     slug: "outdoor-autonomous-vehicles",
@@ -183,6 +222,13 @@ export const ROBOT_COURSES: RobotCourse[] = [
   },
   { slug: "competitions", title: "Competitions", robots: ["W14"], wave: "D" },
   {
+    slug: "simulation-to-real-hardware",
+    title: "From simulation to real hardware",
+    robots: [],
+    wave: "D",
+    theory: true,
+  },
+  {
     slug: "swarms-and-machine-learning",
     title: "Swarms and machine learning",
     robots: ["A12", "D13"],
@@ -196,6 +242,11 @@ export const ROBOT_COURSES: RobotCourse[] = [
     wave: "F",
   },
 ];
+
+/** In learning order: by first wave, keeping the plan's order within a wave (sort is stable). */
+export const ROBOT_COURSES: RobotCourse[] = [...COURSES_IN_PLAN_ORDER].sort((a, b) =>
+  a.wave.trim()[0]!.localeCompare(b.wave.trim()[0]!),
+);
 
 export const ROBOT_TYPES: RobotType[] = [
   {
@@ -1213,12 +1264,25 @@ export const ROBOT_TYPES: RobotType[] = [
     wave: "C",
     summary:
       "Two motors on a bar that pivots on one axis: the safe first step to drone flight control.",
-    mechanism: "2 motors on a bar pivoting on 1 axis",
-    simulation: "1 revolute joint; introductory PID lesson for drones",
-    boards: "U, P",
-    parts: ["rig-gimbal", "motor-1104", "prop-3020", "esc-30a", "board-uno"],
+    mechanism:
+      'a 400 mm bar on a bearing 300 mm above a stand, a 1104 brushless motor with a 3" prop at each end on its own ESC, an MPU6050 at the pivot',
+    simulation:
+      "a revolute joint with ±45° stops, per-rotor thrust k_T·ω² and drag torque k_Q·ω² with a 30 ms motor lag, a 5 g trim clip so the bar is never perfectly balanced",
+    boards: "U, M, P",
+    parts: [
+      "rig-gimbal",
+      "rig-gimbal-stand",
+      "motor-1104",
+      "prop-3020",
+      "prop-3020-ccw",
+      "esc-30a",
+      "module-mpu6050",
+      "battery-lipo-2s-1000",
+      "board-nano",
+    ],
     starter: "Hold the bar level with a PID loop",
-    courses: ["balance-control", "drones-first-flights"],
+    example: "drone-gimbal-rig",
+    courses: ["balance-control", "drone-basics"],
   },
   {
     id: "D2",
@@ -1227,11 +1291,25 @@ export const ROBOT_TYPES: RobotType[] = [
     group: "D",
     wave: "C",
     summary: "A helium envelope almost as light as air, pushed slowly by small motors.",
-    mechanism: "2–3 small motors + servo",
-    simulation: "buoyancy close to weight, high drag, slow flight",
-    boards: "U",
-    parts: ["envelope-blimp", "motor-n20", "servo-sg90", "battery-lipo-1s-500", "board-uno"],
-    starter: "Fly a slow lap of the hall",
+    mechanism:
+      "2 small brushless motors on a tube a servo tilts (up to climb, forward to fly), steered by running one faster",
+    simulation:
+      "the envelope model lifts (ρ_air − ρ_gas)·g·V at the bag's centre and damps turning with slender-body cross-flow drag; body drag sets the slow cruise; the low gondola makes it right itself",
+    boards: "U, M, P",
+    parts: [
+      "envelope-blimp",
+      "motor-1104",
+      "prop-3020",
+      "prop-3020-ccw",
+      "servo-sg90",
+      "module-mpu6050",
+      "sensor-compass",
+      "sensor-tof",
+      "battery-lipo-1s-500",
+      "board-nano",
+    ],
+    starter: "Hold 1.5 m and fly a square lap of the hall on the compass",
+    example: "drone-blimp",
     courses: ["drones-first-flights"],
   },
   {
@@ -1243,19 +1321,27 @@ export const ROBOT_TYPES: RobotType[] = [
     summary:
       "Four motors and propellers in an X or + frame. It tilts by speeding up some rotors and slowing others.",
     mechanism: "4 motors + ESCs, MPU6050",
-    simulation: "per-rotor thrust k·ω² and torque, motor lag, battery sag",
-    boards: "U, P",
+    simulation:
+      "per-rotor thrust k_T·ω² with advance ratio and ground effect, yaw torque k_Q·ω², 50 ms motor lag, rotor drag, battery sag under load; the starter is a 450 X quad on a Nano",
+    boards: "U, M, P",
     parts: [
+      "frame-quad-450",
+      "landing-skids-450",
+      "motor-2212",
+      "prop-1045",
+      "prop-1045-ccw",
+      "esc-30a",
+      "module-mpu6050",
+      "sensor-tof",
+      "battery-lipo-3s-2200",
+      "board-nano",
       "frame-quad-x-250",
       "motor-2205",
       "prop-5045",
-      "prop-5045-ccw",
-      "esc-4in1",
-      "battery-lipo-4s-1500",
-      "board-pico",
     ],
     starter: "Take off, hover at 1 m and land",
-    courses: ["drones-first-flights"],
+    example: "drone-quad-hover",
+    courses: ["drone-basics", "multirotor-flight-control"],
   },
   {
     id: "D4",
@@ -1266,21 +1352,27 @@ export const ROBOT_TYPES: RobotType[] = [
     summary:
       "A quadcopter with a barometer, a downward rangefinder and GPS so it can hold its height and position by itself.",
     mechanism: "D3 + BMP280 + downward VL53L0X + GPS",
-    simulation: "ground effect, noisy wind",
-    boards: "P, E",
+    simulation:
+      "ground effect near the floor, steady wind with seeded gusts, body drag; altitude from the laser or the barometer fused with the accelerometer, position from GPS fused with the tilt",
+    boards: "U, M, P",
     parts: [
       "frame-quad-450",
+      "landing-skids-450",
       "motor-2212",
       "prop-1045",
       "prop-1045-ccw",
       "esc-30a",
+      "module-mpu6050",
       "sensor-tof",
+      "module-bmp280",
       "sensor-gps",
+      "sensor-compass",
       "battery-lipo-3s-2200",
-      "board-pico",
+      "board-nano",
     ],
-    starter: "Hold 2 m in a gusty wind",
-    courses: ["drones-first-flights"],
+    starter: "Fly GPS waypoints through three gates and land on the pad",
+    example: "drone-quad-gates",
+    courses: ["multirotor-flight-control"],
   },
   {
     id: "D5",
@@ -1290,18 +1382,25 @@ export const ROBOT_TYPES: RobotType[] = [
     wave: "E",
     summary: "Three rotors; a servo tilts the tail motor so the thrust can turn the drone.",
     mechanism: "3 motors + servo tilting the tail motor",
-    simulation: "the servo tilts the thrust vector to yaw",
-    boards: "P",
+    simulation:
+      "the quad's rotor model on three rotors; the tail rotor sits on a servo joint, so tilting it points part of its thrust sideways, which yaws the frame and cancels the three props' unbalanced twist",
+    boards: "U, M, P",
     parts: [
       "frame-tri",
+      "landing-skids-450",
       "motor-2212",
       "prop-1045",
+      "prop-1045-ccw",
+      "esc-30a",
       "servo-mg90s",
+      "module-mpu6050",
+      "sensor-tof",
       "battery-lipo-3s-2200",
-      "board-pico",
+      "board-nano",
     ],
-    starter: "Hover and yaw with the tail servo",
-    courses: ["aircraft-and-helicopters"],
+    starter: "Hover at 1 m and turn 90° with the tail servo",
+    example: "drone-tricopter",
+    courses: ["multirotor-flight-control", "aircraft-and-helicopters"],
   },
   {
     id: "D6",
@@ -1311,19 +1410,25 @@ export const ROBOT_TYPES: RobotType[] = [
     wave: "E",
     summary: "Six or eight rotors: more lift, and it can still land if one motor fails.",
     mechanism: "6–8 motors",
-    simulation: "plus a lesson where one motor fails and it still lands",
-    boards: "P",
+    simulation:
+      "six rotors with the quad's rotor model, a scripted failure that stops one motor in flight; the controller finds it from the tilt, cuts it and its opposite, and lands on four",
+    boards: "U, M, P",
     parts: [
       "frame-hexa-550",
-      "frame-octo-650",
+      "landing-skids-450",
       "motor-2212",
       "prop-1045",
+      "prop-1045-ccw",
       "esc-30a",
+      "module-mpu6050",
+      "sensor-tof",
       "battery-lipo-4s-1500",
-      "board-pico",
+      "board-nano",
+      "frame-octo-650",
     ],
     starter: "Land safely after a motor fails",
-    courses: ["aircraft-and-helicopters"],
+    example: "drone-hexa-failure",
+    courses: ["multirotor-flight-control", "aircraft-and-helicopters"],
   },
   {
     id: "D7",
@@ -1332,12 +1437,27 @@ export const ROBOT_TYPES: RobotType[] = [
     group: "D",
     wave: "E",
     summary: "Two counter-rotating propellers on one axis; tilt servos steer it.",
-    mechanism: "2 counter-rotating propellers + tilt servos",
-    simulation: "balance torque between the 2 propellers",
-    boards: "P",
-    parts: ["frame-coax", "motor-2212", "prop-1045", "prop-1045-ccw", "servo-mg90s", "board-pico"],
-    starter: "Hover with no yaw drift",
-    courses: ["aircraft-and-helicopters"],
+    mechanism:
+      "2 counter-rotating propellers; the lower motor hangs on a two-servo gimbal (thrust vectoring)",
+    simulation:
+      "two coaxial rotors whose drag torques must balance to stop the body spinning (the speed difference yaws it); tilting the lower rotor off the centre of mass leans the body",
+    boards: "U, M, P",
+    parts: [
+      "frame-coax",
+      "landing-skids-450",
+      "motor-2212",
+      "prop-1045",
+      "prop-1045-ccw",
+      "esc-30a",
+      "servo-mg90s",
+      "module-mpu6050",
+      "sensor-tof",
+      "battery-lipo-3s-2200",
+      "board-nano",
+    ],
+    starter: "Hover with no yaw drift, then turn 90°",
+    example: "drone-coaxial",
+    courses: ["multirotor-flight-control", "aircraft-and-helicopters"],
   },
   {
     id: "D8",
@@ -1424,18 +1544,28 @@ export const ROBOT_TYPES: RobotType[] = [
     wave: "E",
     summary: "A position-hold drone with a servo that drops a parcel on a target.",
     mechanism: "D4 + payload release servo",
-    simulation: "the parcel is a body on a joint, released when the servo opens",
-    boards: "P, E",
+    simulation:
+      "the 100 g parcel is its own body on a fixed joint that is removed when the hook servo's pulse passes 1900 µs; it then falls with the drone's speed",
+    boards: "U, M, P",
     parts: [
       "frame-quad-450",
+      "landing-skids-450",
       "motor-2212",
       "prop-1045",
+      "prop-1045-ccw",
+      "esc-30a",
+      "module-mpu6050",
+      "sensor-tof",
+      "sensor-gps",
       "release-payload",
+      "payload-parcel",
       "servo-sg90",
-      "board-pico",
+      "battery-lipo-3s-2200",
+      "board-nano",
     ],
     starter: "Drop the parcel inside the target circle",
-    courses: [],
+    example: "drone-delivery",
+    courses: ["multirotor-flight-control"],
   },
   {
     id: "D13",
@@ -1464,7 +1594,8 @@ export const ROBOT_TYPES: RobotType[] = [
     boards: "U",
     parts: ["hull-catamaran-600", "thruster-mini", "battery-18650-2s", "board-uno"],
     starter: "Cross the lake in a straight line",
-    courses: ["boats-and-underwater"],
+    example: "robot-twin-boat",
+    courses: ["boats-and-sailing"],
   },
   {
     id: "S2",
@@ -1479,7 +1610,8 @@ export const ROBOT_TYPES: RobotType[] = [
     boards: "U",
     parts: ["hull-mono-500", "thruster-mini", "rudder-boat", "servo-sg90", "board-uno"],
     starter: "Turn around a buoy",
-    courses: ["boats-and-underwater"],
+    example: "robot-rudder-boat",
+    courses: ["boats-and-sailing"],
   },
   {
     id: "S3",
@@ -1493,7 +1625,8 @@ export const ROBOT_TYPES: RobotType[] = [
     boards: "U, E",
     parts: ["hull-catamaran-600", "thruster-mini", "sensor-gps", "sensor-compass", "board-uno"],
     starter: "Visit three buoys against the current",
-    courses: ["boats-and-underwater", "outdoor-autonomous-vehicles"],
+    example: "robot-gps-boat",
+    courses: ["boats-and-sailing", "outdoor-autonomous-vehicles"],
   },
   {
     id: "S4",
@@ -1516,7 +1649,8 @@ export const ROBOT_TYPES: RobotType[] = [
       "board-uno",
     ],
     starter: "Sail upwind to a buoy",
-    courses: ["boats-and-underwater"],
+    example: "robot-sailboat",
+    courses: ["boats-and-sailing"],
   },
   {
     id: "S5",
@@ -1527,10 +1661,12 @@ export const ROBOT_TYPES: RobotType[] = [
     summary: "A remotely operated vehicle with thrusters in several directions and a depth sensor.",
     mechanism: "4–6 thrusters + MS5837 depth sensor",
     simulation: "neutral buoyancy, 3-axis drag, water gets darker with depth",
-    boards: "M, P",
-    parts: ["hull-rov", "thruster-t200", "ballast-200", "float-foam", "sensor-depth", "board-mega"],
+    // The starter runs on an Uno: the sandbox and grader run AVR, and it needs two ESC pins and I2C.
+    boards: "U, M, P",
+    parts: ["hull-rov", "thruster-t200", "ballast-200", "float-foam", "sensor-depth", "board-uno"],
     starter: "Hold a depth of 1 m",
-    courses: ["boats-and-underwater"],
+    example: "robot-rov",
+    courses: ["underwater-robots"],
   },
   {
     id: "S6",
@@ -1544,7 +1680,8 @@ export const ROBOT_TYPES: RobotType[] = [
     boards: "U",
     parts: ["body-fish", "fin-tail", "servo-sg90", "board-uno"],
     starter: "Swim across the tank",
-    courses: ["boats-and-underwater"],
+    example: "robot-fish",
+    courses: ["underwater-robots"],
   },
   {
     id: "X1",

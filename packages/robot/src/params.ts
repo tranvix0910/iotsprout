@@ -86,6 +86,26 @@ export interface PropParams {
   ct: number;
   /** Static power coefficient. */
   cp: number;
+  /**
+   * Turns counter-clockwise seen from above (a "reverse" or "R" prop). Default clockwise. The
+   * frame feels the opposite twist, which is what a multirotor yaws with.
+   */
+  ccw?: boolean;
+}
+
+/**
+ * A lighter-than-air gas envelope (a blimp's bag). The world's envelope model
+ * (packages/world forces/envelope.ts) lifts it with (ρ_air − ρ_gas)·g·V at its centre and damps
+ * its turning with the cross-flow drag of a slender body.
+ */
+export interface EnvelopeParams {
+  /** Gas volume, m³. */
+  volume: number;
+  /** Gas density, kg/m³ (helium at 15 °C: 0.169). */
+  gasDensity: number;
+  /** Length along the part's x axis and largest diameter, m. */
+  length: number;
+  diameter: number;
 }
 
 /** A water thruster (motor, propeller and duct as one unit), from its bollard-pull figures. */
@@ -96,6 +116,47 @@ export interface ThrusterParams {
   reverseThrust: number;
   /** Current at full command, A. */
   maxCurrent: number;
+  /**
+   * Water speed through the duct at which a full-command thruster stops pushing, m/s (about
+   * the propeller's pitch × its top rev/s). Default 3.
+   */
+  pitchSpeed?: number;
+  /** Direction the unit pushes at a forward command, in the part frame (default +x). */
+  axis?: [number, number, number];
+}
+
+/**
+ * A lifting surface in water or air: a keel, a rudder blade, a fin or a sail. The world's foil
+ * model (packages/world forces/foil.ts) uses thin-airfoil lift up to the stall and flat-plate
+ * forces beyond it.
+ */
+export interface FoilParams {
+  /** Planform area, m². */
+  area: number;
+  /** Aspect ratio span²/area (count a fin against a hull twice: the hull acts as a mirror). */
+  aspectRatio: number;
+  /** Centre of pressure in the part frame, m. */
+  at: [number, number, number];
+  /** Unit normal of the foil plane in the part frame (the side force acts along it). */
+  normal: [number, number, number];
+  /** Unit chord direction in the part frame, leading edge forward. */
+  chord: [number, number, number];
+  /** What it moves through: water for keels, rudders and fins, air for sails. */
+  fluid: "water" | "air";
+  /** Stall angle of attack, degrees. */
+  stallDeg: number;
+  /** Zero-lift drag coefficient. */
+  cd0: number;
+}
+
+/** A flapping tail fin: mean thrust from how fast its tip sweeps sideways (forces/fin.ts). */
+export interface FinParams {
+  /** Fin area, m². */
+  area: number;
+  /** Distance from the hinge to the fin's centre of area, m. */
+  length: number;
+  /** Thrust coefficient (fitted; 1 for a stiff fin). */
+  thrustCoefficient: number;
 }
 
 /** Lift and drag data of a wing or tail surface (thin-airfoil theory, Anderson ch. 4–5). */

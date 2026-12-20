@@ -1,0 +1,23 @@
+{
+  "about": "Steers both front wheels to the bicycle angle: the inner wheel scrubs.",
+  "expect": "fail",
+  "failing": ["A 1 m Ackermann turn steers the wheels 15.8° and 13.5°"],
+  "reasonIncludes": [],
+  "warnings": [],
+  "project": {
+    "version": 1,
+    "board": "arduino-uno",
+    "parts": [
+      {
+        "id": "uno",
+        "type": "arduino-uno",
+        "x": 60,
+        "y": 260,
+        "rotation": 0,
+        "props": {}
+      }
+    ],
+    "wires": [],
+    "code": "// Kinematics of wheeled robots: differential drive forward and inverse, and Ackermann steering.\n\nconst float TRACK = 0.15;      // distance between the two drive wheels, m\nconst float WHEELBASE = 0.26;  // car: front axle to rear axle, m\nconst float CAR_TRACK = 0.16;  // car: left front wheel to right front wheel, m\n\n// Forward kinematics: wheel speeds (m/s) to the robot's speed v (m/s) and turn rate w (rad/s).\nvoid forward(float vl, float vr, float &v, float &w) {\n  v = (vl + vr) / 2;\n  w = (vr - vl) / TRACK;  // counter-clockwise (left) is positive\n}\n\n// Inverse kinematics: the wheel speeds that give speed v and turn rate w.\nvoid inverse(float v, float w, float &vl, float &vr) {\n  vl = v - w * TRACK / 2;\n  vr = v + w * TRACK / 2;\n}\n\n// Ackermann: the steering angles (degrees) of the inner and outer front wheels for a turn of\n// radius r (m), measured to the middle of the rear axle.\nvoid ackermann(float r, float &inner, float &outer) {\n  inner = degrees(atan(WHEELBASE / r));\n  outer = degrees(atan(WHEELBASE / r));\n}\n\nvoid setup() {\n  Serial.begin(115200);\n  float v, w;\n  forward(0.20, 0.30, v, w);\n  Serial.print(\"v \");\n  Serial.print(v, 3);\n  Serial.print(\" w \");\n  Serial.print(w, 3);\n  Serial.print(\" radius \");\n  Serial.println(v / w, 3);\n\n  float vl, vr;\n  inverse(0.30, 1.0, vl, vr);\n  Serial.print(\"wheels \");\n  Serial.print(vl, 3);\n  Serial.print(\" \");\n  Serial.println(vr, 3);\n\n  float inner, outer;\n  ackermann(1.0, inner, outer);\n  Serial.print(\"bicycle \");\n  Serial.println(degrees(atan(WHEELBASE / 1.0)), 1);\n  Serial.print(\"inner \");\n  Serial.print(inner, 1);\n  Serial.print(\" outer \");\n  Serial.println(outer, 1);\n}\n\nvoid loop() {}\n"
+  }
+}

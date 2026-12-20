@@ -1,0 +1,25 @@
+{
+  "runMs": 3000,
+  "rules": [
+    {
+      "type": "serialContains",
+      "text": "4S no-load rpm 34040",
+      "label": "A 2300 Kv motor on 4S spins 34040 rpm"
+    },
+    {
+      "type": "serialContains",
+      "text": "Kt 4.15 mNm/A",
+      "label": "Its torque constant is 4.15 mN·m per amp"
+    },
+    {
+      "type": "serialContains",
+      "text": "current 10.6 A",
+      "label": "The prop load draws 10.6 A"
+    },
+    {
+      "type": "serialContains",
+      "text": "6S Kv for the same rpm 1533",
+      "label": "On 6S a 1533 Kv motor gives the same rpm"
+    }
+  ]
+}

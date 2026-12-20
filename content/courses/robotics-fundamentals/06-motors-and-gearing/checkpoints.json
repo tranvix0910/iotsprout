@@ -1,0 +1,20 @@
+{
+  "runMs": 3000,
+  "rules": [
+    {
+      "type": "serialContains",
+      "text": "half speed torque 3.00 mNm power 1.41 W current 1.08 A",
+      "label": "At half speed: 3 mNm, 1.41 W, 1.08 A"
+    },
+    {
+      "type": "serialContains",
+      "text": "gearbox stall 0.230 Nm, top 188 rpm",
+      "label": "A 48:1 gearbox gives 0.230 N·m and 188 rpm"
+    },
+    {
+      "type": "serialContains",
+      "text": "L298N top 125 rpm, TB6612 top 181 rpm",
+      "label": "The L298N's 2 V drop costs 56 rpm"
+    }
+  ]
+}

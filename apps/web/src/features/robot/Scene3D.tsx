@@ -9,6 +9,7 @@ import { robotMeshes } from "./meshes";
 import type { RobotRun } from "./run";
 import type { CameraMode, Overlays } from "./SandboxView";
 import { drawMarks } from "./marks3d";
+import { underwaterFog, updateWater } from "./water3d";
 import { projectileMesh, staticWorld, worldBodies } from "./world3d";
 
 /**
@@ -117,7 +118,7 @@ function SceneContent({
     [],
   );
 
-  useFrame(() => {
+  useFrame((state) => {
     const frame: Frame | undefined = at === undefined ? run.log.latest : run.log.at(at);
     if (!frame) return;
     const bodies = run.log.bodies;
@@ -138,6 +139,10 @@ function SceneContent({
     const chassis = bodies.findIndex((b) => b.kind === "chassis");
     if (chassis >= 0) followCamera(camera, cam, controls.current, frame, chassis, tmp);
     if (overlay.current) drawOverlays(overlay.current, overlays, frame, run, at);
+    if (spec?.water) {
+      updateWater(ground, frame.ms / 1000);
+      state.scene.fog = underwaterFog(spec, state.camera.position.y);
+    }
     // Pen ink, cuts and filament, rebuilt when a mark is added or the timeline moves.
     const d = drawn.current;
     if (marks.current && (d.version !== run.marks.version || d.at !== at)) {

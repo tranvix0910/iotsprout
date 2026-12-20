@@ -128,6 +128,7 @@
             "color": "#2c3e50",
             "collide": true,
             "weight": 1,
+            "displace": 1,
             "mass": 0.1728
           },
           {
@@ -138,6 +139,7 @@
             "color": "#b8bec6",
             "collide": true,
             "weight": 1,
+            "displace": 1,
             "mass": 0.033696
           }
         ],
@@ -186,6 +188,7 @@
             "color": "#b8bec6",
             "collide": true,
             "weight": 1,
+            "displace": 1,
             "mass": 0.0021869999999999997
           },
           {
@@ -196,6 +199,7 @@
             "color": "#e74c3c",
             "collide": true,
             "weight": 1,
+            "displace": 1,
             "mass": 0.001
           }
         ],

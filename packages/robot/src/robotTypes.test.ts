@@ -38,6 +38,23 @@ describe("robot types", () => {
         expect(ROBOT_TYPES.find((r) => r.id === id)!.courses).toContain(c.slug);
   });
 
+  it("orders the courses from beginner to advanced, with the theory courses in the path", () => {
+    const rank = { beginner: 0, intermediate: 1, advanced: 2 };
+    const ranks = ROBOT_COURSES.map((c) => rank[robotLevel(c.wave)]);
+    expect(ranks).toEqual([...ranks].sort((a, b) => a - b));
+    expect(ROBOT_COURSES[0]!.slug).toBe("robotics-fundamentals");
+    for (const slug of [
+      "drone-and-aircraft-fundamentals",
+      "marine-fundamentals",
+      "simulation-to-real-hardware",
+    ])
+      expect(ROBOT_COURSES.find((c) => c.slug === slug)?.theory).toBe(true);
+    // Each theory course comes before the robot courses it supports.
+    const at = (slug: string) => ROBOT_COURSES.findIndex((c) => c.slug === slug);
+    expect(at("drone-and-aircraft-fundamentals")).toBeLessThan(at("drones-first-flights"));
+    expect(at("marine-fundamentals")).toBeLessThan(at("boats-and-sailing"));
+  });
+
   it("maps waves to levels", () => {
     expect(robotLevel("B")).toBe("beginner");
     expect(robotLevel("C")).toBe("intermediate");

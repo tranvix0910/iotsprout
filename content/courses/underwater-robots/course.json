@@ -1,0 +1,7 @@
+{
+  "title": "Underwater robots",
+  "slug": "underwater-robots",
+  "summary": "Go below the surface: trim a ROV near neutral buoyancy, read water pressure with an MS5837 depth sensor, hold a depth with a PI controller, and make a robot fish swim with a flapping tail.",
+  "level": "advanced",
+  "lessons": ["01-rov-depth-hold", "02-robot-fish"]
+}

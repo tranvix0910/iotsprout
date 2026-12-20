@@ -62,7 +62,13 @@ function prop(
     ],
     snaps: [snap("hub", [0, -0.003, 0], [0, -1, 0], "prop")],
     source,
-    prop: { diameter: d, pitch: pitchIn * 0.0254, ct, cp },
+    prop: {
+      diameter: d,
+      pitch: pitchIn * 0.0254,
+      ct,
+      cp,
+      ...(id.endsWith("-ccw") && { ccw: true }),
+    },
   });
 }
 
@@ -193,6 +199,17 @@ export const AIR: MechPart[] = [
     "10 × 4.5 in prop, counter-clockwise",
   ),
   prop("prop-3020", "3020 propeller", 0.001, 3, 2, 0.1, 0.045, "#e74c3c", "3 × 2 in micro prop"),
+  prop(
+    "prop-3020-ccw",
+    "3020 propeller (reverse)",
+    0.001,
+    3,
+    2,
+    0.1,
+    0.045,
+    "#3498db",
+    "3 × 2 in micro prop, counter-clockwise",
+  ),
   multirotor(
     "frame-quad-x-250",
     "250 mm X quad frame",
@@ -281,16 +298,59 @@ export const AIR: MechPart[] = [
     name: "Single-axis test rig (bar on a pivot)",
     category: "frame",
     mass: 0.15,
-    geometry: [
-      box([0.4, 0.01, 0.02], [0, 0, 0], { color: CARBON }),
-      box([0.02, 0.15, 0.04], [0, -0.08, 0], { color: "#7f8c8d", weight: 0.5, collide: false }),
-    ],
+    geometry: [box([0.4, 0.01, 0.02], [0, 0, 0], { color: CARBON })],
     snaps: [
       snap("pivot", [0, 0, 0], [0, 0, 1], "hinge"),
       snap("motor-left", [-0.18, 0.005, 0], [0, 1, 0]),
       snap("motor-right", [0.18, 0.005, 0], [0, 1, 0]),
     ],
     source: "Drone PID test bench: 400 mm bar pivoting on a bearing",
+  }),
+  definePart({
+    id: "rig-gimbal-stand",
+    name: "Test rig stand (base and post)",
+    category: "frame",
+    mass: 1.5,
+    geometry: [
+      // A heavy plywood base so the rig never lifts off, and a post up to the bearing.
+      box([0.3, 0.02, 0.2], [0, 0.01, 0], { color: "#a0785a", weight: 6 }),
+      box([0.02, 0.28, 0.04], [0, 0.16, 0], { color: "#7f8c8d" }),
+    ],
+    snaps: [
+      snap("bearing", [0, 0.3, 0], [0, 0, 1], "hinge"),
+      snap("bottom", [0, 0, 0], [0, -1, 0]),
+    ],
+    source: "Bench stand for a single-axis rig: 300 × 200 mm base, bearing 300 mm up, 1.5 kg",
+  }),
+  definePart({
+    id: "landing-skids-450",
+    name: "Landing skids (450 class)",
+    category: "frame",
+    mass: 0.05,
+    geometry: [
+      // Two skids 200 mm long, 160 mm apart, on legs 110 mm tall.
+      box([0.2, 0.008, 0.008], [0, -0.11, -0.08], { color: CARBON }),
+      box([0.2, 0.008, 0.008], [0, -0.11, 0.08], { color: CARBON }),
+      ...[-0.06, 0.06].flatMap((x) =>
+        [-0.08, 0.08].map((z) =>
+          box([0.006, 0.11, 0.006], [x, -0.055, z], { color: CARBON, weight: 0.5 }),
+        ),
+      ),
+    ],
+    snaps: [snap("top", [0, 0, 0], [0, 1, 0])],
+    source: "Tall landing gear for F450 frames: 50 g, 110 mm clearance under the plate",
+  }),
+  definePart({
+    id: "payload-parcel",
+    name: "Parcel (100 g)",
+    category: "frame",
+    mass: 0.1,
+    geometry: [
+      box([0.06, 0.04, 0.06], [0, 0, 0], { color: "#c8a165" }),
+      box([0.004, 0.012, 0.004], [0, 0.026, 0], { color: "#7f8c8d", weight: 0.02 }),
+    ],
+    snaps: [snap("loop", [0, 0.032, 0], [0, 1, 0], "hinge")],
+    source: "A 60 mm cardboard box with a wire loop for the release hook, 100 g",
   }),
   definePart({
     id: "fuselage-plane",
@@ -478,15 +538,18 @@ export const AIR: MechPart[] = [
     category: "aero",
     mass: 0.09,
     geometry: [
-      // A long capsule envelope; nearly all its mass is the thin skin, so weight 0 + one gondola.
-      capsule(0.2, 0.8, [0, 0, 0], { rot: [0, 0, 90], color: "#dfe6e9", weight: 0 }),
-      box([0.12, 0.04, 0.05], [0, -0.22, 0], { color: CARBON }),
+      // The skin's mass sits round the envelope, so the capsule carries it; the gondola tray
+      // (weight 0) is only its shape.
+      capsule(0.2, 0.8, [0, 0, 0], { rot: [0, 0, 90], color: "#dfe6e9" }),
+      box([0.12, 0.04, 0.05], [0, -0.22, 0], { color: CARBON, weight: 0 }),
     ],
     snaps: [
       snap("gondola", [0, -0.24, 0], [0, -1, 0]),
       snap("thruster-left", [0, -0.22, -0.025], [0, 0, -1]),
       snap("thruster-right", [0, -0.22, 0.025], [0, 0, 1]),
     ],
-    source: "Indoor RC blimp: 1.2 m PE envelope, ≈ 0.12 m³ helium lifts ≈ 125 g at sea level",
+    source:
+      "Indoor RC blimp: 1.2 m × 0.4 m PE envelope (skin and tray 90 g), holding 0.13 m³ of helium (the capsule's volume) that lifts ≈ 137 g at sea level",
+    envelope: { volume: 0.13, gasDensity: 0.169, length: 1.2, diameter: 0.4 },
   }),
 ];

@@ -31,3 +31,11 @@ Every one of the 186 parts has a recipe. `recipes.py` draws the most visible 78 
 Parts without a recipe use the styled catalog primitives: materials come from `finish_of()` and small details from `details()` in `generate.py`.
 
 Keep every model inside its part's catalog box (within a few millimetres), or `check.py` will fail.
+
+## Circuit parts
+
+`circuit.py` builds a model for each of the 174 parts in the Circuit tab (`packages/circuit`), for its 3D view. A model keeps its part's canvas footprint and pin positions at 1 px = 0.25 mm, so it sits exactly where the 2D drawing does and wires meet its legs. LEDs, segments and bar graphs carry `glow*` materials that the web app lights; servo horns, knobs and dials are named objects it turns.
+
+```bash
+pnpm --filter @iotsprout/circuit models:build
+```

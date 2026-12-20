@@ -39,6 +39,12 @@ const SandboxView = dynamic(() => import("../robot/SandboxView"), {
   loading: () => <p className="p-4 text-stone-400">Loading the sandbox…</p>,
 });
 
+// The circuit's 3D view loads only when the learner switches to it.
+const Circuit3D = dynamic(() => import("./Circuit3D"), {
+  ssr: false,
+  loading: () => <p className="p-4 text-stone-400">Loading the 3D view…</p>,
+});
+
 // The Robot Builder and World Editor load only when their tab is opened (T15.8, T15.9).
 const RobotBuilder = dynamic(() => import("../robot/builder/RobotBuilder"), {
   ssr: false,
@@ -210,6 +216,7 @@ export function Workbench({
   );
   const [view, setView] = useState<"circuit" | "robot" | "world" | "sandbox">("circuit");
   const shown = sandbox ? view : "circuit";
+  const [circuitView, setCircuitView] = useState<"2d" | "3d">("2d");
   const editor = useRef<CodeEditorHandle>(null);
   const partsPanel = useRef<HTMLElement>(null);
   const codePanel = useRef<HTMLElement>(null);
@@ -491,15 +498,36 @@ export function Workbench({
               hidden={shown !== "circuit"}
               className="relative min-h-0 min-w-0 flex-1"
             >
-              {ready ? (
+              <div
+                role="radiogroup"
+                aria-label="Circuit view"
+                className="absolute top-2 right-2 z-10 flex overflow-hidden rounded-md border border-stone-700 bg-stone-900/90 text-xs"
+              >
+                {(["2d", "3d"] as const).map((v) => (
+                  <button
+                    key={v}
+                    type="button"
+                    role="radio"
+                    aria-checked={circuitView === v}
+                    data-testid={`circuit-view-${v}`}
+                    onClick={() => setCircuitView(v)}
+                    className={`px-2.5 py-1 focus-visible:ring-2 focus-visible:ring-sprout focus-visible:outline-none ${circuitView === v ? "bg-stone-700 text-stone-100" : "text-stone-400 hover:text-stone-200"}`}
+                  >
+                    {v.toUpperCase()}
+                  </button>
+                ))}
+              </div>
+              {!ready ? (
+                <p className="p-4 text-stone-400">Loading parts…</p>
+              ) : circuitView === "3d" ? (
+                <Circuit3D project={project} live={sim.live} />
+              ) : (
                 <Canvas
                   store={store}
                   running={sim.running}
                   live={sim.live}
                   onPartInput={onPartInput}
                 />
-              ) : (
-                <p className="p-4 text-stone-400">Loading parts…</p>
               )}
             </section>
             {sandbox && shown === "robot" && (

@@ -596,4 +596,6 @@ def main():
     print(f"BUILT {built} models into {a.out}")
 
 
-main()
+# Blender runs a --python script as __main__; circuit.py imports this file for its helpers.
+if __name__ == "__main__":
+    main()

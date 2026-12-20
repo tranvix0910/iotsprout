@@ -178,6 +178,7 @@ export {
   pressureAtDepth,
 } from "./devices/ms5837";
 export { INA219_I2C_ADDRESS, Ina219 } from "./devices/ina219";
+export { EmgSensor, Fsr } from "./devices/bioSensors";
 export { TCS34725_I2C_ADDRESS, Tcs34725, hexColor } from "./devices/tcs34725";
 export {
   ANEMOMETER_KMH_PER_HZ,

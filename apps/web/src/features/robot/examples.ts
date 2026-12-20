@@ -324,6 +324,37 @@ export const ROBOT_EXAMPLE_LIST = [
     title: "Drone: gate race",
     summary: "The GPS quad flies through three gates and lands on the pad against the clock.",
   },
+  // Special robots (T15.33): titles must match specialRobotSamples.ts (examples.test.ts).
+  {
+    id: "robot-wall-climber",
+    title: "Robot: wall climber",
+    summary: "A ducted fan sucks a 2WD robot onto a wall, and it drives 1 m up it.",
+  },
+  {
+    id: "robot-cable-climber",
+    title: "Robot: cable climber",
+    summary: "Two motorised wheels squeeze a vertical cable and climb it to the stop at the top.",
+  },
+  {
+    id: "robot-sphere",
+    title: "Robot: sphere robot",
+    summary: "A pendulum inside a ball swings forward, and the ball rolls to a target spot.",
+  },
+  {
+    id: "robot-snake",
+    title: "Robot: snake robot",
+    summary: "Seven servos send a wave down an 8-segment snake, and it slithers 1 m forward.",
+  },
+  {
+    id: "robot-exoskeleton",
+    title: "Robot: exoskeleton arm assist",
+    summary: "An EMG sensor on the biceps tells an elbow servo when to help lift a 2 kg load.",
+  },
+  {
+    id: "robot-prosthetic-hand",
+    title: "Robot: EMG prosthetic hand",
+    summary: "A muscle signal closes five servo fingers on a ball, stopping at a gentle grip.",
+  },
 ];
 
 export async function loadRobotExample(id: string): Promise<RobotProject | undefined> {

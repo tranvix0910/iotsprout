@@ -120,21 +120,26 @@ build. `world.recording` holds every input change. `replay()` re-runs it without
 
 ## Force models
 
-| Model           | Source                                                              | Applied as                                                                                                               |
-| --------------- | ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `dcMotor`       | τ = k_t (V − k_e ω)/R from 4 datasheet values                       | velocity motor on the wheel joint (ω₀ = V/k_e, b = k_t k_e/R)                                                            |
-| `servo`         | pulse → angle, speed rating, stall torque                           | position motor at the slewed set point, torque-limited                                                                   |
-| `stepper`       | step angle, holding torque, ±2-step sync rule                       | position motor at the field angle, slips 4 steps when overloaded                                                         |
-| `battery`       | OCV(soc)·cells − I·R, coulomb counting                              | supply voltage of every wheel motor                                                                                      |
-| `rollerWheel`   | grip only along the touching roller's axis (mecanum ±45°, omni 90°) | friction impulse at each contact on a frictionless wheel, ≤ μN; on the floor or on another robot body (a ballbot's ball) |
-| `track`         | belt speed state; motor, belt and ground solved implicitly          | traction and side friction impulses at each contact, ≤ μN                                                                |
-| prismatic drive | servo or stepper through `lead` m/turn                              | x = θ/g, k_x = k_θ·g², F = T·g with g = 2π/lead                                                                          |
-| `conveyor`      | DC motor belt speed, Coulomb friction                               | tangential impulse on bodies touching the belt top                                                                       |
-| `launcher`      | first-order flywheel, v0 = η·ω·r                                    | ball impulse, quadratic drag, rolling resistance on the floor                                                            |
-| `tools`         | tip ray to a sheet within the tool range                            | strokes of [x, y, z, ms] points (no material removed)                                                                    |
-| `rotor`         | T = k_T ω² (1 − J/J₀)·GE(z), Q = k_Q ω², lag τ                      | impulse at the prop along its axis, reaction torque, rotor drag                                                          |
-| `wind`          | Gauss-Markov gusts, ½ρC_d A v\|v\| body drag                        | air velocity for the rotors; drag impulse on the root body                                                               |
-| `envelope`      | (ρ_air − ρ_gas)·g·V, cross-flow drag ρC_nDL⁴ω\|ω\|/64               | lift impulse at the bag's centre; turning damping torque                                                                 |
+| Model                 | Source                                                              | Applied as                                                                                                               |
+| --------------------- | ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `dcMotor`             | τ = k_t (V − k_e ω)/R from 4 datasheet values                       | velocity motor on the wheel joint (ω₀ = V/k_e, b = k_t k_e/R)                                                            |
+| `servo`               | pulse → angle, speed rating, stall torque                           | position motor at the slewed set point, torque-limited                                                                   |
+| `stepper`             | step angle, holding torque, ±2-step sync rule                       | position motor at the field angle, slips 4 steps when overloaded                                                         |
+| `battery`             | OCV(soc)·cells − I·R, coulomb counting                              | supply voltage of every wheel motor                                                                                      |
+| `rollerWheel`         | grip only along the touching roller's axis (mecanum ±45°, omni 90°) | friction impulse at each contact on a frictionless wheel, ≤ μN; on the floor or on another robot body (a ballbot's ball) |
+| `track`               | belt speed state; motor, belt and ground solved implicitly          | traction and side friction impulses at each contact, ≤ μN                                                                |
+| prismatic drive       | servo or stepper through `lead` m/turn                              | x = θ/g, k_x = k_θ·g², F = T·g with g = 2π/lead                                                                          |
+| `conveyor`            | DC motor belt speed, Coulomb friction                               | tangential impulse on bodies touching the belt top                                                                       |
+| `launcher`            | first-order flywheel, v0 = η·ω·r                                    | ball impulse, quadratic drag, rolling resistance on the floor                                                            |
+| `tools`               | tip ray to a sheet within the tool range                            | strokes of [x, y, z, ms] points (no material removed)                                                                    |
+| `rotor`               | T = k_T ω² (1 − J/J₀)·GE(z), Q = k_Q ω², lag τ                      | impulse at the prop along its axis, reaction torque, rotor drag                                                          |
+| `wind`                | Gauss-Markov gusts, ½ρC_d A v\|v\| body drag                        | air velocity for the rotors; drag impulse on the root body                                                               |
+| `envelope`            | (ρ_air − ρ_gas)·g·V, cross-flow drag ρC_nDL⁴ω\|ω\|/64               | lift impulse at the bag's centre; turning damping torque                                                                 |
+| --------------------- | ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `suction`             | fan pressure Δp = u²·Δp_max (fan laws), first-order lag             | F = Δp·A·(1 − gap/leakGap) at the skirt seal, toward the surface                                                         |
+| `cable`               | clamp grip n·μ·N, DC motor wheels                                   | lift along a vertical cable, rolling or slipping                                                                         |
+| `anisotropicFriction` | Coulomb, μ along and across a skid                                  | friction impulses along and across each segment, ≤ μN each                                                               |
+| `humanArm`            | scripted muscle activation, τ = a·τ_max − c·ω                       | joint torque, and the activation EMG sensors read                                                                        |
 
 ## The robot
 

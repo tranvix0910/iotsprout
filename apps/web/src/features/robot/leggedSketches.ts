@@ -6,7 +6,7 @@
  */
 
 /** PCA9685 at 0x40, 50 Hz, one servo pulse per channel: shared by the PCA9685 sketches. */
-const PCA_DRIVER = `#include <Wire.h>
+export const PCA_DRIVER = `#include <Wire.h>
 
 // --- PCA9685 servo driver at I2C address 0x40, written register by register ---
 const uint8_t PCA = 0x40;

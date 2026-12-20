@@ -1,0 +1,14 @@
+{
+  "title": "Special robots",
+  "slug": "special-robots",
+  "summary": "Robots that need one new piece of physics each: a fan's suction that holds a climber on a wall, friction wheels that climb a cable, a pendulum that rolls a ball from inside, direction-dependent friction that lets a snake slither, and a muscle's EMG signal that drives an exoskeleton and a prosthetic hand.",
+  "level": "advanced",
+  "lessons": [
+    "01-wall-climber",
+    "02-cable-climber",
+    "03-sphere-robot",
+    "04-snake-robot",
+    "05-exoskeleton-arm",
+    "06-prosthetic-hand"
+  ]
+}

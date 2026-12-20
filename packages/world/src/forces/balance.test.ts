@@ -121,7 +121,9 @@ describe("W15 self-balancing bicycle", () => {
     const w = await runHeadless({
       robot: bicycle(),
       world: floor(40),
-      ms: 2000,
+      // Checked once it has landed (about 0.6 s): later it circles on one skid, and whether
+      // that turn finally rolls it over depends on millivolts of pack sag (chaotic).
+      ms: 800,
       inputs: [{ step: 0, id: "tb1:A", value: 0.6 }],
     });
     // The skids hold it at about 15° (tan⁻¹ 16/60).

@@ -131,6 +131,20 @@ describe("World: 2WD car", () => {
     w.free();
   });
 
+  it("drains duty × winding current from the battery, and nothing while braking", async () => {
+    const w = await runHeadless({ robot: twoWheelCar(), world: flat, ms: 100, inputs: both(0.3) });
+    const winding = w.wheels.reduce((a, x) => a + x.current, 0);
+    expect(winding).toBeGreaterThan(0.1); // still accelerating at 100 ms
+    expect(w.battery!.current).toBeCloseTo(0.3 * winding, 6);
+    // Brake: the wheels still turn, the winding current flows, the pack supplies none of it.
+    w.setInput("left", 0);
+    w.setInput("right", 0);
+    w.step();
+    expect(Math.abs(w.wheels[0]!.current)).toBeGreaterThan(0.1);
+    expect(w.battery!.current).toBe(0);
+    w.free();
+  });
+
   it("stops at a wall", async () => {
     const w = await runHeadless({
       robot: twoWheelCar(),

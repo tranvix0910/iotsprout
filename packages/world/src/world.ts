@@ -7,7 +7,13 @@ import type {
   World as RapierWorld,
 } from "@dimforge/rapier3d-compat";
 import { Battery } from "./forces/battery";
-import { dcMotorConstants, dcMotorDrive, dcMotor, type DcMotorConstants } from "./forces/dcMotor";
+import {
+  dcMotorConstants,
+  dcMotorDrive,
+  dcMotor,
+  supplyCurrent,
+  type DcMotorConstants,
+} from "./forces/dcMotor";
 import { FNV_OFFSET, fnv1a } from "./hash";
 import { dot, relative, rotate, yaw, type Quat, type V3 } from "./math";
 import { cross } from "./forces/contact";
@@ -78,8 +84,10 @@ export interface BodyInfo {
  *
  *   beforeStep (apply forces, set joint motors) → Rapier step → afterStep (read sensors)
  *
- * Plugins must take all randomness from `world.rng` and must not read wall-clock time, so runs
- * stay deterministic.
+ * Plugins must take all randomness from `world.rng` (sensor noise) or `world.physicsRng`
+ * (anything that changes forces, such as gusts) and must not read wall-clock time, so runs stay
+ * deterministic. Replay rebuilds the world without sensors, so force randomness must never share
+ * a stream with sensor noise.
  */
 export interface WorldPlugin {
   readonly name: string;
@@ -112,12 +120,14 @@ export interface Wheel {
    * joints on the same motor part (a differential splits one motor over its axle shafts).
    */
   motor?: { actuator: string; constants: DcMotorConstants; share: number };
-  /** Last motor current, A. */
+  /** Last motor winding current, A. */
   current: number;
+  /** Last current drawn from the battery for this joint's motor share, A (see supplyCurrent). */
+  supply: number;
 }
 
 export interface WorldOptions {
-  /** Seeds world.rng (sensor noise, gusts, generated sandboxes). Default 1. */
+  /** Seeds world.rng (sensor noise, generated sandboxes) and world.physicsRng (gusts). Default 1. */
   seed?: number;
   plugins?: WorldPlugin[];
 }
@@ -170,7 +180,10 @@ export class World {
   readonly guests: World[] = [];
   readonly robotSpec: RobotSpec;
   readonly physics: RapierWorld;
+  /** Sensor noise. */
   readonly rng: Rng;
+  /** Randomness that changes forces (gusts), apart from sensor noise so replay matches live. */
+  readonly physicsRng: Rng;
   readonly chassis: RigidBody;
   readonly wheels: Wheel[] = [];
   /** Every revolute joint by id, driven or free (a pendulum pivot), for encoders. */
@@ -252,6 +265,7 @@ export class World {
       this.spec = guestOf.spec;
       // Each robot draws its own noise, so adding a robot never changes the others' runs.
       this.rng = new Rng((options.seed ?? 1) + 7919 * this.index);
+      this.physicsRng = new Rng((((options.seed ?? 1) ^ 0x9e3779b9) + 7919 * this.index) >>> 0);
       this.physics = guestOf.physics;
       this.floorCollider = guestOf.floorCollider;
       this.colors = guestOf.colors;
@@ -260,6 +274,7 @@ export class World {
       this.index = 0;
       this.spec = worldSpec.parse(world);
       this.rng = new Rng(options.seed ?? 1);
+      this.physicsRng = new Rng(((options.seed ?? 1) ^ 0x9e3779b9) >>> 0);
       const g = this.spec.gravity;
       this.physics = new RAPIER.World({ x: 0, y: -g, z: 0 });
       this.physics.timestep = STEP_S;
@@ -758,7 +773,7 @@ export class World {
           // Positive drive about the axle moves the belt's lower run backward: forward travel.
           forward: cross(axis, { x: 0, y: 1, z: 0 }),
           motor: params ? { actuator: input, constants: dcMotorConstants(params) } : undefined,
-          state: { speed: 0, current: 0 },
+          state: { speed: 0, current: 0, supply: 0 },
         });
         continue;
       }
@@ -834,6 +849,7 @@ export class World {
           joint: joint as RevoluteImpulseJoint,
           axis,
           current: 0,
+          supply: 0,
         });
       if (params && j.type === "revolute") {
         const rj = joint as RevoluteImpulseJoint;
@@ -850,6 +866,7 @@ export class World {
             share: drive?.motor ? 1 / (sharers.get(drive.motor) ?? 1) : 1,
           },
           current: 0,
+          supply: 0,
         });
       }
       if (wheelDef?.wheel && j.type === "revolute" && wheelDef.wheel.kind !== "track")
@@ -1063,7 +1080,8 @@ const motorPlugin: WorldPlugin = {
       const drive = dcMotorDrive(m.constants, volts);
       wheel.joint.configureMotorVelocity(drive.target, drive.damping * m.share);
       wheel.current = dcMotor(m.constants, volts, w.wheelSpeed(wheel)).current * m.share;
-      total += Math.abs(wheel.current);
+      wheel.supply = supplyCurrent(wheel.current, duty);
+      total += wheel.supply;
     }
     w.battery?.drain(total, STEP_S);
   },

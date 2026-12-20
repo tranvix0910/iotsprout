@@ -1,7 +1,7 @@
 import type { Collider, RigidBody } from "@dimforge/rapier3d-compat";
 import { dot, rotate, type V3 } from "../math";
 import { STEP_S, type WorldPlugin } from "../world";
-import { dcMotor, dcMotorDrive, type DcMotorConstants } from "./dcMotor";
+import { dcMotor, dcMotorDrive, supplyCurrent, type DcMotorConstants } from "./dcMotor";
 import {
   applyPair,
   combine,
@@ -52,8 +52,10 @@ import {
 export interface TrackState {
   /** Belt speed, m/s, positive when it drives the vehicle forward. */
   speed: number;
-  /** Motor current, A. */
+  /** Motor winding current, A. */
   current: number;
+  /** Current drawn from the battery, A (see supplyCurrent). */
+  supply: number;
 }
 
 /** The belt speed after one step and the traction impulse along f at each contact (N·s). */
@@ -161,7 +163,8 @@ export function trackPlugin(tracks: Track[]): WorldPlugin {
           (t.mass + motor.c * STEP_S);
         if (m) {
           t.state.current = dcMotor(m.constants, volts, t.state.speed / t.radius).current;
-          amps += Math.abs(t.state.current);
+          t.state.supply = supplyCurrent(t.state.current, duty);
+          amps += t.state.supply;
         }
         if (per.length) {
           const mid = per.reduce(

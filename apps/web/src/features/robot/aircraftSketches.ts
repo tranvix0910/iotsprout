@@ -1,4 +1,8 @@
+import { CIRCUIT, RUNWAY } from "@iotsprout/world/spec";
 import { FC_CORE, TOF } from "./droneSketches";
+
+/** The airfield circuit in the sketch's frame: metres east and south of the runway's west end. */
+const WP_TABLE = CIRCUIT.map(([x, z, h]) => `{${x - RUNWAY.from}, ${z}, ${h}}`).join(", ");
 
 /*
  * Arduino sketches of the aircraft starters and the "Airplanes and helicopters" course (T15.22).
@@ -231,7 +235,7 @@ const float CRUISE = 12, MIN_SPEED = ${o.minSpeed ?? 10};
 // The circuit, metres east and south of the start (the runway's west end) and height, m:
 // climb out east past the runway, turn left (north), fly back west, then line up.
 const int NWP = 4;
-const float WP[NWP][3] = {{110, 0, 8}, {150, -40, 10}, {-70, -40, 10}, {-115, -20, 8}};
+const float WP[NWP][3] = {${WP_TABLE}};
 // Aim point on the centre line (z = 0), 10 m past the start, on a 1:20 glide path. The plane
 // floats a few metres in the flare and rolls about 20 m, stopping well inside the zone.
 const float TOUCH_X = 10, GLIDE = 0.05;
@@ -334,11 +338,14 @@ void loop() {
   float e = constrain(2 * (wantPitch - pitch) - 0.3 * pitchRate, -25, 25);
   float a = constrain(1.2 * (wantRoll - roll) - 0.15 * rollRate, -18, 18);
   if (mode == ROLLOUT) {
-    // On the ground: bumps fool the attitude estimate, so centre the stick, steer with the
-    // nose wheel and let the grass stop it.
-    e = a = 0;
+    // On the ground: bumps fool the attitude estimate, so stop flying the attitude and let the
+    // grass stop it.
+    // No steering either: touching down a little off the centre line is fine, but swinging the
+    // nose wheel round at speed trips the plane over a wing. Full up elevator keeps the weight
+    // off the nose wheel, so a bump cannot dig it in (pilots call it "holding the nose off").
+    e = 25;
+    a = 0;
     thr = 0;
-    rudder = 2 * heading;
   }
   surface(ele, e);
   surface(ail, AILERON_SIGN * a);
@@ -529,9 +536,10 @@ void loop() {
 /**
  * D11: the quad-plane takes off as a quad to 8 m, hovers, then the pusher accelerates it and
  * the lift motors hand the weight to the wing; on the wing the lift motors stop. `cutAt` is the
- * speed (m/s) above which the quad stops lifting; the wrong variant cuts them at once (0).
+ * speed (m/s) above which the quad stops lifting; `wingAt` the speed at which the sketch
+ * trusts the wing alone. The wrong variant switches to the wing at once (wingAt 0).
  */
-export function vtolSketch(o: { cutAt?: number } = {}): string {
+export function vtolSketch(o: { cutAt?: number; wingAt?: number } = {}): string {
   return `// Quad-plane VTOL: take off vertically to 8 m, hover, transition to wing flight.
 // Nano: lift ESCs on D9 (front right), D10 (rear right), D11 (rear left), D6 (front left),
 // pusher ESC on D5, aileron servo on D3, elevator on D4. MPU6050 and BMP280 on I2C, GPS on RX.
@@ -542,7 +550,7 @@ Servo esc[5], ail, ele;
 const float MIX[4][3] = {{-1, 1, -1}, {-1, -1, 1}, {1, -1, -1}, {1, 1, 1}};
 
 const float HEIGHT = 8;     // m
-const float WING_AT = 13;   // m/s: the wing carries the plane from here
+const float WING_AT = ${o.wingAt ?? 13};   // m/s: the wing carries the plane from here
 const float CUT_AT = ${o.cutAt ?? 13};   // m/s: the lift motors stop above this speed
 const int HOVER = 0, TRANSITION = 1, WING = 2;
 int mode = HOVER;
@@ -622,7 +630,8 @@ void loop() {
     escWrite(i, share > 0 ? share * thr + MIX[i][0] * r + MIX[i][1] * pq + MIX[i][2] * y : 0);
   escWrite(4, pusher);
   // The wing's surfaces work all the time; they only bite once there is airspeed.
-  float wantPitch = mode == WING ? constrain(1.5 * (HEIGHT - h) - 1.5 * vz, -6, 10) : 0;
+  // On the wing, height to pitch: 3 deg of nose up holds level flight at 13 m/s.
+  float wantPitch = mode == WING ? constrain(3 + 3 * (HEIGHT - h) - 2 * vz, -6, 12) : 0;
   surface(ail, constrain(0.8 * -roll - 0.15 * rollRate, -15, 15));
   surface(ele, constrain(2 * (wantPitch - pitch) - 0.3 * pitchRate, -25, 25));
   delay(4);

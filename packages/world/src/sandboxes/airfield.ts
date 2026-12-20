@@ -15,10 +15,10 @@ export const RUNWAY = { from: -60, to: 40, width: 8 } as const;
  * (x, z, height above the field, m). Corners are visit zones in the WorldSpec.
  */
 export const CIRCUIT: [number, number, number][] = [
-  [50, 0, 8],
-  [90, -40, 10],
-  [-130, -40, 10],
-  [-175, -20, 8],
+  [40, 0, 8],
+  [65, -44, 10],
+  [-100, -44, 10],
+  [-128, -25, 8],
 ];
 
 /** The airfield with a takeoff spawn on the runway's west end. */
@@ -95,14 +95,18 @@ export function airfield(spawnSpeed?: number, elevation?: number): WorldSpecInpu
 /** A hand launch for the flying wing: 1.8 m up at 10 m/s over the field's west end. */
 export const launchField = (): WorldSpecInput => ({ ...airfield(10, 1.8), name: "Launch field" });
 
-/** The helipad: a flat 40 m square with a 2 m pad at the centre and a target pad 10 m north. */
+/**
+ * The helipad: a flat 60 m square with a 2 m pad at the centre, a 6 m landing zone around it
+ * (`apron`) and a target pad 10 m north.
+ */
 export function helipad(): WorldSpecInput {
   return {
     version: 1,
     name: "Helipad",
-    floor: { kind: "flat", size: [40, 40], color: "#8fa98f" },
+    floor: { kind: "flat", size: [60, 60], color: "#8fa98f" },
     goals: [
       { id: "pad", center: [0, 0], radius: 1, color: "#facc15" },
+      { id: "apron", center: [0, 0], radius: 3, color: "#fde68a" },
       { id: "pad2", center: [0, -10], radius: 1, color: "#f97316" },
     ],
   };

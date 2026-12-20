@@ -123,7 +123,7 @@ export function trainerPlane(o: PlaneOptions = {}): RobotSpecInput {
     { id: "servo-rud", part: "servo-sg90", at: [-0.05, -0.005, 0.02], link: { motor: "servo3" } },
     ...avionics([0.0, -0.005, 0], gps),
   ];
-  // Wheels on free axles: main wheels 240 mm apart under the wing, the nose wheel ahead.
+  // Wheels on free axles: main wheels 320 mm apart under the wing, the nose wheel ahead.
   const wheel = (id: string, at: V): RobotSpecInput["bodies"][number] => ({
     id,
     at,
@@ -137,8 +137,8 @@ export function trainerPlane(o: PlaneOptions = {}): RobotSpecInput {
     anchor: at,
     axis: [0, 0, 1] as V,
   });
-  const wl: V = [0.02, -0.13, -0.12],
-    wr: V = [0.02, -0.13, 0.12],
+  const wl: V = [0.02, -0.13, -0.16],
+    wr: V = [0.02, -0.13, 0.16],
     wn: V = [0.28, -0.135, 0];
   return {
     version: ROBOT_SPEC_VERSION,

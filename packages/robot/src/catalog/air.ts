@@ -638,21 +638,21 @@ export const AIR: MechPart[] = [
     // the axles, and on a firm touchdown their corners caught the grass and flipped the plane.
     // The wheels are the only contact, as on the real gear.
     geometry: [
-      box([0.01, 0.1, 0.01], [0, -0.05, -0.1], {
-        rot: [-25, 0, 0],
+      box([0.01, 0.11, 0.01], [0, -0.05, -0.09], {
+        rot: [-50, 0, 0],
         color: ALU_COLOR,
         collide: false,
       }),
-      box([0.01, 0.1, 0.01], [0, -0.05, 0.1], {
-        rot: [25, 0, 0],
+      box([0.01, 0.11, 0.01], [0, -0.05, 0.09], {
+        rot: [50, 0, 0],
         color: ALU_COLOR,
         collide: false,
       }),
     ],
     snaps: [
       snap("top", [0, 0, 0], [0, 1, 0]),
-      snap("axle-left", [0, -0.095, -0.12], [0, 0, -1], "axle"),
-      snap("axle-right", [0, -0.095, 0.12], [0, 0, 1], "axle"),
+      snap("axle-left", [0, -0.095, -0.16], [0, 0, -1], "axle"),
+      snap("axle-right", [0, -0.095, 0.16], [0, 0, 1], "axle"),
     ],
     source: "3 mm piano-wire main gear, 240 mm track, 95 mm tall",
   }),

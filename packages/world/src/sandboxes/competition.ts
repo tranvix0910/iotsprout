@@ -25,7 +25,10 @@ const BORDER = 0.025;
 function circle(r: number, n = 48): [number, number][] {
   return Array.from({ length: n }, (_, i) => {
     const a = (i / n) * 2 * Math.PI;
-    return [r * Math.cos(a), r * Math.sin(a)] as [number, number];
+    // Rounded to 1 nm: Math.cos and Math.sin differ in the last bit between platforms, and the
+    // lesson files built from this ring are compared exactly in CI.
+    const nm = (v: number) => Math.round(v * 1e9) / 1e9;
+    return [nm(r * Math.cos(a)), nm(r * Math.sin(a))] as [number, number];
   });
 }
 

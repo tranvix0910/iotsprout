@@ -66,8 +66,8 @@ test("the crossroads starter runs: car 0 crosses and tells car 1 the box is clea
 
 test("the advanced robot pages link their courses", async ({ page }) => {
   for (const [id, course] of [
-    ["A8", "lidar-mapping-and-cameras"],
-    ["A9", "lidar-mapping-and-cameras"],
+    ["A8", "lidar-maps-and-cameras"],
+    ["A9", "lidar-maps-and-cameras"],
     ["A13", "multi-robot-systems"],
     ["D13", "multi-robot-systems"],
   ] as const) {

@@ -4,7 +4,7 @@
  * robots do their job. Needs COMPILER_URL (docs/SETUP.md); skipped without it.
  */
 import { Checkpoints, type Project } from "@iotsprout/circuit";
-import { grade } from "@iotsprout/grader";
+import { grade, type GradeOptions } from "@iotsprout/grader";
 import { prepareWorld, worldSandbox } from "@iotsprout/grader/world";
 import { beforeAll, describe, expect, it } from "vitest";
 import {
@@ -43,7 +43,7 @@ const run = async (
   project: Project,
   rules: unknown[],
   runMs: number,
-  network?: Parameters<typeof grade>[3] extends infer O ? NonNullable<O>["network"] : never,
+  network?: GradeOptions["network"],
 ) =>
   grade(project, await compile(project.code, fqbn(project)), Checkpoints.parse({ runMs, rules }), {
     sandbox: worldSandbox,

@@ -215,7 +215,7 @@ const COURSES_IN_PLAN_ORDER: RobotCourse[] = [
     wave: "D–E",
   },
   {
-    slug: "lidar-mapping-and-cameras",
+    slug: "lidar-maps-and-cameras",
     title: "Lidar, maps and cameras",
     robots: ["A8", "A9"],
     wave: "E",
@@ -780,7 +780,7 @@ export const ROBOT_TYPES: RobotType[] = [
     ],
     starter: "Map a room, plan a path with A* and drive it",
     example: "robot-lidar-map",
-    courses: ["lidar-mapping-and-cameras"],
+    courses: ["lidar-maps-and-cameras"],
   },
   {
     id: "A9",
@@ -809,7 +809,7 @@ export const ROBOT_TYPES: RobotType[] = [
     ],
     starter: "Keep the car between two lane lines",
     example: "robot-lane-camera",
-    courses: ["lidar-mapping-and-cameras"],
+    courses: ["lidar-maps-and-cameras"],
   },
   {
     id: "A10",

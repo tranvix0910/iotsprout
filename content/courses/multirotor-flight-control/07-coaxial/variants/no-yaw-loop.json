@@ -426,7 +426,8 @@
               }
             }
           ],
-          "custom": []
+          "custom": [],
+          "fixedRotation": false
         },
         {
           "id": "gimbal",
@@ -443,7 +444,8 @@
               "weight": 1,
               "mass": 0.006
             }
-          ]
+          ],
+          "fixedRotation": false
         },
         {
           "id": "lower",
@@ -466,7 +468,8 @@
               "rot": [0, 0, 0]
             }
           ],
-          "custom": []
+          "custom": [],
+          "fixedRotation": false
         }
       ],
       "joints": [
@@ -497,6 +500,10 @@
           }
         }
       ],
+      "fixed": false,
+      "tools": [],
+      "belts": [],
+      "launchers": [],
       "sensors": [
         {
           "part": "imu1",

@@ -412,7 +412,8 @@
               }
             }
           ],
-          "custom": []
+          "custom": [],
+          "fixedRotation": false
         },
         {
           "id": "thrusters",
@@ -473,7 +474,8 @@
               "weight": 1,
               "mass": 0.004
             }
-          ]
+          ],
+          "fixedRotation": false
         }
       ],
       "joints": [
@@ -490,6 +492,10 @@
           }
         }
       ],
+      "fixed": false,
+      "tools": [],
+      "belts": [],
+      "launchers": [],
       "sensors": [
         {
           "part": "imu1",

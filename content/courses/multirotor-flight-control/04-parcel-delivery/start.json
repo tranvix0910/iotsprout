@@ -607,7 +607,8 @@
             "rot": [0, 0, 0]
           }
         ],
-        "custom": []
+        "custom": [],
+        "fixedRotation": false
       },
       {
         "id": "parcel",
@@ -620,7 +621,8 @@
             "rot": [0, 0, 0]
           }
         ],
-        "custom": []
+        "custom": [],
+        "fixedRotation": false
       }
     ],
     "joints": [
@@ -637,6 +639,10 @@
         }
       }
     ],
+    "fixed": false,
+    "tools": [],
+    "belts": [],
+    "launchers": [],
     "sensors": [
       {
         "part": "imu1",

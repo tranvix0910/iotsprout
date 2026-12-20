@@ -619,10 +619,15 @@
               }
             }
           ],
-          "custom": []
+          "custom": [],
+          "fixedRotation": false
         }
       ],
       "joints": [],
+      "fixed": false,
+      "tools": [],
+      "belts": [],
+      "launchers": [],
       "sensors": [
         {
           "part": "imu1",

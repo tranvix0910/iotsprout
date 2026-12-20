@@ -36,6 +36,12 @@ q = normalise(q × (1, ½ω_x dt, ½ω_y dt, ½ω_z dt))
 
 The ½ is the same half angle as in every quaternion. Normalising each step stops rounding from building up.
 
+```blocks
+title Gyro to attitude, every step
+row gyro:io:"gyro ω (rad/s)" -> d:"d = (1, ½ω·dt)" -> mul:"q × d" -> norm:"normalise" -> q:store:"attitude q" -> eul:"toEuler()" -> out:io:"roll, pitch, yaw"
+back q -> mul + "previous q"
+```
+
 ### Gimbal lock
 
 Euler angles turn about three axes one after the other. At pitch ±90° the first and the last axis line up, so roll and yaw do the same thing and only their difference is defined. Near that pose the formulas jump. Quaternions have no such pose, which is why flight controllers store attitude as a quaternion and only show Euler angles to people.

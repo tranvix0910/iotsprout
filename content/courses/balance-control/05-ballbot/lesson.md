@@ -50,6 +50,16 @@ d_x = −(K_p·θ_pitch + K_d·θ̇_pitch) + K_v·driveX
 
 When the wheels keep driving one way, this term grows and tips the robot back the other way, which makes the lean loop slow the ball down. It works like the speed loop with the wheels' command standing in for the measured speed. Without it (K_v = 0), the ballbot balances for a few seconds, then runs away and falls.
 
+```blocks
+title Two lean loops into the wheel mix
+row pimu:"pitch (filter)" -> ppd:"−(KP·θ + KD·θ̇)" -> sx:sum -> mix:"3-wheel mix" -> wh:"3 omni wheels" -> bot:plant:"ballbot"
+row rimu:"roll (filter)" -> rpd:"−(KP·θ + KD·θ̇)" -> sz:sum
+edge sz -> mix "d_z"
+back mix -> sx + "KV·driveX"
+back mix -> sz + "KV·driveZ"
+back bot -> pimu "pitch, roll (IMU)"
+```
+
 ## Step 1: Wire the MPU6050
 
 | MPU6050 pin | Board pin | What it is |

@@ -116,6 +116,12 @@ void loop() {
 
 Run it. The car drives down the hallway and stops about 20 cm before the wall. The serial monitor shows the distance counting down.
 
+```blocks
+title Drive until the wall is near
+row s:"HC-SR04" -> d:"distanceCm()" -> c:"cm > STOP_CM?" -> m:"drive(180 or 0)" -> l:"L298N" -> car:plant:"car"
+back car -> s "distance to wall"
+```
+
 When you check your work, the checker drives your car for 8 seconds. It must stop in the green zone (15 to 30 cm before the wall), never touch the wall, and stay on its wheels. Other speeds and stop distances inside the zone pass too.
 
 ```simulator

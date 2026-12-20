@@ -501,7 +501,7 @@ export function Workbench({
               <div
                 role="radiogroup"
                 aria-label="Circuit view"
-                className="absolute top-2 right-2 z-10 flex overflow-hidden rounded-md border border-stone-700 bg-stone-900/90 text-xs"
+                className="absolute top-2 left-2 z-10 flex overflow-hidden rounded-md border border-stone-700 bg-stone-900/90 text-xs"
               >
                 {(["2d", "3d"] as const).map((v) => (
                   <button

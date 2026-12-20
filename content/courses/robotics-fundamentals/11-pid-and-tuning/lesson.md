@@ -15,6 +15,13 @@ goals:
 
 A robot that should drive at 100 rpm sets a PWM value, but the speed it gets depends on the battery, the floor and the load. A **feedback controller** measures the speed, compares it with the **set point** and corrects the PWM, many times a second. PID is the controller almost every robot uses.
 
+```blocks
+title Wheel speed PID loop
+row sp:io:"set point" -> s:sum -> pid:"P + I + D" -> lim:"PWM limit" -> mot:plant:"motor"
+back mot -> s "speed (encoder)"
+note s "error e"
+```
+
 The sketch simulates a motor (a first-order system with a 0.3 s time constant and some friction) so you can try many gains in one second of simulated time. The same code runs unchanged on a real motor with an encoder.
 
 ### The three terms

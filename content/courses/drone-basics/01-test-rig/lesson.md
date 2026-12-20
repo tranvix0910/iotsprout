@@ -60,6 +60,13 @@ u = Kp · error + Ki · ∫error dt + Kd · d(error)/dt
 
 In code, `pidStep(level, 0 - roll, -rollRate, dt)` returns u. The integral is clamped (`iMax`) so it cannot grow without limit while the bar lies on its stop.
 
+```blocks
+title Test rig level loop
+row in:io:"level 0°" -> s:sum -> pid:"PID level" -> mix:"BASE ± u" -> esc:"ESCs D9, D10" -> bar:plant:"rig bar"
+back bar -> s "roll (filter)"
+note s "error = 0 − roll"
+```
+
 ### Real hardware: rig safety
 
 A 3" prop at 25 000 rpm cuts skin. On a real rig: fasten the stand to the bench, wear safety glasses, keep fingers and cables out of the prop disc, and power the motors from a battery you can unplug in one move. Always start with the props **off** while you check that each motor turns the right way.

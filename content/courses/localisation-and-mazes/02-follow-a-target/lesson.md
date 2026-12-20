@@ -85,6 +85,16 @@ void loop() {
 - **Direction:** `r − l` is positive when the target is on the left. A positive `turn` slows the left wheel and speeds up the right, so the car turns left toward it.
 - **Lost:** if nothing is closer than 1.5 m the car stops instead of chasing the wall at the end of the room.
 
+```blocks
+title Two P controllers follow the target
+row son:"2 sonars" -> near:"min(l, r) − 40" -> ps:"× 8" -> mix:"speed ± turn" -> car:plant:"car"
+row diff:"r − l"@1 -> pt:"× 6"
+edge son -> diff
+edge pt -> mix "turn"
+back car -> son "target echo"
+note ps "speed"
+```
+
 The checker runs the car for 12 s and measures the true distance, centre to centre, from the car to the walker. From 1 s on it must stay between **35 and 85 cm** at least 95% of the time, and the car must never touch the walker. Centre to centre is the sonar reading plus about 18 cm (half the walker and the sonar's distance from the car's centre), so holding 40 cm on the sonar gives about 60 cm centre to centre.
 
 ```simulator

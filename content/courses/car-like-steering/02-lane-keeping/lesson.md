@@ -49,6 +49,14 @@ angle = −(K_P · offset + K_D · (offset − lastOffset))
 
 If the offset is shrinking fast, (offset − lastOffset) is negative and cancels part of the turn before the car overshoots. Together they make a **PD controller**.
 
+```blocks
+title Lane-keeping PD loop
+row qtr:"QTR-8RC" -> off:"lineOffset()" -> pd:"PD" -> st:"steer()" -> sv:"servo" -> car:plant:"car"
+back car -> qtr "line position"
+note off "offset in mm"
+note st "±30° limit"
+```
+
 Why does this work for a car at all? The car's heading changes at a rate v · tan δ / L (the bicycle model again). Steering towards the line turns the heading towards it, and the heading carries the car back. The D term adds damping to that loop, like the dampers on the suspension.
 
 ## Step 1: Wire the QTR-8RC

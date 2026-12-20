@@ -192,7 +192,19 @@ function drawTrack(
 /** The frames shown: the last 10 s up to the cursor, plus up to 3 s after it when scrubbing. */
 export function windowFrames(frames: Frame[], cursor: number, scrubbing: boolean): Frame[] {
   const end = scrubbing ? cursor + AHEAD : cursor;
-  return frames.filter((f) => f.telemetry && f.ms >= end - WINDOW && f.ms <= end);
+  // Frames are in time order: find the window's start by bisection, so a long run's log is
+  // not scanned on every redraw.
+  let lo = 0;
+  let hi = frames.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (frames[mid]!.ms < end - WINDOW) lo = mid + 1;
+    else hi = mid;
+  }
+  const out: Frame[] = [];
+  for (let i = lo; i < frames.length && frames[i]!.ms <= end; i++)
+    if (frames[i]!.telemetry) out.push(frames[i]!);
+  return out;
 }
 
 export function FlightPanel({ run, at }: { run: RobotRun; at: number | undefined }) {
@@ -202,8 +214,13 @@ export function FlightPanel({ run, at }: { run: RobotRun; at: number | undefined
   useEffect(() => {
     let raf = 0;
     let last = 0;
+    let drawn = -Infinity;
     const draw = (time: number) => {
       raf = requestAnimationFrame(draw);
+      // 10 redraws a second are smooth enough for 10 s strips, and leave the CPU to the
+      // simulation and the 3D view (CI renders WebGL in software on the same cores).
+      if (time - drawn < 100) return;
+      drawn = time;
       const cursor = at ?? run.log.latest?.ms ?? 0;
       const frames = windowFrames(run.log.frames, cursor, at !== undefined);
       if (frames.length < 2) return;
@@ -212,8 +229,13 @@ export function FlightPanel({ run, at }: { run: RobotRun; at: number | undefined
         const el = canvases.current[i];
         const ctx = el?.getContext("2d");
         if (!el || !ctx) return;
-        const w = (el.width = el.clientWidth * devicePixelRatio);
-        const h = (el.height = el.clientHeight * devicePixelRatio);
+        const w = Math.round(el.clientWidth * devicePixelRatio);
+        const h = Math.round(el.clientHeight * devicePixelRatio);
+        // Setting the size reallocates the canvas, so only when it changes.
+        if (el.width !== w || el.height !== h) {
+          el.width = w;
+          el.height = h;
+        }
         ctx.clearRect(0, 0, w, h);
         drawTrack(ctx, w, h, frames, track, end - WINDOW, WINDOW, cursor);
       });

@@ -29,6 +29,16 @@ So the car's steering becomes:
 
 turn = K_P × e + K_D × (e − e_previous).
 
+```blocks
+title PD steering
+row err:io:"error e" -> kp:"K_P" -> s:sum -> mix:"BASE ± turn" -> car:plant:"car"
+row d:"e − e_previous"@1 -> kd:"K_D"
+edge err -> d
+edge kd -> s
+back car -> err "lineError()"
+note s "turn"
+```
+
 ### Why the loop rate matters
 
 `e − e_previous` is a change per loop. If one loop takes 2 ms and the next 20 ms, the same drift gives a ten times different D term. Real controllers run at a **fixed rate**. Here the loop ends with `delay(20)`, so it runs about 50 times a second. The sensors and the steering are fast; 20 ms is short enough that the car moves less than 1 cm between two decisions at this speed.

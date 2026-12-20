@@ -93,7 +93,7 @@ export default function Scene3D(props: {
             position={[3, 5, 2]}
             intensity={1.4}
             castShadow
-            shadow-mapSize={[2048, 2048]}
+            shadow-mapSize={[1024, 1024]}
             shadow-bias={-0.0002}
             shadow-normalBias={0.02}
             shadow-camera-left={-3}

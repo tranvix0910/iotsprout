@@ -47,6 +47,17 @@ The sketch must do different things at different times: search, measure, pull up
 | `ARC1`    | reverse on full right lock (towards curb) | after `ARC1_MS` → `ARC2`                            |
 | `ARC2`    | reverse on full left lock (straighten)    | after `ARC2_MS` or rear sonar < 5 cm → `DONE`       |
 
+```blocks
+title Parallel parking states
+row search:state:"SEARCH" gap:state:"IN_GAP" pull:state:"PULL_UP" arc1:state:"ARC1" arc2:state:"ARC2" done:state:"DONE"
+edge search -> gap "side opens"
+edge gap -> pull "long enough"
+edge pull -> arc1 "PULL_UP_MS"
+edge arc1 -> arc2 "ARC1_MS"
+edge arc2 -> done "time or rear < 5"
+back gap -> search "too short"
+```
+
 ## Step 1: Look at the wiring
 
 The two sonars are wired already: the side one (`sonarSide`) on D11 (TRIG) and D12 (ECHO), the rear one (`sonarRear`) on D4 and D5. The servo and the L298N are as before. Each HC-SR04 starts a measurement on a 10 µs TRIG pulse; its ECHO pin then stays HIGH for the sound's round trip, 58 µs per centimetre. `cm()` in the sketch does exactly this with `pulseIn()`.

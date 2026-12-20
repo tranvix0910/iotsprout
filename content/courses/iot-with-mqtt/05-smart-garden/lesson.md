@@ -63,6 +63,14 @@ if (automatic) {
 
 Between 30 % and 60 % nothing changes, so the pump keeps doing what it was doing.
 
+```blocks
+title Pump with hysteresis
+row off:state:"PUMP OFF" on:state:"PUMP ON"
+edge off -> on "auto and < 30 %"
+back on -> off "> 60 % or auto off"
+note off "30–60 %: no change"
+```
+
 Write `setPump(on)` so it only acts on a change: it sets the pin, remembers the state, and publishes `on` or `off` retained on `garden/pump`. Publishing only changes keeps the broker quiet.
 
 What you should see: turn the knob down, and the relay clicks on; turn it up past 60 %, and it switches off. Flip "Automatic watering" off on the dashboard, and dry soil no longer starts the pump.

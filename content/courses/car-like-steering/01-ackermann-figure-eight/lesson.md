@@ -107,6 +107,14 @@ void loop() {
 
 How long is one loop? The bicycle model gives R = 0.39 m, so the loop is 2πR = 2.4 m long. At speed 140 the car drives at about 0.3 m/s, so one loop takes about 8 s. The value 8200 ms was found by trying it: the tyres creep sideways a little in a turn, so the real circle is about 8% wider than the model's. This is **open-loop** control: the car does not measure where it is, it only follows the timing. A change of speed, battery or floor would throw it off. Later lessons close the loop with sensors.
 
+```blocks
+title Open-loop figure eight
+row t:io:"timer 8.2 s" -> st:"steer(±25)" -> sv:"servo D10" -> ack:"Ackermann link" -> car:plant:"car"
+row dr:"drive(140)"@2 -> l298:"L298N" -> mot:"rear motor"
+edge mot -> car
+note t "no feedback"
+```
+
 Run it and watch from above with the **Path trail** overlay on. The trail draws an 8.
 
 When you check your work, the grader runs the car for 16 seconds and checks:

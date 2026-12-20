@@ -10,6 +10,17 @@ const html = (text: string, embeds?: Embeds) =>
   renderToStaticMarkup(createElement(md, { embeds }, text));
 
 describe("lesson Markdown", () => {
+  it("draws a ```blocks block as an SVG diagram, and shows a broken one as text", () => {
+    const out = html(
+      '```blocks\ntitle Loop\nrow in:io:"want" -> s:sum -> k:"KP" -> p:plant:"robot"\nback p -> s "measured"\n```',
+    );
+    expect(out).toContain('data-testid="block-diagram"');
+    expect(out).toContain('role="img"');
+    expect(out).toContain("robot fed back to a summing junction as measured");
+    expect(out).toContain("−"); // the feedback input's minus sign
+    expect(html("```blocks\nrow a -> \n```")).toContain("Diagram error");
+  });
+
   it("renders the Markdown the lessons use", () => {
     const out = html(
       "**Bold** and `code`\n\n| a | b |\n| - | - |\n| 1 | 2 |\n\n```cpp\nint x;\n```",

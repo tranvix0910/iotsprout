@@ -34,6 +34,15 @@ Split the job in two, nested:
 
 The inner loop is fast and damps the motion; the outer loop only has to ask for rates. Every hobby flight controller has this structure. In "acro" mode the pilot's sticks set the rate directly and the outer loop is off.
 
+```blocks
+title Cascaded roll control on one axis
+row in:io:"target angle" -> s1:sum -> ka:"kAngle" -> r:io:"wantRate" -> s2:sum -> kr:"kRate" -> lag:"motor lag 20 ms" -> axis:plant:"roll axis"
+back axis -> s2 "rate (gyro)"
+back axis -> s1 "angle"
+note s1 "angle error"
+note s2 "rate error"
+```
+
 ### Static and dynamic stability of aircraft
 
 A plane is **statically stable** if a disturbance creates a force that pushes it back (a tail behind the centre of gravity does this for pitch). It is **dynamically stable** if the resulting swings die out. Quadcopters are neither; planes can be designed to be both, which is why a well-trimmed glider flies itself.

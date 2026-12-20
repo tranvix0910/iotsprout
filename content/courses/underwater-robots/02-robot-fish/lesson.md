@@ -79,6 +79,12 @@ void loop() {
 
 The servo gets a new angle every 10 ms, 50 points per flap at 2 Hz: a smooth curve. The SG90 turns at 600°/s, and a ±35° sine at 2 Hz needs at most 2π · 2 · 35 = 440°/s, so the servo keeps up.
 
+```blocks
+title From sine wave to thrust
+row t:io:"millis() / 1000" -> sin:"90 + A·sin(2πft)" -> sv:"SG90 servo" -> fin:"fin v = ω·L" -> th:"thrust ∝ v²" -> fish:plant:"fish"
+back fish -> th "speed lowers push"
+```
+
 The checker runs 12 s: the fish must reach the finish 1.2 m ahead and stay upright near the surface. The solution gets there in about 5.5 s.
 
 ```simulator

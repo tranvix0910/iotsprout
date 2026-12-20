@@ -43,6 +43,14 @@ The sensor **integrates** light for a set time before each reading. The default 
 
 The sensor sees a block's front edge; the pusher must fire when the block's middle is in front of it. That is about 150 mm, which takes 0.68 s at 0.22 m/s; the pusher takes about 0.12 s to swing across, so it starts after 560 ms. The sketch remembers when it saw red and fires when `millis()` has moved on by that much, without `delay()`, so it keeps reading the sensor in the meantime.
 
+```blocks
+title Sense, decide, act
+row blk:io:"block on belt" -> tcs:"TCS34725" -> det:"new block? (edge)" -> cls:"r > 2g and r > 2b" -> wait:"wait 560 ms" -> push:"servo pusher" -> bin:io:"bin"
+row blue:io:"rides to end"@4
+edge cls -> blue "blue"
+note cls "red?"
+```
+
 ### Servo.h and analogWrite
 
 `Servo.h` uses the Uno's **Timer1** to make its pulses. Timer1 also makes the PWM on D9 and D10, so once a servo is attached, `analogWrite(9, …)` stops working. That is why ENA is on D6 (Timer0).

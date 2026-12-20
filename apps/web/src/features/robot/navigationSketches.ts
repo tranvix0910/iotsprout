@@ -37,7 +37,7 @@ long sonarCm(int trig, int echo, long maxUs = 25000) {
 }`;
 
 /** Quadrature encoders on D2/D6 (left) and D10/D13 (right), counted by pin-change polling. */
-const ENCODERS = `// Wheel encoders: channel A of the left wheel on D2 (an interrupt pin), B on D6; the right
+export const ENCODERS = `// Wheel encoders: channel A of the left wheel on D2 (an interrupt pin), B on D6; the right
 // wheel's A on D10, B on D13. Each counts 2 edges per slot on A: 20 slots give 40 counts a turn.
 const int ENC_LA = 2, ENC_LB = 6, ENC_RA = 10, ENC_RB = 13;
 volatile long ticksL = 0, ticksR = 0;

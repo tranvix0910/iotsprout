@@ -20,7 +20,9 @@ import {
 } from "@iotsprout/circuit";
 import {
   ARDUINO_PINS,
+  AVR_BOARDS,
   AvrRunner,
+  UNO,
   LoopbackNetwork,
   NETWORK_MODULE_ADDRESS,
   NetworkMux,
@@ -152,7 +154,10 @@ function run(
     if ("part" in input && !project.parts.some((p) => p.id === input.part))
       throw new Error(`Checkpoint input refers to unknown part "${input.part}"`);
 
-  const runner = new AvrRunner(loadHex(hex));
+  // The project's AVR board (the Uno for most lessons; the Mega for big maps, T15.28).
+  const engine = partDef(project.board)?.board?.engine;
+  const board = engine && Object.hasOwn(AVR_BOARDS, engine) ? AVR_BOARDS[engine as "mega"] : UNO;
+  const runner = new AvrRunner(loadHex(hex, board.flashBytes), board as typeof UNO);
   // Sketches using IoTSproutMQTT get a broker in memory, so MQTT lessons grade offline.
   let loop: LoopbackNetwork | undefined;
   let mux: NetworkMux | undefined;

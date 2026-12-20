@@ -112,29 +112,32 @@ export function swarmField(): WorldSpecInput {
 
 /** The lidar room's walls and furniture, also the grader's ground truth for maps. */
 export const LIDAR_ROOM = {
-  /** Half sizes of the room, m: 4 × 3 m inside. */
+  /** Half sizes of the room, m: 4 × 3 m inside, centred on the origin. */
   half: [2, 1.5] as [number, number],
   /** Boxes on the floor: centre [x, z] and size [x, z], m. */
   boxes: [
-    { at: [0.6, -0.6], size: [0.8, 0.5] },
-    { at: [-0.9, 0.7], size: [0.5, 0.9] },
-    { at: [1.3, 0.8], size: [0.4, 0.4] },
+    { at: [-1.0, -0.7], size: [0.6, 0.6] },
+    { at: [1.0, 0.25], size: [0.5, 0.5] },
   ] as { at: [number, number]; size: [number, number] }[],
-  /** A wall across the room from the north wall, leaving a 0.8 m doorway at the south. */
-  divider: { x: -0.2, from: -1.5, to: 0.1 },
+  /**
+   * A wall across the room at x = 0 from the north wall to z = 0.5, leaving a 1 m doorway in
+   * the south: the straight line from the start to the goal runs into it.
+   */
+  divider: { x: 0, from: -1.5, to: 0.5 },
+  start: [-1.5, 1.0] as [number, number],
+  goal: [1.5, -1.0] as [number, number],
 };
 
 /**
- * A8: a 4 × 3 m room with three pieces of furniture and a half wall. The robot starts in the
- * south-west corner facing east; the goal is in the north-east corner, behind the furniture.
+ * A8: a 4 × 3 m room split by a half wall, with a box in each half. The robot starts in the
+ * south-west, facing east; the goal is in the north-east, on the far side of the half wall.
  */
 export function lidarRoom(): WorldSpecInput {
   const [hx, hz] = LIDAR_ROOM.half;
-  const h = 0.25;
   const wall = (from: [number, number], to: [number, number]) => ({
     from,
     to,
-    height: h,
+    height: 0.25,
     thickness: 0.04,
     color: "#d6c7a1",
   });
@@ -156,8 +159,8 @@ export function lidarRoom(): WorldSpecInput {
       position: [b.at[0], 0.15, b.at[1]] as [number, number, number],
       color: "#8b5e3c",
     })),
-    spawn: { position: [-1.6, 1.1], heading: 0 },
-    goals: [{ id: "goal", center: [1.55, -1.05], radius: 0.18 }],
+    spawn: { position: LIDAR_ROOM.start, heading: 0 },
+    goals: [{ id: "goal", center: LIDAR_ROOM.goal, radius: 0.15 }],
   };
 }
 

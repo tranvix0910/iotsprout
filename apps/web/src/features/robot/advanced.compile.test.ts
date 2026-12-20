@@ -8,24 +8,26 @@ import { grade } from "@iotsprout/grader";
 import { prepareWorld, worldSandbox } from "@iotsprout/grader/world";
 import { beforeAll, describe, expect, it } from "vitest";
 import { platoonSketch } from "./advancedSketches";
-import { ADVANCED_EXAMPLES, platoonProject } from "./advancedSamples";
+import { lidarSketch } from "./advancedSketches";
+import { ADVANCED_EXAMPLES, lidarProject, platoonProject } from "./advancedSamples";
 import { SWARM_OFFSETS, swarmProject } from "./droneSamples";
 
 const URL_ = process.env.COMPILER_URL;
 
-async function compile(code: string): Promise<string> {
+async function compile(code: string, board = "arduino:avr:uno"): Promise<string> {
   const res = await fetch(new URL("/compile", URL_), {
     method: "POST",
     headers: { "content-type": "application/json", connection: "close" },
-    body: JSON.stringify({ code, board: "arduino:avr:uno" }),
+    body: JSON.stringify({ code, board }),
   });
   const body = (await res.json()) as { ok: boolean; hex: string; log: string };
   expect(body.ok, body.log).toBe(true);
   return body.hex;
 }
 
+const fqbn = (p: Project) => (p.board === "arduino-mega" ? "arduino:avr:mega" : "arduino:avr:uno");
 const run = async (project: Project, rules: unknown[], runMs: number) =>
-  grade(project, await compile(project.code), Checkpoints.parse({ runMs, rules }), {
+  grade(project, await compile(project.code, fqbn(project)), Checkpoints.parse({ runMs, rules }), {
     sandbox: worldSandbox,
   });
 
@@ -38,7 +40,11 @@ describe.skipIf(!URL_)("advanced starter projects", () => {
   beforeAll(() => prepareWorld());
 
   it("every starter is registered", () => {
-    expect(ADVANCED_EXAMPLES.map((e) => e.id)).toEqual(["robot-platoon", "drone-swarm"]);
+    expect(ADVANCED_EXAMPLES.map((e) => e.id)).toEqual([
+      "robot-lidar-map",
+      "robot-platoon",
+      "drone-swarm",
+    ]);
   });
 
   it("A13: three cars platoon 15–45 cm apart behind the leader and never touch", async () => {
@@ -80,4 +86,21 @@ describe.skipIf(!URL_)("advanced starter projects", () => {
     expect(r.passed).toBe(false);
     expect(r.results[0]!.reason).toMatch(/from its place/);
   }, 600_000);
+
+  const LIDAR_RULES = [
+    { type: "reachZone", zone: "goal", stay: true },
+    { type: "noCollision" },
+    { type: "serialContains", text: "goal" },
+  ];
+
+  it("A8: the lidar car maps the room, plans round the half wall with A* and reaches the goal", async () => {
+    const r = await run(lidarProject(), LIDAR_RULES, 40000);
+    console.log(r.results.map((x) => x.reason));
+    expect(r.passed, JSON.stringify(r.results.map((x) => x.reason))).toBe(true);
+  }, 900_000);
+
+  it("A8: driving straight at the goal without a plan runs into the half wall", async () => {
+    const r = await run(lidarProject(lidarSketch({ plan: false })), LIDAR_RULES, 40000);
+    expect(r.passed).toBe(false);
+  }, 900_000);
 });

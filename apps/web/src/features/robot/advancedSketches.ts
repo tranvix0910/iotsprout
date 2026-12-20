@@ -107,3 +107,410 @@ void loop() {
 }
 `;
 }
+
+/** A8 options, so lesson variants can break one thing at a time. */
+export interface LidarOptions {
+  /** Plan with A* on the map (default); false drives straight at the goal. */
+  plan?: boolean;
+  /** Grow obstacles by the robot's radius before planning (default true). */
+  inflate?: boolean;
+  /** The heuristic's weight: 1 is A*, 0 is Dijkstra (same path, slower). */
+  heuristic?: number;
+  /** Heading correction from the scan (simple SLAM); false trusts the encoders alone. */
+  slam?: boolean;
+}
+
+/** The map: 10 cm cells over a 4.4 × 3.4 m area centred on the room. */
+export const LIDAR_GRID = { cell: 0.1, cols: 44, rows: 34, ox: -2.2, oz: -1.7 } as const;
+
+export function lidarSketch(o: LidarOptions = {}): string {
+  const g = LIDAR_GRID;
+  const plan = o.plan ?? true;
+  return `// Lidar mapping and path planning (A8) on the Mega: an RPLIDAR A1 on Serial1 (TX to D19,
+// RX from D18), wheel encoders on D2/D6 and D3/D7, the L298N as in every 2WD car.
+//   1. Scan: decode the lidar's 5-byte samples (angle, distance).
+//   2. Map: each beam marks the cells it passes through as free and the cell it hits as
+//      occupied, in an occupancy grid of log-odds (one signed byte per cell).
+//   3. Plan: A* finds the shortest path over free cells from the robot to the goal.
+//   4. Drive: follow the path's waypoints with odometry, and correct the heading by matching
+//      each new scan against the walls already on the map (a simple SLAM).
+const int ENA = 9, IN1 = 8, IN2 = 13, IN3 = 5, IN4 = 4, ENB = 10;
+void drive(int left, int right) {
+  left = constrain(left, -255, 255);
+  right = constrain(right, -255, 255);
+  digitalWrite(IN1, left >= 0 ? HIGH : LOW);
+  digitalWrite(IN2, left >= 0 ? LOW : HIGH);
+  digitalWrite(IN3, right >= 0 ? HIGH : LOW);
+  digitalWrite(IN4, right >= 0 ? LOW : HIGH);
+  analogWrite(ENA, abs(left));
+  analogWrite(ENB, abs(right));
+}
+
+// ---------- Encoders: 20 slots, 40 counts a turn on a 65 mm wheel ----------
+const int ENC_LA = 2, ENC_LB = 6, ENC_RA = 3, ENC_RB = 7;
+volatile long ticksL = 0, ticksR = 0;
+void countLeft() { ticksL += digitalRead(ENC_LA) == digitalRead(ENC_LB) ? -1 : 1; }
+void countRight() { ticksR += digitalRead(ENC_RA) == digitalRead(ENC_RB) ? -1 : 1; }
+const float M_PER_TICK = 3.14159 * 0.065 / 40;
+const float TRACK = 0.17;  // effective wheel track, m (calibrated as in the odometry lesson)
+
+// ---------- Pose (x east, z south, m; theta counter-clockwise from +x, rad) ----------
+float px = ${LIDAR_START[0]}, pz = ${LIDAR_START[1]}, theta = 0;
+long lastL = 0, lastR = 0;
+void odometry() {
+  noInterrupts();
+  long l = ticksL, r = ticksR;
+  interrupts();
+  float dl = (l - lastL) * M_PER_TICK, dr = (r - lastR) * M_PER_TICK;
+  lastL = l;
+  lastR = r;
+  float d = (dl + dr) / 2, dth = (dr - dl) / TRACK;
+  // Counter-clockwise seen from above turns +x toward -z.
+  px += d * cos(theta + dth / 2);
+  pz -= d * sin(theta + dth / 2);
+  theta += dth;
+}
+
+// ---------- The occupancy grid ----------
+const int COLS = ${g.cols}, ROWS = ${g.rows};
+const float CELL = ${g.cell}, OX = ${g.ox}, OZ = ${g.oz};
+int8_t grid[ROWS][COLS];   // log-odds: > 0 occupied, < 0 free, 0 unknown
+const int8_t HIT = 12, MISS = -3, LIMIT = 100;
+inline int col(float x) { return (int)floor((x - OX) / CELL); }
+inline int row(float z) { return (int)floor((z - OZ) / CELL); }
+inline bool inside(int c, int r) { return c >= 0 && c < COLS && r >= 0 && r < ROWS; }
+void bump(int c, int r, int8_t by) {
+  if (!inside(c, r)) return;
+  int v = grid[r][c] + by;
+  grid[r][c] = constrain(v, -LIMIT, LIMIT);
+}
+
+// One beam from the robot: free cells along it (Bresenham's line), occupied at the end.
+void beam(float bearing, float range) {
+  bool hit = range > 0.15 && range < 3.5;
+  float len = hit ? range : 3.5;
+  // RPLIDAR angles run clockwise seen from above, so a bearing turns the heading clockwise.
+  float a = theta - bearing;
+  int c0 = col(px), r0 = row(pz);
+  int c1 = col(px + len * cos(a)), r1 = row(pz - len * sin(a));
+  int dc = abs(c1 - c0), dr = -abs(r1 - r0), sc = c0 < c1 ? 1 : -1, sr = r0 < r1 ? 1 : -1;
+  int err = dc + dr;
+  while (!(c0 == c1 && r0 == r1)) {
+    bump(c0, r0, MISS);
+    int e2 = 2 * err;
+    if (e2 >= dr) { err += dr; c0 += sc; }
+    if (e2 <= dc) { err += dc; r0 += sr; }
+  }
+  if (hit) bump(c1, r1, HIT);
+}
+
+// ---------- RPLIDAR A1: start a scan, decode 5-byte samples ----------
+byte sample[5];
+int got = 0;
+bool started = false;
+// One revolution's beams, every 3 degrees: kept for scan matching before they go on the map.
+uint16_t ranges[120];  // mm
+int turns = 0;
+
+void lidarStart() {
+  Serial1.begin(115200);
+  delay(10);
+  Serial1.write(0xA5);
+  Serial1.write(0x20);  // SCAN
+}
+
+// Returns true at the end of each full revolution.
+bool lidarRead() {
+  bool done = false;
+  while (Serial1.available()) {
+    byte b = Serial1.read();
+    if (!started) {
+      // The 7-byte response descriptor: A5 5A 05 00 00 40 81.
+      static byte d[7];
+      static int n = 0;
+      d[n < 7 ? n : 6] = b;
+      n++;
+      if (n == 7 && d[0] == 0xA5 && d[1] == 0x5A) started = true;
+      continue;
+    }
+    sample[got++] = b;
+    if (got < 5) continue;
+    got = 0;
+    bool s = sample[0] & 1, ns = (sample[0] >> 1) & 1;
+    if (s == ns || !(sample[1] & 1)) {
+      // Out of step (a byte was lost): slide the window one byte and try again.
+      for (int i = 0; i < 4; i++) sample[i] = sample[i + 1];
+      got = 4;
+      continue;
+    }
+    float angle = ((sample[1] >> 1) | (sample[2] << 7)) / 64.0;
+    float dist = (sample[3] | (sample[4] << 8)) / 4000.0;  // m
+    if (s) done = true;  // the start flag: a new revolution begins
+    int k = ((int)(angle / 3)) % 120;
+    ranges[k] = dist * 1000;
+  }
+  return done;
+}
+
+// ---------- Simple SLAM: correct the pose by matching the scan to the map ----------
+// Odometry drifts (wheels slip when the car spins on the spot), and a pose error smears every
+// wall it maps. So before a scan goes on the map, try small shifts of the pose and keep the
+// one whose beam endpoints land on the most occupied cells: first the heading, then x and z.
+// This is scan-to-map matching, the core of SLAM, done by brute force on a small search.
+int matchScore(float th, float x, float z) {
+  int score = 0;
+  // Beam k is at bearing 3k degrees clockwise, so its world angle is th - 3k degrees. Turn a
+  // unit vector by -6 degrees per beam (every other beam) instead of calling cos and sin.
+  float c = cos(th), s = sin(th);
+  const float C6 = 0.994522, S6 = -0.104528;
+  for (int k = 0; k < 120; k += 2) {
+    float r = ranges[k] / 1000.0;
+    if (r > 0.15 && r < 3.5) {
+      int cc = col(x + r * c), rr = row(z - r * s);
+      if (inside(cc, rr) && grid[rr][cc] > 20) score++;
+    }
+    float c2 = c * C6 - s * S6;
+    s = c * S6 + s * C6;
+    c = c2;
+  }
+  return score;
+}
+
+// Searches a small window round the odometry pose, heading first (its error moves far walls
+// the most), then position. A shift must beat the unshifted pose by a clear margin, so equal
+// scores (a long corridor fits anywhere along it) leave the odometry alone.
+void correctPose() {
+  int base = matchScore(theta, px, pz);
+  int best = base;
+  float bt = theta;
+  for (int i = -4; i <= 4; i++) {
+    if (!i) continue;
+    int sc = matchScore(theta + i * 0.02, px, pz);
+    if (sc > best || (sc == best && abs(i) < abs(round((bt - theta) / 0.02)))) {
+      best = sc;
+      bt = theta + i * 0.02;
+    }
+  }
+  if (best >= base + 3) theta = bt;
+  base = matchScore(theta, px, pz);
+  best = base;
+  float bx = px, bz = pz;
+  for (int i = -2; i <= 2; i++)
+    for (int j = -2; j <= 2; j++) {
+      if (!i && !j) continue;
+      int sc = matchScore(theta, px + i * 0.03, pz + j * 0.03);
+      if (sc > best) {
+        best = sc;
+        bx = px + i * 0.03;
+        bz = pz + j * 0.03;
+      }
+    }
+  if (best >= base + 3) {
+    px = bx;
+    pz = bz;
+  }
+}
+
+void mapScan() {
+  for (int k = 0; k < 120; k++) beam(radians(k * 3), ranges[k] / 1000.0);
+}
+
+// ---------- A* on the grid ----------
+const float GOAL_X = ${LIDAR_GOAL[0]}, GOAL_Z = ${LIDAR_GOAL[1]};
+// Each cell is "blocked" when it, or a cell within the robot's radius, is occupied: plan for
+// the robot's centre so its body clears the walls.
+bool blocked(int c, int r) {
+  if (!inside(c, r)) return true;
+  const int R = ${o.inflate === false ? 0 : 2};
+  for (int dr = -R; dr <= R; dr++)
+    for (int dc = -R; dc <= R; dc++)
+      if (inside(c + dc, r + dr) && grid[r + dr][c + dc] > 20) return true;
+  return false;
+}
+
+uint16_t cost[ROWS][COLS];   // g: cost from the start, in tenths of a cell
+// One byte per cell: bit 7 set when the cell is closed (done), bits 0-3 the direction we came
+// from (0-7), 15 for none. Packing both keeps the planner inside the Mega's 8 KB of RAM.
+uint8_t node[ROWS][COLS];
+const uint8_t NONE = 15, CLOSED = 0x80;
+inline int8_t fromOf(int c, int r) { uint8_t k = node[r][c] & 15; return k == NONE ? -1 : k; }
+const int8_t DC[8] = {1, 1, 0, -1, -1, -1, 0, 1}, DR[8] = {0, 1, 1, 1, 0, -1, -1, -1};
+const uint8_t STEP[8] = {10, 14, 10, 14, 10, 14, 10, 14};  // straight 1, diagonal 1.4
+const int MAX_OPEN = 220;
+uint16_t openList[MAX_OPEN];
+int nOpen = 0;
+int8_t pathC[64], pathR[64];
+int pathLen = 0, pathAt = 0;
+
+uint16_t h(int c, int r, int gc, int gr) {
+  // Octile distance: the exact cost on an empty 8-connected grid, so A* stays optimal.
+  int dx = abs(c - gc), dy = abs(r - gr);
+  return ${o.heuristic ?? 1} * (10 * max(dx, dy) + 4 * min(dx, dy));
+}
+
+bool astar() {
+  int sc = col(px), sr = row(pz), gc = col(GOAL_X), gr = row(GOAL_Z);
+  for (int r = 0; r < ROWS; r++)
+    for (int c = 0; c < COLS; c++) {
+      cost[r][c] = 65535;
+      node[r][c] = NONE;
+    }
+  cost[sr][sc] = 0;
+  // The open list: cells reached but not yet expanded, as row * COLS + col. Picking the lowest
+  // f = g + h is a scan of the list (a heap would be faster, but this is short and clear).
+  nOpen = 0;
+  openList[nOpen++] = sr * COLS + sc;
+  while (true) {
+    if (nOpen == 0) return false;  // no way through
+    int bi = 0;
+    uint32_t bf = 0xFFFFFFFF;
+    for (int i = 0; i < nOpen; i++) {
+      int c = openList[i] % COLS, r = openList[i] / COLS;
+      uint32_t f = (uint32_t)cost[r][c] + h(c, r, gc, gr);
+      if (f < bf) { bf = f; bi = i; }
+    }
+    int bc = openList[bi] % COLS, br = openList[bi] / COLS;
+    openList[bi] = openList[--nOpen];
+    if (node[br][bc] & CLOSED) continue;
+    if (bc == gc && br == gr) break;
+    node[br][bc] |= CLOSED;
+    for (int k = 0; k < 8; k++) {
+      int nc = bc + DC[k], nr = br + DR[k];
+      if (blocked(nc, nr) && !(nc == gc && nr == gr)) continue;
+      // No corner cutting: a diagonal step needs both side cells free.
+      if (k % 2 && (blocked(bc + DC[k], br) || blocked(bc, br + DR[k]))) continue;
+      uint16_t g = cost[br][bc] + STEP[k];
+      if (g < cost[nr][nc]) {
+        cost[nr][nc] = g;
+        node[nr][nc] = (node[nr][nc] & CLOSED) | k;
+        if (nOpen < MAX_OPEN) openList[nOpen++] = nr * COLS + nc;
+      }
+    }
+  }
+  // Walk back from the goal, keeping the cells where the direction changes (the waypoints),
+  // then reverse them so the path runs from the robot to the goal.
+  pathLen = 0;
+  int c = gc, r = gr, last = -2;
+  while (fromOf(c, r) >= 0 && pathLen < 64) {
+    int k = fromOf(c, r);
+    if (k != last) {
+      pathC[pathLen] = c;
+      pathR[pathLen] = r;
+      pathLen++;
+      last = k;
+    }
+    c -= DC[k];
+    r -= DR[k];
+  }
+  for (int i = 0; i < pathLen / 2; i++) {
+    int j = pathLen - 1 - i, tc = pathC[i], tr = pathR[i];
+    pathC[i] = pathC[j];
+    pathR[i] = pathR[j];
+    pathC[j] = tc;
+    pathR[j] = tr;
+  }
+  pathAt = 0;
+  return pathLen > 0;
+}
+
+// ---------- Main loop ----------
+unsigned long lastPlan = 0;
+bool arrived = false;
+bool spinning = false;  // turning on the spot this loop
+
+void setup() {
+  Serial.begin(115200);
+  int outs[] = {ENA, IN1, IN2, IN3, IN4, ENB};
+  for (int p : outs) pinMode(p, OUTPUT);
+  int ins[] = {ENC_LA, ENC_LB, ENC_RA, ENC_RB};
+  for (int p : ins) pinMode(p, INPUT);
+  attachInterrupt(digitalPinToInterrupt(ENC_LA), countLeft, CHANGE);
+  attachInterrupt(digitalPinToInterrupt(ENC_RA), countRight, CHANGE);
+  lidarStart();
+  Serial.println("mapping");
+}
+
+void loop() {
+  odometry();
+  if (lidarRead()) {
+    turns++;
+    // A scan taken while spinning on the spot is smeared (the head turns 5.5 times a second,
+    // the car up to twice): leave it off the map.
+    if (!spinning) {
+      ${o.slam === false ? "" : "if (turns > 3) correctPose();\n      "}mapScan();
+    }
+    // Replan on the fresh map every second. Stop first: the motors would keep their last
+    // command while the Mega plans.
+    if (turns > 3 && millis() - lastPlan > 1000 && !arrived) {
+      drive(0, 0);
+      lastPlan = millis();
+      ${
+        plan
+          ? `bool ok = astar();
+      // Waypoints the robot is already at are behind it: skip them.
+      while (ok && pathAt < pathLen - 1 &&
+             sqrt(sq(OX + (pathC[pathAt] + 0.5) * CELL - px) + sq(OZ + (pathR[pathAt] + 0.5) * CELL - pz)) < 0.2)
+        pathAt++;
+      Serial.print("path ");
+      Serial.println(ok ? pathLen : -1);`
+          : `pathC[0] = col(GOAL_X);
+      pathR[0] = row(GOAL_Z);
+      pathLen = 1;
+      pathAt = 0;`
+      }
+    }
+  }
+  static unsigned long dbg = 0;
+  if (millis() - dbg > 1000) {
+    dbg = millis();
+    Serial.print("pose ");
+    Serial.print(px, 2);
+    Serial.print(" ");
+    Serial.print(pz, 2);
+    Serial.print(" ");
+    Serial.print(degrees(theta), 0);
+    Serial.print(" wp ");
+    Serial.print(pathAt);
+    Serial.print(" ");
+    Serial.print(OX + (pathC[pathAt] + 0.5) * CELL, 2);
+    Serial.print(" ");
+    Serial.println(OZ + (pathR[pathAt] + 0.5) * CELL, 2);
+  }
+  if (turns <= 3 || pathLen == 0 || arrived) {
+    spinning = false;
+    drive(0, 0);  // look around before moving: the first revolutions build the map
+    return;
+  }
+  // Follow the waypoints: turn toward the next one, drive when roughly facing it.
+  float tx = OX + (pathC[pathAt] + 0.5) * CELL, tz = OZ + (pathR[pathAt] + 0.5) * CELL;
+  float dx = tx - px, dz = tz - pz;
+  float dist = sqrt(dx * dx + dz * dz);
+  if (dist < 0.08) {
+    if (pathAt < pathLen - 1) pathAt++;
+    else if (sqrt(sq(GOAL_X - px) + sq(GOAL_Z - pz)) < 0.12) {
+      arrived = true;
+      drive(0, 0);
+      Serial.println("goal");
+    }
+    return;
+  }
+  while (theta > PI) theta -= 2 * PI;
+  while (theta < -PI) theta += 2 * PI;
+  float err = atan2(-dz, dx) - theta;
+  while (err > PI) err -= 2 * PI;
+  while (err < -PI) err += 2 * PI;
+  // Far off the heading: turn on the spot, gently. Roughly facing it: drive and steer.
+  spinning = abs(err) > 0.4;
+  if (spinning) {
+    int t = err > 0 ? 100 : -100;
+    drive(-t, t);
+  } else {
+    int turn = err * 200;
+    drive(140 - turn, 140 + turn);
+  }
+}
+`;
+}
+
+const LIDAR_START = [-1.5, 1.0];
+const LIDAR_GOAL = [1.5, -1.0];

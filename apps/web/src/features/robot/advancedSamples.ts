@@ -1,7 +1,7 @@
 import type { Project } from "@iotsprout/circuit";
-import { robotSpec, sonarCar } from "@iotsprout/robot";
-import { platoonRoad } from "@iotsprout/world/spec";
-import { platoonSketch } from "./advancedSketches";
+import { lidarCar, robotSpec, sonarCar } from "@iotsprout/robot";
+import { lidarRoom, platoonRoad } from "@iotsprout/world/spec";
+import { lidarSketch, platoonSketch } from "./advancedSketches";
 import { swarmProject } from "./droneSamples";
 import type { RobotExample, RobotProject } from "./samples";
 
@@ -64,7 +64,59 @@ export function platoonProject(code = platoonSketch()): RobotProject {
   };
 }
 
+/**
+ * A8: the lidar car on a Mega (the map, the A* cost table and the scan take about 7 KB of
+ * RAM, more than an Uno's 2 KB): the RPLIDAR on Serial1, encoders on D2/D6 and D3/D7, and the
+ * L298N on ENA 9, IN1 8, IN2 13, IN3 5, IN4 4, ENB 10.
+ */
+export function lidarProject(code = lidarSketch()): RobotProject {
+  const mega = (pin: string) => `mega:${pin}`;
+  return {
+    version: 1,
+    board: "arduino-mega",
+    parts: [
+      part("mega", "arduino-mega", 0, 260),
+      part("l298n1", "l298n", 330, 0, { enaJumper: false, enbJumper: false }),
+      part("lidar1", "rplidar-a1", 560, 40),
+      part("encL", "wheel-encoder", 560, 260),
+      part("encR", "wheel-encoder", 560, 330),
+    ],
+    wires: wires(
+      `l298n1:ENA ${mega("9")}`,
+      `l298n1:IN1 ${mega("8")} blue`,
+      `l298n1:IN2 ${mega("13")} orange`,
+      `l298n1:IN3 ${mega("5")} yellow`,
+      `l298n1:IN4 ${mega("4")} white`,
+      `l298n1:ENB ${mega("10")} purple`,
+      `l298n1:12V ${mega("VIN")} red`,
+      `l298n1:GND ${mega("GND.2")} black`,
+      `lidar1:VCC ${mega("5V")} red`,
+      `lidar1:GND ${mega("GND.3")} black`,
+      `lidar1:TX ${mega("19")} yellow`,
+      `lidar1:RX ${mega("18")} blue`,
+      `encL:VCC ${mega("5V.1")} red`,
+      `encL:GND ${mega("GND.1")} black`,
+      `encL:A ${mega("2")} yellow`,
+      `encL:B ${mega("6")} white`,
+      `encR:VCC ${mega("5V.2")} red`,
+      `encR:GND ${mega("GND.4")} black`,
+      `encR:A ${mega("3")} yellow`,
+      `encR:B ${mega("7")} white`,
+    ),
+    code,
+    robot: robotSpec.parse(lidarCar()),
+    world: lidarRoom(),
+  };
+}
+
 export const ADVANCED_EXAMPLES: RobotExample[] = [
+  {
+    id: "robot-lidar-map",
+    title: "Robot: lidar mapping and A* path planning (Mega)",
+    summary:
+      "A 2WD car with an RPLIDAR A1 maps a room in an occupancy grid, plans a path round a half wall with A* and drives it, correcting its heading against the map.",
+    project: lidarProject(),
+  },
   {
     id: "robot-platoon",
     title: "Robot: three-car platoon over MQTT",

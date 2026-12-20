@@ -44,10 +44,10 @@ export default function RoboticsPage() {
               Browse all robot types
             </Link>
             <Link
-              href="/playground?example=robot-avoider"
+              href="/robotics/simulator"
               className="rounded-md border border-stone-600 px-4 py-2 font-medium text-stone-100 hover:border-stone-400"
             >
-              Try a robot in the playground
+              Open the robot simulator
             </Link>
           </div>
         </section>

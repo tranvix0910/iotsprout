@@ -27,6 +27,14 @@ The sketch keeps it simple: one extruder step for every 4 XY steps (0.8 mm of li
 
 After each layer the nozzle rises 0.2 mm: 5 steps of the lead screw (0.04 mm each). Five layers end 0.8 mm above the first. The first layer matters most: too high and it does not stick, too low and the nozzle scrapes the plate. Printers **level** the bed and set the first-layer height with care.
 
+Each layer is a path for the head with the extruder pushing in step:
+
+```blocks
+title Printing a layer
+row path:io:"layer path" -> xy:"XY steps (Bresenham)" -> ext:"1 E step per 4 XY steps" -> drv:"X, Y, E A4988s" -> part:plant:"bead on the bed"
+back part -> path "Z + 0.2 mm, next layer"
+```
+
 ## Step 1: Wire the extruder driver
 
 X, Y and Z are wired. Wire the extruder driver's STEP:

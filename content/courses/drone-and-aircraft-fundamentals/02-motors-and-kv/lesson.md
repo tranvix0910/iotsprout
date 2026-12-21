@@ -35,6 +35,16 @@ Under load the motor draws I = τ / Kt plus its no-load current. The winding res
 
 A LiPo cell is 3.7 V nominal. A "4S" pack is 14.8 V; "6S" is 22.2 V. To spin the same prop at the same speed on 6S, you need 4/6 of the Kv.
 
+What a brushless motor's numbers mean once a prop is on it:
+
+```blocks
+title Kv, Kt and the loaded speed
+row v:io:"battery V" -> esc:"ESC" -> mot:"motor: ω = Kv·(V − I·R)" -> prop:plant:"prop load τ"
+row kt:"I = τ / Kt, Kt = 60 / (2π Kv)"@2
+back prop -> kt "torque"
+edge kt -> mot "current"
+```
+
 ## Step 1: No-load speed
 
 On 4S (14.8 V) a 2300 Kv motor spins 34040 rpm without a prop.

@@ -27,23 +27,20 @@ The **scoop** changes the sum. The front of the steel plate is a wedge whose tip
 
 The HC-SR04 measures from 2 cm to 4 m. Pressed against the opponent, the echo comes back too soon and the module reports nothing. A sketch that charges only "while the sonar sees something" stops pushing the moment it touches. The fix is a **hold time**: keep charging for `HOLD_MS` after the last good reading.
 
+The sumo robot switches between three behaviours, and the edge reflex wins over all of them:
+
+```blocks
+title Sumo state machine
+row search:state:"search (spin)" -> attack:state:"charge + hold" -> escape:state:"back off the edge"
+back attack -> search "lost it after the hold time"
+back escape -> search "safe again"
+edge search -> escape "edge"
+note attack "keeps pushing while the sonar is blind"
+```
+
 ## Step 1: Search, attack, back off
 
 The sketch from lesson 1 is your start, with the search and the attack left empty. Read the state machine again:
-
-```blocks
-title Find, charge, keep pushing, stay in
-row wait:state:"WAIT" search:state:"SEARCHING" attack:state:"ATTACK_ST"
-row back_off:state:"BACK_OFF"@1 turn:state:"TURN"@2
-edge wait -> search "START_MS (3 s)"
-edge search -> attack "cm < SEE_CM"
-back attack -> search "not seen for HOLD_MS"
-edge attack -> back_off "edge eye sees white"
-edge search -> back_off "edge eye sees white"
-edge back_off -> turn "BACK_MS"
-back turn -> search "TURN_MS"
-note attack "keeps pushing while the sonar is blind at contact"
-```
 
 - **WAIT**: do nothing until `START_MS` (3 s).
 - **SEARCHING**: spin on the spot and look.

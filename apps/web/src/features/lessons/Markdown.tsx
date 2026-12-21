@@ -37,7 +37,9 @@ const components: Components = {
   ),
   pre: (p) => (
     <pre
-      className="my-3 overflow-x-auto rounded-md bg-stone-900 p-3 font-mono text-xs leading-5 text-stone-200"
+      // Long lines scroll sideways: a focus stop lets keyboard users scroll them.
+      tabIndex={0}
+      className="my-3 overflow-x-auto rounded-md bg-stone-900 p-3 font-mono text-xs leading-5 text-stone-200 focus-visible:outline-2 focus-visible:outline-sprout"
       {...p}
     />
   ),

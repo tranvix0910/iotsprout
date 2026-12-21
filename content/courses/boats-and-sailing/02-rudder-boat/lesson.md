@@ -35,6 +35,16 @@ That force acts 25 cm behind the boat's centre, so it turns the boat. Three thin
 
 The rudder pushes the **stern** sideways. Turn the rudder's trailing edge to the left (port), and the water pushes the stern to the right, so the bow swings left. On this boat, `rudder.write(90)` is straight, less than 90 turns the boat left and more turns it right.
 
+The rudder only steers while water flows past it:
+
+```blocks
+title Rudder steering
+row want:io:"wanted heading" -> s:sum -> p:"P controller" -> srv:"rudder servo ±20°" -> lift:"L = ½ρv²A·C_L" -> boat:plant:"boat"
+row thr:"thruster → speed v"@4
+edge thr -> lift
+back boat -> s "compass heading"
+```
+
 ## Step 1: Wire the rudder and the thruster
 
 | Part pin       | Board pin | What it is                   |

@@ -39,6 +39,16 @@ Suction alone does not hold the robot up: it presses the wheels onto the wall. T
 
 The climber weighs about 0.6 kg, so m·g ≈ 5.9 N. With μ ≈ 0.8, N must be at least 7.4 N. The fan's 13.6 N less what the leaks cost (about 11 N in the sandbox) gives a safety factor of 1.5: enough to hold on and to drive. At 40 % throttle the pressure is 0.4² = 16 % of full, under 2 N of suction: the wheels just spin on the wall.
 
+Suction holds the robot on; the wheels move it:
+
+```blocks
+title Wall climber
+row esc:"ESC throttle" -> fan:"ducted fan" -> dp:"Δp ∝ speed²" -> f:"F = Δp·A (grip)" -> bot:plant:"robot on the wall"
+row tof:"VL53L0X (top edge)"@0 -> ard:"Arduino: climb, stop"@1 -> drv:"L298N + wheels"@2
+edge drv -> bot
+back bot -> tof "distance to the top"
+```
+
 ## Step 1: Wire the ESC
 
 The ESC (electronic speed controller) runs the fan's brushless motor. It takes the same signal as a servo: a 1000–2000 µs pulse every 20 ms sets the throttle from 0 to 100 %.
@@ -93,17 +103,6 @@ void loop() {
 The VL53L0X reports 8190 mm when it has no valid target, under 30 mm or past 2 m, so the sketch only trusts readings under 2000.
 
 Stopping at the top is harder than it looks. A DC gear motor at duty 0 only brakes: its shorted winding resists turning, but it does not lock. On a wall, gravity turns the wheels slowly backward and the robot rolls down. So at the top the motors keep pushing with **HOLD**, the duty that balances the robot's weight. That alone would drift: a little too much and it creeps up, too little and it slides down. The **P term** fixes it: KP · err adds duty when the robot is below the target and takes some away above it. This is a feed-forward (HOLD, what we know it needs) plus feedback (KP · err, correcting what we got wrong), the pattern behind most real controllers.
-
-```blocks
-title Hold at the top: feed-forward plus P feedback
-row target:io:"TARGET_MM" -> s:sum -> kp:"KP" -> add:sum -> motors:"L298N + wheels" -> robot:plant:"climber on the wall"
-row hold:"HOLD duty"@3
-row tof:io:"VL53L0X height"@1
-edge hold -> add
-back robot -> tof "nose height"
-edge tof -> s
-note add "duty = HOLD + KP · err"
-```
 
 Run it, then check your work.
 

@@ -29,6 +29,16 @@ The three eyes sit 40 mm apart across the nose: OUT1 on the left, OUT2 in the mi
 
 At full power the robot drives at about 0.5 m/s. The sketch checks the sensors about every millisecond, but the motors cannot stop the robot at once: reversing the motors brakes it in roughly 0.1 s, during which it travels about half its speed times the time, s = ½·v·t = ½ × 0.5 × 0.1 = 2.5 cm. The eyes are 4 cm ahead of the plate's centre and the border is 2.5 cm wide, so the robot has the border plus a little black to stop in. Turning on the spot instead of backing off does not stop the forward motion first: the nose keeps sliding outward while it turns.
 
+The edge reflex as a small state machine:
+
+```blocks
+title Edge reflex
+row drive:state:"drive forward" -> back:state:"back off" -> turn:state:"turn away from the edge"
+back turn -> drive "done"
+row eyes:io:"3 TCRT5000 (LOW = white)"@0
+edge eyes -> back "edge seen"
+```
+
 ## Step 1: Wire the edge sensor
 
 The motors, the L298N and the sonar are wired already. Connect the edge sensor's outputs to the analog pins, which work as plain digital inputs too:
@@ -86,19 +96,6 @@ case TURN:
 ```
 
 If the left eye saw white, the edge is on the left, so `turnDir = 1` turns right, away from it. The check `state != BACK_OFF && state != TURN` stops the reflex from restarting itself while the robot is still over the border on its way back.
-
-```blocks
-title The sumo state machine, with the edge reflex
-row wait:state:"WAIT" search:state:"SEARCHING" attack:state:"ATTACK_ST"
-row back_off:state:"BACK_OFF"@1 turn:state:"TURN"@2
-edge wait -> search "START_MS passed"
-edge search -> attack "sonar sees < SEE_CM"
-edge attack -> back_off "white under an eye"
-edge search -> back_off "white under an eye"
-edge back_off -> turn "BACK_MS"
-back turn -> search "TURN_MS"
-note back_off "the edge reflex wins over every other state"
-```
 
 Why put the reflex first? Because it must **win over** every other behaviour. When the robot is charging at an opponent and reaches the border, staying in matters more than the push. Robotics calls this a _subsumption_ order: higher-priority behaviours override lower ones.
 

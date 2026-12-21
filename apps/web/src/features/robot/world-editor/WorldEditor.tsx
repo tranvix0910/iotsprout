@@ -55,6 +55,8 @@ export default function WorldEditor({
   const [selected, setSelected] = useState<Selected>();
   const [error, setError] = useState<string>();
   const [script, setScriptText] = useState("");
+  // The keyboard path: a typed floor point stands in for a click.
+  const [cursor, setCursor] = useState<[number, number]>([0, 0]);
   const canvas = useRef<HTMLCanvasElement>(null);
 
   const apply = (fn: () => WorldSpec) => {
@@ -268,16 +270,24 @@ export default function WorldEditor({
       round((e.clientX - r.left - ox) / k),
       round((e.clientY - r.top - oz) / k),
     ];
+    at(p);
+  };
+
+  const choose = (hit: Selected) => {
+    setSelected(hit);
+    const s = hit.kind === "signals" ? world.signals[hit.index]! : undefined;
+    setScriptText(
+      s ? s.script.map((ph) => `${colorName(ph.color)} ${ph.ms / 1000}`).join(", ") : "",
+    );
+  };
+
+  /** A floor point picked by the mouse or typed in: place with the tool, or select and move. */
+  const at = (p: [number, number]) => {
     if (Math.abs(p[0]) > sx / 2 || Math.abs(p[1]) > sz / 2) return;
     if (tool === "select") {
       const hit = pick(...p);
-      if (hit) {
-        setSelected(hit);
-        const s = hit.kind === "signals" ? world.signals[hit.index]! : undefined;
-        setScriptText(
-          s ? s.script.map((ph) => `${colorName(ph.color)} ${ph.ms / 1000}`).join(", ") : "",
-        );
-      } else if (selected) apply(() => move(world, selected, p));
+      if (hit) choose(hit);
+      else if (selected) apply(() => move(world, selected, p));
       return;
     }
     const next = [...points, p];
@@ -288,6 +298,7 @@ export default function WorldEditor({
   };
 
   const help = TOOLS.find(([id]) => id === tool)?.[2];
+  const items = itemsOf(world);
   return (
     <div
       className="flex min-h-0 flex-1 flex-col overflow-y-auto @5xl:flex-row @5xl:overflow-visible"
@@ -368,6 +379,40 @@ export default function WorldEditor({
             ))}
           </div>
           <p className="text-xs text-stone-400">{help}</p>
+          {tool !== "select" && (
+            <div
+              role="group"
+              aria-label="Place by coordinates"
+              className="flex flex-wrap items-end gap-2 text-xs text-stone-400"
+            >
+              {(["x", "z"] as const).map((axis, i) => (
+                <label key={axis} className="flex flex-col gap-0.5">
+                  {axis} (m)
+                  <input
+                    type="number"
+                    step={0.05}
+                    min={-(i ? sz : sx) / 2}
+                    max={(i ? sz : sx) / 2}
+                    value={cursor[i]}
+                    data-testid={`world-cursor-${axis}`}
+                    onChange={(e) => {
+                      const v = Number(e.target.value) || 0;
+                      setCursor(i ? [cursor[0], v] : [v, cursor[1]]);
+                    }}
+                    className="w-20 rounded border border-stone-700 bg-stone-900 px-1 text-stone-100"
+                  />
+                </label>
+              ))}
+              <button
+                type="button"
+                data-testid="world-add-point"
+                onClick={() => at(cursor)}
+                className="rounded-md border border-stone-600 px-2 py-0.5 text-stone-200"
+              >
+                {pointsNeeded(tool) === 1 ? "Place here" : "Add this point"}
+              </button>
+            </div>
+          )}
           {tool === "line" && (
             <div className="flex gap-2">
               <button
@@ -392,6 +437,32 @@ export default function WorldEditor({
             </div>
           )}
         </fieldset>
+        {items.length > 0 && (
+          <section aria-label="Items" className="flex flex-col gap-1">
+            <h3 className="font-semibold text-stone-200">Items</h3>
+            <ul className="flex flex-wrap gap-1" data-testid="world-items">
+              {items.map((it) => {
+                const on = selected?.kind === it.kind && selected.index === it.index;
+                return (
+                  <li key={`${it.kind}-${it.index}`}>
+                    <button
+                      type="button"
+                      aria-pressed={on}
+                      onClick={() => {
+                        setTool("select");
+                        setPoints([]);
+                        choose(it);
+                      }}
+                      className={`rounded border px-1.5 py-0.5 text-xs ${on ? "border-sprout text-stone-100" : "border-stone-700 text-stone-400"}`}
+                    >
+                      {itemName(it)}
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        )}
         {selected && (
           <section
             aria-label="Selected item"
@@ -412,7 +483,40 @@ export default function WorldEditor({
                 />
               </label>
             )}
-            <p className="text-xs text-stone-500">Click elsewhere on the floor to move it there.</p>
+            <p className="text-xs text-stone-400">
+              Click elsewhere on the floor to move it there, or nudge it 5 cm at a time.
+            </p>
+            <div
+              role="group"
+              aria-label="Move"
+              className="flex flex-wrap items-center gap-1 text-xs text-stone-400"
+            >
+              {(
+                [
+                  ["x", 0, -1],
+                  ["x", 0, 1],
+                  ["z", 1, -1],
+                  ["z", 1, 1],
+                ] as const
+              ).map(([axis, i, sign]) => (
+                <button
+                  key={`${axis}${sign}`}
+                  type="button"
+                  aria-label={`Move ${axis} ${sign < 0 ? "minus" : "plus"}`}
+                  onClick={() => {
+                    const p = [...itemAt(world, selected)] as [number, number];
+                    p[i] = Math.round((p[i] + sign * 0.05) * 100) / 100;
+                    apply(() => move(world, selected, p));
+                  }}
+                  className="rounded border border-stone-700 px-1.5 text-stone-200"
+                >
+                  {axis} {sign < 0 ? "−" : "+"}
+                </button>
+              ))}
+              <span className="font-mono" data-testid="world-selected-at">
+                ({itemAt(world, selected).join(", ")}) m
+              </span>
+            </div>
             <button
               type="button"
               onClick={() => {
@@ -471,7 +575,7 @@ export default function WorldEditor({
             </button>
           )}
         </fieldset>
-        <p className="text-xs text-stone-500" data-testid="world-counts">
+        <p className="text-xs text-stone-400" data-testid="world-counts">
           {world.floor.lines.length} lines · {world.walls.length} walls · {world.obstacles.length}{" "}
           obstacles · {world.movables.length} cubes · {world.goals.length} goals ·{" "}
           {world.ramps.length} ramps · {world.gates.length} gates · {world.signals.length} lights
@@ -480,6 +584,57 @@ export default function WorldEditor({
       </aside>
     </div>
   );
+}
+
+const KINDS: [Selected["kind"], string][] = [
+  ["lines", "Line"],
+  ["walls", "Wall"],
+  ["obstacles", "Obstacle"],
+  ["movables", "Cube"],
+  ["goals", "Goal"],
+  ["ramps", "Ramp"],
+  ["gates", "Gate"],
+  ["signals", "Light or sign"],
+];
+
+/** Every selectable item, in a fixed order, for the keyboard list. */
+function itemsOf(w: WorldSpec): Selected[] {
+  const count: Record<Selected["kind"], number> = {
+    lines: w.floor.lines.length,
+    walls: w.walls.length,
+    obstacles: w.obstacles.length,
+    movables: w.movables.length,
+    goals: w.goals.length,
+    ramps: w.ramps.length,
+    gates: w.gates.length,
+    signals: w.signals.length,
+  };
+  return KINDS.flatMap(([kind]) =>
+    Array.from({ length: count[kind] }, (_, index) => ({ kind, index }) as Selected),
+  );
+}
+
+const itemName = (s: Selected) => `${KINDS.find(([k]) => k === s.kind)![1]} ${s.index + 1}`;
+
+/** The floor point `move` measures from: a line's first point, a wall's start, else the centre. */
+export function itemAt(w: WorldSpec, s: Selected): [number, number] {
+  switch (s.kind) {
+    case "lines":
+      return w.floor.lines[s.index]!.points[0]!;
+    case "walls":
+      return w.walls[s.index]!.from;
+    case "obstacles":
+    case "movables": {
+      const p = w[s.kind][s.index]!.position;
+      return [p[0], p[2]];
+    }
+    case "goals":
+    case "gates":
+      return w[s.kind][s.index]!.center;
+    case "ramps":
+    case "signals":
+      return w[s.kind][s.index]!.position;
+  }
 }
 
 /** The floor fills the canvas: screen to floor coordinates through the same scale as drawing. */

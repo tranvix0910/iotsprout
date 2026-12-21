@@ -33,6 +33,14 @@ v = ω · r ≈ 31.4 × 0.015 ≈ 0.47 m/s
 
 Lifting the robot loads the motors and slows them a little (a DC motor's speed drops linearly with its torque), so the real speed is a bit less, about 0.45 m/s here. The stop is 1.5 m above the start: a little over 3 s.
 
+The climb loop, with friction setting the limit:
+
+```blocks
+title Cable climber
+row ard:"Arduino" -> drv:"driver" -> mot:"2 N20 motors" -> wheels:"wheels: F ≤ n·μ·N" -> bot:plant:"climber on the cable"
+back bot -> ard "limit switch at the top"
+```
+
 ## Step 1: Wire the limit switch
 
 A limit switch is a push button with a lever. The board here pulls SIG to GND when the lever is pressed.

@@ -42,6 +42,13 @@ A sonar reports "40 cm straight ahead": that is in the robot frame (or even the 
 
 The robot's **pose** (x, y, heading θ) is exactly the information that links the two frames.
 
+The path every number takes through a robot sketch:
+
+```blocks
+title Convert in, compute in SI, convert out
+row raw:io:"datasheet units (mm, rpm, °)" -> si:"convert to SI" -> rf:"robot frame (x fwd, y left)" -> rot:"rotate by heading θ, add position" -> wf:"world frame" -> out:io:"print or drive"
+```
+
 ## Step 1: Wheel speed in metres per second
 
 A 65 mm wheel turning at 120 rpm: how fast does the robot go?

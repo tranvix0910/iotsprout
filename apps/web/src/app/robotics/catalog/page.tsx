@@ -54,7 +54,7 @@ export default function RobotCatalogPage() {
                     href={robotHref(r)}
                     className="flex h-full flex-col gap-1 rounded-lg border border-stone-800 p-4 hover:border-sprout"
                   >
-                    <span className="text-xs text-stone-500">
+                    <span className="text-xs text-stone-400">
                       <span className="font-mono">{r.id}</span> ·{" "}
                       <span className="capitalize">{robotLevel(r.wave)}</span>
                     </span>

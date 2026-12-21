@@ -37,6 +37,14 @@ Each joint follows the same sine wave, a little later than the one in front:
 
 Seven joints × 0.9 rad ≈ 6.3 rad, one full wave along the body: the snake always has one complete S on the ground.
 
+The serpentine gait is one sine wave delayed along the body:
+
+```blocks
+title Travelling wave
+row clk:io:"time t" -> wave:"φ_i = A·sin(2πft − i·λ)" -> pca:"PCA9685 ch 0..6" -> srv:"7 SG90 joints" -> snake:plant:"segments on skids"
+note snake "low friction along, high across"
+```
+
 ## Step 1: Wire the PCA9685
 
 The PCA9685 makes 16 servo pulses on its own and listens on I2C, so seven servos need only two Uno pins.

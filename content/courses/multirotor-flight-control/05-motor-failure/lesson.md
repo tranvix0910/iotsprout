@@ -30,16 +30,6 @@ The arms are 60° apart, starting at 30° (front right), clockwise seen from abo
 | 5     | 270°  | +1.0 | 0      | −1  | CCW  |
 | 6     | 330°  | +0.5 | +0.866 | +1  | CW   |
 
-```blocks
-title Hexa mixer with failure detection
-row thr:io:"thrust" -> mix:"6-row MIX" -> alive:"alive[i] mask" -> escs:"ESC 1–6" -> hexa:plant:"hexa"
-row rpy:io:"roll, pitch, yaw"@0 det:"detector: tilt > 6° for 100 ms"@2
-edge rpy -> mix
-back hexa -> det "roll, pitch (IMU)"
-edge det -> alive "cut dead motor + opposite"
-note det "yaw weights set to 0 after a failure"
-```
-
 Every column still sums to zero. Opposite motors (1 and 4, 2 and 5, 3 and 6) spin opposite ways.
 
 ### What a dead motor does
@@ -59,6 +49,17 @@ The sketch does not know which motor failed; it works it out. When roll or pitch
 score_i = −MIX[i][0] · roll − MIX[i][1] · pitch
 
 and the highest score is the low arm. If the tilt stays past 6° for 100 ms (longer than a gust), that motor is declared dead: it and its opposite are cut, yaw is dropped, the sketch prints `motor 1 failed, landing on four`, and `landNow` makes the height target 0.
+
+The failure detector sits beside the normal attitude loop:
+
+```blocks
+title Motor-out handling
+row imu:"MPU6050" -> pid:"attitude PID" -> mix:"hex mixer" -> esc:"6 ESCs" -> hexa:plant:"hexacopter"
+row det:"detector: tilt toward one arm"@1 -> cut:"cut it and its opposite"@2
+edge imu -> det
+edge cut -> mix
+back hexa -> imu "attitude"
+```
 
 ## Step 1: Fly without detection
 

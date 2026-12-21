@@ -34,6 +34,16 @@ The DS3218 adds up to 19 kgf·cm ≈ 1.9 N·m. Muscle plus servo: 8.4 N·m, enou
 
 The raw EMG is a fast, noisy signal of a few millivolts. The sensor board amplifies it, rectifies it (takes its absolute value) and smooths it into an **envelope**: a voltage that rises with the muscle's effort. Here it is about 0.3 V at rest and about 3.5 V at a full contraction, plus noise of about 60 mV. On the Uno's 10-bit ADC that is about 60 counts at rest and 700 at full effort.
 
+From the muscle's signal to the extra elbow torque:
+
+```blocks
+title EMG assist loop
+row emg:"EMG sensor" -> env:"envelope (smoothed)" -> dec:"threshold: help or not" -> srv:"DS3218 on the cuff" -> arm:plant:"forearm + dumbbell"
+row mus:io:"biceps torque"@3
+edge mus -> arm
+back arm -> emg "muscle effort"
+```
+
 ## Step 1: Wire the EMG sensor
 
 | EMG pin | Uno pin | What it does           |

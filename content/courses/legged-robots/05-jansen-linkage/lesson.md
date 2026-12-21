@@ -54,6 +54,14 @@ The crank is turned by a JGA25 gear motor through an L298N **H-bridge**. Four sw
 | LOW  | HIGH | PWM 0 – 255 | backward, speed |
 | LOW  | LOW  | any         | stopped         |
 
+One motor drives everything; the linkage does the rest:
+
+```blocks
+title One crank, eight legs
+row ard:"Arduino: direction + PWM" -> drv:"L298N" -> mot:"gear motor" -> crank:"crank" -> link:"11-rod Jansen linkage" -> foot:plant:"feet on the ground"
+note link "geometry is the gait"
+```
+
 ## Step 1: Check the wiring
 
 The L298N is already wired: ENA to D9 (a PWM pin), IN1 to D8, IN2 to D7, and the L298N's 12V and GND to the board's VIN and GND, so the motor runs from the battery. The sandbox connects the motor to the L298N's channel A for you. The jumper on ENA has been removed so that D9 controls the speed. With the jumper on, ENA is tied to 5 V and the motor always runs at full speed.

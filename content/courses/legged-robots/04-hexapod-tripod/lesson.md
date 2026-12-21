@@ -42,6 +42,15 @@ coxa = 90 + SWING × dx, femur = 90 + RAISE × lift
 
 With SWING = 40 the coxa sweeps ±20°. A foot about 110 mm from the coxa axis then moves about 2 × 110 × sin 20° ≈ 75 mm per stride. With a 0.8 s cycle that is about 94 mm/s, and the robot needs about 8 s for its first metre after standing up.
 
+The two tripods take turns:
+
+```blocks
+title Alternating tripod gait
+row a:state:"tripod A stands, B swings" -> b:state:"tripod B stands, A swings"
+back b -> a "every half cycle"
+row g:"gaitFrame(phase) → coxa, femur"@0 -> pca:"PCA9685 → 12 servos"@1 -> hex:plant:"hexapod"@2
+```
+
 ## Step 1: Group the legs into tripods
 
 Fill in `TRIPOD_A`, one entry per leg in the order of the table: `true` for tripod A (left front, right middle, left hind).

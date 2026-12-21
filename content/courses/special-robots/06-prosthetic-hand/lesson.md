@@ -34,6 +34,14 @@ V_out = 5 V · R_m / (R_m + R_FSR)
 
 The reading rises fast at a light touch and flattens out at high force, which is just what a grip needs: fine control where it is gentle.
 
+The grip closes until the fingertip feels enough force:
+
+```blocks
+title Force-limited grip
+row want:io:"close command" -> s:sum -> ctl:"step fingers closed" -> srv:"5 SG90 fingers" -> hand:plant:"hand + ball"
+back hand -> s "FSR force (divider → A0)"
+```
+
 ## Step 1: Wire the FSR
 
 | FSR board pin | Uno pin | What it does                     |

@@ -30,6 +30,14 @@ In the sandbox a robot that drives off the table is a reset button away. On your
 - A **pushbutton** on D3 stands for the heartbeat: on a real robot it would be the RC receiver's signal or a message from the companion computer.
 - The motor is the blue LED on D9 through 220 Ω: its brightness is the PWM.
 
+The motors only run while every safety condition holds:
+
+```blocks
+title Arming and failsafe
+row off:state:"disarmed (motors off)" -> armed:state:"armed: soft start" -> run:state:"running"
+back run -> off "switch off or no signal: stop now"
+```
+
 ## Step 1: Motors off first
 
 In `setup()`, `analogWrite(MOTOR, 0)` comes right after `pinMode`, before anything that might take time. A pin is an input with no output after reset, so a motor driver's input floats until the sketch sets it.

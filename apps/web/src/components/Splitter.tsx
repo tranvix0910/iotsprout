@@ -84,6 +84,8 @@ export function Splitter({
       stored = undefined;
     }
     if (stored) apply(stored, false);
+    // Screen readers announce the size: give the separator a value before the first drag.
+    else handle.current?.setAttribute("aria-valuenow", String(Math.round(measure()?.size ?? min)));
     // Only on mount: later sizes come from the handle itself.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [storageKey]);

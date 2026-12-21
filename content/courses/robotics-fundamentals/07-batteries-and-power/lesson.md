@@ -35,6 +35,16 @@ Every cell has an **internal resistance**, a few tens of milliohms for a LiPo, m
 
 The Arduino's analog input reads 0–5 V. To read a 7–8.4 V pack, a **voltage divider** of two resistors scales it down: V_pin = V_bat × R_bottom / (R_top + R_bottom).
 
+Where the battery's voltage goes, and how the sketch watches it:
+
+```blocks
+title Battery, sag and sense
+row bat:"pack: cells in series / parallel" -> sag:"V = V_open − I·R" -> drv:"driver + motors" -> load:plant:"robot load"
+row div:"divider R_top / R_bottom"@1 -> adc:"analogRead A0"@2 -> chk:"low-battery check"@3
+edge sag -> div
+back load -> sag "current I"
+```
+
 ## Step 1: Runtime
 
 A 2000 mAh pack feeds two motors, the Arduino and sensors, 650 mA on average. Using 80%:

@@ -32,6 +32,16 @@ When the sensor sees the edge, the robot is still moving. Its motors need a mome
 
 That is not enough at full speed. The robot from the last lesson drives at duty 140 (about 0.4 m/s), and the escape brakes before it backs off. Safety designs are always like this: work out the worst case, and leave room for it.
 
+The cliff check comes before everything else in the loop:
+
+```blocks
+title Cliff check first
+row cliff:io:"cliffL, cliffR (HIGH = no floor)" -> chk:"drop?" -> esc:state:"brake, back off, turn"
+row clean:state:"clean (bump and turn)"@2
+edge chk -> clean "floor OK"
+back esc -> chk "next loop"
+```
+
 ## Step 1: Wire the cliff sensors
 
 | Sensor pin | Board pin |

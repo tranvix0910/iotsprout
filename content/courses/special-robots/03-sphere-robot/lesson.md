@@ -33,6 +33,14 @@ This is why sphere robots are gentle: their drive torque is capped by how heavy 
 
 The shell rolls without slipping on the floor, so it moves forward by its radius times the angle it turns: x = R·φ. One turn of a 120 mm ball is 2π × 0.06 ≈ 0.38 m.
 
+The motor moves the pendulum; gravity rolls the shell:
+
+```blocks
+title Pendulum drive
+row ard:"Arduino" -> mot:"N20 on the axle" -> pend:"pendulum tilts by θ" -> tq:"τ = m_p·g·d·sin θ" -> shell:plant:"shell rolls, x = R·φ"
+back shell -> pend "reaction swings it back"
+```
+
 ## Step 1: Check the wiring
 
 The L298N's channel A drives the motor: ENA on D6 (PWM), IN1 on D8 and IN2 on D7. Its 12V input is on VIN (the battery) and GND on GND. In a real sphere robot all of this rides inside the shell; on the canvas it is drawn beside it.

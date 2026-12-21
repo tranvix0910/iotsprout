@@ -32,6 +32,14 @@ A 2S LiPo is 8.4 V full, 7.4 V nominal, and should not go below about 3.3 V per 
 
 If the motors cut at 6.6 V, the pack recovers a little with no load, reads 6.7 V, the motors restart, the pack sags, and the robot stutters. **Hysteresis** uses two thresholds: cut below 6.6 V, restart only above 7.0 V.
 
+The battery-sense path and the cut-off decision:
+
+```blocks
+title Low-battery cut-off
+row bat:"2S LiPo" -> div:"20k / 10k divider" -> adc:"A0, averaged" -> hys:"hysteresis: off < 6.6 V, on > 7.0 V" -> mot:io:"motors on / off"
+back mot -> bat "load sags the voltage"
+```
+
 ## Step 1: Wire the sense line
 
 The start project has the "motor" LED wired. Wire the knob: VCC to 5V, GND to GND, and SIG to **A0**. On a real robot, SIG would be the middle of the divider.

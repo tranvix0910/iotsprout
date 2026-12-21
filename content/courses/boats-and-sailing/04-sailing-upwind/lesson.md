@@ -51,6 +51,16 @@ The vane's 16 positions each close a different resistor; with a 10 kΩ pull-up t
 
 A sailboat heels 25–30° when sailing upwind. A magnetometer without tilt compensation then reads tens of degrees off, because part of the Earth's strong vertical field leaks into its horizontal axes. Steering by the wind vane is simpler and, upwind, what racing sailors do anyway: they sail by the angle to the wind.
 
+The sailing sketch trims the sail to the apparent wind and tacks toward the buoy:
+
+```blocks
+title Sailing upwind
+row vane:"wind vane" -> aw:"apparent wind" -> trim:"sail trim (winch)" -> sail:"sail lift" -> keel:"keel resists sideways" -> boat:plant:"boat"
+row tack:state:"tack left / right"@2 -> rud:"rudder servo"@3
+edge rud -> boat
+back boat -> aw "boat velocity"
+```
+
 ## Step 1: Wire the rudder, the winch and the vane
 
 | Part pin    | Board pin | What it is                                      |

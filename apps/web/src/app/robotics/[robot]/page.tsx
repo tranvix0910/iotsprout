@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
+import { BlockDiagram } from "@/features/lessons/BlockDiagram";
 import { findCourse } from "@/features/lessons/catalog";
 import {
   ROBOT_GROUPS,
@@ -67,7 +68,7 @@ async function RobotType({ params }: { params: PageProps<"/robotics/[robot]">["p
           </Link>
         </nav>
         <header className="flex flex-col gap-2">
-          <p className="text-sm text-stone-500">
+          <p className="text-sm text-stone-400">
             <span className="font-mono">{r.id}</span> ·{" "}
             <span className="capitalize">{robotLevel(r.wave)}</span>
           </p>
@@ -93,7 +94,10 @@ async function RobotType({ params }: { params: PageProps<"/robotics/[robot]">["p
           <h2 id="physics" className="text-xl font-semibold">
             The physics in plain words
           </h2>
-          <p className="mt-2 text-stone-300">{group.physics}</p>
+          <p className="mt-2 text-stone-300" data-testid="robot-physics">
+            {r.physics ?? group.physics}
+          </p>
+          <BlockDiagram source={r.diagram ?? group.diagram} />
           <p className="mt-2 text-stone-300">
             <span className="text-stone-400">In the simulator: </span>
             {r.simulation}.
@@ -145,7 +149,7 @@ async function RobotType({ params }: { params: PageProps<"/robotics/[robot]">["p
                     </Link>
                   ) : (
                     <>
-                      {c.title} <span className="text-sm text-stone-500">(coming soon)</span>
+                      {c.title} <span className="text-sm text-stone-400">(coming soon)</span>
                     </>
                   )}
                 </li>

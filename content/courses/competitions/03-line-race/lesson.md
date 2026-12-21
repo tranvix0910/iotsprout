@@ -27,20 +27,15 @@ The error e is the weighted average of the eyes that see the line: −2 (far lef
 
 turn = K_p·e + K_d·(e − e_previous)
 
-```blocks
-title PD steering with slow-down in bends
-row eyes:io:"5 eyes" -> err:"error e (−2…+2)" -> kp:"K_p" -> s:sum -> mix:"base ± turn" -> car:plant:"car"
-row d:"e − e_previous"@2 -> kd:"K_d"
-row slow:"BASE − 25·|e|"@4
-edge err -> d
-edge kd -> s
-edge err -> slow
-edge slow -> mix "base"
-back car -> eyes "line position"
-note s "turn"
-```
-
 The proportional term turns toward the line; the derivative term, the change since the last pass, damps the swing so the car does not overshoot. The wheel speeds are base + turn and base − turn.
+
+The race controller is a PD line follower with a speed limit for the bends:
+
+```blocks
+title Line race loop
+row bar:"5-eye bar" -> err:"error e (−2..+2)" -> pd:"Kp·e + Kd·Δe" -> spd:"base − slow-down in bends" -> mot:"wheels: base ± turn" -> car:plant:"car on the track"
+back car -> bar "line position"
+```
 
 ## Step 1: Read the bar
 

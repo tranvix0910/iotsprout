@@ -37,6 +37,14 @@ A move is the pick-and-place of lesson 2 with one more constraint: the pieces ha
 
 Each line is a straight-line move, so the jaws only ever go up, down, or across at the safe height. Checking for **collisions** this simply (one height above everything) is crude but safe; real planners compute a path around each obstacle.
 
+A chess move is a plan built from square names:
+
+```blocks
+title Square names to arm moves
+row mv:io:"move e2-e4" -> sq:"square → x, z (mm)" -> plan:"safe height, pick, carry, place" -> ik:"IK per waypoint" -> arm:plant:"arm + pieces"
+back plan -> mv "next move"
+```
+
 ## Step 1: Read the sketch
 
 The sketch reuses lesson 2's `solve`, `moveTo` and `gripTo` unchanged. Two new functions turn squares into coordinates, and `playMove(from, to)` does the four phases above. `setup()` calls `playMove("e2", "e4")` and prints "e2-e4".

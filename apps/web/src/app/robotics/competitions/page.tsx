@@ -106,7 +106,7 @@ function Board({
         </Link>
         {robot && (
           <Link href={robotHref(robot)} className="self-center text-sprout underline">
-            About the {robot.name.toLowerCase()}
+            About this robot: {robot.name}
           </Link>
         )}
       </div>

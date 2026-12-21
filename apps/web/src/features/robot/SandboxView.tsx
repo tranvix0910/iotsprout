@@ -152,7 +152,7 @@ export default function SandboxView({
       <div
         ref={panel}
         tabIndex={0}
-        aria-label="Sandbox view. With the transmitter on, keys drive the robot."
+        aria-label="Sandbox view. In the orbit camera, J and L turn, I and K tilt, U and O zoom. With the transmitter on, keys drive the robot."
         className="relative min-h-[50vh] min-w-0 flex-1 focus-visible:outline-2 focus-visible:outline-sprout xl:min-h-0"
         data-view={twoD ? "2d" : "3d"}
       >
@@ -176,6 +176,7 @@ export default function SandboxView({
               at={scrub}
               onFps={setFps}
               onContextLost={() => setLost(true)}
+              keyTarget={panel}
             />
           </SceneBoundary>
         )}

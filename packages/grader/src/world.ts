@@ -1094,6 +1094,8 @@ export interface WorldCheck {
   inputs?: InputEvent[];
   /** Extra world plugins: a controller written in TypeScript, a test force. */
   plugins?: WorldPlugin[];
+  /** Plugins for each fleet place's robot, in order; every place gets a robot, as in `grade`. */
+  guestPlugins?: WorldPlugin[][];
   seed?: number;
 }
 
@@ -1112,6 +1114,7 @@ export async function checkWorld(
     plugins: c.plugins,
   });
   try {
+    for (let i = 0; i < world.spec.fleet.length; i++) world.addGuest(c.guestPlugins?.[i]);
     const probes = rules.map((r) => probeFor(r as WorldRule, world));
     const events = [...(c.inputs ?? [])].sort((a, b) => a.step - b.step);
     let next = 0;

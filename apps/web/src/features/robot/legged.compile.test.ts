@@ -15,7 +15,7 @@ async function run(id: string, ms: number) {
   const { project } = LEGGED_EXAMPLES.find((e) => e.id === id)!;
   const res = await fetch(new URL("/compile", URL_), {
     method: "POST",
-    headers: { "content-type": "application/json" },
+    headers: { "content-type": "application/json", connection: "close" },
     body: JSON.stringify({ code: project.code, board: "arduino:avr:uno" }),
   });
   const body = (await res.json()) as { ok: boolean; hex?: string; log: string };

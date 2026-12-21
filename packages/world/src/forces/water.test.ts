@@ -61,6 +61,12 @@ describe("buoyancy", () => {
     expect(slow).toBeCloseTo(-0.5 * WATER_DENSITY * 0.01 * 0.04 * 0.01, 9);
     expect(rotationDrag(1, 0.25, 0.04, 0.07, 1)).toBeLessThan(0);
     expect(rotationDrag(-1, 0.25, 0.04, 0.07, 1)).toBeGreaterThan(0);
+    // By hand, half sizes 0.25 × 0.04 × 0.07 m, C = 1, ω = 1 rad/s: each face sweeping the water
+    // gives ρ·C·h·L⁴/64 with h = 0.14 m and L = 0.5 m or 0.08 m, so
+    // k = 997·0.14·(0.5⁴ + 0.08⁴)/64 = 0.13640 N·m·s², and the linear part adds 0.03/0.25 = 0.12.
+    expect(rotationDrag(1, 0.25, 0.04, 0.07, 1)).toBeCloseTo(-0.1364 * 1.12, 4);
+    // At 2 rad/s: k·(2 + 0.12)·2.
+    expect(rotationDrag(2, 0.25, 0.04, 0.07, 1)).toBeCloseTo(-0.1364 * 2.12 * 2, 4);
   });
 });
 

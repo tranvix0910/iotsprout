@@ -119,7 +119,10 @@ test.describe("robot builder and world editor", () => {
     const x = async () => parseFloat(await page.locator('[data-telemetry="x"]').innerText());
     await expect.poll(x, { timeout: 45_000 }).toBeGreaterThan(0.6);
     await expect.poll(x, { timeout: 45_000 }).toBeGreaterThan(1.2);
-    await page.waitForTimeout(2000);
+    // Simulated time, not wall-clock time: a slow runner must still give the car 2 s at the wall.
+    const step = async () => Number(await page.getByTestId("telemetry").getAttribute("data-step"));
+    const nearWall = await step();
+    await expect.poll(step, { timeout: 90_000 }).toBeGreaterThan(nearWall + 2000);
     expect(await x()).toBeLessThan(1.4);
     expect(errors).toEqual([]);
   });

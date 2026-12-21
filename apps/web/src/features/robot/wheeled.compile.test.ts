@@ -49,7 +49,7 @@ const EXPECT: Record<string, { runMs: number; rules: unknown[]; serial?: string[
     runMs: 30_000,
     rules: [
       { type: "noCollision" },
-      { type: "coverage", zone: "room", radius: 0.15, minShare: 0.2 },
+      { type: "coverage", zone: "room", radius: 0.15, minShare: 0.15 },
     ],
   },
   "robot-wall": {

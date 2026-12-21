@@ -303,6 +303,21 @@ describe("rotor head model in the world", () => {
     expect(w.chassis.translation().y).toBeLessThan(0.15);
   }, 60_000);
 
+  it("the head speed sags with the pack under its own current", () => {
+    const w = new World(helicopter450(), helipad(), {
+      plugins: [{ name: "esc", beforeStep: (x) => x.setInput("esc1", 0.8) }],
+    });
+    w.run(5000); // the head spools up with a 0.6 s time constant
+    const h = w.rotorHeads.find((x) => x.id === "head")!;
+    const bat = w.battery!;
+    const perVolt = 0.8 * h.drive.kv! * 0.8 * h.drive.gear; // duty × kv × load factor × gear
+    // Settled on the voltage under load, I·R_internal below the open-circuit voltage.
+    expect(bat.current).toBeGreaterThan(1);
+    expect(bat.voltage()).toBeLessThan(bat.voltage(0) - 0.1);
+    expect(h.speed / perVolt).toBeCloseTo(bat.voltage(), 2);
+    w.free();
+  }, 60_000);
+
   it("without the tail rotor's feedback the main rotor's torque spins the body", () => {
     const w = new World(helicopter450(), helipad(), {
       plugins: [heliPilot((t) => (t < 3 ? 0 : 1), 0)],

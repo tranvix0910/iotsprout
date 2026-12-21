@@ -48,7 +48,7 @@ Add three constants above `setup()`:
 ```cpp
 const int SPEED = 180;
 const unsigned long STRAIGHT_MS = 1500;  // about 70 cm, speeding up from rest
-const unsigned long TURN_MS = 310;       // about 90 degrees
+const unsigned long TURN_MS = 295;       // about 90 degrees
 ```
 
 `unsigned long` is the type `millis()` and `delay()` use for times in milliseconds. The `drive()` and `motorPins()` functions are the ones from the last lesson.

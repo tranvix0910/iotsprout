@@ -11,6 +11,8 @@ import {
 import { attitude } from "./telemetry";
 import { rotorTargetSpeed } from "./forces/rotor";
 import { initPhysics, rotate, World, type WorldPlugin } from "./index";
+import { createSession } from "./session";
+import { sensorPlugin } from "./sensors/bridge";
 import type { WorldSpecInput } from "./worldSpec";
 
 /*
@@ -472,3 +474,25 @@ function coaxController(sign: number, heading = 0): WorldPlugin {
     },
   };
 }
+
+describe("gusts and replay", () => {
+  it("replays a gusty flight with an IMU attached to the live trajectory hash", async () => {
+    // Sensor noise draws from world.rng; gusts must not, or replay (no sensors) drifts.
+    const imu = { accelX: 0, accelY: 0, accelZ: 0, rotationX: 0, rotationY: 0, rotationZ: 0 };
+    const throttle: WorldPlugin = {
+      name: "fixed-throttle",
+      beforeStep(w) {
+        if (w.steps === 0) for (const e of ["esc1", "esc2", "esc3", "esc4"]) w.setInput(e, 0.5);
+      },
+    };
+    const s = createSession(
+      { robot: quad450(), world: field({ wind: { velocity: [1, 0, 0], gust: 1 } }), seed: 3 },
+      [throttle, sensorPlugin((p) => (p === "imu1" ? imu : undefined))],
+    );
+    for (let i = 0; i < 1500; i++) s.step();
+    expect(imu.accelX).not.toBe(0);
+    const r = await s.replay();
+    expect(r.replayHash).toBe(r.liveHash);
+    s.free();
+  });
+});

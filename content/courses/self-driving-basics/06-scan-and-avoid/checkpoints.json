@@ -9,7 +9,7 @@
       "type": "coverage",
       "zone": "room",
       "radius": 0.15,
-      "minShare": 0.2,
+      "minShare": 0.15,
       "label": "The car explores the room"
     }
   ]

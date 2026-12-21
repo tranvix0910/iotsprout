@@ -33,7 +33,7 @@ ${DRIVE}
 
 const int SPEED = 180;
 const unsigned long STRAIGHT_MS = 1500;
-const unsigned long TURN_MS = 310;
+const unsigned long TURN_MS = 295;
 
 void setup() {
   Serial.begin(115200);

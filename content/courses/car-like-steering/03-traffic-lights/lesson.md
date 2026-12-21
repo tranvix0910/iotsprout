@@ -87,7 +87,7 @@ void loop() {
   int seen = look();
   if (seen == STOP_LIGHT && !waiting) {
     drive(-255);   // brake
-    delay(120);
+    delay(160);
     waiting = true;
   }
   if (seen == GO_LIGHT) waiting = false;

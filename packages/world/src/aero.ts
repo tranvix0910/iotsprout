@@ -32,7 +32,7 @@ import type { World, WorldPlugin } from "./world";
  *
  * Known limits: those of the wing and rotor-head models; the surfaces do not move their meshes;
  * no propeller slipstream over the tail; the ESC's motor (forces/rotor.ts) feels no load from a
- * rotor head (the head speed is the governor's); a robot with wings feels no bluff-body drag of
+ * rotor head (the head speed is the governor's, though the pack's sag under the head's current from the last step lowers it); a robot with wings feels no bluff-body drag of
  * its bounding box, only these drag areas and the wings' C_D0.
  */
 
@@ -261,6 +261,9 @@ export function aeroPlugin(
   for (const w of model.wings)
     for (const s of w.strips) for (const f of s.flaps) servos.add(f.servo);
   for (const h of model.heads) for (const s of h.servos) servos.add(s.servo);
+  // The heads' current from the last step: the motor plugin resets battery.current every step,
+  // so without it the heads would never feel their own sag (flight.ts does the same).
+  let headAmps = 0;
   return {
     name: "aero",
     beforeStep(w: World) {
@@ -326,7 +329,7 @@ export function aeroPlugin(
         );
       }
       const bat = w.battery;
-      const volts = bat ? bat.voltage() : BENCH_VOLTS;
+      const volts = bat ? bat.voltage(bat.current + headAmps) : BENCH_VOLTS;
       let amps = 0;
       for (const h of model.heads) {
         const c = h.constants;
@@ -388,6 +391,7 @@ export function aeroPlugin(
         w.forces.set(h.id, { at: add(b.translation(), arm), force });
         if (!h.drive.from) amps += volts > 0 ? f.power / (0.8 * volts) : 0;
       }
+      headAmps = amps;
       if (bat && amps) bat.add(amps, dt);
     },
   };

@@ -187,7 +187,7 @@ void loop() {
     // beside the 4 cm lamp and can see it turn green. (With drive(0) alone the car rolls on
     // several centimetres.)
     drive(-255);
-    delay(120);
+    delay(160);
     waiting = true;
   }
   if (seen == GO_LIGHT) waiting = false;

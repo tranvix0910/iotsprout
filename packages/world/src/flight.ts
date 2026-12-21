@@ -96,7 +96,7 @@ export function flightPlugin(rotors: RotorState[], areas: DragAreas, dt: number)
     name: "flight",
     setup(w) {
       const g = w.spec.wind?.gust ?? 0;
-      if (g > 0) gusts = new Gusts(g, w.rng);
+      if (g > 0) gusts = new Gusts(g, w.physicsRng);
     },
     beforeStep(w) {
       const steady = v(w.spec.wind?.velocity ?? [0, 0, 0]);

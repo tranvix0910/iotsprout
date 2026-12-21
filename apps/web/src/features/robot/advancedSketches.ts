@@ -502,11 +502,11 @@ void loop() {
   // Far off the heading: turn on the spot, gently. Roughly facing it: drive and steer.
   spinning = abs(err) > 0.4;
   if (spinning) {
-    int t = err > 0 ? 100 : -100;
+    int t = err > 0 ? 90 : -90;
     drive(-t, t);
   } else {
     int turn = err * 200;
-    drive(140 - turn, 140 + turn);
+    drive(135 - turn, 135 + turn);
   }
 }
 `;

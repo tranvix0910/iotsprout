@@ -20,7 +20,8 @@ import type { DcMotorParams } from "@iotsprout/robot";
  * gear backlash are ignored, so a free motor reaches exactly ω₀; k_t and k_e are taken from
  * different datasheet points, so a datasheet with gearbox losses gives k_t·I ≠ k_e·ω power
  * balance; braking at duty 0 acts as a shorted winding (slow decay), not a coasting motor;
- * current fed back into the supply (regeneration) is ignored.
+ * current fed back into the supply (regeneration) is ignored. The supply current (supplyCurrent)
+ * assumes an ideal H-bridge: no switching or diode losses, and the winding current is smooth.
  */
 export interface DcMotorConstants {
   ratedVolts: number;
@@ -57,4 +58,15 @@ export function dcMotorDrive(
   volts: number,
 ): { target: number; damping: number } {
   return { target: volts / c.ke, damping: (c.kt * c.ke) / c.resistance };
+}
+
+/**
+ * Current an H-bridge draws from the supply for winding current `winding` at signed `duty`.
+ * Under PWM the supply only conducts during the on-time, so I_supply = |duty|·I_w (input power
+ * |duty|·V·I_w equals the winding's average V·I_w); during the off-time, and at duty 0 (brake),
+ * the winding current circulates inside the bridge. Current pushed back (I_w against the
+ * applied voltage) would be regeneration and is counted as 0.
+ */
+export function supplyCurrent(winding: number, duty: number): number {
+  return Math.max(0, Math.sign(duty) * winding) * Math.abs(duty);
 }

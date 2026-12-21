@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { TT_MOTOR } from "@iotsprout/robot";
 import { Battery, cellOcv } from "./battery";
-import { dcMotor, dcMotorConstants, dcMotorDrive } from "./dcMotor";
+import { dcMotor, dcMotorConstants, dcMotorDrive, supplyCurrent } from "./dcMotor";
 import { SG90, servoSpeed, servoTarget, slew } from "./servo";
 import { NEMA17, stepAngle, stepperSync } from "./stepper";
 
@@ -30,6 +30,21 @@ describe("dcMotor", () => {
     expect(d.target).toBeCloseTo(15.708, 3); // 0.75 × 20.944
     for (const w of [0, 5, 15, 25])
       expect(d.damping * (d.target - w)).toBeCloseTo(dcMotor(c, 4.5, w).torque, 9);
+  });
+
+  it("draws duty × winding current from the supply under PWM, nothing when braking", () => {
+    // Free-running at duty 0.5 on 6 V: ω = 10.472 rad/s, I_w = 0 (ideal motor), supply 0.
+    expect(supplyCurrent(dcMotor(c, 3, 10.472).current, 0.5)).toBeCloseTo(0, 4);
+    // Half free speed at duty 0.5: I_w = (3 − 0.28648 × 5.236) / 4 = 0.375 A, supply 0.1875 A.
+    expect(supplyCurrent(dcMotor(c, 3, 5.236).current, 0.5)).toBeCloseTo(0.1875, 4);
+    // Stall at duty 0.5: I_w = 3 / 4 = 0.75 A, supply 0.375 A (power 6 × 0.375 = 3 × 0.75).
+    expect(supplyCurrent(dcMotor(c, 3, 0).current, 0.5)).toBeCloseTo(0.375, 9);
+    expect(supplyCurrent(dcMotor(c, -3, 0).current, -0.5)).toBeCloseTo(0.375, 9);
+    // Brake at duty 0 while coasting: the winding current circulates in the bridge.
+    expect(Math.abs(dcMotor(c, 0, 5.9).current)).toBeGreaterThan(0.4);
+    expect(supplyCurrent(dcMotor(c, 0, 5.9).current, 0)).toBe(0);
+    // Driven faster than the voltage allows (regeneration) is not drawn either.
+    expect(supplyCurrent(dcMotor(c, 3, 15).current, 0.5)).toBe(0);
   });
 });
 

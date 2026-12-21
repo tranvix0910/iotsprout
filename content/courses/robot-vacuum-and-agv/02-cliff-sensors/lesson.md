@@ -103,7 +103,7 @@ void escape(int backMs, bool left) {
 
 Run it. The robot drives at the stairs, stops at the edge, backs away and turns, and cleans on. Run it a few times with different seeds (`randomSeed(7)`): it never falls.
 
-When you check your work, the checker runs the robot for 30 seconds from next to the stairs. It must never tip over (a fall shows as a large tilt), it must see the edge at least once, and it must keep cleaning: an eighth of the floor swept.
+When you check your work, the checker runs the robot for 30 seconds from next to the stairs. It must never tip over (a fall shows as a large tilt), it must see the edge at least once, and it must keep cleaning: a fifth of the floor swept.
 
 ```simulator
 solution

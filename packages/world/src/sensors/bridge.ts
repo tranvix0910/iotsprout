@@ -378,8 +378,8 @@ function mount(w: World, spec: SensorMount, device: Fields, own: Set<number>): M
         ...base,
         update(w) {
           const amps =
-            w.wheels.reduce((sum, x) => sum + Math.abs(x.current), 0) +
-            w.tracks.reduce((sum, x) => sum + Math.abs(x.state.current), 0);
+            w.wheels.reduce((sum, x) => sum + x.supply, 0) +
+            w.tracks.reduce((sum, x) => sum + x.state.supply, 0);
           device.current = amps;
           device.busVoltage = w.battery ? w.battery.voltage(amps) : 7.4;
         },

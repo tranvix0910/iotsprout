@@ -125,19 +125,20 @@ test.describe("car starters drive", () => {
 });
 
 test("the car robot pages link the course and their starters", async ({ page }) => {
-  for (const slug of [
-    "ackermann-car",
-    "race-car",
-    "car-with-trailer",
-    "traffic-signs-and-lights",
-    "automatic-parking",
-  ]) {
+  for (const slug of ["ackermann-car", "traffic-signs-and-lights", "automatic-parking"]) {
     await page.goto(`/robotics/${slug}`);
     await expect(page.getByTestId("open-starter")).toBeVisible();
     await expect(page.getByText("coming in a later release")).toHaveCount(0);
     await expect(page.getByRole("main").locator('a[href="/courses/car-like-steering"]')).toHaveText(
       "Car-like steering and autonomous driving",
     );
+  }
+  // No graded lesson uses these yet: the page opens the starter and says it is for exploring.
+  for (const slug of ["four-wheel-drive", "race-car", "car-with-trailer"]) {
+    await page.goto(`/robotics/${slug}`);
+    await expect(page.getByTestId("open-starter")).toBeVisible();
+    await expect(page.getByTestId("starter-only")).toBeVisible();
+    await expect(page.getByRole("main").locator('a[href^="/courses/"]')).toHaveCount(0);
   }
 });
 

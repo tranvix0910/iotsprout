@@ -306,3 +306,77 @@ void setup() {
 
 void loop() {}
 `;
+
+export const HUMANOID_SKETCH = `// 10-servo humanoid: stand on one foot, then step, by moving the centre of mass.
+// PCA9685 channels: left leg 0-4, right leg 5-9, each leg in the order hip roll, hip pitch,
+// knee, ankle pitch, ankle roll. 90 everywhere is standing straight.
+// Signs: positive hip pitch swings the foot forward, a knee bends with a negative angle, a
+// positive hip roll swings the foot to the robot's left. With both feet down, both hips at +a
+// and both ankles at -a lean the legs and slide the body to the right, over the right foot.
+${PCA_DRIVER}
+// --- One leg: hip roll, knee bend and swing, with the foot kept flat on the floor ---
+// roll: sideways lean (degrees); bend: how far the knee folds (lifts the foot);
+// swing: hip pitch forward. The ankle undoes the hip and knee so the sole stays level.
+void setLeg(int first, float roll, float bend, float swing) {
+  float hip = bend + swing;
+  float knee = -2 * bend;
+  servoAngle(first + 0, 90 + roll);
+  servoAngle(first + 1, 90 + hip);
+  servoAngle(first + 2, 90 + knee);
+  servoAngle(first + 3, 90 - (hip + knee));
+  servoAngle(first + 4, 90 - roll);
+}
+
+const int LEFT = 0, RIGHT = 5;
+const float SHIFT = 14;   // sideways lean that puts the centre of mass over one foot
+const float CROUCH = 10;  // knees always a little bent: a straight knee cannot absorb a bump
+const float LIFT = 28;    // knee bend of the leg in the air: about 2 cm of foot clearance
+const float STEP = 10;    // hip swing: each step moves the foot 2 x 10 degrees
+const unsigned long MOVE_MS = 600;
+
+// Current pose of both legs: roll, bend, swing for left then right.
+float now[6] = {0, 0, 0, 0, 0, 0};
+
+// Move both legs to a new pose in small steps over MOVE_MS, then hold for holdMs.
+// Slow moves matter: a fast lean throws the body past the foot.
+void moveTo(float lr, float lb, float ls, float rr, float rb, float rs, int holdMs) {
+  float to[6] = {lr, lb, ls, rr, rb, rs};
+  float from[6];
+  for (int i = 0; i < 6; i++) from[i] = now[i];
+  for (int k = 1; k <= 30; k++) {
+    float f = k / 30.0;
+    for (int i = 0; i < 6; i++) now[i] = from[i] + f * (to[i] - from[i]);
+    setLeg(LEFT, now[0], now[1], now[2]);
+    setLeg(RIGHT, now[3], now[4], now[5]);
+    delay(MOVE_MS / 30);
+  }
+  delay(holdMs);
+}
+
+void setup() {
+  Serial.begin(115200);
+  pcaBegin();
+  moveTo(0, 0, 0, 0, 0, 0, 400);                    // stand straight
+  moveTo(0, CROUCH, 0, 0, CROUCH, 0, 400);          // bend the knees a little
+  // Stand on the right foot: lean right, then fold the left knee.
+  moveTo(SHIFT, CROUCH, 0, SHIFT, CROUCH, 0, 400);
+  moveTo(SHIFT, LIFT, 0, SHIFT, CROUCH, 0, 1000);
+  Serial.println("on one foot");
+  moveTo(SHIFT, CROUCH, 0, SHIFT, CROUCH, 0, 400);  // put it down again
+  Serial.println("walking");
+}
+
+void loop() {
+  // Right foot carries the robot: lift the left, swing it forward, put it down.
+  moveTo(SHIFT, CROUCH, -STEP, SHIFT, CROUCH, STEP, 600);
+  moveTo(SHIFT, LIFT, -STEP, SHIFT, CROUCH, STEP, 200);
+  moveTo(SHIFT, LIFT, STEP, SHIFT, CROUCH, -STEP, 200);
+  moveTo(SHIFT, CROUCH, STEP, SHIFT, CROUCH, -STEP, 400);
+  // Lean onto the left foot, and the same with the right leg.
+  moveTo(-SHIFT, CROUCH, STEP, -SHIFT, CROUCH, -STEP, 600);
+  moveTo(-SHIFT, CROUCH, STEP, -SHIFT, LIFT, -STEP, 200);
+  moveTo(-SHIFT, CROUCH, -STEP, -SHIFT, LIFT, STEP, 200);
+  moveTo(-SHIFT, CROUCH, -STEP, -SHIFT, CROUCH, STEP, 400);
+  Serial.println("step");
+}
+`;

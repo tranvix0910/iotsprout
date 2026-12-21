@@ -367,7 +367,8 @@ export const DELTA = {
  * R8: a delta robot hanging from a frame. servo1–servo3 swing three upper arms 0°, 120° and
  * 240° around +y; at write(90) each arm is horizontal, pointing outward, and positive angles
  * swing it down. Each lower arm is one rod with ball joints at both ends; the effector cannot
- * rotate (what the real parallelograms do), so the three arms fix its position alone.
+ * rotate (what the real parallelograms do), so the three arms fix its position alone. A laser
+ * on the effector, pointing down, dots the floor under it: the trace of the effector's path.
  */
 export function deltaRobot(): RobotSpecInput {
   const { base, effector, upper, lower, height } = DELTA;
@@ -395,7 +396,11 @@ export function deltaRobot(): RobotSpecInput {
       id: "effector",
       at: [0, effY, 0],
       fixedRotation: true,
-      parts: [{ id: "effector", part: "effector-delta" }],
+      parts: [
+        { id: "effector", part: "effector-delta" },
+        // A laser pointing down marks the floor under the effector, so its path can be graded.
+        { id: "pointer", part: "head-laser", at: [0, -0.04, 0] },
+      ],
       custom: [
         { shape: "sphere", radius: 0.006, at: [0, -0.008, 0], color: "#e74c3c", mass: 0.002 },
       ],
@@ -467,7 +472,14 @@ export function deltaRobot(): RobotSpecInput {
       },
     );
   });
-  return { version: ROBOT_SPEC_VERSION, name: "Delta robot", fixed: true, bodies, joints };
+  return {
+    version: ROBOT_SPEC_VERSION,
+    name: "Delta robot",
+    fixed: true,
+    bodies,
+    joints,
+    tools: [{ part: "pointer", range: 0.5 }],
+  };
 }
 
 /** Conveyor layout, m: belt top, sensor and pusher x positions along the belt. */

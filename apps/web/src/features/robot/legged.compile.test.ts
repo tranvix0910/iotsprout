@@ -83,6 +83,16 @@ describe.skipIf(!URL_)("legged starter projects", { timeout: 300_000 }, () => {
     expect(Math.min(...r.frames.map((f) => f.position[1]))).toBeGreaterThan(0.05);
   });
 
+  it("the humanoid stands on one foot, then steps forward without falling", async () => {
+    const r = await run("robot-humanoid", 60_000);
+    expect(r.serial).toContain("on one foot");
+    expect(r.serial).toContain("step");
+    // About 9 cm per two-step cycle of 10.4 s after the 4 s stand-and-balance (measured 0.5 m).
+    expect(r.end.position[0] - r.start[0]).toBeGreaterThan(0.3);
+    expect(r.tilt).toBeLessThan(15);
+    expect(Math.min(...r.frames.map((f) => f.position[1]))).toBeGreaterThan(0.15);
+  });
+
   it("the Jansen walker walks on one motor", async () => {
     const r = await run("robot-jansen", 5_000);
     expect(r.end.position[0] - r.start[0]).toBeGreaterThan(0.5);

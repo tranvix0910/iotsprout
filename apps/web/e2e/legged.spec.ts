@@ -12,6 +12,8 @@ const telemetry = async (page: import("@playwright/test").Page, id: string) =>
 // (legged.compile.test.ts), because a slow CI page may run the sandbox below real time.
 const STARTERS = [
   { slug: "otto-biped", example: "robot-otto", metres: 0.05, maxTilt: 35 },
+  // The humanoid stands and balances for about 5 s before its first step.
+  { slug: "humanoid-biped", example: "robot-humanoid", metres: 0.04, maxTilt: 20 },
   { slug: "quadruped-8-servo", example: "robot-quadruped", metres: 0.15, maxTilt: 15 },
   { slug: "robot-dog", example: "robot-dog", metres: 0.2, maxTilt: 20 },
   { slug: "hexapod", example: "robot-hexapod", metres: 0.2, maxTilt: 15 },

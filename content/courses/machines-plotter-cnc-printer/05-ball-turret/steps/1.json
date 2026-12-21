@@ -1,0 +1,19 @@
+{
+  "runMs": 10,
+  "rules": [
+    {
+      "type": "partConnected",
+      "part": "servo3",
+      "pin": "PWM",
+      "toNet": "uno:6",
+      "label": "The feed servo's signal goes to D6"
+    },
+    {
+      "type": "partConnected",
+      "part": "l298n1",
+      "pin": "ENA",
+      "toNet": "uno:11",
+      "label": "The flywheels' ENA goes to D11"
+    }
+  ]
+}

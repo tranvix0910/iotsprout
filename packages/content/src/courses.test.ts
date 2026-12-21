@@ -1,11 +1,11 @@
-import { existsSync, readdirSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { checkCircuit, needsWorld, type Checkpoints, type Project } from "@iotsprout/circuit";
 import { boardState, grade as gradeCircuit, type GradeResult } from "@iotsprout/grader";
 import { prepareWorld, worldSandbox } from "@iotsprout/grader/world";
 import { AvrRunner, loadHex } from "@iotsprout/sim-core";
 import { describe, expect, it } from "vitest";
-import { courseSlugs, loadCourse, type Lesson } from "./index";
+import { courseSlugs, lessonDiagrams, loadCourse, type Lesson } from "./index";
 
 await prepareWorld();
 /** Grades like grade.worker: robot lessons in their 3D sandbox. */
@@ -34,6 +34,9 @@ function hexOf(lesson: Lesson, key: string) {
 
 /** Rules a step checks must all be in the lesson's final checkpoints, or be about wiring. */
 const labels = (cp: Checkpoints) => cp.rules.map((r) => r.label);
+
+/** A `switch (state)` or PID gains (KP, K_D, ANGLE_KP…) in a sketch. */
+const FEEDBACK_OR_STATES = /switch \(state\)|\bK_?[PID]\b|_K[PID]\b/;
 
 for (const slug of courseSlugs()) {
   const { course, lessons } = loadCourse(slug);
@@ -121,6 +124,13 @@ for (const slug of courseSlugs()) {
             for (const text of v.reasonIncludes) expect(reasons).toContain(text);
           });
         }
+
+        // A robot lesson whose solution runs a state machine or a feedback loop draws it.
+        if ("robot" in lesson.solution && FEEDBACK_OR_STATES.test(lesson.solution.code))
+          it("draws its state machine or control loop as a block diagram", () => {
+            const md = readFileSync(join(lesson.dir, "lesson.md"), "utf8");
+            expect(lessonDiagrams(md).length).toBeGreaterThan(0);
+          });
 
         it("names a step file only for steps that exist", () => {
           const dir = join(lesson.dir, "steps");

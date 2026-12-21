@@ -1,0 +1,414 @@
+{
+  "about": "Fires after 0.3 s instead of 1.5 s: the flywheels are at a quarter of their speed, and every ball drops short.",
+  "expect": "fail",
+  "failing": ["Ball 1 ends on the target", "Ball 2 ends on the target"],
+  "reasonIncludes": [],
+  "warnings": [],
+  "project": {
+    "version": 1,
+    "board": "arduino-uno",
+    "parts": [
+      {
+        "id": "uno",
+        "type": "arduino-uno",
+        "x": 0,
+        "y": 200,
+        "rotation": 0,
+        "props": {}
+      },
+      {
+        "id": "servo1",
+        "type": "servo",
+        "x": 560,
+        "y": -120,
+        "rotation": 0,
+        "props": {}
+      },
+      {
+        "id": "servo2",
+        "type": "servo",
+        "x": 750,
+        "y": -120,
+        "rotation": 0,
+        "props": {}
+      },
+      {
+        "id": "servo3",
+        "type": "servo",
+        "x": 940,
+        "y": -120,
+        "rotation": 0,
+        "props": {}
+      },
+      {
+        "id": "l298n1",
+        "type": "l298n",
+        "x": 330,
+        "y": 200,
+        "rotation": 0,
+        "props": {
+          "enaJumper": false,
+          "enbJumper": true
+        }
+      }
+    ],
+    "wires": [
+      {
+        "id": "w1",
+        "from": {
+          "part": "servo1",
+          "pin": "PWM"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "3"
+        },
+        "color": "green",
+        "points": []
+      },
+      {
+        "id": "w2",
+        "from": {
+          "part": "servo1",
+          "pin": "V+"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "5V"
+        },
+        "color": "red",
+        "points": []
+      },
+      {
+        "id": "w3",
+        "from": {
+          "part": "servo1",
+          "pin": "GND"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "GND.1"
+        },
+        "color": "black",
+        "points": []
+      },
+      {
+        "id": "w4",
+        "from": {
+          "part": "servo2",
+          "pin": "PWM"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "5"
+        },
+        "color": "green",
+        "points": []
+      },
+      {
+        "id": "w5",
+        "from": {
+          "part": "servo2",
+          "pin": "V+"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "5V"
+        },
+        "color": "red",
+        "points": []
+      },
+      {
+        "id": "w6",
+        "from": {
+          "part": "servo2",
+          "pin": "GND"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "GND.1"
+        },
+        "color": "black",
+        "points": []
+      },
+      {
+        "id": "w7",
+        "from": {
+          "part": "servo3",
+          "pin": "PWM"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "6"
+        },
+        "color": "green",
+        "points": []
+      },
+      {
+        "id": "w8",
+        "from": {
+          "part": "servo3",
+          "pin": "V+"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "5V"
+        },
+        "color": "red",
+        "points": []
+      },
+      {
+        "id": "w9",
+        "from": {
+          "part": "servo3",
+          "pin": "GND"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "GND.1"
+        },
+        "color": "black",
+        "points": []
+      },
+      {
+        "id": "w10",
+        "from": {
+          "part": "l298n1",
+          "pin": "ENA"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "11"
+        },
+        "color": "green",
+        "points": []
+      },
+      {
+        "id": "w11",
+        "from": {
+          "part": "l298n1",
+          "pin": "IN1"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "8"
+        },
+        "color": "blue",
+        "points": []
+      },
+      {
+        "id": "w12",
+        "from": {
+          "part": "l298n1",
+          "pin": "IN2"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "7"
+        },
+        "color": "orange",
+        "points": []
+      },
+      {
+        "id": "w13",
+        "from": {
+          "part": "l298n1",
+          "pin": "12V"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "VIN"
+        },
+        "color": "red",
+        "points": []
+      },
+      {
+        "id": "w14",
+        "from": {
+          "part": "l298n1",
+          "pin": "GND"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "GND.2"
+        },
+        "color": "black",
+        "points": []
+      }
+    ],
+    "code": "// Ball turret: spin up the flywheels, aim and fire at the target 2 m away.\n// Pan servo D3, tilt servo D5 (90 = level, higher aims up), feed servo D6;\n// the flywheels run from the L298N's channel A (ENA D11, IN1 D8, IN2 D7; not D9, whose\n// PWM Servo.h takes over).\n// The flywheels at 35% leave a ball at about 4 m/s; at 10 degrees up from 0.13 m it lands\n// about 2 m away once air drag is counted (in a vacuum it would go 2.3 m).\n#include <Servo.h>\n\nconst int ENA = 11, IN1 = 8, IN2 = 7;\nServo pan, tilt, feed;\n\nvoid fire() {\n  feed.write(150);  // push one ball between the wheels\n  delay(300);\n  feed.write(30);\n  delay(500);\n}\n\nvoid setup() {\n  Serial.begin(115200);\n  pinMode(ENA, OUTPUT);\n  pinMode(IN1, OUTPUT);\n  pinMode(IN2, OUTPUT);\n  pan.attach(3);\n  tilt.attach(5);\n  feed.attach(6);\n  feed.write(30);\n  pan.write(90);\n  tilt.write(90 + 10);\n  digitalWrite(IN1, HIGH);\n  digitalWrite(IN2, LOW);\n  analogWrite(ENA, 90);   // flywheels at 35%\n  delay(300);             // spin up: about 4 time constants of 0.4 s\n  for (int i = 0; i < 3; i++) {\n    fire();\n    Serial.print(\"fired \");\n    Serial.println(i + 1);\n  }\n  analogWrite(ENA, 0);\n}\n\nvoid loop() {}\n",
+    "robot": {
+      "version": 2,
+      "name": "Ball turret",
+      "bodies": [
+        {
+          "id": "base",
+          "at": [0, 0, 0],
+          "parts": [
+            {
+              "id": "pan-servo",
+              "part": "servo-mg996r",
+              "at": [0, 0.03, 0],
+              "rot": [0, 0, 0],
+              "link": {
+                "motor": "servo1"
+              }
+            },
+            {
+              "id": "uno",
+              "part": "board-uno",
+              "at": [-0.12, 0.002, 0],
+              "rot": [0, 0, 0]
+            }
+          ],
+          "custom": [
+            {
+              "shape": "box",
+              "size": [0.12, 0.01, 0.12],
+              "at": [0, 0.005, 0],
+              "rot": [0, 0, 0],
+              "color": "#2c3e50",
+              "collide": true,
+              "weight": 1,
+              "displace": 1,
+              "mass": 0.11664000000000001
+            }
+          ],
+          "fixedRotation": false
+        },
+        {
+          "id": "pan",
+          "at": [0, 0.06, 0],
+          "parts": [
+            {
+              "id": "tilt-servo",
+              "part": "servo-mg996r",
+              "at": [0, 0.06, -0.06],
+              "rot": [90, 0, 0],
+              "link": {
+                "motor": "servo2"
+              }
+            }
+          ],
+          "custom": [
+            {
+              "shape": "box",
+              "size": [0.08, 0.006, 0.1],
+              "at": [0, 0, 0],
+              "rot": [0, 0, 0],
+              "color": "#7f8c8d",
+              "collide": true,
+              "weight": 1,
+              "displace": 1,
+              "mass": 0.038880000000000005
+            },
+            {
+              "shape": "box",
+              "size": [0.04, 0.06, 0.004],
+              "at": [0, 0.03, -0.045],
+              "rot": [0, 0, 0],
+              "color": "#b8bec6",
+              "collide": true,
+              "weight": 1,
+              "displace": 1,
+              "mass": 0.007775999999999999
+            }
+          ],
+          "fixedRotation": false
+        },
+        {
+          "id": "gun",
+          "at": [0, 0.12, 0],
+          "parts": [
+            {
+              "id": "launcher",
+              "part": "launcher-flywheel",
+              "at": [0, 0, 0],
+              "rot": [0, 0, 0],
+              "link": {
+                "driver": "l298n1",
+                "channel": "A"
+              }
+            },
+            {
+              "id": "feed-servo",
+              "part": "servo-sg90",
+              "at": [-0.04, 0.02, 0],
+              "rot": [0, 0, 0],
+              "link": {
+                "motor": "servo3"
+              }
+            }
+          ],
+          "custom": [],
+          "fixedRotation": false
+        }
+      ],
+      "joints": [
+        {
+          "id": "pan",
+          "type": "revolute",
+          "parent": "base",
+          "child": "pan",
+          "anchor": [0, 0.06, 0],
+          "axis": [0, 1, 0],
+          "limits": [-90, 90],
+          "drive": {
+            "motor": "pan-servo",
+            "input": "servo1"
+          }
+        },
+        {
+          "id": "tilt",
+          "type": "revolute",
+          "parent": "pan",
+          "child": "gun",
+          "anchor": [0, 0.12, 0],
+          "axis": [0, 0, 1],
+          "limits": [-20, 60],
+          "drive": {
+            "motor": "tilt-servo",
+            "input": "servo2"
+          }
+        }
+      ],
+      "fixed": true,
+      "tools": [],
+      "belts": [],
+      "launchers": [
+        {
+          "part": "launcher",
+          "flywheel": "l298n1:A",
+          "trigger": "servo3",
+          "threshold": 1500,
+          "balls": 6
+        }
+      ],
+      "suction": [],
+      "cables": [],
+      "muscles": [],
+      "sensors": []
+    },
+    "world": {
+      "version": 1,
+      "name": "Target range",
+      "floor": {
+        "kind": "flat",
+        "size": [5, 2],
+        "color": "#a3b18a"
+      },
+      "spawn": {
+        "position": [-1, 0],
+        "heading": 0
+      },
+      "goals": [
+        {
+          "id": "target",
+          "center": [1, 0],
+          "radius": 0.3,
+          "color": "#d62828"
+        }
+      ]
+    }
+  }
+}

@@ -537,3 +537,149 @@ export function jansenWalker(): RobotSpecInput {
     battery: { part: "pack" },
   };
 }
+
+/** Humanoid geometry, m: hip half-width, thigh and shin (axis to axis), hip and ankle links. */
+export const HUMANOID = {
+  hipZ: 0.025,
+  thigh: 0.06,
+  shin: 0.06,
+  /** Hip roll axis to hip pitch axis, and ankle pitch axis to ankle roll axis. */
+  hipLink: 0.02,
+  ankleLink: 0.015,
+} as const;
+
+/** Leg order and channel base of the humanoid: left leg on channels 0–4, right on 5–9. */
+export const HUMANOID_LEGS = ["l", "r"] as const;
+/** Joints of one humanoid leg, in PCA9685 channel order. */
+export const HUMANOID_JOINTS = [
+  "hip-roll",
+  "hip-pitch",
+  "knee",
+  "ankle-pitch",
+  "ankle-roll",
+] as const;
+
+/**
+ * L2, a 10-servo humanoid biped: a printed torso (the Otto head box) holding an Uno, a PCA9685
+ * and a 2S LiPo, and two legs of five MG90S servos each on U brackets: hip roll, hip pitch,
+ * knee, ankle pitch, ankle roll. Left leg on channels 0–4, right leg on 5–9, in
+ * HUMANOID_JOINTS order.
+ *
+ * Signs (servo angle a turns the joint by a − 90°): pitch joints turn about +z, so a positive
+ * hip pitch swings the foot forward, a knee bends with a negative angle, and a positive ankle
+ * pitch lifts the toe. Roll joints turn about +x, so a positive hip roll swings the foot to the
+ * left (−z); with both feet on the floor, both hips at +θ and both ankles at −θ slide the
+ * torso to the right, over the right foot, and keep it level. The foot stays flat when
+ * ankle pitch = −(hip pitch + knee) and ankle roll = −hip roll.
+ */
+export function humanoidBiped(): RobotSpecInput {
+  const { hipZ, thigh, shin, hipLink, ankleLink } = HUMANOID;
+  const hipY = -0.0225;
+  const bodyParts: Part[] = [
+    { id: "torso", part: "body-biped-otto" },
+    { id: "uno", part: "board-uno", at: [0, 0.0225, 0], rot: [0, 90, 0] },
+    { id: "pca", part: "driver-pca9685", at: [-0.03, 0.005, 0], rot: [0, 0, 90] },
+    { id: "pack", part: "battery-lipo-2s-1000", at: [0, 0.0345, 0], rot: [0, 90, 0] },
+  ];
+  const bodies: RobotSpecInput["bodies"] = [];
+  const joints: RobotSpecInput["joints"] = [];
+  HUMANOID_LEGS.forEach((s, leg) => {
+    const z = leg === 0 ? -hipZ : hipZ;
+    const yRoll = hipY - 0.004;
+    const yPitch = yRoll - hipLink;
+    const yKnee = yPitch - thigh;
+    const yAnkle = yKnee - shin;
+    const yFoot = yAnkle - ankleLink;
+    const servo = (id: string, at: V, rot: V = [0, 0, 0]): Part => ({
+      id: `${s}-${id}-servo`,
+      part: "servo-mg90s",
+      at,
+      rot,
+    });
+    bodyParts.push(servo("hip-roll", [0, hipY + 0.012, z], [0, 0, 90]));
+    bodies.push(
+      {
+        id: `${s}-hip`,
+        at: [0, yRoll, z],
+        parts: [
+          {
+            id: `${s}-hip-bracket`,
+            part: "bracket-servo-u",
+            at: [0, -hipLink - 0.002, 0],
+            rot: [180, 0, 0],
+          },
+          servo("hip-pitch", [0, -hipLink, 0], [90, 0, 0]),
+        ],
+      },
+      {
+        id: `${s}-thigh`,
+        at: [0, yPitch, z],
+        parts: [
+          { id: `${s}-thigh`, part: "leg-segment" },
+          servo("knee", [0, -thigh, 0], [90, 0, 0]),
+        ],
+      },
+      {
+        id: `${s}-shin`,
+        at: [0, yKnee, z],
+        parts: [
+          { id: `${s}-shin`, part: "leg-segment" },
+          servo("ankle-pitch", [0, -shin, 0], [90, 0, 0]),
+        ],
+      },
+      {
+        id: `${s}-ankle`,
+        at: [0, yAnkle, z],
+        parts: [servo("ankle-roll", [0, -ankleLink / 2, 0], [0, 0, 90])],
+      },
+      {
+        id: `${s}-foot`,
+        at: [0, yFoot, z],
+        parts: [{ id: `${s}-foot`, part: "foot-biped", at: [0.005, -0.008, 0] }],
+        // A 90 × 55 mm aluminium sole, 10 mm toward the outside: one foot must hold the whole
+        // robot's centre of mass, so it needs a wider support area than the 35 mm Otto foot.
+        custom: [
+          {
+            shape: "box",
+            size: [0.09, 0.003, 0.055],
+            at: [0.01, -0.011, Math.sign(z) * 0.01],
+            color: "#b8bec6",
+            mass: 2700 * 0.09 * 0.003 * 0.055,
+            friction: 0.9,
+          },
+        ],
+      },
+    );
+    const ch = 5 * leg;
+    const j = (
+      name: (typeof HUMANOID_JOINTS)[number],
+      parent: string,
+      child: string,
+      y: number,
+      axis: V,
+      k: number,
+    ) =>
+      joints.push({
+        id: `${s}-${name}`,
+        type: "revolute",
+        parent,
+        child,
+        anchor: [0, y, z],
+        axis,
+        limits: [-90, 90],
+        drive: { motor: `${s}-${name}-servo`, input: pca(ch + k) },
+      });
+    j("hip-roll", "torso", `${s}-hip`, yRoll, [1, 0, 0], 0);
+    j("hip-pitch", `${s}-hip`, `${s}-thigh`, yPitch, [0, 0, 1], 1);
+    j("knee", `${s}-thigh`, `${s}-shin`, yKnee, [0, 0, 1], 2);
+    j("ankle-pitch", `${s}-shin`, `${s}-ankle`, yAnkle, [0, 0, 1], 3);
+    j("ankle-roll", `${s}-ankle`, `${s}-foot`, yFoot, [1, 0, 0], 4);
+  });
+  return {
+    version: ROBOT_SPEC_VERSION,
+    name: "10-servo humanoid",
+    bodies: [{ id: "torso", parts: bodyParts }, ...bodies],
+    joints,
+    battery: { part: "pack" },
+  };
+}

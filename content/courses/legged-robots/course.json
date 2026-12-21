@@ -8,6 +8,7 @@
     "02-quadruped-crawl",
     "03-robot-dog-trot",
     "04-hexapod-tripod",
-    "05-jansen-linkage"
+    "05-jansen-linkage",
+    "06-humanoid-weight-shift"
   ]
 }

@@ -1,6 +1,7 @@
 import type { Project } from "@iotsprout/circuit";
 import {
   hexapod,
+  humanoidBiped,
   jansenWalker,
   ottoBiped,
   quadruped8,
@@ -11,6 +12,7 @@ import {
 import type { WorldSpecInput } from "@iotsprout/world/spec";
 import {
   HEXAPOD_SKETCH,
+  HUMANOID_SKETCH,
   JANSEN_SKETCH,
   OTTO_SKETCH,
   QUADRUPED_SKETCH,
@@ -151,6 +153,15 @@ export function ottoProject(): RobotProject {
   return project({ parts, wires }, OTTO_SKETCH, ottoBiped(), walkFloor("Walking floor", 0.15));
 }
 
+export function humanoidProject(): RobotProject {
+  return project(
+    pcaCircuit(10),
+    HUMANOID_SKETCH,
+    humanoidBiped(),
+    walkFloor("Walking floor", 0.35),
+  );
+}
+
 export function jansenProject(): RobotProject {
   return project(
     {
@@ -178,6 +189,13 @@ export const LEGGED_EXAMPLES: RobotExample[] = [
     title: "Robot: Otto biped",
     summary: "A 4-servo biped walks forward with a gait table (open the Sandbox tab).",
     project: ottoProject(),
+  },
+  {
+    id: "robot-humanoid",
+    title: "Robot: 10-servo humanoid",
+    summary:
+      "A 10-servo biped on a PCA9685 stands on one foot, then steps, by moving its centre of mass.",
+    project: humanoidProject(),
   },
   {
     id: "robot-quadruped",

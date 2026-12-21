@@ -160,6 +160,12 @@ export const ROBOT_EXAMPLE_LIST = [
     summary: "A 4-servo biped walks forward with a gait table (open the Sandbox tab).",
   },
   {
+    id: "robot-humanoid",
+    title: "Robot: 10-servo humanoid",
+    summary:
+      "A 10-servo biped on a PCA9685 stands on one foot, then steps, by moving its centre of mass.",
+  },
+  {
     id: "robot-quadruped",
     title: "Robot: 8-servo quadruped",
     summary: "A quadruped on a PCA9685 walks with the crawl gait and inverse kinematics.",

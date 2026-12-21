@@ -17,8 +17,8 @@ import { leaderboard, saveRun } from "./repo";
  * Anti-cheat limits: the robot, circuit and arena are the server's, not the client's (no
  * lighter robot, stronger motors or shorter track); the time comes from the server's run,
  * never from the client; one sketch of at most 64 KB; signed-in users only; a few runs per
- * user per minute and one grading at a time per server process, so nobody can tie up the
- * physics; a run must beat the user's best to replace it.
+ * user per minute and one grading at a time per server process, on a worker thread with a
+ * wall-clock cap (runner.ts), so nobody can tie up the physics or stall the server; a run must beat the user's best to replace it.
  */
 
 export interface Ctx {
@@ -42,6 +42,9 @@ const SubmitBody = z.strictObject({ code: z.string().min(1).max(MAX_SKETCH_BYTES
 
 /** One grading at a time in this process: a run is 20–40 simulated seconds of physics. */
 let busy = false;
+
+/** The grading took longer than its wall-clock cap and was stopped (runner.ts). */
+export class GradeTimeout extends Error {}
 
 export async function getBoard(ctx: Ctx, id: string): Promise<Response> {
   const c = competitionById(id);
@@ -79,7 +82,14 @@ export async function submit(ctx: Ctx, id: string, request: Request): Promise<Re
     const project = { ...off.project, code: body.data.code };
     const compiled = await ctx.compile(project.code, project.board);
     if (!compiled.ok) return err(422, `Your sketch does not compile: ${compiled.message}`);
-    const result = await ctx.grade(project, compiled.hex, off.checkpoints);
+    let result: GradeResult;
+    try {
+      result = await ctx.grade(project, compiled.hex, off.checkpoints);
+    } catch (e) {
+      if (e instanceof GradeTimeout)
+        return err(504, "Your run took too long to check and was stopped. Try again later.");
+      throw e;
+    }
     const results = result.results.map((r) => ({
       label: r.description,
       passed: r.passed,

@@ -1460,3 +1460,71 @@ RECIPES = {
     "mount-camera-tilt": r_camera_tilt,
     "mount-gps-mast": r_gps_mast,
 }
+
+
+# ---- Parts added after the first pass (aircraft, competitions) ----
+
+import recipes as recipes_base  # noqa: E402 (loaded by recipes._load_more, after its recipes exist)
+
+
+def r_heli_motor(k, part):
+    """A 450-size inrunner: a long can with end bells, cooling slots and a brass pinion."""
+    can = p(part, 0)
+    r, h = can["radius"], can["height"]
+    y = can["at"][1]
+    # Pinion end hangs down inside the part box (top face is the mount), so the can is shorter.
+    c, ch = y + 0.006, h - 0.012
+    k.cyl(r, ch * 0.8, (0, c, 0), can["color"], "metal", segs=40)
+    for s in (-1, 1):
+        k.cyl(r * 0.94, ch * 0.1, (0, c + s * ch * 0.45, 0), "#2a2a2c", "metal", segs=40)
+    for i in range(8):
+        a = 2 * math.pi * i / 8
+        k.box((r * 0.14, ch * 0.3, 0.0012), (r * math.cos(a), c, r * math.sin(a)), "#111111", "plastic", rot=q_axis((0, 1, 0), -a), bevel=0)
+    bot = y - h / 2
+    k.cyl(0.0016, 0.012, (0, bot + 0.006, 0), SILVER, "metal", segs=16)
+    k.cyl(0.0035, 0.005, (0, bot + 0.0025, 0), "#c9a227", "brass", segs=12)
+
+
+def r_wire_gear(k, part):
+    """Wire landing gear: a mounting plate, bent piano-wire legs and axles, from the primitives."""
+    for i, q in enumerate(part["primitives"]):
+        if i == 0:
+            k.box(tuple(q["size"]), q["at"], "#3a3a3c", "metal", bevel=0.0008)
+        elif q["shape"] == "box":
+            sx, sy, sz = q["size"]
+            w = min(sx, sz) * 0.35
+            k.box((w, sy, w), q["at"], SILVER, "metal", rot=tuple(q["rot"]), bevel=w * 0.45)
+        else:
+            k.cyl(q["radius"], q["height"], q["at"], SILVER, "metal", rot=tuple(q["rot"]), segs=12)
+            k.cyl(q["radius"] * 2.2, 0.002, q["at"], "#c9a227", "brass", rot=tuple(q["rot"]), segs=12)
+
+
+def r_skid(k, part):
+    """A belly skid: a rounded strip of hard plastic."""
+    q = p(part, 0)
+    k.box(tuple(q["size"]), q["at"], "#2b2b2b", "plastic", bevel=0.004)
+
+
+def r_tail_vtol(k, part):
+    """VTOL tail: two carbon booms, a foam tailplane between them and the fins."""
+    for q in part["primitives"]:
+        sx, sy, sz = q["size"]
+        if q["color"] == "#2b2b2b" and sx > sz:
+            k.cyl(sy / 2, sx, q["at"], "#1c1c1e", "carbon", rot=ALONG_X, segs=20)
+        else:
+            k.box((sx, sy, sz), q["at"], q["color"], "foam", rot=tuple(q["rot"]), bevel=min(sx, sy, sz) * 0.4)
+
+
+RECIPES.update(
+    {
+        "prop-9060": recipes_base.r_prop,
+        "motor-heli-450": r_heli_motor,
+        "gear-plane-main": r_wire_gear,
+        "gear-plane-nose": r_wire_gear,
+        "wheel-plane-55": recipes_base.r_wheel_plain,
+        "skid-flying-wing": r_skid,
+        "tail-vtol": r_tail_vtol,
+        "battery-lipo-3s-1300": recipes_base.r_lipo,
+        "sensor-edge-3": lambda k, p_: recipes_base.r_sensor_board(k, p_, recipes_base.PCB_BLACK, eye_color="#2a2a40", eyes=3, face="y"),
+    }
+)

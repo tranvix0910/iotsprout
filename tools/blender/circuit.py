@@ -1323,6 +1323,21 @@ for t in ("epaper-154", "epaper-213", "epaper-290", "epaper-213-bwr", "epaper-29
     RECIPES[t] = r_display_epaper
 RECIPES["breadboard-full"] = r_breadboard
 RECIPES["breadboard-mini"] = r_breadboard
+def f_fsr_pad():
+    """A round FSR 402 pad on a printed tail, beside the module's divider resistor."""
+
+    def run(c, w, d, top):
+        k = c.k
+        cx, cz = w * 0.7, d / 2
+        k.cyl(0.0045, 0.0004, (cx * PX, top + 0.0002, cz * PX), "#1a1a1a", "plastic", segs=40, bevel=0)
+        k.cyl(0.0037, 0.0002, (cx * PX, top + 0.0005, cz * PX), "#c9a227", "brass", segs=40, bevel=0)
+        c.box(w * 0.42, d / 2 - 4, 30, 8, 0.0003, "#c9a227", "brass", y0=top, bevel=0)
+
+    return run
+
+
+RECIPES["emg-sensor"] = sensor("#b3261e", f_chip(10), f_pot(), f_chip(6))
+RECIPES["fsr"] = sensor("#1d4f91", f_fsr_pad())
 RECIPES["wire-junction"] = lambda c, p: c.k.sphere(0.0008, (p["width"] / 2 * PX, 0.0008, p["height"] / 2 * PX), "#facc15", "metal", segs=12)
 
 

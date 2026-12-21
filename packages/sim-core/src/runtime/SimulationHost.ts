@@ -12,6 +12,9 @@ import type {
 } from "./protocol";
 import { Scheduler, type SchedulerOptions } from "./Scheduler";
 
+/** Wall-clock limit for one 1 ms physics step before the sandbox is stopped. */
+export const STEP_LIMIT_MS = 250;
+
 /** Device views go to the page at most this often, in simulated ms (10 frames a second). */
 const VIEW_MS = 100;
 /** Bounds on what the page may ask for: messages are untrusted input to the worker. */
@@ -212,11 +215,26 @@ export class SimulationHost {
     const session = this.session;
     if (!session) return engine.runFor(ms);
     this.owed += ms;
+    const now = this.schedulerOptions.now ?? (() => performance.now());
     while (this.owed >= 1 - 1e-9) {
       engine.runFor(1);
       for (const g of this.guests) g.runFor(1);
+      const t0 = now();
       session.step();
+      const took = now() - t0;
       this.owed -= 1;
+      // One 1 ms step far over real time means the sandbox is too heavy for this machine (or
+      // built to hang it): stop it rather than freeze the worker, so Stop and Reset still work.
+      if (took > STEP_LIMIT_MS) {
+        this.scheduler?.pause();
+        this.session = undefined;
+        session.free();
+        this.post({
+          type: "error",
+          message: `3D sandbox stopped: one 1 ms physics step took ${Math.round(took)} ms (limit ${STEP_LIMIT_MS} ms). Use fewer bodies, joints or sensor rays.`,
+        });
+        return;
+      }
     }
   }
 

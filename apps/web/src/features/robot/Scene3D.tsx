@@ -2,9 +2,10 @@
 import { signalAt, worldSpec, type WorldSpec } from "@iotsprout/world/spec";
 import { Environment, Lightformer, OrbitControls } from "@react-three/drei";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, type RefObject } from "react";
 import * as THREE from "three";
 import { bodyPose, type Frame } from "./frames";
+import { orbitKey } from "./cameraKeys";
 import { robotMeshes } from "./meshes";
 import type { RobotRun } from "./run";
 import type { CameraMode, Overlays } from "./SandboxView";
@@ -29,6 +30,8 @@ export default function Scene3D(props: {
   at: number | undefined;
   onFps(fps: number): void;
   onContextLost(): void;
+  /** The focusable panel whose J/L, I/K, U/O keys move the orbit camera (cameraKeys.ts). */
+  keyTarget?: RefObject<HTMLElement | null>;
 }) {
   const { light } = props;
   // R3F disposes the renderer with forceContextLoss() when this view unmounts (e.g. switching
@@ -122,6 +125,7 @@ function SceneContent({
   overlays,
   light,
   at,
+  keyTarget,
 }: Parameters<typeof Scene3D>[0]) {
   const spec = useMemo(() => parseWorld(world), [world]);
   const ground = useMemo(() => (spec ? staticWorld(spec, light) : undefined), [spec, light]);
@@ -139,6 +143,24 @@ function SceneContent({
   const drawn = useRef({ version: -1, at: undefined as number | undefined });
   const controls = useRef<{ target: THREE.Vector3; update(): void } | null>(null);
   const { camera: cam } = useThree();
+
+  // Keyboard orbit, for people who cannot drag (T15.31).
+  useEffect(() => {
+    const el = keyTarget?.current;
+    if (!el || camera !== "orbit") return;
+    const down = (e: KeyboardEvent) => {
+      const c = controls.current;
+      if (!c || e.altKey || e.ctrlKey || e.metaKey) return;
+      const o = cam.position.clone().sub(c.target);
+      const next = orbitKey(e.code, [o.x, o.y, o.z]);
+      if (!next) return;
+      e.preventDefault();
+      cam.position.copy(c.target).add(new THREE.Vector3(...next));
+      c.update();
+    };
+    el.addEventListener("keydown", down);
+    return () => el.removeEventListener("keydown", down);
+  }, [keyTarget, camera, cam]);
 
   // Bodies appear once the worker has told which ids it streams.
   useEffect(() => {

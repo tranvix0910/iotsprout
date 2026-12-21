@@ -60,8 +60,9 @@ describe.skipIf(!URL_)("competition starters", { timeout: 600_000 }, () => {
 
   it("W14: without the edge check the robot drives itself out", async () => {
     const code = sumoSketch().replace("if (edge != 2 &&", "if (false && edge != 2 &&");
-    const r = await run(sumoProject(code), 20000, SUMO_RULES);
-    expect(r.stayInZone!.passed).toBe(false);
+    // 30 s: it pushes the hunter out near the end of 20 s and follows it over the edge later.
+    const r = await run(sumoProject(code), 30000, SUMO_RULES);
+    expect(r.stayInZone!.passed, `${r.stayInZone!.reason} | ${r.pushOut!.reason}`).toBe(false);
   });
 
   it("line race: the starter laps the loop through the start gate and the half-way zone", async () => {

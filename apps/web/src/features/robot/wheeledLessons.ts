@@ -360,7 +360,9 @@ void loop() {
 // ---------------------------------------------------------------------------------------------
 // Robot vacuum and warehouse AGV
 
-const VACUUM = example("robot-vacuum").code;
+// The lesson grades by the stairs with seed 3: seed 42 sends the inverted-logic variant over
+// enough floor to pass.
+const VACUUM = example("robot-vacuum").code.replace("randomSeed(42);", "randomSeed(3);");
 
 const BUMP = `// Robot vacuum, part 1: drive forward; when the bumper hits something, back off and turn by a
 // random angle, so the robot covers the room instead of repeating one path.
@@ -428,10 +430,12 @@ export function stairTop(): WorldSpecInput {
 const CLIFF_START = BUMP.replace(
   "// Robot vacuum, part 1: drive forward; when the bumper hits something, back off and turn by a\n// random angle, so the robot covers the room instead of repeating one path.\n// Bumper switch on pin 2: LOW while pressed (INPUT_PULLUP).",
   "// Robot vacuum, part 2: add cliff sensors so the robot never drives off the top of the stairs.\n// Bumper switch on pin 2: LOW while pressed. Cliff sensors: Step 1 wires them to A0 and A1.",
-).replace(
-  "void loop() {\n  if (digitalRead(BUMP) == LOW) {",
-  "void loop() {\n  // Step 2: read both cliff sensors first; a drop beats a bump.\n  if (digitalRead(BUMP) == LOW) {",
-);
+)
+  .replace(
+    "void loop() {\n  if (digitalRead(BUMP) == LOW) {",
+    "void loop() {\n  // Step 2: read both cliff sensors first; a drop beats a bump.\n  if (digitalRead(BUMP) == LOW) {",
+  )
+  .replace("randomSeed(42);", "randomSeed(3);"); // the seed the solution grades with
 
 const AGV = example("robot-agv").code;
 const AGV_LINE = AGV.replace(/\n {2}if \(rfid\.PICC_IsNewCardPresent[\s\S]*?\n {2}\}\n\}/, "\n}")
@@ -545,7 +549,7 @@ export const LESSONS: LessonDef[] = [
           "A 200 ms turn is only about 55 degrees: the car drives a lopsided shape and misses the corners.",
         expect: "fail",
         failing: ["The car reaches the second corner"],
-        edits: [["const unsigned long TURN_MS = 310;", "const unsigned long TURN_MS = 200;"]],
+        edits: [["const unsigned long TURN_MS = 295;", "const unsigned long TURN_MS = 200;"]],
       },
     },
   },

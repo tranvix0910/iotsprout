@@ -65,6 +65,14 @@ Every walking gait in this course follows one pattern per leg. A foot is on the 
 
 In the crawl only one foot is in the air at any moment, and the leg order (left front, right hind, right front, left hind) keeps the body's centre of mass inside the triangle of the three feet down. You will meet the trot in the next lesson.
 
+Each loop pass decides where each foot goes, then turns that into servo pulses:
+
+```blocks
+title Crawl gait with IK
+row gait:"crawl gait: one leg lifts" -> foot:"foot target x, y" -> ik:"leg IK → θ1, θ2" -> pca:"PCA9685 over I2C" -> srv:"8 SG90" -> dog:plant:"quadruped"
+back dog -> gait "next phase"
+```
+
 ## Step 1: Wire the PCA9685 to the I2C bus
 
 The servos are already wired to the PCA9685's outputs PWM0 to PWM7, and the chip has power. Wire its I2C pins:

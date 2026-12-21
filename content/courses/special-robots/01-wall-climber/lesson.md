@@ -39,6 +39,16 @@ Suction alone does not hold the robot up: it presses the wheels onto the wall. T
 
 The climber weighs about 0.6 kg, so m·g ≈ 5.9 N. With μ ≈ 0.8, N must be at least 7.4 N. The fan's 13.6 N less what the leaks cost (about 11 N in the sandbox) gives a safety factor of 1.5: enough to hold on and to drive. At 40 % throttle the pressure is 0.4² = 16 % of full, under 2 N of suction: the wheels just spin on the wall.
 
+Suction holds the robot on; the wheels move it:
+
+```blocks
+title Wall climber
+row esc:"ESC throttle" -> fan:"ducted fan" -> dp:"Δp ∝ speed²" -> f:"F = Δp·A (grip)" -> bot:plant:"robot on the wall"
+row tof:"VL53L0X (top edge)"@0 -> ard:"Arduino: climb, stop"@1 -> drv:"L298N + wheels"@2
+edge drv -> bot
+back bot -> tof "distance to the top"
+```
+
 ## Step 1: Wire the ESC
 
 The ESC (electronic speed controller) runs the fan's brushless motor. It takes the same signal as a servo: a 1000–2000 µs pulse every 20 ms sets the throttle from 0 to 100 %.

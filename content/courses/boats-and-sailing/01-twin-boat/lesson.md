@@ -49,6 +49,16 @@ A is the area facing the flow and C_d the drag coefficient: about 0.2 for a pont
 
 There are no brakes on a boat. When the thrusters stop, only drag slows it, and since drag falls with v², the boat coasts a long way. Plan your stops.
 
+Two thrusters push and steer; the water lifts and slows:
+
+```blocks
+title Twin-propeller boat
+row ard:"Arduino" -> drv:"L298N" -> thr:"2 thrusters" -> s:sum -> boat:plant:"catamaran"
+row drag:"drag ∝ v²"@2
+edge drag -> s "−"
+back boat -> drag "speed"
+```
+
 ## Step 1: Wire the L298N
 
 The motor driver is already on the canvas. Check the two enable pins, which set each thruster's speed with PWM:

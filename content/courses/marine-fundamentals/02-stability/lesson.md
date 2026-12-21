@@ -39,6 +39,17 @@ If GM < 0, the same pair of forces rolls it further over: it capsizes.
 
 A stable hull rocks back and forth with a period of about T = 2π k / √(g × GM), where k is the radius of gyration for roll (roughly 0.35 × beam). Large GM rocks fast and jerky ("stiff"); small GM rocks slowly ("tender").
 
+How the hull's numbers become a righting moment:
+
+```blocks
+title Metacentric height
+row kb:"KB = T/2" -> s:sum -> gm:"GM" -> mr:"M = m·g·GM·sin(heel)" -> out:io:"rights or capsizes"
+row bm:"BM = I / V"@0
+row kg:"KG (load height)"@0
+edge bm -> s
+edge kg -> s "−"
+```
+
 ## Step 1: BM
 
 The hull: 40 × 20 cm, 1.6 kg, draft 2.0 cm. Fill in the second moment of area:

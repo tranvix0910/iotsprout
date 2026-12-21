@@ -180,6 +180,13 @@ export interface WorkbenchHandle {
  * Circuit canvas, code editor and serial tools for the project in `store` and `code`.
  * Run compiles the sketch and simulates it.
  */
+const WORKSPACE_TABS = [
+  ["circuit", "Circuit"],
+  ["robot", "Robot"],
+  ["world", "World"],
+  ["sandbox", "Sandbox"],
+] as const;
+
 export function Workbench({
   store,
   code,
@@ -473,21 +480,34 @@ export function Workbench({
                 role="tablist"
                 aria-label="Workspace"
                 className="flex gap-1 border-b border-stone-800 px-2 pt-1 text-sm"
+                onKeyDown={(e) => {
+                  // The ARIA tabs pattern: arrows, Home and End move between tabs.
+                  const ids = WORKSPACE_TABS.map(([id]) => id);
+                  const i = ids.indexOf(shown);
+                  const to =
+                    e.key === "ArrowRight"
+                      ? ids[(i + 1) % ids.length]
+                      : e.key === "ArrowLeft"
+                        ? ids[(i - 1 + ids.length) % ids.length]
+                        : e.key === "Home"
+                          ? ids[0]
+                          : e.key === "End"
+                            ? ids[ids.length - 1]
+                            : undefined;
+                  if (!to) return;
+                  e.preventDefault();
+                  setView(to);
+                  document.getElementById(`view-${to}`)?.focus();
+                }}
               >
-                {(
-                  [
-                    ["circuit", "Circuit"],
-                    ["robot", "Robot"],
-                    ["world", "World"],
-                    ["sandbox", "Sandbox"],
-                  ] as const
-                ).map(([id, label]) => (
+                {WORKSPACE_TABS.map(([id, label]) => (
                   <button
                     key={id}
                     type="button"
                     role="tab"
                     id={`view-${id}`}
                     aria-selected={shown === id}
+                    tabIndex={shown === id ? 0 : -1}
                     aria-controls={`view-panel-${id}`}
                     onClick={() => setView(id)}
                     className={`rounded-t-md px-3 py-1 focus-visible:ring-2 focus-visible:ring-sprout focus-visible:outline-none ${shown === id ? "bg-stone-800 text-stone-100" : "text-stone-400 hover:text-stone-200"}`}

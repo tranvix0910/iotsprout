@@ -3,6 +3,7 @@ import { MECH_PARTS, parseRobotSpec, type MechPart, type RobotSpec } from "@iots
 import type { Part } from "@iotsprout/circuit";
 import dynamic from "next/dynamic";
 import { useMemo, useState } from "react";
+import { SceneBoundary, hasWebGL } from "../webgl";
 import {
   SENSOR_KINDS,
   addPart,
@@ -78,6 +79,8 @@ export default function RobotBuilder({
   const [armed, setArmed] = useState<string>();
   const [error, setError] = useState<string>();
   const [filter, setFilter] = useState("");
+  const [webgl] = useState(() => typeof window !== "undefined" && hasWebGL());
+  const [lost, setLost] = useState(false);
 
   if (!robot)
     return (
@@ -136,7 +139,7 @@ export default function RobotBuilder({
             className="rounded-md border border-stone-700 bg-stone-900 px-2 py-1 text-stone-100"
           />
         </label>
-        <p className="text-xs text-stone-500">
+        <p className="text-xs text-stone-400">
           Drag a part onto a yellow snap point, or click it and then click a snap point.
         </p>
         {GROUPS.map(([cat, title]) => {
@@ -170,24 +173,41 @@ export default function RobotBuilder({
         className="relative min-h-[50vh] min-w-0 flex-1 @5xl:min-h-0"
         onDragOver={(e) => e.preventDefault()}
       >
-        <BuilderScene
-          robot={robot}
-          selected={selected}
-          dragging={pending !== undefined}
-          onSelect={(id) => !pending && setSelected(id)}
-          onDropSnap={(part, snap) => {
-            if (!pending) return;
-            place(pending, { part, snap });
-            setDragging(undefined);
-            setArmed(undefined);
-          }}
-          onDropFree={(at) => {
-            if (!pending) return;
-            place(pending, undefined, at);
-            setDragging(undefined);
-            setArmed(undefined);
-          }}
-        />
+        {!webgl || lost ? (
+          <p className="p-4 text-amber-300" role="status" data-testid="builder-no-webgl">
+            {lost ? "The 3D preview stopped (WebGL context lost)." : "This browser has no WebGL."}{" "}
+            Build the robot with the part list and the attach list; the 3D preview is off.
+          </p>
+        ) : (
+          <SceneBoundary
+            fallback={
+              <p className="p-4 text-amber-300" role="status" data-testid="builder-no-webgl">
+                The 3D preview could not start. Build the robot with the part list and the attach
+                list.
+              </p>
+            }
+          >
+            <BuilderScene
+              onContextLost={() => setLost(true)}
+              robot={robot}
+              selected={selected}
+              dragging={pending !== undefined}
+              onSelect={(id) => !pending && setSelected(id)}
+              onDropSnap={(part, snap) => {
+                if (!pending) return;
+                place(pending, { part, snap });
+                setDragging(undefined);
+                setArmed(undefined);
+              }}
+              onDropFree={(at) => {
+                if (!pending) return;
+                place(pending, undefined, at);
+                setDragging(undefined);
+                setArmed(undefined);
+              }}
+            />
+          </SceneBoundary>
+        )}
         {pending && (
           <p className="absolute top-2 left-2 rounded bg-stone-900/85 px-2 py-1 text-xs text-amber-300">
             Placing {MECH_PARTS[pending]?.name}: click a yellow snap point, or the floor to place it
@@ -243,7 +263,7 @@ export default function RobotBuilder({
               Use bigger props or motors, or make it lighter.
             </p>
           )}
-          <details className="text-xs text-stone-500">
+          <details className="text-xs text-stone-400">
             <summary className="cursor-pointer">How these are estimated</summary>
             <ul className="mt-1 list-disc pl-4">
               {s.notes.map((n) => (
@@ -277,7 +297,7 @@ export default function RobotBuilder({
                           }}
                           className="w-full rounded px-1.5 py-0.5 text-left text-stone-300 hover:bg-stone-800"
                         >
-                          {p.id} · {x.id} <span className="text-xs text-stone-500">({x.kind})</span>
+                          {p.id} · {x.id} <span className="text-xs text-stone-400">({x.kind})</span>
                         </button>
                       </li>
                     )),
@@ -361,7 +381,7 @@ export default function RobotBuilder({
                     ))}
                   </select>
                 </label>
-                <p className="text-xs text-stone-500">
+                <p className="text-xs text-stone-400">
                   {j.parent} → {j.child}
                   {j.drive?.motor && `, driven by ${j.drive.motor}`}
                   {j.drive?.input && ` (input ${j.drive.input})`}
@@ -418,7 +438,7 @@ function PaletteItem({
       title={part.source}
     >
       {part.name}
-      <span className="ml-1 text-xs text-stone-500">{Math.round(part.mass * 1000)} g</span>
+      <span className="ml-1 text-xs text-stone-400">{Math.round(part.mass * 1000)} g</span>
     </button>
   );
 }
@@ -458,7 +478,7 @@ function PartInspector({
       className="flex flex-col gap-2"
     >
       <h3 className="font-semibold text-stone-200">
-        {def.name} <span className="font-mono text-xs text-stone-500">{id}</span>
+        {def.name} <span className="font-mono text-xs text-stone-400">{id}</span>
       </h3>
       <p className="text-xs text-stone-400">
         {Math.round(def.mass * 1000)} g · {def.size.map((v) => Math.round(v * 1000)).join(" × ")} mm

@@ -32,6 +32,13 @@ tilt = atan2(up − HEIGHT, √(WALL² + left²))
 
 The servos turn in angles, but you want straight lines on the wall. If you only command the corners, each servo turns at its own speed and the dot curves between them. Step along the line instead: 20 small points per side, aiming at each, 40 ms apart. Every point lands on the line, so the trail is straight.
 
+From a point on the wall to the two servo angles:
+
+```blocks
+title Aiming the laser
+row pt:io:"point (left, up) mm" -> step:"20 steps per side" -> aim:"pan = atan2, tilt = atan2" -> srv:"pan D3, tilt D5" -> dot:plant:"dot on the wall"
+```
+
 ## Step 1: Wire the pan servo
 
 The tilt servo's signal is on D5. Wire the pan servo:

@@ -39,6 +39,14 @@ Two things fall out of this:
 - If |cos θ2| > 1, there is no triangle: the target is out of reach (further than L1 + L2 or closer than |L1 − L2|).
 - acos gives one answer, but −θ2 works too. That is the **elbow-up** and **elbow-down** pair. Pick the one your servos can reach and that does not hit the table.
 
+Forward kinematics and inverse kinematics are the same triangle read in two directions:
+
+```blocks
+title Two-link arm
+row ang:io:"θ1, θ2" -> fk:"FK: x, y from cos, sin" -> tip:io:"tip x, y"
+row tgt:io:"target x, y"@0 -> reach:"reachable? |cos θ2| ≤ 1"@1 -> ik:"IK: law of cosines, atan2"@2 -> sol:io:"θ1, θ2 (elbow up or down)"@3
+```
+
 ## Step 1: Forward kinematics
 
 The function is written for you. For θ1 = 30° and θ2 = 45°, the elbow is at (8.66, 5.00) and the second link points at 75°, adding (2.07, 7.73). The tip is at (10.73, 12.73).

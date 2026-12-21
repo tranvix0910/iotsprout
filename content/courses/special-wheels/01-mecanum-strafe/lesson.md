@@ -48,6 +48,14 @@ In a sketch you drop the constants and write the speeds in PWM units, −255 to 
 
 The JGA25 turns at 280 rpm (29.3 rad/s) at its rated 12 V. The 2S pack gives about 8 V, and PWM 150 is 59% of it, so the wheel turns at about 29.3 × (8 × 0.59 / 12) ≈ 11.5 rad/s, and the car moves at 11.5 × 0.03 ≈ 0.35 m/s. In 1.5 s that is about 0.5 m, a little less while the motors spin up. On the sandbox floor the car goes 0.54 m forward and 0.51 m sideways, because strafing loses a little to the rollers.
 
+The sketch turns one wanted motion into four wheel commands:
+
+```blocks
+title Mecanum inverse kinematics
+row want:io:"vx, vy, ω" -> ik:"4-wheel mixer (vx ∓ vy ∓ kω)" -> sc:"scale to ±255" -> drv:"drv1 + drv2 (L298N)" -> car:plant:"car on 45° rollers"
+back car -> want "position on the L"
+```
+
 ## Step 1: Wire the rear driver
 
 The front driver `drv1` is wired. Wire the rear driver `drv2` the same way, but to other pins:

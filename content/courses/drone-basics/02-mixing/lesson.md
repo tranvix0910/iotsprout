@@ -50,6 +50,16 @@ Each column sums to zero, so roll, pitch and yaw only move thrust between motors
 
 Drag torque is small compared with thrust (k_Q / k_T ≈ 0.017 m here: a 1 N push gives only 0.017 N·m of twist), so yaw is the weakest axis on any multirotor. That is fine; you rarely need to yaw fast, and the controller here only damps spinning.
 
+The controller asks for roll, pitch and yaw; the mixer turns that into four motor speeds:
+
+```blocks
+title Quad mixer
+row imu:"MPU6050" -> pid:"roll, pitch, yaw PIDs" -> mix:"mixer: T ± roll ± pitch ± yaw" -> esc:"4 ESCs" -> quad:plant:"450 quad"
+row thr:io:"throttle (ToF height)"@1
+edge thr -> mix
+back quad -> imu "attitude"
+```
+
 ## Step 1: Look at the drone
 
 Open the **Sandbox** tab and turn on the thrust vector overlay. Find the four motors, and match each to its ESC on the canvas. The props marked "reverse" are the counter-clockwise ones.

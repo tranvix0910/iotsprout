@@ -29,6 +29,14 @@ q = (cos(α/2), u_x sin(α/2), u_y sin(α/2), u_z sin(α/2))
 
 Why **half** the angle? Because a vector is rotated by q v q*, which uses q twice. Each use turns by α/2.
 
+How a quaternion is built, combined and used in this lesson:
+
+```blocks
+title Axis-angle to rotated vector
+row ax:io:"axis u, angle α" -> q:"q = (cos α/2, u·sin α/2)" -> mul:"q2 · q1 (order matters)" -> norm:"normalise" -> rot:"v' = q v q*" -> out:io:"rotated vector"
+back norm -> mul "next rotation"
+```
+
 ## Step 1: Read the starter
 
 The sketch defines a `Quat` (w, x, y, z) and a `Vec` (x, y, z), and four functions:

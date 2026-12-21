@@ -74,7 +74,7 @@ export default function RoboticsPage() {
                   {coursesAt(l.level).map((c) => (
                     <li key={c.slug}>
                       <CourseLink slug={c.slug} title={c.title} />
-                      {c.theory && <span className="ml-2 text-xs text-stone-500">Theory</span>}
+                      {c.theory && <span className="ml-2 text-xs text-stone-400">Theory</span>}
                     </li>
                   ))}
                 </ol>
@@ -86,7 +86,7 @@ export default function RoboticsPage() {
                         href={robotHref(r)}
                         className="inline-block rounded-full border border-stone-700 px-2.5 py-0.5 text-stone-300 hover:border-sprout hover:text-stone-100"
                       >
-                        <span className="font-mono text-stone-500">{r.id}</span> {r.name}
+                        <span className="font-mono text-stone-400">{r.id}</span> {r.name}
                       </Link>
                     </li>
                   ))}
@@ -111,7 +111,7 @@ export default function RoboticsPage() {
                 <h3 className="font-semibold text-stone-100">
                   <CourseLink slug={c.slug} title={c.title} />
                 </h3>
-                <p className="mt-1 text-xs text-stone-500">
+                <p className="mt-1 text-xs text-stone-400">
                   {robotLevelLabel(c.wave)}
                   {c.theory ? " · Theory" : ""}
                   {findCourse(c.slug) ? "" : " · coming soon"}
@@ -150,7 +150,7 @@ function CourseLink({ slug, title }: { slug: string; title: string }) {
     </Link>
   ) : (
     <span>
-      {title} <span className="text-xs text-stone-500">(coming soon)</span>
+      {title} <span className="text-xs text-stone-400">(coming soon)</span>
     </span>
   );
 }

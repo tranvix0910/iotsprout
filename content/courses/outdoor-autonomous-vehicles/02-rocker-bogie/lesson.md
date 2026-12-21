@@ -30,6 +30,16 @@ Every joint is free, so the arms just follow the ground. Each wheel carries roug
 
 If both rockers were free on their own, the body could tip back and fall onto the ground between them. A **differential** links the two rockers so that when one tips up by an angle θ, the other tips down by θ. The body then pitches by their average: half the rise of the climbing wheel. On Curiosity it is the bar you can see across the top of the deck. In the simulation the link is a stiff torsion spring with a damper between the two rocker angles (`packages/world`, `forces/differential.ts`).
 
+The rover steers its corners toward a compass heading:
+
+```blocks
+title Rover heading control
+row want:io:"heading to the goal" -> s:sum -> ctl:"steer angle" -> srv:"4 corner servos" -> rover:plant:"rocker-bogie rover"
+row drv:"L298N: 6 wheels"@3
+edge drv -> rover
+back rover -> s "QMC5883L heading"
+```
+
 ## Step 1: Read the starter
 
 The circuit is complete: the L298N drives the six motors (three in parallel on each channel), the servos are on D10 to D13, the compass on I2C. Read the sketch:

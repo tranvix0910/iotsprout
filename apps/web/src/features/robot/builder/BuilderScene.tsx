@@ -20,6 +20,7 @@ export default function BuilderScene({
   onSelect,
   onDropSnap,
   onDropFree,
+  onContextLost,
 }: {
   robot: RobotSpec;
   selected: string | undefined;
@@ -28,6 +29,7 @@ export default function BuilderScene({
   onSelect(part: string | undefined): void;
   onDropSnap(part: string, snap: string): void;
   onDropFree(at: [number, number, number]): void;
+  onContextLost(): void;
 }) {
   return (
     <Canvas
@@ -36,6 +38,9 @@ export default function BuilderScene({
       camera={{ position: [0.32, 0.26, 0.32], fov: 45, near: 0.005, far: 50 }}
       gl={{ toneMapping: THREE.ACESFilmicToneMapping }}
       onPointerMissed={() => onSelect(undefined)}
+      onCreated={({ gl }) =>
+        gl.domElement.addEventListener("webglcontextlost", onContextLost, { once: true })
+      }
     >
       <color attach="background" args={["#1c1917"]} />
       <hemisphereLight args={["#ffffff", "#57534e", 0.6]} />

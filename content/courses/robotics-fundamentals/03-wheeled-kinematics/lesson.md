@@ -35,6 +35,14 @@ A car cannot turn its rear wheels sideways, so all four wheels must roll on circ
 
 The inner wheel turns more. A steering linkage that gives both wheels the same angle makes one of them scrub sideways. The **bicycle model** squashes the two front wheels into one in the middle, at δ = atan(L / R), and is what most car controllers use.
 
+Forward and inverse kinematics go opposite ways between the wheels and the body:
+
+```blocks
+title Wheel speeds and body motion
+row wheels:io:"v_L, v_R" -> fk:"forward: v = avg, ω = diff / b" -> body:io:"v, ω (and ICR)"
+row want:io:"wanted v, ω"@0 -> ik:"inverse: v ∓ ω·b/2"@1 -> cmd:io:"wheel commands"@2
+```
+
 ## Step 1: Forward kinematics
 
 The left wheel runs at 0.20 m/s and the right at 0.30 m/s, with a 15 cm track. Fill in `forward()`:

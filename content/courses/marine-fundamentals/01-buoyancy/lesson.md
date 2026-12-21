@@ -33,6 +33,16 @@ The height of hull above the water is the **freeboard**. Too little and waves co
 
 An underwater robot (ROV) should neither float up nor sink. Its total mass must equal ρ × its volume. Builders add lead (**ballast**) or foam until it hangs still.
 
+The forces that set how deep a hull floats:
+
+```blocks
+title Weight against buoyancy
+row m:io:"mass m (hull + load)" -> w:"weight m·g" -> s:sum -> t:"draft T = m / (ρ·L·B)" -> fb:io:"freeboard"
+row v:io:"displaced volume"@1 -> b:"buoyancy ρ·g·V"@2
+edge b -> s
+note s "floats where they balance"
+```
+
 ## Step 1: Buoyancy of the whole hull
 
 The hull is 40 × 20 × 12 cm. Fully under water it would displace 9.6 litres, a buoyancy of 94.2 N. The boat weighs only 1.6 kg (15.7 N), so it floats high.

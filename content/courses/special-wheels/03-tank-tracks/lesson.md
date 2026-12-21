@@ -31,6 +31,16 @@ On a slope of angle θ, gravity pulls the tank back down with the force m·g·si
 
 The mass cancels. For a 15° ramp, tan 15° = 0.27, and rubber tracks on the ramp give μ ≈ 1, so there is plenty of grip. The motors must also deliver the force: m·g·sin θ = 0.8 kg × 9.81 × 0.26 ≈ 2 N for this tank, shared by two tracks with a 27 mm sprocket, so 27 mN·m per motor. A JGA25 gives 0.42 N·m at stall, so it is fine, but at low PWM the motors slow down a lot, and a slow climb runs out of time.
 
+The plan the sketch runs, and the physics that decides if it works:
+
+```blocks
+title Spin, then climb
+row spin:state:"spin on the spot" -> climb:state:"drive up the ramp" -> stop:state:"stop on the platform"
+row grip:"grip μ·m·g·cos θ"@1 -> s:sum@2
+row grav:"gravity m·g·sin θ"@1
+edge grav -> s "−"
+```
+
 ## Step 1: Look at the tank and the ramp
 
 Open the Sandbox tab. The ramp is 75 cm long and rises 20 cm, to a 50 cm platform. The tank starts 42 cm in front of its foot, facing it. The L298N is wired: ENA (9), IN1 (8) and IN2 (7) for the left track, IN3 (5), IN4 (4) and ENB (3) for the right.

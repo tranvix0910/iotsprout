@@ -32,6 +32,15 @@ At duty 180 each wheel rolls at about 0.4 m/s, so ω ≈ 2 × 0.4 / 0.15 ≈ 5.3
 
 Driving by time alone ("forward for 1.5 s, turn for 0.31 s") is called **dead reckoning**: the car works out where it is from what it did, not from what it sees. Ships navigated like this for centuries. Its weakness is that errors add up: a turn that is 5° short makes each side point a bit more wrong, and after four sides the car misses the start.
 
+Driving a square by time is a four-times-repeated pair of states:
+
+```blocks
+title Dead-reckoning square
+row fwd:state:"forward 1.5 s" -> turn:state:"spin left ~0.3 s"
+back turn -> fwd "4 times"
+note turn "ω = 2v / b, no sensor checks it"
+```
+
 ## Step 1: Choose the timings
 
 Add three constants above `setup()`:

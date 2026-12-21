@@ -42,6 +42,15 @@ A robot standing still does not fall when its **centre of mass** (the point wher
 
 Otto's two feet make a wide support area. To lift one foot, it first has to move its centre of mass over the other foot. That is what the ankles do: they roll both feet so the body leans sideways, the weight goes onto one foot, and the other foot comes off the ground. A gait that keeps the centre of mass over the support area at every moment is **statically stable**: you could freeze it at any instant and it would not fall.
 
+Otto walks by stepping through a table of poses:
+
+```blocks
+title Gait table walking
+row tbl:store:"gait table (poses)" -> pose:"pose i: hip + ankle angles" -> srv:"4 SG90 servos" -> otto:plant:"Otto on the floor"
+back pose -> tbl "next row after the delay"
+note otto "CoM stays over the standing foot"
+```
+
 ## Step 1: Wire the ankle servos
 
 The hips are wired already. Wire the ankles the same way:

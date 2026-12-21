@@ -9,6 +9,7 @@ import type { RobotRun } from "./run";
 import { Telemetry } from "./Telemetry";
 import { TopDown2D } from "./TopDown2D";
 import { Transmitter } from "./Transmitter";
+import { SceneBoundary, hasWebGL } from "./webgl";
 import { competitionOf } from "../competitions/list";
 import { SubmitPanel } from "../competitions/SubmitPanel";
 
@@ -38,16 +39,6 @@ const OVERLAYS: [keyof Overlays, string][] = [
   ["com", "Centre of mass"],
   ["trail", "Path trail"],
 ];
-
-/** Whether this browser can make a WebGL context (checked once; false on the server). */
-function hasWebGL(): boolean {
-  try {
-    const c = document.createElement("canvas");
-    return !!(c.getContext("webgl2") ?? c.getContext("webgl"));
-  } catch {
-    return false;
-  }
-}
 
 const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -153,7 +144,11 @@ export default function SandboxView({
 
   const twoD = !webgl || lost || camera === "top-down";
   return (
-    <div className="flex min-h-0 flex-1 flex-col xl:flex-row" data-testid="sandbox">
+    // Below xl the view and the controls stack; the column scrolls so the controls never spill out.
+    <div
+      className="flex min-h-0 flex-1 flex-col overflow-y-auto xl:flex-row xl:overflow-visible"
+      data-testid="sandbox"
+    >
       <div
         ref={panel}
         tabIndex={0}
@@ -168,17 +163,21 @@ export default function SandboxView({
         ) : twoD ? (
           <TopDown2D run={run} world={world} overlays={overlays} at={scrub} />
         ) : (
-          <Scene3D
-            run={run}
-            robot={robot}
-            world={world}
-            camera={camera}
-            overlays={overlays}
-            light={light}
-            at={scrub}
-            onFps={setFps}
-            onContextLost={() => setLost(true)}
-          />
+          <SceneBoundary
+            fallback={<TopDown2D run={run} world={world} overlays={overlays} at={scrub} />}
+          >
+            <Scene3D
+              run={run}
+              robot={robot}
+              world={world}
+              camera={camera}
+              overlays={overlays}
+              light={light}
+              at={scrub}
+              onFps={setFps}
+              onContextLost={() => setLost(true)}
+            />
+          </SceneBoundary>
         )}
         {(!webgl || lost) && (
           <p

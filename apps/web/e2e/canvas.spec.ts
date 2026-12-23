@@ -285,3 +285,29 @@ test("the parts list exposes only its options to keyboard and screen readers", a
   // The playground's controls sit inside the main landmark.
   await expect(page.getByRole("main").getByLabel("Board", { exact: true })).toBeVisible();
 });
+
+test("a new wire is routed around parts, without diagonals, and drawn above them", async ({
+  page,
+}) => {
+  await openPlayground(page);
+  await page.locator('[data-palette="led"]').click(); // adds led2
+  await page.locator('[data-pin="uno:7"]').click();
+  await page.locator('[data-pin="led2:A"]').click();
+  const hit = page.locator("[data-wire]").last().locator("path[role=button]");
+  const pts = (await hit.getAttribute("d"))!
+    .split(/[ML]/)
+    .filter(Boolean)
+    .map((s) => s.trim().split(" ").map(Number));
+  for (let i = 1; i < pts.length; i++)
+    expect(pts[i]![0] === pts[i - 1]![0] || pts[i]![1] === pts[i - 1]![1]).toBe(true);
+  // The wire layer paints after the parts, so a wire that crosses a part stays visible.
+  const onTop = await page.evaluate(() => {
+    const svg = document.querySelector("[data-wire]")!.closest("svg")!;
+    const part = document.querySelector("[data-part]")!;
+    return (
+      !!(part.compareDocumentPosition(svg) & Node.DOCUMENT_POSITION_FOLLOWING) &&
+      getComputedStyle(svg).zIndex !== "-10"
+    );
+  });
+  expect(onTop).toBe(true);
+});

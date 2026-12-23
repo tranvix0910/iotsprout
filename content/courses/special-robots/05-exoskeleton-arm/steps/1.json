@@ -1,0 +1,12 @@
+{
+  "runMs": 10,
+  "rules": [
+    {
+      "type": "partConnected",
+      "part": "emg1",
+      "pin": "SIG",
+      "toNet": "uno:A0",
+      "label": "The EMG sensor's signal goes to A0"
+    }
+  ]
+}

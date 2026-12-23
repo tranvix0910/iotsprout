@@ -1,0 +1,40 @@
+{
+  "runMs": 10,
+  "rules": [
+    {
+      "type": "partConnected",
+      "part": "line1",
+      "pin": "VCC",
+      "toNet": "5V",
+      "label": "The sensor's VCC goes to 5V"
+    },
+    {
+      "type": "partConnected",
+      "part": "line1",
+      "pin": "GND",
+      "toNet": "GND",
+      "label": "The sensor's GND goes to GND"
+    },
+    {
+      "type": "partConnected",
+      "part": "line1",
+      "pin": "OUT1",
+      "toNet": "uno:A0",
+      "label": "The left sensor OUT1 goes to A0"
+    },
+    {
+      "type": "partConnected",
+      "part": "line1",
+      "pin": "OUT2",
+      "toNet": "uno:A1",
+      "label": "The middle sensor OUT2 goes to A1"
+    },
+    {
+      "type": "partConnected",
+      "part": "line1",
+      "pin": "OUT3",
+      "toNet": "uno:A2",
+      "label": "The right sensor OUT3 goes to A2"
+    }
+  ]
+}

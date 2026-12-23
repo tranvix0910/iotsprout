@@ -8,6 +8,7 @@ import {
   certificates,
   classes,
   classMembers,
+  competitionRuns,
   dashboards,
   progress,
   projects,
@@ -107,6 +108,7 @@ export async function exportData(db: Db, userId: string) {
     audit,
     dashboard,
     certs,
+    runs,
   ] = await Promise.all([
     db
       .select({
@@ -155,6 +157,7 @@ export async function exportData(db: Db, userId: string) {
       .where(or(eq(auditLog.actorId, userId), eq(auditLog.targetUserId, userId))),
     db.select().from(dashboards).where(eq(dashboards.userId, userId)),
     db.select().from(certificates).where(eq(certificates.userId, userId)),
+    db.select().from(competitionRuns).where(eq(competitionRuns.userId, userId)),
   ]);
   return {
     exportedAt: new Date().toISOString(),
@@ -171,12 +174,13 @@ export async function exportData(db: Db, userId: string) {
     auditLogAboutYou: audit,
     deviceDashboard: dashboard[0] ?? null,
     certificates: certs,
+    competitionRuns: runs,
   };
 }
 
 /**
  * Deletes the account. Foreign keys do the work: projects, progress (with quiz
- * scores), submissions, certificates, the device dashboard, sessions, linked accounts, class memberships, the classes they teach (with their
+ * scores), submissions, certificates, competition runs, the device dashboard, sessions, linked accounts, class memberships, the classes they teach (with their
  * assignments) and the reports they sent or that were about them are removed (ON DELETE
  * CASCADE); audit-log rows keep the action but lose the user (ON DELETE SET NULL).
  * Pending sign-in links for the address are removed by hand, since they have no key.

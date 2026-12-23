@@ -1,0 +1,23 @@
+{
+  "about": "Adds the measured rate instead of subtracting it: the inner loop pushes the swing further.",
+  "expect": "fail",
+  "failing": ["The cascaded loop settles at 20° with 5.7° overshoot"],
+  "reasonIncludes": [],
+  "warnings": [],
+  "project": {
+    "version": 1,
+    "board": "arduino-uno",
+    "parts": [
+      {
+        "id": "uno",
+        "type": "arduino-uno",
+        "x": 60,
+        "y": 260,
+        "rotation": 0,
+        "props": {}
+      }
+    ],
+    "wires": [],
+    "code": "// Stability and cascaded control: one axis of a quadcopter (roll) as a spinning rigid body.\n// An angle-only PD loop and a cascaded angle -> rate loop are compared on the same airframe,\n// with a 10 ms motor lag.\n\nconst float DT = 0.001;       // 1 kHz simulation\nconst float INERTIA = 0.004;  // kg m^2 about the roll axis\nconst float ARM = 0.09;       // m from the centre to a motor\nconst float MOTOR_TAU = 0.02; // s: motors take time to change speed\nconst float MAX_DTHRUST = 2;  // N: biggest thrust difference the mixer allows\n\nfloat angle, rate, dThrust;  // state: rad, rad/s, N\n\nvoid step(float cmd) {\n  cmd = constrain(cmd, -MAX_DTHRUST, MAX_DTHRUST);\n  dThrust += (cmd - dThrust) * DT / MOTOR_TAU;   // first-order motor lag\n  float torque = dThrust * ARM;\n  rate += torque / INERTIA * DT;                 // Newton for rotation: alpha = tau / I\n  angle += rate * DT;\n}\n\n// Runs 1.5 s toward 20 degrees; reports overshoot and the final error in degrees.\nvoid run(const char *name, bool cascaded, float kAngle, float kRate) {\n  angle = rate = dThrust = 0;\n  float target = radians(20), peak = 0;\n  for (int i = 0; i < 1500; i++) {\n    float cmd;\n    if (cascaded) {\n      float wantRate = kAngle * (target - angle);  // outer loop: angle error -> rate\n      cmd = kRate * (wantRate + rate);             // inner loop: rate error -> thrust\n    } else {\n      cmd = kAngle * (target - angle);             // P on angle only, no damping\n    }\n    step(cmd);\n    peak = max(peak, angle);\n  }\n  Serial.print(name);\n  Serial.print(\" overshoot \");\n  Serial.print(degrees(peak - target), 1);\n  Serial.print(\" error \");\n  Serial.println(degrees(target - angle), 1);\n}\n\nvoid setup() {\n  Serial.begin(115200);\n  run(\"angle P\", false, 3.0, 0);\n  run(\"cascaded\", true, 8.0, 0.25);\n}\n\nvoid loop() {}\n"
+  }
+}

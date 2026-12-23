@@ -361,6 +361,44 @@ describe.skipIf(!URL_)("starter examples compile and run", { timeout: 60_000 }, 
     expect(s.devices.drv1).toEqual({ power: true });
   });
 
+  it("TB6612FNG runs both motors forward, B at half speed, then spins and stands by", () => {
+    const s = sim("tb6612");
+    s.run(1000);
+    expect(s.devices.motorA!.speed).toBe("+200 rpm");
+    expect(Number(String(s.devices.motorB!.speed).replace(" rpm", ""))).toBeCloseTo(100, -1);
+    expect(s.devices.tb1).toMatchObject({ standby: false, speedA: "+100%" });
+    s.run(1500);
+    expect(s.devices.motorB!.speed).toBe("-200 rpm");
+    s.run(1000);
+    expect(s.devices.tb1).toMatchObject({ standby: true, speedA: "0%" });
+    expect(s.serial).toContain("standby");
+  });
+
+  it("PCA9685 sets two servos' angles over I2C at 50 Hz", () => {
+    const s = sim("pca9685");
+    s.run(1400);
+    expect(s.devices.pca1).toMatchObject({ frequency: "50 Hz", led0: true, led1: true });
+    expect(s.serial).toContain("servo 0 at 90");
+    // 90° and its mirror, within the 12-bit count's rounding.
+    expect(Math.abs(Number(s.devices.servo0!.angle) - 90)).toBeLessThanOrEqual(1);
+    expect(Math.abs(Number(s.devices.servo1!.angle) - 90)).toBeLessThanOrEqual(1);
+    s.run(400);
+    expect(Number(s.devices.servo0!.angle)).toBeGreaterThan(115);
+    expect(Number(s.devices.servo1!.angle)).toBeLessThan(65);
+  });
+
+  it("the ESC arms at minimum throttle and then follows the pulse width", () => {
+    const s = sim("esc");
+    s.run(1000);
+    expect(s.devices.esc1).toMatchObject({ state: "disarmed", throttle: "0%" });
+    s.run(1400);
+    expect(s.serial).toContain("armed");
+    expect(s.devices.esc1).toMatchObject({ state: "armed" });
+    s.run(2400);
+    expect(s.serial).toContain("throttle 30%");
+    expect(String(s.devices.esc1!.throttle)).toMatch(/^(30|40)%$/);
+  });
+
   it("28BYJ-48 turns a quarter turn in 1.5 s at 10 rpm, with two coil LEDs lit", () => {
     const s = sim("uln2003");
     s.run(1500);
@@ -501,6 +539,86 @@ describe.skipIf(!URL_)("starter examples compile and run", { timeout: 60_000 }, 
     expect(s.serial).toContain("Card UID: DE AD BE EF\r\nBlock 4: Hello, IoT!\r\n");
   });
 
+  const lastLine = (s: { serial: string }) => s.serial.trim().split(/\r?\n/).at(-1)!;
+
+  it("VL53L0X and VL53L1X print the distance the canvas sets", () => {
+    const a = sim("vl53l0x");
+    a.run(500);
+    expect(lastLine(a)).toBe("500");
+    a.input("tof1", "distance", 812);
+    a.run(300);
+    expect(lastLine(a)).toBe("812");
+    const b = sim("vl53l1x");
+    b.run(600);
+    expect(lastLine(b)).toBe("1500 range valid");
+  });
+
+  it.each(["qmc5883l", "hmc5883l"])("%s prints the heading set on the canvas", (id) => {
+    const s = sim(id);
+    s.run(500);
+    expect(Number(lastLine(s).split(" ")[3])).toBeCloseTo(30, 0);
+    s.input("mag1", "heading", 200);
+    s.run(400);
+    expect(Number(lastLine(s).split(" ")[3])).toBeCloseTo(200, 0);
+  });
+
+  it("MS5837 prints the depth, INA219 the battery, TCS34725 the colour", () => {
+    const d = sim("ms5837");
+    d.run(800);
+    expect(Number(lastLine(d).split(" ")[2])).toBeCloseTo(1.5, 1);
+    const p = sim("ina219");
+    p.run(400);
+    const [v, , ma] = lastLine(p).split(" ").map(Number);
+    expect(v).toBeCloseTo(7.4, 1);
+    expect(ma).toBeCloseTo(350, -1);
+    const c = sim("tcs34725");
+    c.run(600);
+    expect(lastLine(c).split(" ").at(-1)).toBe("red");
+    expect(c.devices.rgb1).toEqual({ swatch: "rgb(220, 30, 30)" });
+  });
+
+  it("robot inputs: obstacle, bumper, encoder turns and the QTR line", () => {
+    const s = sim("robot-inputs");
+    s.run(400);
+    let f = lastLine(s).split(" ");
+    expect(f.slice(0, 3)).toEqual(["clear", "open", "0"]);
+    expect(Number(f[6])).toBeGreaterThan(2000); // sensor 4 over the line
+    expect(Number(f[3])).toBeLessThan(400);
+    s.input("ir1", "distance", 5);
+    s.input("bump1", "pressed", true);
+    s.input("enc1", "turn", 1);
+    s.run(400);
+    f = lastLine(s).split(" ");
+    expect(f.slice(0, 3)).toEqual(["obstacle", "pressed", "40"]);
+  });
+
+  it("RC receiver: PPM on the Uno, SBUS with failsafe on the Mega", () => {
+    const a = sim("rc-ppm");
+    a.run(400);
+    const c = lastLine(a).split(" ").map(Number);
+    expect(Math.abs(c[0]! - 1200)).toBeLessThanOrEqual(8);
+    expect(Math.abs(c[1]! - 1800)).toBeLessThanOrEqual(8);
+    const b = sim("rc-sbus");
+    b.run(400);
+    expect(lastLine(b)).toBe("1500 1500 1000 1500 ok");
+    b.input("rx1", "connected", false);
+    b.run(300);
+    expect(lastLine(b)).toMatch(/failsafe$/);
+  });
+
+  it("wind sensor and lidar", () => {
+    const w = sim("wind-sensor");
+    w.run(2200);
+    // 24 km/h is 10 closures a second; speeds between steps of 2.4 km/h alias (whole counts).
+    expect(lastLine(w)).toBe("24.0 km/h from 225.0");
+    const l = sim("rplidar");
+    l.run(800);
+    expect(l.serial).toContain("health 0");
+    const r = lastLine(l).split(" ").map(Number);
+    expect(r[0]).toBeCloseTo(2000, -1);
+    expect(r[1]).toBeCloseTo(1500, -1);
+  });
+
   it.each(["arduino-nano", "arduino-mega"] as const)(
     "the beginner examples run unchanged on the %s",
     async (board) => {
@@ -508,11 +626,15 @@ describe.skipIf(!URL_)("starter examples compile and run", { timeout: 60_000 }, 
         const p = project(id);
         p.board = board;
         p.parts = p.parts.map((x) => (x.id === "uno" ? { ...x, type: board } : x));
-        const res = await fetch(new URL("/compile", URL_), {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ code: p.code, board: partDef(board).board!.fqbn }),
-        });
+        const req = () =>
+          fetch(new URL("/compile", URL_), {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ code: p.code, board: partDef(board).board!.fqbn }),
+          });
+        // The tests before this one block the event loop for minutes, so the pooled keep-alive
+        // socket can be one the compiler already closed ("other side closed"): retry once.
+        const res = await req().catch(req);
         const body = (await res.json()) as { ok: boolean; hex?: string; log: string };
         expect(body.ok, body.log).toBe(true);
         const s = simulate({ hex: body.hex }, () => p);

@@ -1,0 +1,48 @@
+{
+  "runMs": 22000,
+  "rules": [
+    {
+      "type": "partConnected",
+      "part": "servo1",
+      "pin": "PWM",
+      "toNet": "nano:3",
+      "label": "The tail servo's signal goes to D3"
+    },
+    {
+      "type": "partConnected",
+      "part": "esc3",
+      "pin": "SIG",
+      "toNet": "nano:11",
+      "label": "The tail ESC's signal goes to D11"
+    },
+    {
+      "type": "holdAltitude",
+      "altitude": 1,
+      "tolerance": 0.1,
+      "fromMs": 6000,
+      "toMs": 17000,
+      "label": "The tricopter holds 1 m ± 10 cm"
+    },
+    {
+      "type": "holdHeading",
+      "heading": 0,
+      "tolerance": 5,
+      "fromMs": 3000,
+      "toMs": 8000,
+      "label": "It keeps its nose where it took off (± 5°)"
+    },
+    {
+      "type": "holdHeading",
+      "heading": 90,
+      "tolerance": 5,
+      "fromMs": 14000,
+      "toMs": 17000,
+      "label": "It turns 90° left and holds the new heading (± 5°)"
+    },
+    {
+      "type": "maxTilt",
+      "maxDeg": 15,
+      "label": "It never tilts more than 15°"
+    }
+  ]
+}

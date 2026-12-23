@@ -1,0 +1,19 @@
+{
+  "runMs": 10,
+  "rules": [
+    {
+      "type": "partConnected",
+      "part": "color1",
+      "pin": "SDA",
+      "toNet": "uno:A4",
+      "label": "The colour sensor's SDA goes to A4"
+    },
+    {
+      "type": "partConnected",
+      "part": "color1",
+      "pin": "SCL",
+      "toNet": "uno:A5",
+      "label": "The colour sensor's SCL goes to A5"
+    }
+  ]
+}

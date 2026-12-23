@@ -1173,6 +1173,243 @@ EXAMPLES.push(
       ),
     ),
   },
+  {
+    id: "tb6612",
+    title: "Robot motor driver (TB6612FNG)",
+    summary: "Two DC motors forward, then spinning in place, then standby: a robot car's drive.",
+    project: project(
+      MODULE.TB6612,
+      [
+        part("tb1", "tb6612", 330, 40),
+        part("motorA", "dc-motor", 460, -30),
+        part("motorB", "dc-motor", 460, 100),
+      ],
+      wires(
+        "tb1:PWMA uno:5",
+        "tb1:AIN1 uno:7 blue",
+        "tb1:AIN2 uno:8 orange",
+        "tb1:STBY uno:9 white",
+        "tb1:BIN1 uno:4 yellow",
+        "tb1:BIN2 uno:2 blue",
+        "tb1:PWMB uno:6",
+        "tb1:GND.1 uno:GND.2 black",
+        "tb1:VCC uno:5V red",
+        "tb1:VM uno:VIN red",
+        "tb1:GND.2 uno:GND.3 black",
+        "motorA:+ tb1:AO1 red",
+        "motorA:- tb1:AO2 black",
+        "motorB:+ tb1:BO1 red",
+        "motorB:- tb1:BO2 black",
+      ),
+    ),
+  },
+  {
+    id: "pca9685",
+    title: "16-channel servo driver (PCA9685)",
+    summary: "Two servos on a PCA9685 sweep in opposite directions, set over I2C.",
+    project: project(
+      MODULE.PCA9685_SERVOS,
+      [
+        part("pca1", "pca9685", 300, 150),
+        part("servo0", "servo", 110, -30),
+        part("servo1", "servo", 340, -30),
+      ],
+      wires(
+        "pca1:GND uno:GND.2 black",
+        "pca1:SCL uno:A5 blue",
+        "pca1:SDA uno:A4",
+        "pca1:VCC uno:5V red",
+        "pca1:V+ uno:5V red",
+        "servo0:PWM pca1:PWM0 orange",
+        "servo0:V+ uno:5V red",
+        "servo0:GND uno:GND.3 black",
+        "servo1:PWM pca1:PWM1 orange",
+        "servo1:V+ uno:5V red",
+        "servo1:GND uno:GND.3 black",
+      ),
+    ),
+  },
+  {
+    id: "esc",
+    title: "Brushless motor and ESC",
+    summary: "The ESC arms at minimum throttle, then the propeller speeds up in 10% steps.",
+    project: project(
+      MODULE.ESC,
+      [part("esc1", "esc", 330, 60, { kv: 2300, volts: 11.1 })],
+      wires("esc1:SIG uno:9 orange", "esc1:GND uno:GND.2 black", "esc1:VBAT uno:VIN red"),
+    ),
+  },
+);
+
+// Robot sensors (Phase 15): distance, compass, depth, power, colour, line, encoders, RC, wind, lidar.
+const i2c = (id: string) =>
+  wires(
+    `${id}:VCC uno:5V red`,
+    `${id}:GND uno:GND.2 black`,
+    `${id}:SCL uno:A5 blue`,
+    `${id}:SDA uno:A4`,
+  );
+EXAMPLES.push(
+  {
+    id: "vl53l0x",
+    title: "Laser distance (VL53L0X)",
+    summary:
+      "The Pololu VL53L0X library prints the distance in mm. Select the sensor to move the target.",
+    project: project(
+      MODULE.VL53L0X,
+      [part("tof1", "vl53l0x", 330, 60, { distance: 500 })],
+      i2c("tof1"),
+    ),
+  },
+  {
+    id: "vl53l1x",
+    title: "Long-range laser distance (VL53L1X)",
+    summary:
+      "Continuous ranging up to 4 m with the range status. Select the sensor to move the target.",
+    project: project(
+      MODULE.VL53L1X,
+      [part("tof1", "vl53l1x", 330, 60, { distance: 1500 })],
+      i2c("tof1"),
+    ),
+  },
+  {
+    id: "qmc5883l",
+    title: "Compass (QMC5883L)",
+    summary:
+      "Raw field registers and the heading from magnetic north. Select the module to turn it.",
+    project: project(
+      MODULE.QMC5883L,
+      [part("mag1", "qmc5883l", 330, 60, { heading: 30 })],
+      i2c("mag1"),
+    ),
+  },
+  {
+    id: "hmc5883l",
+    title: "Compass (HMC5883L)",
+    summary:
+      "The Honeywell compass in continuous mode, axes X, Z, Y. Select the module to turn it.",
+    project: project(
+      MODULE.HMC5883L,
+      [part("mag1", "hmc5883l", 330, 60, { heading: 30 })],
+      i2c("mag1"),
+    ),
+  },
+  {
+    id: "ms5837",
+    title: "Depth sensor (MS5837)",
+    summary:
+      "Pressure, water temperature and depth from the Blue Robotics library. Select it to dive.",
+    project: project(
+      MODULE.MS5837,
+      [part("depth1", "ms5837", 330, 60, { depth: 1.5 })],
+      i2c("depth1"),
+    ),
+  },
+  {
+    id: "ina219",
+    title: "Battery monitor (INA219)",
+    summary:
+      "Bus voltage, current and power of a 2S battery. Select the module to change the load.",
+    project: project(
+      MODULE.INA219,
+      [part("ina1", "ina219", 330, 60, { busVoltage: 7.4, current: 0.35 })],
+      i2c("ina1"),
+    ),
+  },
+  {
+    id: "tcs34725",
+    title: "Colour sensor (TCS34725)",
+    summary:
+      "Raw RGB and clear counts and the colour's name. Select the sensor to change the surface.",
+    project: project(MODULE.TCS34725, [part("rgb1", "tcs34725", 330, 60)], i2c("rgb1")),
+  },
+  {
+    id: "robot-inputs",
+    title: "Robot inputs: obstacle, bumper, encoder, line array",
+    summary:
+      "An IR obstacle sensor, a bumper, a wheel encoder and a QTR-8RC array in one sketch. Select each part to change what it senses.",
+    project: project(
+      MODULE.ROBOT_INPUTS,
+      [
+        part("ir1", "ir-obstacle", 400, -40, { distance: 40 }),
+        part("bump1", "limit-switch", 400, 20),
+        part("enc1", "wheel-encoder", 400, 80),
+        part("qtr1", "qtr-8", 90, 40, { line: "00011000" }),
+      ],
+      wires(
+        "ir1:VCC uno:5V red",
+        "ir1:GND uno:GND.2 black",
+        "ir1:OUT uno:2 yellow",
+        "bump1:VCC uno:5V red",
+        "bump1:GND uno:GND.2 black",
+        "bump1:SIG uno:3 orange",
+        "enc1:VCC uno:5V red",
+        "enc1:GND uno:GND.2 black",
+        "enc1:A uno:4",
+        "enc1:B uno:5 blue",
+        "qtr1:VCC uno:5V red",
+        "qtr1:GND uno:GND.3 black",
+        "qtr1:1 uno:6",
+        "qtr1:2 uno:7",
+        "qtr1:3 uno:8",
+        "qtr1:4 uno:9",
+        "qtr1:5 uno:10",
+        "qtr1:6 uno:11",
+        "qtr1:7 uno:12",
+        "qtr1:8 uno:13",
+      ),
+    ),
+  },
+  {
+    id: "rc-ppm",
+    title: "RC receiver (PPM)",
+    summary: "Decodes the PPM pulse train with an interrupt and prints channels 1–4 in µs.",
+    project: project(
+      MODULE.RC_PPM,
+      [part("rx1", "rc-receiver", 330, 40, { ch1: 1200, ch2: 1800 })],
+      wires("rx1:VCC uno:5V red", "rx1:GND uno:GND.2 black", "rx1:PPM uno:2 yellow"),
+    ),
+  },
+  {
+    id: "rc-sbus",
+    title: "RC receiver (SBUS, Mega)",
+    summary:
+      "Reads SBUS frames on the Mega's Serial1 and prints channels 1–4 and the failsafe flag.",
+    project: project(
+      MODULE.RC_SBUS,
+      [part("rx1", "rc-receiver", 420, -60, { inverted: false })],
+      wires("rx1:VCC uno:5V red", "rx1:GND uno:GND.2 black", "rx1:SBUS uno:19 yellow"),
+      "arduino-mega",
+    ),
+  },
+  {
+    id: "wind-sensor",
+    title: "Wind vane and anemometer",
+    summary:
+      "Wind direction from the vane's resistor ladder and speed from the cup switch closures.",
+    project: project(
+      MODULE.WIND,
+      [part("wind1", "wind-sensor", 330, 30, { speed: 24, direction: 225 })],
+      wires("wind1:GND uno:GND.2 black", "wind1:VANE uno:A0 yellow", "wind1:SPEED uno:2 blue"),
+    ),
+  },
+  {
+    id: "rplidar",
+    title: "360° lidar (RPLIDAR A1, Mega)",
+    summary:
+      "Starts a scan and prints the nearest distance ahead, right, behind and left on each turn.",
+    project: project(
+      MODULE.LIDAR,
+      [part("lidar1", "rplidar-a1", 420, -100)],
+      wires(
+        "lidar1:VCC uno:5V red",
+        "lidar1:GND uno:GND.2 black",
+        "lidar1:TX uno:19 yellow",
+        "lidar1:RX uno:18 blue",
+      ),
+      "arduino-mega",
+    ),
+  },
 );
 
 export const exampleById = (id: string) => EXAMPLES.find((e) => e.id === id);

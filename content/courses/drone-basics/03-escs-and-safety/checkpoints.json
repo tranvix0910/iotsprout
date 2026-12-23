@@ -1,0 +1,53 @@
+{
+  "runMs": 23000,
+  "rules": [
+    {
+      "type": "partConnected",
+      "part": "esc1",
+      "pin": "SIG",
+      "toNet": "nano:9",
+      "label": "ESC 1 (front right) is on D9"
+    },
+    {
+      "type": "partConnected",
+      "part": "esc2",
+      "pin": "SIG",
+      "toNet": "nano:10",
+      "label": "ESC 2 (rear right) is on D10"
+    },
+    {
+      "type": "partConnected",
+      "part": "esc3",
+      "pin": "SIG",
+      "toNet": "nano:11",
+      "label": "ESC 3 (rear left) is on D11"
+    },
+    {
+      "type": "partConnected",
+      "part": "esc4",
+      "pin": "SIG",
+      "toNet": "nano:6",
+      "label": "ESC 4 (front left) is on D6"
+    },
+    {
+      "type": "serialContains",
+      "text": "armed",
+      "label": "The sketch reports that the ESCs are armed"
+    },
+    {
+      "type": "holdAltitude",
+      "altitude": 1,
+      "tolerance": 0.1,
+      "fromMs": 6000,
+      "toMs": 16000,
+      "label": "The quad takes off and holds 1 m"
+    },
+    {
+      "type": "holdAltitude",
+      "altitude": 0.115,
+      "tolerance": 0.03,
+      "fromMs": 21000,
+      "label": "It lands and stops its motors"
+    }
+  ]
+}

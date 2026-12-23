@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "board": "arduino-uno",
+  "parts": [
+    {
+      "id": "uno",
+      "type": "arduino-uno",
+      "x": 60,
+      "y": 260,
+      "rotation": 0,
+      "props": {}
+    }
+  ],
+  "wires": [],
+  "code": "// Stability of a hull: the centre of buoyancy, the metacentre and the metacentric height GM,\n// and the righting moment that rolls a tilted boat back upright.\n\nconst float RHO = 1000, G = 9.81;\nconst float L = 0.40, B = 0.20;  // box hull, m\nconst float MASS = 1.6;\n\n// GM = KB + BM - KG for a box hull.\n//   KB: height of the centre of buoyancy above the keel = half the draft.\n//   BM: I / V, the waterplane's second moment of area over the displaced volume.\n//   KG: height of the centre of gravity above the keel.\nfloat gm(float kg) {\n  float draft = MASS / (RHO * L * B);\n  float kb = draft / 2;\n  float I = L * B * B * B / 12;\n  float V = MASS / RHO;\n  float bm = I / V;\n  return kb + bm - kg;\n}\n\nvoid setup() {\n  Serial.begin(115200);\n  float draft = MASS / (RHO * L * B);\n  Serial.print(\"draft \");\n  Serial.print(draft * 100, 1);\n  Serial.println(\" cm\");\n  Serial.print(\"BM \");\n  Serial.print((L * B * B * B / 12) / (MASS / RHO) * 100, 1);\n  Serial.println(\" cm\");\n\n  // Battery low in the hull: G at 4 cm. Then a tall mast with a camera: G at 12 cm.\n  float heights[3] = {0.04, 0.12, 0.25};\n  for (int i = 0; i < 3; i++) {\n    float g = gm(heights[i]);\n    // Righting moment at a small heel angle: m g GM sin(angle).\n    float moment = MASS * G * g * sin(radians(10));\n    Serial.print(\"KG \");\n    Serial.print(heights[i] * 100, 0);\n    Serial.print(\" cm GM \");\n    Serial.print(g * 100, 1);\n    Serial.print(\" cm moment \");\n    Serial.print(moment, 3);\n    Serial.println(g > 0 ? \" N*m stable\" : \" N*m capsizes\");\n  }\n\n  // Roll period: T = 2 pi k / sqrt(g GM), with k the roll radius of gyration (about 0.35 B).\n  float k = 0.35 * B;\n  Serial.print(\"roll period \");\n  Serial.print(2 * PI * k / sqrt(G * gm(0.04)), 2);\n  Serial.println(\" s\");\n}\n\nvoid loop() {}\n"
+}

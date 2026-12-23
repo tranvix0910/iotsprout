@@ -1,0 +1,410 @@
+{
+  "version": 1,
+  "board": "arduino-uno",
+  "parts": [
+    {
+      "id": "uno",
+      "type": "arduino-uno",
+      "x": 0,
+      "y": 200,
+      "rotation": 0,
+      "props": {}
+    },
+    {
+      "id": "l298n1",
+      "type": "l298n",
+      "x": 230,
+      "y": 0,
+      "rotation": 0,
+      "props": {
+        "enaJumper": false,
+        "enbJumper": false
+      }
+    },
+    {
+      "id": "line1",
+      "type": "line-sensor-5",
+      "x": 440,
+      "y": 40,
+      "rotation": 0,
+      "props": {}
+    }
+  ],
+  "wires": [
+    {
+      "id": "w1",
+      "from": {
+        "part": "l298n1",
+        "pin": "ENA"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "9"
+      },
+      "color": "green",
+      "points": []
+    },
+    {
+      "id": "w2",
+      "from": {
+        "part": "l298n1",
+        "pin": "IN1"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "8"
+      },
+      "color": "blue",
+      "points": []
+    },
+    {
+      "id": "w3",
+      "from": {
+        "part": "l298n1",
+        "pin": "IN2"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "7"
+      },
+      "color": "orange",
+      "points": []
+    },
+    {
+      "id": "w4",
+      "from": {
+        "part": "l298n1",
+        "pin": "IN3"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "5"
+      },
+      "color": "yellow",
+      "points": []
+    },
+    {
+      "id": "w5",
+      "from": {
+        "part": "l298n1",
+        "pin": "IN4"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "4"
+      },
+      "color": "white",
+      "points": []
+    },
+    {
+      "id": "w6",
+      "from": {
+        "part": "l298n1",
+        "pin": "ENB"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "3"
+      },
+      "color": "purple",
+      "points": []
+    },
+    {
+      "id": "w7",
+      "from": {
+        "part": "l298n1",
+        "pin": "12V"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "VIN"
+      },
+      "color": "red",
+      "points": []
+    },
+    {
+      "id": "w8",
+      "from": {
+        "part": "l298n1",
+        "pin": "GND"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "GND.2"
+      },
+      "color": "black",
+      "points": []
+    },
+    {
+      "id": "w9",
+      "from": {
+        "part": "line1",
+        "pin": "VCC"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "5V"
+      },
+      "color": "red",
+      "points": []
+    },
+    {
+      "id": "w10",
+      "from": {
+        "part": "line1",
+        "pin": "GND"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "GND.1"
+      },
+      "color": "black",
+      "points": []
+    },
+    {
+      "id": "w11",
+      "from": {
+        "part": "line1",
+        "pin": "OUT1"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "A0"
+      },
+      "color": "yellow",
+      "points": []
+    },
+    {
+      "id": "w12",
+      "from": {
+        "part": "line1",
+        "pin": "OUT2"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "A1"
+      },
+      "color": "blue",
+      "points": []
+    },
+    {
+      "id": "w13",
+      "from": {
+        "part": "line1",
+        "pin": "OUT3"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "A2"
+      },
+      "color": "white",
+      "points": []
+    },
+    {
+      "id": "w14",
+      "from": {
+        "part": "line1",
+        "pin": "OUT4"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "A3"
+      },
+      "color": "orange",
+      "points": []
+    },
+    {
+      "id": "w15",
+      "from": {
+        "part": "line1",
+        "pin": "OUT5"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "A4"
+      },
+      "color": "green",
+      "points": []
+    }
+  ],
+  "code": "// Line follower with a 5-channel sensor bar: OUT1 (far left) to OUT5 (far right) on A0-A4.\n// Each eye reads HIGH over the black line. The error is the line's position under the bar:\n// -2 (under the far left eye) ... 0 (centred) ... +2 (far right).\nconst int ENA = 9, IN1 = 8, IN2 = 7, IN3 = 5, IN4 = 4, ENB = 3;  // L298N\n\n// Set each side's speed, -255 (full backward) to 255 (full forward).\nvoid drive(int left, int right) {\n  left = constrain(left, -255, 255);\n  right = constrain(right, -255, 255);\n  digitalWrite(IN1, left >= 0 ? HIGH : LOW);\n  digitalWrite(IN2, left >= 0 ? LOW : HIGH);\n  digitalWrite(IN3, right >= 0 ? HIGH : LOW);\n  digitalWrite(IN4, right >= 0 ? LOW : HIGH);\n  analogWrite(ENA, abs(left));\n  analogWrite(ENB, abs(right));\n}\n\nvoid motorPins() {\n  int outs[] = {ENA, IN1, IN2, IN3, IN4, ENB};\n  for (int p : outs) pinMode(p, OUTPUT);\n}\n\nconst int EYES[5] = {A0, A1, A2, A3, A4};\nconst int BASE = 150;  // speed on a straight\nconst float KP = 55;   // how hard to steer per unit of error\nfloat lastError = 0;\n\n// The line's position under the bar, or the last one if no eye sees it.\nfloat lineError() {\n  int seen = 0;\n  float sum = 0;\n  for (int i = 0; i < 5; i++)\n    if (digitalRead(EYES[i]) == HIGH) {\n      sum += i - 2;\n      seen++;\n    }\n  if (seen == 0) return lastError < 0 ? -2.5 : 2.5;  // lost: it went off the side it was on\n  return sum / seen;\n}\n\nvoid setup() {\n  motorPins();\n  for (int p : EYES) pinMode(p, INPUT);\n}\n\nvoid loop() {\n  float error = lineError();\n  lastError = error;\n  float turn = KP * error;\n  // Line to the right (positive error): speed up the left wheel to turn right.\n  drive(BASE + turn, BASE - turn);\n  delay(2);\n}\n",
+  "robot": {
+    "version": 2,
+    "name": "2WD line follower (5 eyes)",
+    "bodies": [
+      {
+        "id": "chassis",
+        "at": [0, 0, 0],
+        "parts": [
+          {
+            "id": "plate",
+            "part": "chassis-2wd",
+            "at": [0, 0, 0],
+            "rot": [0, 0, 0]
+          },
+          {
+            "id": "motorL",
+            "part": "motor-tt",
+            "at": [0.04, -0.0128, -0.045],
+            "rot": [0, 0, 0],
+            "link": {
+              "motor": "m1",
+              "driver": "l298n1",
+              "channel": "A"
+            }
+          },
+          {
+            "id": "motorR",
+            "part": "motor-tt",
+            "at": [0.04, -0.0128, 0.045],
+            "rot": [180, 0, 0],
+            "link": {
+              "motor": "m2",
+              "driver": "l298n1",
+              "channel": "B"
+            }
+          },
+          {
+            "id": "caster",
+            "part": "caster-ball",
+            "at": [-0.075, -0.0233, 0],
+            "rot": [0, 0, 0]
+          },
+          {
+            "id": "pack",
+            "part": "battery-aa-4",
+            "at": [-0.045, 0.009, 0],
+            "rot": [0, 0, 0]
+          },
+          {
+            "id": "uno",
+            "part": "board-uno",
+            "at": [0.03, 0.0015, 0],
+            "rot": [0, 0, 0]
+          },
+          {
+            "id": "eyes",
+            "part": "sensor-line-5",
+            "at": [0.1, -0.006, 0],
+            "rot": [0, 0, 0],
+            "link": {
+              "sensor": "line1"
+            }
+          }
+        ],
+        "custom": [],
+        "fixedRotation": false
+      },
+      {
+        "id": "left",
+        "at": [0.0515, -0.0128, -0.075],
+        "parts": [
+          {
+            "id": "wheelL",
+            "part": "wheel-65",
+            "at": [0, 0, 0],
+            "rot": [0, 0, 0]
+          }
+        ],
+        "custom": [],
+        "fixedRotation": false
+      },
+      {
+        "id": "right",
+        "at": [0.0515, -0.0128, 0.075],
+        "parts": [
+          {
+            "id": "wheelR",
+            "part": "wheel-65",
+            "at": [0, 0, 0],
+            "rot": [0, 0, 0]
+          }
+        ],
+        "custom": [],
+        "fixedRotation": false
+      }
+    ],
+    "joints": [
+      {
+        "id": "left",
+        "type": "revolute",
+        "parent": "chassis",
+        "child": "left",
+        "anchor": [0.0515, -0.0128, -0.075],
+        "axis": [0, 0, -1],
+        "drive": {
+          "motor": "motorL",
+          "input": "l298n1:A"
+        }
+      },
+      {
+        "id": "right",
+        "type": "revolute",
+        "parent": "chassis",
+        "child": "right",
+        "anchor": [0.0515, -0.0128, 0.075],
+        "axis": [0, 0, -1],
+        "drive": {
+          "motor": "motorR",
+          "input": "l298n1:B"
+        }
+      }
+    ],
+    "fixed": false,
+    "tools": [],
+    "belts": [],
+    "launchers": [],
+    "suction": [],
+    "cables": [],
+    "muscles": [],
+    "sensors": [
+      {
+        "part": "line1",
+        "kind": "line",
+        "position": [0.1, -0.008, 0],
+        "yaw": 0,
+        "pitch": -90,
+        "noise": 1
+      }
+    ],
+    "battery": {
+      "part": "pack"
+    }
+  },
+  "world": {
+    "version": 1,
+    "name": "Line track: medium",
+    "floor": {
+      "kind": "flat",
+      "size": [3, 2],
+      "lines": [
+        {
+          "points": [
+            [-0.9, 0.6],
+            [0, 0.6],
+            [0.9, 0.6],
+            [1.2, 0.1],
+            [0.9, -0.5],
+            [0.25, -0.2],
+            [-0.4, -0.55],
+            [-1.1, -0.3],
+            [-1.2, 0.25]
+          ],
+          "closed": true,
+          "smooth": true
+        }
+      ]
+    },
+    "spawn": {
+      "position": [0, 0.6],
+      "heading": 0
+    },
+    "goals": [
+      {
+        "id": "finish",
+        "center": [0.25, -0.2],
+        "radius": 0.12
+      }
+    ]
+  }
+}

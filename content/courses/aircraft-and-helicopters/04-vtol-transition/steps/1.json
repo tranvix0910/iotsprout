@@ -1,0 +1,19 @@
+{
+  "runMs": 10,
+  "rules": [
+    {
+      "type": "partConnected",
+      "part": "esc5",
+      "pin": "SIG",
+      "toNet": "nano:5",
+      "label": "The pusher ESC's signal goes to D5"
+    },
+    {
+      "type": "partConnected",
+      "part": "servo2",
+      "pin": "PWM",
+      "toNet": "nano:4",
+      "label": "The elevator servo's signal goes to D4"
+    }
+  ]
+}

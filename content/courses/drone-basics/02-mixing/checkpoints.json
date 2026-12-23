@@ -1,0 +1,18 @@
+{
+  "runMs": 22000,
+  "rules": [
+    {
+      "type": "holdAltitude",
+      "altitude": 1,
+      "tolerance": 0.1,
+      "fromMs": 6000,
+      "toMs": 16000,
+      "label": "The quad holds 1 m ± 10 cm for 10 s"
+    },
+    {
+      "type": "maxTilt",
+      "maxDeg": 15,
+      "label": "It never tilts more than 15°"
+    }
+  ]
+}

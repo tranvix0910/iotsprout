@@ -2,6 +2,23 @@ import type { SPIDevice } from "../avr/AvrRunner";
 import type { ModelRunner } from "./runner";
 import type { ArduinoPin } from "../avr/pins";
 import { A4988 } from "./a4988";
+import { HMC5883L_I2C_ADDRESS, Hmc5883l, QMC5883L_I2C_ADDRESS, Qmc5883l } from "./compass";
+import { INA219_I2C_ADDRESS, Ina219 } from "./ina219";
+import { Lidar } from "./lidar";
+import { MS5837_I2C_ADDRESS, Ms5837, pressureAtDepth } from "./ms5837";
+import { RcReceiver } from "./rcReceiver";
+import {
+  IrObstacleSensor,
+  LimitSwitch,
+  QtrArray,
+  TouchPanel,
+  WheelEncoder,
+  WindSensor,
+} from "./robotSensors";
+import { TCS34725_I2C_ADDRESS, Tcs34725 } from "./tcs34725";
+import { EmgSensor, Fsr } from "./bioSensors";
+import { VL53L0X_I2C_ADDRESS, Vl53l0x } from "./vl53l0x";
+import { VL53L1X_I2C_ADDRESS, Vl53l1x } from "./vl53l1x";
 import { AnalogSensorModule, GasSensor } from "./analogSensor";
 import { BMP280_I2C_ADDRESS, Bmp280 } from "./bmp280";
 import { Dht11, Dht22 } from "./dht22";
@@ -25,6 +42,11 @@ import { IrReceiver, IrRemote } from "./ir";
 import { LCD_I2C_ADDRESS, Lcd2004I2c } from "./lcd1602";
 import { SSD1306_I2C_ADDRESS } from "./ssd1306";
 import { L293d } from "./l293d";
+import { Tb6612 } from "./tb6612";
+import { PCA9685_I2C_ADDRESS, Pca9685 } from "./pca9685";
+import { ServoSignal } from "./pulse";
+import { Esc } from "./esc";
+import type { DriverOutput } from "./hbridge";
 import { Max7219 } from "./max7219";
 import { MifareClassic1k, Mfrc522, parseUid } from "./mfrc522";
 import { Tm1637 } from "./tm1637";
@@ -76,7 +98,17 @@ export interface ModelInstance {
     volts(pin: string): number | undefined;
     /** Called after any output may have changed. */
     onChange(fn: () => void): void;
+    /** PWM controllers (PCA9685): HIGH time per cycle on an output, µs, as a servo reads it. */
+    pulseUs?(pin: string): number | undefined;
   };
+  /**
+   * What the 3D world (packages/world actuators/) reads from an actuator part, by channel ("" for
+   * the part itself, "A"/"B" for a driver's motors, "0"–"15" for PCA9685 outputs). Each call
+   * makes fresh readers, so the world's 1 ms meters do not disturb the canvas's own sampling.
+   * Values: motor drive −1…1, servo pulse µs (NaN before the first), stepper position in full
+   * steps, ESC throttle 0–1.
+   */
+  actuators?(): Record<string, () => number>;
 }
 
 type Factory = (runner: ModelRunner, binding: ModelBinding) => ModelInstance;
@@ -229,10 +261,57 @@ function ws2812(runner: ModelRunner, b: ModelBinding, leds: number): ModelInstan
   return { device, view: () => ({ pixels: device.pixels.map(rgb) }) };
 }
 
+/** A compass module on I2C; `heading` (° from magnetic north, board flat) sets the field. */
+function compass(
+  runner: ModelRunner,
+  b: ModelBinding,
+  chip: Qmc5883l | Hmc5883l,
+  address: number,
+): ModelInstance {
+  chip.heading = num(b.props.heading, 0);
+  if (onI2c(runner, b)) runner.addI2CDevice(address, chip);
+  return {
+    device: chip,
+    input: (name, value) => {
+      const v = finite(value);
+      if (name === "heading" && v !== undefined) chip.heading = v;
+    },
+  };
+}
+
+/** Distance from the centre of a 2·hx by 2·hy room to its wall along a bearing, m. */
+export function roomRange(deg: number, hx: number, hy: number): number {
+  const a = (deg * Math.PI) / 180;
+  const c = Math.abs(Math.cos(a));
+  const s = Math.abs(Math.sin(a));
+  return Math.min(c > 1e-9 ? hx / c : Infinity, s > 1e-9 ? hy / s : Infinity);
+}
+
 /**
  * Device models by the name in a part definition's `model` field. Each factory attaches the
  * device to the runner (pins, I2C address or SPI bus) from the part's wiring and props.
  */
+/** An n-channel TCRT5000 line tracker: props line1..lineN for outputs OUT1..OUTN. */
+function lineTracker(runner: ModelRunner, b: ModelBinding, n: number): ModelInstance {
+  const names = Array.from({ length: n }, (_, i) => `OUT${i + 1}`);
+  const outs = names.map((name) => boardPin(b, name));
+  const sensor = new LineSensor(runner, outs);
+  names.forEach((_, i) => sensor.setLine(i, b.props[`line${i + 1}`] === true));
+  return {
+    device: sensor,
+    drives: defined(...outs),
+    input: (name, value) => {
+      const m = /^line(\d)$/.exec(name);
+      if (m && typeof value === "boolean") sensor.setLine(Number(m[1]) - 1, value);
+    },
+    // Each channel's LED lights while its sensor sees white ground (output LOW).
+    view: () => ({
+      ledPower: true,
+      ...Object.fromEntries(names.map((_, i) => [`ledSignal${i + 1}`, !sensor.onLine(i)])),
+    }),
+  };
+}
+
 export const DEVICE_MODELS: Record<string, Factory> = {
   "seven-segment-mux": (runner, b) => {
     const segments = Object.fromEntries(
@@ -370,25 +449,9 @@ export const DEVICE_MODELS: Record<string, Factory> = {
     };
   },
   // 3-channel TCRT5000 line tracker: props line1..line3 for outputs OUT1..OUT3.
-  "line-sensor": (runner, b) => {
-    const names = ["OUT1", "OUT2", "OUT3"];
-    const outs = names.map((n) => boardPin(b, n));
-    const sensor = new LineSensor(runner, outs);
-    names.forEach((_, i) => sensor.setLine(i, b.props[`line${i + 1}`] === true));
-    return {
-      device: sensor,
-      drives: defined(...outs),
-      input: (name, value) => {
-        const m = /^line([1-3])$/.exec(name);
-        if (m && typeof value === "boolean") sensor.setLine(Number(m[1]) - 1, value);
-      },
-      // Each channel's LED lights while its sensor sees white ground (output LOW).
-      view: () => ({
-        ledPower: true,
-        ...Object.fromEntries(names.map((_, i) => [`ledSignal${i + 1}`, !sensor.onLine(i)])),
-      }),
-    };
-  },
+  "line-sensor": (runner, b) => lineTracker(runner, b, 3),
+  // The 5-channel bar: the same channels, OUT1..OUT5.
+  "line-sensor-5": (runner, b) => lineTracker(runner, b, 5),
   "hc-sr04": (runner, b) => {
     const trig = boardPin(b, "TRIG");
     const echo = boardPin(b, "ECHO");
@@ -572,6 +635,7 @@ export const DEVICE_MODELS: Record<string, Factory> = {
     const driver = new A4988(runner, pins, count(b.props.stepsPerRev, 200, 4, 2000), powered);
     return {
       device: driver,
+      actuators: () => ({ "": () => driver.fullSteps }),
       view: () => ({
         angle: driver.angle,
         mode: driver.microsteps === 1 ? "full step" : `1/${driver.microsteps} step`,
@@ -588,17 +652,24 @@ export const DEVICE_MODELS: Record<string, Factory> = {
         { en: source(b, "EN2"), inA: source(b, "IN3"), inB: source(b, "IN4") },
       ],
       b.pins.VCC1 === "high" && b.pins.VCC2 === "high",
-      count(b.props.rpm, 120, 1, 1000),
     );
+    // The drawn motors turn at `rpm` × the average drive (the chip only reports the drive).
+    const rpm = count(b.props.rpm, 120, 1, 1000);
+    const angles = [0, 0];
+    let last = runner.millis;
     const percent = (v: number) => `${v > 0 ? "+" : ""}${Math.round(v * 100)}%`;
     return {
       device: chip,
       outputs: bridgeOutputs(chip),
+      actuators: () => motorChannels(chip),
       view: () => {
         const [m1, m2] = chip.sample();
+        const dt = runner.millis - last;
+        last = runner.millis;
+        [m1, m2].forEach((d, i) => (angles[i] = turn(angles[i]!, d * rpm * 0.006 * dt)));
         return {
-          motor1Angle: chip.angles[0],
-          motor2Angle: chip.angles[1],
+          motor1Angle: angles[0],
+          motor2Angle: angles[1],
           motor1Speed: percent(m1),
           motor2Speed: percent(m2),
         };
@@ -691,7 +762,124 @@ export const DEVICE_MODELS: Record<string, Factory> = {
     return {
       device: chip,
       outputs: bridgeOutputs(chip),
+      actuators: () => motorChannels(chip),
       view: () => ({ power: b.pins["12V"] === "high" }),
+    };
+  },
+  // TB6612FNG breakout: motor A between AO1/AO2, motor B between BO1/BO2.
+  tb6612: (runner, b) => {
+    const chip = new Tb6612(
+      runner,
+      [
+        { in1: source(b, "AIN1"), in2: source(b, "AIN2"), pwm: source(b, "PWMA") },
+        { in1: source(b, "BIN1"), in2: source(b, "BIN2"), pwm: source(b, "PWMB") },
+      ],
+      source(b, "STBY"),
+      b.pins.VM === "high" && b.pins.VCC === "high",
+    );
+    const percent = (v: number) => `${v > 0 ? "+" : ""}${Math.round(v * 100)}%`;
+    return {
+      device: chip,
+      outputs: driverOutputs(
+        () => chip.outputs(),
+        ["AO1", "AO2", "BO1", "BO2"],
+        (fn) => chip.onChange(fn),
+      ),
+      actuators: () => motorChannels(chip),
+      view: () => {
+        const [a, bb] = chip.sample();
+        return { standby: chip.standby, speedA: percent(a), speedB: percent(bb) };
+      },
+    };
+  },
+  // PCA9685 16-channel PWM board on I2C; A0–A5 (prop `address`, 0–63) add to 0x40.
+  pca9685: (runner, b) => {
+    const chip = new Pca9685();
+    const address = PCA9685_I2C_ADDRESS + count(b.props.address, 0, 0, 63);
+    if (onI2c(runner, b) && b.pins.VCC === "high") runner.addI2CDevice(address, chip);
+    const channel = (pin: string) => {
+      const n = Number(/^PWM(\d{1,2})$/.exec(pin)?.[1] ?? NaN);
+      return n >= 0 && n < 16 ? n : undefined;
+    };
+    return {
+      device: chip,
+      outputs: {
+        // The average level a motor driver input sees; servos read pulseUs.
+        volts: (pin) => {
+          const n = channel(pin);
+          return n === undefined ? undefined : chip.duty(n) * BOARD_VOLTS;
+        },
+        pulseUs: (pin) => {
+          const n = channel(pin);
+          return n === undefined ? undefined : chip.pulseUs(n);
+        },
+        onChange: (fn) => chip.onChange(fn),
+      },
+      actuators: () =>
+        Object.fromEntries(
+          Array.from({ length: 16 }, (_, n) => [String(n), () => chip.pulseUs(n)]),
+        ),
+      view: () => ({
+        frequency: `${Math.round(chip.frequency)} Hz`,
+        ...Object.fromEntries(Array.from({ length: 16 }, (_, n) => [`led${n}`, chip.duty(n) > 0])),
+      }),
+    };
+  },
+  // Hobby RC servo (SG90, MG90S, MG996R): the signal from a board pin or a PCA9685 output.
+  servo: (runner, b) => {
+    const powered = b.pins["V+"] === "high" && b.pins.GND === "low";
+    const pin = boardPin(b, "PWM");
+    const signal = new ServoSignal(runner, pin);
+    let fromDriver: () => number = () => NaN;
+    const p = b.pins.PWM;
+    const at = p?.indexOf(":") ?? -1;
+    if (!pin && p && at > 0)
+      withPart(runner, p.slice(0, at), (i) => {
+        const read = i.outputs?.pulseUs;
+        if (read) fromDriver = () => read(p.slice(at + 1)) ?? NaN;
+      });
+    const pulse = () => (!powered ? NaN : pin ? signal.pulseUs : fromDriver());
+    return {
+      device: signal,
+      actuators: () => ({ "": pulse }),
+      // On a board pin the canvas draws the angle from its own pulse tracking (live.ts).
+      view: pin
+        ? undefined
+        : () => {
+            const w = pulse();
+            return Number.isFinite(w) ? { angle: servoLibAngle(w) } : {};
+          },
+    };
+  },
+  // Brushless ESC with its motor: a 1000–2000 µs signal on SIG, battery on VBAT.
+  esc: (runner, b) => {
+    const esc = new Esc(runner, boardPin(b, "SIG"), b.pins.VBAT === "high");
+    let kv = count(b.props.kv, 2300, 100, 20000);
+    let volts = clamp(num(b.props.volts, 11.1), 1, 50);
+    let angle = 0;
+    let last = runner.millis;
+    return {
+      device: esc,
+      actuators: () => ({ "": () => esc.throttle }),
+      input: (name, value) => {
+        const v = finite(value);
+        if (v === undefined) return;
+        if (name === "kv") kv = clamp(Math.trunc(v), 100, 20000);
+        else if (name === "volts") volts = clamp(v, 1, 50);
+      },
+      view: () => {
+        // The drawing turns at a slow fraction of the real speed, which no screen could show.
+        const t = esc.throttle;
+        const dt = runner.millis - last;
+        last = runner.millis;
+        angle = turn(angle, t * 720 * dt * 1e-3);
+        return {
+          angle,
+          state: esc.state,
+          throttle: `${Math.round(t * 100)}%`,
+          rpm: `${Math.round(t * kv * volts)} rpm`,
+        };
+      },
     };
   },
   "dc-motor": (runner, b) => {
@@ -703,6 +891,11 @@ export const DEVICE_MODELS: Record<string, Factory> = {
     const m = (ref.motor = new DcMotor(runner, plus, minus, count(b.props.rpm, 200, 1, 20000)));
     return {
       device: m,
+      // Duty −1…1: the average terminal voltage over the board's 5 V.
+      actuators: () => {
+        const meter = m.meter();
+        return { "": () => clamp(meter() / BOARD_VOLTS, -1, 1) };
+      },
       view: () => {
         const rpm = Math.round(m.sample());
         return { angle: m.angle, speed: `${rpm > 0 ? "+" : ""}${rpm} rpm` };
@@ -714,6 +907,7 @@ export const DEVICE_MODELS: Record<string, Factory> = {
     const motor = new Uln2003Stepper(runner, inputs, b.pins.VCC === "high");
     return {
       device: motor,
+      actuators: () => ({ "": () => motor.steps }),
       view: () => {
         const [a, bb, c, d] = motor.coils();
         return { angle: motor.angle, ledA: a, ledB: bb, ledC: c, ledD: d };
@@ -847,6 +1041,215 @@ export const DEVICE_MODELS: Record<string, Factory> = {
       },
     };
   },
+  // --- Robot sensors (Phase 15). The sandbox's sensor bridges set the same fields. ---------
+  vl53l0x: (runner, b) => {
+    const tof = new Vl53l0x(runner);
+    tof.distance = clamp(num(b.props.distance, 500), 0, 3000);
+    if (onI2c(runner, b)) runner.addI2CDevice(VL53L0X_I2C_ADDRESS, tof);
+    return { device: tof, input: numbers(tof, { distance: [0, 3000] }) };
+  },
+  vl53l1x: (runner, b) => {
+    const tof = new Vl53l1x(runner);
+    tof.distance = clamp(num(b.props.distance, 1000), 0, 5000);
+    if (onI2c(runner, b)) runner.addI2CDevice(VL53L1X_I2C_ADDRESS, tof);
+    return { device: tof, input: numbers(tof, { distance: [0, 5000] }) };
+  },
+  qmc5883l: (runner, b) => compass(runner, b, new Qmc5883l(runner), QMC5883L_I2C_ADDRESS),
+  hmc5883l: (runner, b) => compass(runner, b, new Hmc5883l(runner), HMC5883L_I2C_ADDRESS),
+  ms5837: (runner, b) => {
+    const sensor = new Ms5837(runner);
+    sensor.temperature = clamp(num(b.props.temperature, 20), -20, 85);
+    const depth = (d: number) => (sensor.pressure = pressureAtDepth(clamp(d, 0, 290)));
+    depth(num(b.props.depth, 0));
+    if (onI2c(runner, b)) runner.addI2CDevice(MS5837_I2C_ADDRESS, sensor);
+    return {
+      device: sensor,
+      input: (name, value) => {
+        const v = finite(value);
+        if (v === undefined) return;
+        if (name === "depth") depth(v);
+        else if (name === "temperature") sensor.temperature = clamp(v, -20, 85);
+      },
+    };
+  },
+  ina219: (runner, b) => {
+    const ina = new Ina219();
+    const ranges = { busVoltage: [0, 26], current: [-3.2, 3.2] } satisfies Record<
+      string,
+      [number, number]
+    >;
+    ina.busVoltage = clamp(num(b.props.busVoltage, 5), 0, 26);
+    ina.current = clamp(num(b.props.current, 0.1), -3.2, 3.2);
+    // A0 and A1 pads: A0 high adds 1, A1 high adds 4 (datasheet table 1).
+    const address =
+      INA219_I2C_ADDRESS | (b.pins.A0 === "high" ? 1 : 0) | (b.pins.A1 === "high" ? 4 : 0);
+    if (onI2c(runner, b)) runner.addI2CDevice(address, ina);
+    return { device: ina, input: numbers(ina, ranges) };
+  },
+  tcs34725: (runner, b) => {
+    const tcs = new Tcs34725(runner);
+    const ranges = { r: [0, 255], g: [0, 255], b: [0, 255], brightness: [0, 4] } satisfies Record<
+      string,
+      [number, number]
+    >;
+    for (const k of Object.keys(ranges) as (keyof typeof ranges)[])
+      tcs[k] = clamp(num(b.props[k], tcs[k]), ranges[k][0], ranges[k][1]);
+    if (onI2c(runner, b)) runner.addI2CDevice(TCS34725_I2C_ADDRESS, tcs);
+    return {
+      device: tcs,
+      input: numbers(tcs, ranges),
+      view: () => ({ swatch: `rgb(${tcs.r}, ${tcs.g}, ${tcs.b})` }),
+    };
+  },
+  "ir-obstacle": (runner, b) => {
+    const out = boardPin(b, "OUT");
+    const sensor = new IrObstacleSensor(runner, out);
+    sensor.range = num(b.props.range, 10);
+    sensor.distance = num(b.props.distance, 100);
+    return {
+      device: sensor,
+      drives: defined(out),
+      input: numbers(sensor, { distance: [0, 1000], range: [2, 30] }),
+      view: () => ({ ledPower: true, ledSignal: sensor.detected }),
+    };
+  },
+  "qtr-8": (runner, b) => {
+    const pins = Array.from({ length: 8 }, (_, i) =>
+      b.props.kind === "analog" ? analogPin(b, String(i + 1)) : boardPin(b, String(i + 1)),
+    );
+    const qtr = new QtrArray(
+      runner,
+      pins,
+      b.props.kind === "analog" ? "analog" : "rc",
+      boardPin(b, "LEDON"),
+    );
+    // `line`: the sensors over a black line, as a string of 8 "0"/"1" (sensor 1 first).
+    const setLine = (v: ModelInputValue) => {
+      if (typeof v !== "string") return;
+      for (let i = 0; i < 8; i++) qtr.reflectance[i] = v[i] === "1" ? 0.05 : 0.9;
+    };
+    setLine(typeof b.props.line === "string" ? b.props.line : "00011000");
+    return {
+      device: qtr,
+      drives: qtr.drives,
+      input: (name, value) => {
+        if (name === "line") setLine(value);
+      },
+      view: () => {
+        const v: ModelView = {};
+        qtr.reflectance.forEach((r, i) => (v[`dark${i}`] = r < 0.5));
+        return v;
+      },
+    };
+  },
+  "wheel-encoder": (runner, b) => {
+    const enc = new WheelEncoder(runner, boardPin(b, "A"), boardPin(b, "B"));
+    enc.ppr = count(b.props.ppr, 20, 1, 2000);
+    return {
+      device: enc,
+      drives: enc.drives,
+      input: (name, value) => {
+        // `turn`: rotate the wheel by this many revolutions (from the canvas).
+        const v = finite(value);
+        if (name === "turn" && v !== undefined)
+          enc.angle = enc.angle + clamp(v, -10, 10) * 2 * Math.PI;
+      },
+      view: () => ({ wheelAngle: ((enc.angle * 180) / Math.PI) % 360 }),
+    };
+  },
+  "touch-panel": (runner, b) => {
+    const panel = new TouchPanel(runner, {
+      xp: analogPin(b, "X+"),
+      xm: boardPin(b, "X-"),
+      yp: analogPin(b, "Y+"),
+      ym: boardPin(b, "Y-"),
+    });
+    panel.x = clamp(num(b.props.x, 0.5), 0, 1);
+    panel.y = clamp(num(b.props.y, 0.5), 0, 1);
+    panel.touched = b.props.touched === true;
+    return {
+      device: panel,
+      drives: panel.drives,
+      input: (name, value) => {
+        if (name === "touched" && typeof value === "boolean") panel.touched = value;
+        else numbers(panel, { x: [0, 1], y: [0, 1] })(name, value);
+      },
+      view: () => ({ dotX: panel.x, dotY: panel.y, touched: panel.touched }),
+    };
+  },
+  "emg-sensor": (runner, b) => {
+    const emg = new EmgSensor(runner, analogPin(b, "SIG"));
+    emg.activation = clamp(num(b.props.activation, 0), 0, 1);
+    emg.gain = clamp(num(b.props.gain, emg.gain), 0.5, 4.7);
+    return {
+      device: emg,
+      drives: emg.drives,
+      input: numbers(emg, { activation: [0, 1], gain: [0.5, 4.7] }),
+      view: () => ({ level: emg.activation }),
+    };
+  },
+  fsr: (runner, b) => {
+    const fsr = new Fsr(runner, analogPin(b, "OUT"));
+    fsr.force = clamp(num(b.props.force, 0), 0, 100);
+    return {
+      device: fsr,
+      drives: fsr.drives,
+      input: numbers(fsr, { force: [0, 100] }),
+      view: () => ({ pressed: fsr.force >= 0.1 }),
+    };
+  },
+  "limit-switch": (runner, b) => {
+    const sig = boardPin(b, "SIG");
+    const sw = new LimitSwitch(runner, sig);
+    sw.pressed = b.props.pressed === true;
+    return {
+      device: sw,
+      drives: defined(sig),
+      input: (name, value) => {
+        if (name === "pressed" && typeof value === "boolean") sw.pressed = value;
+      },
+      view: () => ({ ledSignal: sw.pressed, lever: sw.pressed ? -12 : 0 }),
+    };
+  },
+  "rc-receiver": (runner, b) => {
+    const rx = new RcReceiver(
+      runner,
+      boardPin(b, "PPM"),
+      boardPin(b, "SBUS"),
+      b.props.inverted !== false,
+    );
+    for (let ch = 1; ch <= 8; ch++) rx.set(ch, num(b.props[`ch${ch}`], rx.channels[ch - 1]!));
+    rx.connected = b.props.connected !== false;
+    return {
+      device: rx,
+      drives: rx.drives,
+      input: (name, value) => {
+        const m = /^ch(\d{1,2})$/.exec(name);
+        const v = finite(value);
+        if (m && v !== undefined) rx.set(Number(m[1]), v);
+        if (name === "connected" && typeof value === "boolean") rx.connected = value;
+      },
+      view: () => ({ linkLed: rx.connected }),
+    };
+  },
+  "wind-sensor": (runner, b) => {
+    const wind = new WindSensor(runner, analogPin(b, "VANE"), boardPin(b, "SPEED"));
+    wind.speed = clamp(num(b.props.speed, 10), 0, 200);
+    wind.direction = clamp(num(b.props.direction, 0), 0, 360);
+    return {
+      device: wind,
+      drives: [...wind.drives, ...defined(analogPin(b, "VANE"))],
+      input: numbers(wind, { speed: [0, 200], direction: [0, 360] }),
+      view: () => ({ vaneAngle: wind.direction }),
+    };
+  },
+  "rplidar-a1": (runner, b) => {
+    // The module's TX goes to the board's RX and the other way round.
+    const lidar = new Lidar(runner, boardPin(b, "TX"), boardPin(b, "RX"), boardPin(b, "MOTOCTL"));
+    // Off the sandbox it sits in the middle of a 4 x 3 m room.
+    lidar.range = (deg) => roomRange(deg, 2, 1.5);
+    return { device: lidar, drives: defined(boardPin(b, "TX")) };
+  },
 };
 
 /** Devices attached to each board by part id, and links waiting for a part not yet attached. */
@@ -859,6 +1262,11 @@ function registry(runner: ModelRunner) {
   let r = attached.get(runner);
   if (!r) attached.set(runner, (r = { parts: new Map(), waiting: new Map() }));
   return r;
+}
+
+/** The device attached for part `id` on this board, if any (sensor bridges feed it). */
+export function partDevice(runner: ModelRunner, id: string): object | undefined {
+  return attached.get(runner)?.parts.get(id)?.device;
 }
 
 /** Runs `fn` with part `id`'s device once it is attached (now, if it already is). */
@@ -901,16 +1309,45 @@ function terminal(
   return () => out?.volts(p.slice(at + 1));
 }
 
+/** `deg` turned on by `by` degrees, kept within 0–360. */
+const turn = (deg: number, by: number) => (((deg + by) % 360) + 360) % 360;
+
 /** Outputs OUT1–OUT4 of an L293D or L298N: HIGH is the motor supply, off while disabled. */
 function bridgeOutputs(chip: L293d): ModelInstance["outputs"] {
+  return driverOutputs(
+    () => chip.outputs(),
+    ["OUT1", "OUT2", "OUT3", "OUT4"],
+    (fn) => chip.onChange(fn),
+  );
+}
+
+/** Driver output pins by name, in the order `outputs()` lists them. */
+function driverOutputs(
+  outputs: () => DriverOutput[],
+  names: string[],
+  onChange: (fn: () => void) => void,
+): ModelInstance["outputs"] {
   return {
     volts: (pin) => {
-      const n = Number(/^OUT([1-4])$/.exec(pin)?.[1]);
-      const y = n ? chip.output(n) : undefined;
+      const i = names.indexOf(pin);
+      const y = i < 0 ? undefined : outputs()[i];
       return y === undefined || y === "z" ? undefined : y * BOARD_VOLTS;
     },
-    onChange: (fn) => chip.onChange(fn),
+    onChange,
   };
+}
+
+/** A dual H-bridge's two motors for the world: "A" (OUT1/OUT2) and "B" (OUT3/OUT4). */
+function motorChannels(chip: { meter(m: number): () => number }): Record<string, () => number> {
+  return { A: chip.meter(0), B: chip.meter(1) };
+}
+
+/** Servo.h's mapping of 544–2400 µs to 0–180°, for the canvas drawing. */
+const servoLibAngle = (us: number) => Math.round(clamp(((us - 544) / (2400 - 544)) * 180, 0, 180));
+
+/** Every part attached on `runner` so far, by part id (the 3D world's actuator bridge reads them). */
+export function attachedParts(runner: ModelRunner): ReadonlyMap<string, ModelInstance> {
+  return registry(runner).parts;
 }
 
 /** Attach the model a part definition names, or undefined if sim-core has none by that name. */

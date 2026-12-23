@@ -1,0 +1,47 @@
+{
+  "runMs": 10,
+  "rules": [
+    {
+      "type": "partConnected",
+      "part": "drv2",
+      "pin": "ENA",
+      "toNet": "uno:10",
+      "label": "The rear driver's ENA goes to pin 10"
+    },
+    {
+      "type": "partConnected",
+      "part": "drv2",
+      "pin": "IN1",
+      "toNet": "uno:12",
+      "label": "The rear driver's IN1 goes to pin 12"
+    },
+    {
+      "type": "partConnected",
+      "part": "drv2",
+      "pin": "IN2",
+      "toNet": "uno:13",
+      "label": "The rear driver's IN2 goes to pin 13"
+    },
+    {
+      "type": "partConnected",
+      "part": "drv2",
+      "pin": "IN3",
+      "toNet": "uno:A0",
+      "label": "The rear driver's IN3 goes to A0"
+    },
+    {
+      "type": "partConnected",
+      "part": "drv2",
+      "pin": "IN4",
+      "toNet": "uno:A1",
+      "label": "The rear driver's IN4 goes to A1"
+    },
+    {
+      "type": "partConnected",
+      "part": "drv2",
+      "pin": "ENB",
+      "toNet": "uno:11",
+      "label": "The rear driver's ENB goes to pin 11"
+    }
+  ]
+}

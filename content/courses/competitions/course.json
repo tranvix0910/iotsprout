@@ -1,0 +1,7 @@
+{
+  "title": "Competitions",
+  "slug": "competitions",
+  "summary": "Build for the scoreboard: a mini sumo robot that stays in the ring and pushes out a built-in opponent, a line racer tuned against the clock, and a quadcopter through a gate course. Each lesson's final check is the competition's own, so a lesson you pass is a run the leaderboard accepts.",
+  "level": "intermediate",
+  "lessons": ["01-stay-in-the-ring", "02-sumo-find-and-push", "03-line-race", "04-drone-gate-race"]
+}

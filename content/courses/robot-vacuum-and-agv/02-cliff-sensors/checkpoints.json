@@ -1,0 +1,35 @@
+{
+  "runMs": 30000,
+  "rules": [
+    {
+      "type": "partConnected",
+      "part": "cliffL",
+      "pin": "OUT",
+      "toNet": "uno:A0",
+      "label": "The left cliff sensor OUT goes to A0"
+    },
+    {
+      "type": "partConnected",
+      "part": "cliffR",
+      "pin": "OUT",
+      "toNet": "uno:A1",
+      "label": "The right cliff sensor OUT goes to A1"
+    },
+    {
+      "type": "maxTilt",
+      "maxDeg": 20,
+      "label": "The robot never falls down the stairs"
+    },
+    {
+      "type": "serialContains",
+      "text": "cliff",
+      "label": "The robot sees the edge"
+    },
+    {
+      "type": "coverage",
+      "zone": "floor",
+      "minShare": 0.2,
+      "label": "The robot keeps cleaning"
+    }
+  ]
+}

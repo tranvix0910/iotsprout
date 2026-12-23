@@ -1,0 +1,19 @@
+{
+  "runMs": 10,
+  "rules": [
+    {
+      "type": "partConnected",
+      "part": "tof1",
+      "pin": "SDA",
+      "toNet": "nano:A4",
+      "label": "The VL53L0X's SDA goes to A4"
+    },
+    {
+      "type": "partConnected",
+      "part": "baro1",
+      "pin": "SDA",
+      "toNet": "nano:A4",
+      "label": "The BMP280's SDA goes to A4"
+    }
+  ]
+}

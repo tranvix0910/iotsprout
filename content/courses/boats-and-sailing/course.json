@@ -1,0 +1,7 @@
+{
+  "title": "Boats and sailing",
+  "slug": "boats-and-sailing",
+  "summary": "Put robots on the water: why a hull floats and stays upright, how propellers and rudders push and steer, how a GPS boat holds its course against a current, and how a sailboat sails toward the wind by tacking.",
+  "level": "intermediate",
+  "lessons": ["01-twin-boat", "02-rudder-boat", "03-gps-boat", "04-sailing-upwind"]
+}

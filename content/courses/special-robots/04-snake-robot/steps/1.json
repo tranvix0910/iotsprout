@@ -1,0 +1,12 @@
+{
+  "runMs": 10,
+  "rules": [
+    {
+      "type": "partConnected",
+      "part": "pca1",
+      "pin": "SDA",
+      "toNet": "uno:A4",
+      "label": "The PCA9685's SDA goes to A4"
+    }
+  ]
+}

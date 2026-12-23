@@ -1,0 +1,52 @@
+{
+  "runMs": 4500,
+  "world": {
+    "version": 1,
+    "name": "Corner run",
+    "floor": {
+      "kind": "flat",
+      "size": [3, 3],
+      "lines": [
+        {
+          "points": [
+            [0, 0],
+            [0.54, 0],
+            [0.54, -0.51]
+          ],
+          "width": 0.019
+        }
+      ]
+    },
+    "goals": [
+      {
+        "id": "corner",
+        "center": [0.54, -0.51],
+        "radius": 0.12
+      }
+    ],
+    "spawn": {
+      "position": [0, 0],
+      "heading": 0
+    }
+  },
+  "rules": [
+    {
+      "type": "partConnected",
+      "part": "drv2",
+      "pin": "ENA",
+      "toNet": "uno:10",
+      "label": "The rear driver's ENA goes to pin 10"
+    },
+    {
+      "type": "reachZone",
+      "zone": "corner",
+      "stay": true,
+      "label": "The car stops in the corner zone"
+    },
+    {
+      "type": "maxTilt",
+      "maxDeg": 5,
+      "label": "The car stays flat on the floor"
+    }
+  ]
+}

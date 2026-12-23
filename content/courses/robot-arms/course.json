@@ -1,0 +1,13 @@
+{
+  "title": "Robot arms",
+  "slug": "robot-arms",
+  "summary": "Make robot arms reach, grip and place in the 3D sandbox: forward and inverse kinematics of two-link arms, straight-line trajectories, a friction gripper, a SCARA with a lead-screw axis, and a chess robot that plans its moves.",
+  "level": "intermediate",
+  "lessons": [
+    "01-forward-and-inverse-kinematics",
+    "02-pick-and-place",
+    "03-scara",
+    "04-chess-robot",
+    "05-delta-robot"
+  ]
+}

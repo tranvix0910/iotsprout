@@ -1,0 +1,12 @@
+{
+  "runMs": 10,
+  "rules": [
+    {
+      "type": "partConnected",
+      "part": "drvE",
+      "pin": "STEP",
+      "toNet": "uno:12",
+      "label": "The extruder driver's STEP goes to D12"
+    }
+  ]
+}

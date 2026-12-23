@@ -1,0 +1,57 @@
+{
+  "runMs": 60000,
+  "rules": [
+    {
+      "type": "partConnected",
+      "part": "servo1",
+      "pin": "PWM",
+      "toNet": "nano:3",
+      "label": "The aileron servo's signal goes to D3"
+    },
+    {
+      "type": "partConnected",
+      "part": "servo2",
+      "pin": "PWM",
+      "toNet": "nano:5",
+      "label": "The elevator servo's signal goes to D5"
+    },
+    {
+      "type": "partConnected",
+      "part": "esc1",
+      "pin": "SIG",
+      "toNet": "nano:9",
+      "label": "The ESC's signal goes to D9"
+    },
+    {
+      "type": "visitZones",
+      "zones": ["corner1", "corner2", "corner3", "corner4"],
+      "label": "It flies the four corners of the circuit in order"
+    },
+    {
+      "type": "holdAltitude",
+      "altitude": 9,
+      "tolerance": 4,
+      "fromMs": 18000,
+      "toMs": 38000,
+      "label": "It flies the circuit between 5 and 13 m"
+    },
+    {
+      "type": "maxTilt",
+      "maxDeg": 40,
+      "label": "It never banks or pitches more than 40°"
+    },
+    {
+      "type": "reachZone",
+      "zone": "landing",
+      "stay": true,
+      "label": "It lands and stops in the landing zone"
+    },
+    {
+      "type": "holdAltitude",
+      "altitude": 0.15,
+      "tolerance": 0.1,
+      "fromMs": 57000,
+      "label": "It is down on its wheels at the end"
+    }
+  ]
+}

@@ -1,0 +1,514 @@
+{
+  "version": 1,
+  "board": "arduino-uno",
+  "parts": [
+    {
+      "id": "uno",
+      "type": "arduino-uno",
+      "x": 0,
+      "y": 200,
+      "rotation": 0,
+      "props": {}
+    },
+    {
+      "id": "l298n1",
+      "type": "l298n",
+      "x": 230,
+      "y": 0,
+      "rotation": 0,
+      "props": {
+        "enaJumper": false,
+        "enbJumper": false
+      }
+    },
+    {
+      "id": "sonar1",
+      "type": "hc-sr04",
+      "x": 440,
+      "y": 40,
+      "rotation": 0,
+      "props": {
+        "distance": 100
+      }
+    },
+    {
+      "id": "servo1",
+      "type": "servo",
+      "x": 440,
+      "y": 170,
+      "rotation": 0,
+      "props": {}
+    }
+  ],
+  "wires": [
+    {
+      "id": "w1",
+      "from": {
+        "part": "l298n1",
+        "pin": "ENA"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "6"
+      },
+      "color": "green",
+      "points": []
+    },
+    {
+      "id": "w2",
+      "from": {
+        "part": "l298n1",
+        "pin": "IN1"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "8"
+      },
+      "color": "blue",
+      "points": []
+    },
+    {
+      "id": "w3",
+      "from": {
+        "part": "l298n1",
+        "pin": "IN2"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "7"
+      },
+      "color": "orange",
+      "points": []
+    },
+    {
+      "id": "w4",
+      "from": {
+        "part": "l298n1",
+        "pin": "IN3"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "5"
+      },
+      "color": "yellow",
+      "points": []
+    },
+    {
+      "id": "w5",
+      "from": {
+        "part": "l298n1",
+        "pin": "IN4"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "4"
+      },
+      "color": "white",
+      "points": []
+    },
+    {
+      "id": "w6",
+      "from": {
+        "part": "l298n1",
+        "pin": "ENB"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "3"
+      },
+      "color": "purple",
+      "points": []
+    },
+    {
+      "id": "w7",
+      "from": {
+        "part": "l298n1",
+        "pin": "12V"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "VIN"
+      },
+      "color": "red",
+      "points": []
+    },
+    {
+      "id": "w8",
+      "from": {
+        "part": "l298n1",
+        "pin": "GND"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "GND.2"
+      },
+      "color": "black",
+      "points": []
+    },
+    {
+      "id": "w9",
+      "from": {
+        "part": "sonar1",
+        "pin": "VCC"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "5V"
+      },
+      "color": "red",
+      "points": []
+    },
+    {
+      "id": "w10",
+      "from": {
+        "part": "sonar1",
+        "pin": "TRIG"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "11"
+      },
+      "color": "green",
+      "points": []
+    },
+    {
+      "id": "w11",
+      "from": {
+        "part": "sonar1",
+        "pin": "ECHO"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "12"
+      },
+      "color": "blue",
+      "points": []
+    },
+    {
+      "id": "w12",
+      "from": {
+        "part": "sonar1",
+        "pin": "GND"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "GND.1"
+      },
+      "color": "black",
+      "points": []
+    },
+    {
+      "id": "w13",
+      "from": {
+        "part": "servo1",
+        "pin": "PWM"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "10"
+      },
+      "color": "orange",
+      "points": []
+    },
+    {
+      "id": "w14",
+      "from": {
+        "part": "servo1",
+        "pin": "V+"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "5V"
+      },
+      "color": "red",
+      "points": []
+    },
+    {
+      "id": "w15",
+      "from": {
+        "part": "servo1",
+        "pin": "GND"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "GND.3"
+      },
+      "color": "black",
+      "points": []
+    }
+  ],
+  "code": "// Obstacle avoider with a scanning sonar: an HC-SR04 on an SG90 servo (signal on pin 10).\n// Drive forward while the way ahead is clear; when something is closer than 30 cm, stop,\n// look right (30 degrees) and left (150 degrees), and turn toward the side with more room.\n// The Servo library uses Timer1, which turns off analogWrite on pins 9 and 10, so the\n// L298N's ENA is on pin 6 here instead of 9.\n#include <Servo.h>\nconst int ENA = 6, IN1 = 8, IN2 = 7, IN3 = 5, IN4 = 4, ENB = 3;  // L298N\n\nvoid drive(int left, int right) {\n  left = constrain(left, -255, 255);\n  right = constrain(right, -255, 255);\n  digitalWrite(IN1, left >= 0 ? HIGH : LOW);\n  digitalWrite(IN2, left >= 0 ? LOW : HIGH);\n  digitalWrite(IN3, right >= 0 ? HIGH : LOW);\n  digitalWrite(IN4, right >= 0 ? LOW : HIGH);\n  analogWrite(ENA, abs(left));\n  analogWrite(ENB, abs(right));\n}\n\nvoid motorPins() {\n  int outs[] = {ENA, IN1, IN2, IN3, IN4, ENB};\n  for (int p : outs) pinMode(p, OUTPUT);\n}\n\nconst int TRIG = 11, ECHO = 12;\nServo pan;\n\nlong distanceCm() {\n  digitalWrite(TRIG, LOW);\n  delayMicroseconds(2);\n  digitalWrite(TRIG, HIGH);\n  delayMicroseconds(10);\n  digitalWrite(TRIG, LOW);\n  long us = pulseIn(ECHO, HIGH, 30000);\n  return us == 0 ? 500 : us / 58;\n}\n\nlong lookAt(int angle) {\n  pan.write(angle);\n  delay(350);  // the SG90 needs about 0.1 s per 60 degrees, then a moment to settle\n  return distanceCm();\n}\n\nvoid setup() {\n  Serial.begin(115200);\n  motorPins();\n  pinMode(TRIG, OUTPUT);\n  pinMode(ECHO, INPUT);\n  pan.attach(10);\n  pan.write(90);\n  delay(300);\n}\n\n// While driving, the sonar glances 25 degrees right, ahead and 25 degrees left in turn: its\n// 15 degree cone alone misses a box corner in front of the car's wheels.\nconst int GLANCE[4] = {65, 90, 115, 90};\nint glance = 0;\n\nvoid loop() {\n  pan.write(GLANCE[glance]);\n  glance = (glance + 1) % 4;\n  delay(60);  // 25 degrees takes the SG90 about 40 ms\n  long ahead = distanceCm();\n  if (ahead > 30) {\n    drive(170, 170);\n    return;\n  }\n  drive(0, 0);\n  long right = lookAt(30);\n  long left = lookAt(150);\n  pan.write(90);\n  Serial.print(\"left \");\n  Serial.print(left);\n  Serial.print(\" right \");\n  Serial.println(right);\n  // Hemmed in (a wall close on either side): back out first, so the car's corners have room to\n  // swing round. A 2WD car spins about its axle, and its tail sweeps a 13 cm circle.\n  if (min(left, right) < 15) {\n    drive(-150, -150);\n    delay(400);\n  }\n  if (left > right) drive(-170, 170);  // spin left\n  else drive(170, -170);               // spin right\n  // A different angle each time (about 50 to 140 degrees): with one fixed angle the car can\n  // swing back and forth in the same corner for ever.\n  delay(200 + random(400));\n  drive(0, 0);\n  delay(150);\n}\n",
+  "robot": {
+    "version": 2,
+    "name": "2WD car with a scanning sonar",
+    "bodies": [
+      {
+        "id": "chassis",
+        "at": [0, 0, 0],
+        "parts": [
+          {
+            "id": "plate",
+            "part": "chassis-2wd",
+            "at": [0, 0, 0],
+            "rot": [0, 0, 0]
+          },
+          {
+            "id": "motorL",
+            "part": "motor-tt",
+            "at": [0.04, -0.0128, -0.045],
+            "rot": [0, 0, 0],
+            "link": {
+              "motor": "m1",
+              "driver": "l298n1",
+              "channel": "A"
+            }
+          },
+          {
+            "id": "motorR",
+            "part": "motor-tt",
+            "at": [0.04, -0.0128, 0.045],
+            "rot": [180, 0, 0],
+            "link": {
+              "motor": "m2",
+              "driver": "l298n1",
+              "channel": "B"
+            }
+          },
+          {
+            "id": "caster",
+            "part": "caster-ball",
+            "at": [-0.075, -0.0233, 0],
+            "rot": [0, 0, 0]
+          },
+          {
+            "id": "pack",
+            "part": "battery-aa-4",
+            "at": [-0.045, 0.009, 0],
+            "rot": [0, 0, 0]
+          },
+          {
+            "id": "uno",
+            "part": "board-uno",
+            "at": [0.03, 0.0015, 0],
+            "rot": [0, 0, 0]
+          },
+          {
+            "id": "panServo",
+            "part": "servo-sg90",
+            "at": [0.08, 0.0128, 0],
+            "rot": [0, 0, 0],
+            "link": {
+              "motor": "servo1"
+            }
+          }
+        ],
+        "custom": [],
+        "fixedRotation": false
+      },
+      {
+        "id": "left",
+        "at": [0.0515, -0.0128, -0.075],
+        "parts": [
+          {
+            "id": "wheelL",
+            "part": "wheel-65",
+            "at": [0, 0, 0],
+            "rot": [0, 0, 0]
+          }
+        ],
+        "custom": [],
+        "fixedRotation": false
+      },
+      {
+        "id": "right",
+        "at": [0.0515, -0.0128, 0.075],
+        "parts": [
+          {
+            "id": "wheelR",
+            "part": "wheel-65",
+            "at": [0, 0, 0],
+            "rot": [0, 0, 0]
+          }
+        ],
+        "custom": [],
+        "fixedRotation": false
+      },
+      {
+        "id": "head",
+        "at": [0.0857, 0.0267, 0],
+        "parts": [
+          {
+            "id": "bracket",
+            "part": "mount-sensor-servo",
+            "at": [0, 0, 0],
+            "rot": [0, 0, 0]
+          },
+          {
+            "id": "sonarMount",
+            "part": "sensor-hcsr04",
+            "at": [0.0175, 0.0125, 0],
+            "rot": [0, 0, 0],
+            "link": {
+              "sensor": "sonar1"
+            }
+          }
+        ],
+        "custom": [],
+        "fixedRotation": false
+      }
+    ],
+    "joints": [
+      {
+        "id": "left",
+        "type": "revolute",
+        "parent": "chassis",
+        "child": "left",
+        "anchor": [0.0515, -0.0128, -0.075],
+        "axis": [0, 0, -1],
+        "drive": {
+          "motor": "motorL",
+          "input": "l298n1:A"
+        }
+      },
+      {
+        "id": "right",
+        "type": "revolute",
+        "parent": "chassis",
+        "child": "right",
+        "anchor": [0.0515, -0.0128, 0.075],
+        "axis": [0, 0, -1],
+        "drive": {
+          "motor": "motorR",
+          "input": "l298n1:B"
+        }
+      },
+      {
+        "id": "pan",
+        "type": "revolute",
+        "parent": "chassis",
+        "child": "head",
+        "anchor": [0.0857, 0.0267, 0],
+        "axis": [0, 1, 0],
+        "limits": [-90, 90],
+        "drive": {
+          "motor": "panServo",
+          "input": "servo1"
+        }
+      }
+    ],
+    "fixed": false,
+    "tools": [],
+    "belts": [],
+    "launchers": [],
+    "suction": [],
+    "cables": [],
+    "muscles": [],
+    "sensors": [
+      {
+        "part": "sonar1",
+        "kind": "sonar",
+        "position": [0.11069999999999999, 0.0392, 0],
+        "body": "head",
+        "yaw": 0,
+        "pitch": 0,
+        "noise": 1
+      }
+    ],
+    "battery": {
+      "part": "pack"
+    }
+  },
+  "world": {
+    "version": 1,
+    "name": "Obstacle room",
+    "floor": {
+      "kind": "flat",
+      "size": [3.4, 3.4]
+    },
+    "walls": [
+      {
+        "from": [-1.5, -1.5],
+        "to": [1.5, -1.5],
+        "height": 0.15,
+        "thickness": 0.02
+      },
+      {
+        "from": [1.5, -1.5],
+        "to": [1.5, 1.5],
+        "height": 0.15,
+        "thickness": 0.02
+      },
+      {
+        "from": [1.5, 1.5],
+        "to": [-1.5, 1.5],
+        "height": 0.15,
+        "thickness": 0.02
+      },
+      {
+        "from": [-1.5, 1.5],
+        "to": [-1.5, -1.5],
+        "height": 0.15,
+        "thickness": 0.02
+      }
+    ],
+    "obstacles": [
+      {
+        "shape": "box",
+        "size": [0.3, 0.15, 0.3],
+        "position": [0.6, 0.075, -0.5],
+        "color": "#b45309"
+      },
+      {
+        "shape": "box",
+        "size": [0.4, 0.15, 0.2],
+        "position": [-0.4, 0.075, 0.7],
+        "color": "#b45309"
+      },
+      {
+        "shape": "box",
+        "size": [0.2, 0.15, 0.4],
+        "position": [0.9, 0.075, 0.8],
+        "color": "#0e7490"
+      },
+      {
+        "shape": "box",
+        "size": [0.3, 0.15, 0.3],
+        "position": [-0.9, 0.075, -0.9],
+        "color": "#0e7490"
+      },
+      {
+        "shape": "cylinder",
+        "radius": 0.05,
+        "height": 0.2,
+        "position": [0, 0.1, 0],
+        "color": "#64748b"
+      },
+      {
+        "shape": "cylinder",
+        "radius": 0.05,
+        "height": 0.2,
+        "position": [-0.6, 0.1, -0.2],
+        "color": "#64748b"
+      },
+      {
+        "shape": "cylinder",
+        "radius": 0.05,
+        "height": 0.2,
+        "position": [0.3, 0.1, 1],
+        "color": "#64748b"
+      }
+    ],
+    "spawn": {
+      "position": [-1.1, 0.2],
+      "heading": 0
+    },
+    "goals": [
+      {
+        "id": "room",
+        "center": [0, 0],
+        "halfSize": [1.5, 1.5],
+        "color": "#94a3b8"
+      }
+    ]
+  }
+}

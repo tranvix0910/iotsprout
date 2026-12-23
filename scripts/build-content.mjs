@@ -33,11 +33,18 @@ export function projectFiles(root = COURSES) {
 /** The sketch in a project file (variants wrap the project in { project }). */
 export const codeOf = (json) => (json.project ?? json).code;
 
-async function compile(url, code) {
+/** The arduino-cli board a project compiles for: its board part's, the Uno by default. */
+const FQBN = {
+  "arduino-mega": "arduino:avr:mega",
+  "arduino-nano": "arduino:avr:nano",
+};
+export const fqbnOf = (json) => FQBN[(json.project ?? json).board] ?? "arduino:avr:uno";
+
+async function compile(url, code, board = "arduino:avr:uno") {
   const res = await fetch(`${url}/compile`, {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ code, board: "arduino:avr:uno" }),
+    body: JSON.stringify({ code, board }),
   });
   if (!res.ok) throw new Error(`compiler returned HTTP ${res.status}`);
   return res.json();
@@ -49,7 +56,8 @@ if (import.meta.main) {
   const url = args.find((a) => !a.startsWith("--")) ?? "http://127.0.0.1:8010";
   let built = 0;
   for (const file of projectFiles()) {
-    const code = codeOf(JSON.parse(readFileSync(file, "utf8")));
+    const json = JSON.parse(readFileSync(file, "utf8"));
+    const code = codeOf(json);
     const base = file.replace(/\.json$/, "");
     const hash = codeHash(code);
     const fresh =
@@ -57,7 +65,7 @@ if (import.meta.main) {
       existsSync(`${base}.sha256`) &&
       readFileSync(`${base}.sha256`, "utf8").trim() === hash;
     if (fresh && !force) continue;
-    const out = await compile(url, code);
+    const out = await compile(url, code, fqbnOf(json));
     if (!out.ok) {
       console.error(`FAILED ${file.slice(COURSES.length)}\n${out.log}`);
       process.exit(1);

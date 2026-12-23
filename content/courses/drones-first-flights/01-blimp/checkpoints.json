@@ -1,0 +1,37 @@
+{
+  "runMs": 60000,
+  "rules": [
+    {
+      "type": "partConnected",
+      "part": "servo1",
+      "pin": "PWM",
+      "toNet": "nano:3",
+      "label": "The tilt servo's signal goes to D3"
+    },
+    {
+      "type": "partConnected",
+      "part": "compass1",
+      "pin": "SDA",
+      "toNet": "nano:A4",
+      "label": "The compass's SDA goes to A4"
+    },
+    {
+      "type": "holdAltitude",
+      "altitude": 1.5,
+      "tolerance": 0.25,
+      "fromMs": 14000,
+      "toMs": 54000,
+      "label": "The blimp holds 1.5 m ± 25 cm while it flies"
+    },
+    {
+      "type": "visitZones",
+      "zones": ["c1", "c2", "c3", "start"],
+      "label": "It flies round the three corners and back over the start"
+    },
+    {
+      "type": "maxTilt",
+      "maxDeg": 20,
+      "label": "It never tilts more than 20°"
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "runMs": 10,
+  "rules": [
+    {
+      "type": "partConnected",
+      "part": "drvX",
+      "pin": "STEP",
+      "toNet": "uno:2",
+      "label": "The X driver's STEP goes to D2"
+    },
+    {
+      "type": "partConnected",
+      "part": "drvX",
+      "pin": "DIR",
+      "toNet": "uno:5",
+      "label": "The X driver's DIR goes to D5"
+    }
+  ]
+}

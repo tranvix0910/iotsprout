@@ -1,0 +1,7 @@
+{
+  "title": "Drones: first flights",
+  "slug": "drones-first-flights",
+  "summary": "The gentlest aircraft there is: a helium blimp that floats on its own. Learn lift from buoyancy, trim, slow control loops, compass headings and steering by differential thrust, then fly a lap of a sports hall.",
+  "level": "intermediate",
+  "lessons": ["01-blimp"]
+}

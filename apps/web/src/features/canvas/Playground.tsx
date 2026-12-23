@@ -1,4 +1,5 @@
 "use client";
+import dynamic from "next/dynamic";
 import { BOARD_IDS, checkCircuit, partDef, type BoardId, type Project } from "@iotsprout/circuit";
 import { usesNetwork } from "@iotsprout/sim-core";
 import {
@@ -14,7 +15,8 @@ import { useStore } from "zustand";
 import { CodeEditor, type CodeEditorHandle } from "../editor/CodeEditor";
 import { compileSketch } from "../editor/compile";
 import type { CompileProblem } from "../editor/problems";
-import { EXAMPLES, exampleById } from "../examples/examples";
+import { EXAMPLES, exampleById as circuitExample } from "../examples/examples";
+import { loadRobotExample, newRobotProject, ROBOT_EXAMPLE_LIST } from "../robot/examples";
 import { NetworkPanel } from "../iot/NetworkPanel";
 import { ProjectBar } from "../projects/ProjectBar";
 import { useProjectSession } from "../projects/useProjectSession";
@@ -29,6 +31,33 @@ import { partInputs } from "./PartView";
 import { PropertiesPanel } from "./PropertiesPanel";
 import { createCanvasStore, emptyProject, type CanvasStore } from "./store";
 import { useSimulation } from "./useSimulation";
+import { robotOf } from "../robot/project";
+
+// The Sandbox tab and everything 3D load only for robot projects (T15.7).
+const SandboxView = dynamic(() => import("../robot/SandboxView"), {
+  ssr: false,
+  loading: () => <p className="p-4 text-stone-400">Loading the sandbox…</p>,
+});
+
+// The circuit's 3D view loads only when the learner switches to it.
+const Circuit3D = dynamic(() => import("./Circuit3D"), {
+  ssr: false,
+  loading: () => <p className="p-4 text-stone-400">Loading the 3D view…</p>,
+});
+
+// The Robot Builder and World Editor load only when their tab is opened (T15.8, T15.9).
+const RobotBuilder = dynamic(() => import("../robot/builder/RobotBuilder"), {
+  ssr: false,
+  loading: () => <p className="p-4 text-stone-400">Loading the robot builder…</p>,
+});
+const WorldEditor = dynamic(() => import("../robot/world-editor/WorldEditor"), {
+  ssr: false,
+  loading: () => <p className="p-4 text-stone-400">Loading the world editor…</p>,
+});
+
+// Robot examples carry a RobotSpec and a sandbox, loaded when picked (see robot/examples.ts).
+const exampleById = (id: string) =>
+  circuitExample(id) ?? ROBOT_EXAMPLE_LIST.find((e) => e.id === id);
 
 const NEW_SKETCH = `void setup() {
   // runs once
@@ -44,10 +73,9 @@ type Tab = "serial" | "plotter" | "problems" | "network";
 /** The playground: a saved or example project in the workbench. */
 export default function Playground() {
   // ?example=<id> (search results link to examples) picks the first example shown.
-  const [first] = useState(
-    () =>
-      exampleById(new URLSearchParams(window.location.search).get("example") ?? "") ?? EXAMPLES[0]!,
-  );
+  const [query] = useState(() => new URLSearchParams(window.location.search));
+  const wanted = query.get("example") ?? "";
+  const [first] = useState(() => circuitExample(wanted) ?? EXAMPLES[0]!);
   const [exampleId, setExampleId] = useState(first.id);
   const example = exampleById(exampleId);
   const [store] = useState(() => createCanvasStore(structuredClone(first.project)));
@@ -71,13 +99,33 @@ export default function Playground() {
     },
   });
 
-  const pick = (id: string) => {
-    const next = id === "new" ? { ...emptyProject(), code: NEW_SKETCH } : exampleById(id)?.project;
+  const pick = async (id: string, confirm = true) => {
+    const next =
+      id === "new"
+        ? { ...emptyProject(), code: NEW_SKETCH }
+        : id === "new-robot"
+          ? await newRobotProject()
+          : (circuitExample(id)?.project ?? (await loadRobotExample(id)));
     if (!next) return;
-    if (session.dirty && !window.confirm("Replace your unsaved changes with this example?")) return;
-    session.detach(next, id === "new" ? "Untitled project" : exampleById(id)!.title);
+    if (
+      confirm &&
+      session.dirty &&
+      !window.confirm("Replace your unsaved changes with this example?")
+    )
+      return;
+    session.detach(
+      next,
+      id === "new" ? "Untitled project" : id === "new-robot" ? "My robot" : exampleById(id)!.title,
+    );
     setExampleId(id);
   };
+  // A robot example in the URL loads after the first render.
+  const robotFirst = useRef(!circuitExample(wanted) && exampleById(wanted) ? wanted : "");
+  useEffect(() => {
+    const id = robotFirst.current;
+    robotFirst.current = "";
+    if (id) void pick(id, false);
+  });
 
   return (
     <Workbench
@@ -96,7 +144,7 @@ export default function Playground() {
           <select
             id="example"
             value={exampleId}
-            onChange={(e) => pick(e.target.value)}
+            onChange={(e) => void pick(e.target.value)}
             className="rounded-md border border-stone-600 bg-stone-900 px-2 py-1 text-stone-100"
           >
             {exampleId === "" && <option value="">Choose an example…</option>}
@@ -105,11 +153,20 @@ export default function Playground() {
                 {e.title}
               </option>
             ))}
+            <optgroup label="Robots (3D sandbox)">
+              {ROBOT_EXAMPLE_LIST.map((e) => (
+                <option key={e.id} value={e.id}>
+                  {e.title}
+                </option>
+              ))}
+            </optgroup>
             <option value="new">New sketch (empty board)</option>
+            <option value="new-robot">New robot (build it in 3D)</option>
           </select>
         </>
       }
       info={example && <span className="text-stone-400">{example.summary}</span>}
+      initialView={query.get("view") === "sandbox" ? "sandbox" : undefined}
     />
   );
 }
@@ -123,6 +180,13 @@ export interface WorkbenchHandle {
  * Circuit canvas, code editor and serial tools for the project in `store` and `code`.
  * Run compiles the sketch and simulates it.
  */
+const WORKSPACE_TABS = [
+  ["circuit", "Circuit"],
+  ["robot", "Robot"],
+  ["world", "World"],
+  ["sandbox", "Sandbox"],
+] as const;
+
 export function Workbench({
   store,
   code,
@@ -132,6 +196,7 @@ export function Workbench({
   info,
   ref,
   lockBoard,
+  initialView = "circuit",
 }: {
   store: CanvasStore;
   code: string;
@@ -145,6 +210,8 @@ export function Workbench({
   ref?: Ref<WorkbenchHandle>;
   /** Show the board without a selector (lessons are written and graded for their board). */
   lockBoard?: boolean;
+  /** The tab shown first once a robot project is open (`?view=sandbox` from the simulator page). */
+  initialView?: "circuit" | "sandbox";
 }) {
   const ready = useWokwiElements();
   const project = useStore(store, (s) => s.project);
@@ -153,6 +220,15 @@ export function Workbench({
   const [compileError, setCompileError] = useState<string>();
   const [compileLog, setCompileLog] = useState("");
   const [tab, setTab] = useState<Tab>("serial");
+  const sandbox = robotOf(project);
+  // Stable across renders: the transmitter restarts its 20 ms send loop when this changes.
+  const receivers = useMemo(
+    () => project.parts.filter((p) => p.type === "rc-receiver").map((p) => p.id),
+    [project.parts],
+  );
+  const [view, setView] = useState<"circuit" | "robot" | "world" | "sandbox">(initialView);
+  const shown = sandbox ? view : "circuit";
+  const [circuitView, setCircuitView] = useState<"2d" | "3d">("2d");
   const editor = useRef<CodeEditorHandle>(null);
   const partsPanel = useRef<HTMLElement>(null);
   const codePanel = useRef<HTMLElement>(null);
@@ -389,21 +465,140 @@ export function Workbench({
                       : "Stopped"}
           </span>
           {info}
+          {partDef(project.board).board!.engine === "esp32" && (
+            <span className="text-amber-300" data-testid="esp32-realtime-note">
+              ESP32 runs on a server, not in step with the 3D physics. For robots, drones and other
+              fast control loops, use the Uno, Nano, Mega or Pico.
+            </span>
+          )}
         </div>
 
         <div className="flex min-h-0 flex-1 flex-col xl:flex-row">
-          <section aria-label="Circuit" className="relative min-h-[50vh] min-w-0 flex-1 xl:min-h-0">
-            {ready ? (
-              <Canvas
-                store={store}
-                running={sim.running}
-                live={sim.live}
-                onPartInput={onPartInput}
-              />
-            ) : (
-              <p className="p-4 text-stone-400">Loading parts…</p>
+          <div className="flex min-h-[50vh] min-w-0 flex-1 flex-col xl:min-h-0">
+            {sandbox && (
+              <div
+                role="tablist"
+                aria-label="Workspace"
+                className="flex gap-1 border-b border-stone-800 px-2 pt-1 text-sm"
+                onKeyDown={(e) => {
+                  // The ARIA tabs pattern: arrows, Home and End move between tabs.
+                  const ids = WORKSPACE_TABS.map(([id]) => id);
+                  const i = ids.indexOf(shown);
+                  const to =
+                    e.key === "ArrowRight"
+                      ? ids[(i + 1) % ids.length]
+                      : e.key === "ArrowLeft"
+                        ? ids[(i - 1 + ids.length) % ids.length]
+                        : e.key === "Home"
+                          ? ids[0]
+                          : e.key === "End"
+                            ? ids[ids.length - 1]
+                            : undefined;
+                  if (!to) return;
+                  e.preventDefault();
+                  setView(to);
+                  document.getElementById(`view-${to}`)?.focus();
+                }}
+              >
+                {WORKSPACE_TABS.map(([id, label]) => (
+                  <button
+                    key={id}
+                    type="button"
+                    role="tab"
+                    id={`view-${id}`}
+                    aria-selected={shown === id}
+                    tabIndex={shown === id ? 0 : -1}
+                    aria-controls={`view-panel-${id}`}
+                    onClick={() => setView(id)}
+                    className={`rounded-t-md px-3 py-1 focus-visible:ring-2 focus-visible:ring-sprout focus-visible:outline-none ${shown === id ? "bg-stone-800 text-stone-100" : "text-stone-400 hover:text-stone-200"}`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
             )}
-          </section>
+            <section
+              aria-label="Circuit"
+              id="view-panel-circuit"
+              hidden={shown !== "circuit"}
+              className="relative min-h-0 min-w-0 flex-1"
+            >
+              <div
+                role="radiogroup"
+                aria-label="Circuit view"
+                className="absolute top-2 left-2 z-10 flex overflow-hidden rounded-md border border-stone-700 bg-stone-900/90 text-xs"
+              >
+                {(["2d", "3d"] as const).map((v) => (
+                  <button
+                    key={v}
+                    type="button"
+                    role="radio"
+                    aria-checked={circuitView === v}
+                    data-testid={`circuit-view-${v}`}
+                    onClick={() => setCircuitView(v)}
+                    className={`px-2.5 py-1 focus-visible:ring-2 focus-visible:ring-sprout focus-visible:outline-none ${circuitView === v ? "bg-stone-700 text-stone-100" : "text-stone-400 hover:text-stone-200"}`}
+                  >
+                    {v.toUpperCase()}
+                  </button>
+                ))}
+              </div>
+              {!ready ? (
+                <p className="p-4 text-stone-400">Loading parts…</p>
+              ) : circuitView === "3d" ? (
+                <Circuit3D project={project} live={sim.live} />
+              ) : (
+                <Canvas
+                  store={store}
+                  running={sim.running}
+                  live={sim.live}
+                  onPartInput={onPartInput}
+                />
+              )}
+            </section>
+            {sandbox && shown === "robot" && (
+              <section
+                aria-label="Robot"
+                id="view-panel-robot"
+                className="@container flex min-h-0 min-w-0 flex-1 flex-col"
+              >
+                <RobotBuilder
+                  robot={sandbox.robot}
+                  circuit={project.parts}
+                  onChange={(r) => store.getState().setSandbox("robot", r)}
+                />
+              </section>
+            )}
+            {sandbox && shown === "world" && (
+              <section
+                aria-label="World"
+                id="view-panel-world"
+                className="@container flex min-h-0 min-w-0 flex-1 flex-col"
+              >
+                <WorldEditor
+                  world={sandbox.world}
+                  onChange={(w) => store.getState().setSandbox("world", w)}
+                />
+              </section>
+            )}
+            {sandbox && shown === "sandbox" && (
+              <section
+                aria-label="Sandbox"
+                id="view-panel-sandbox"
+                className="flex min-h-0 min-w-0 flex-1 flex-col"
+              >
+                <SandboxView
+                  run={sim.robot}
+                  robot={sandbox.robot}
+                  world={sandbox.world}
+                  receivers={receivers}
+                  sendInput={sim.input}
+                  cloning={code.includes('"drive/cmd"')}
+                  running={sim.running}
+                  code={code}
+                />
+              </section>
+            )}
+          </div>
 
           <Splitter
             target={codePanel}

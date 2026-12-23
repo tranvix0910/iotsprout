@@ -1,0 +1,68 @@
+{
+  "world": {
+    "version": 1,
+    "name": "Platoon road",
+    "floor": {
+      "kind": "flat",
+      "size": [10, 2],
+      "color": "#3a3d42",
+      "friction": 0.9,
+      "lines": [
+        {
+          "points": [
+            [-4.5, -0.3],
+            [4.5, -0.3]
+          ],
+          "width": 0.02,
+          "color": "#f5f5f5"
+        },
+        {
+          "points": [
+            [-4.5, 0.3],
+            [4.5, 0.3]
+          ],
+          "width": 0.02,
+          "color": "#f5f5f5"
+        }
+      ]
+    },
+    "spawn": {
+      "position": [-2.4, 0],
+      "heading": 0
+    },
+    "fleet": [
+      {
+        "position": [-2.7, 0],
+        "heading": 0
+      },
+      {
+        "position": [-3, 0],
+        "heading": 0
+      }
+    ]
+  },
+  "runMs": 11000,
+  "rules": [
+    {
+      "type": "partConnected",
+      "part": "sonar1",
+      "pin": "ECHO",
+      "toNet": "uno:12",
+      "label": "The sonar's ECHO goes to D12"
+    },
+    {
+      "type": "platoon",
+      "min": 0.15,
+      "max": 0.45,
+      "minShare": 0.9,
+      "minDistance": 2,
+      "fromMs": 1500,
+      "label": "The followers keep 15–45 cm behind the car ahead"
+    },
+    {
+      "type": "robotsApart",
+      "min": 0.19,
+      "label": "No two robots ever touch"
+    }
+  ]
+}

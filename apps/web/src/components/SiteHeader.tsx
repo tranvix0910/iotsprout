@@ -16,7 +16,8 @@ export function SiteHeader({ title }: { title?: string }) {
       <Link href="/" className="font-semibold text-sprout">
         IoTSprout
       </Link>
-      {title && <h1 className="hidden text-sm text-stone-300 sm:block">{title}</h1>}
+      {/* Not a heading: every page has its own h1, so the outline has one top-level heading. */}
+      {title && <p className="hidden text-sm text-stone-300 sm:block">{title}</p>}
       <nav
         aria-label="Account"
         className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-x-3 gap-y-1 text-sm"
@@ -26,6 +27,9 @@ export function SiteHeader({ title }: { title?: string }) {
         </Link>
         <Link href="/playground" className="text-stone-300 hover:text-stone-100">
           Playground
+        </Link>
+        <Link href="/robotics" className="text-stone-300 hover:text-stone-100">
+          Robotics
         </Link>
         <Link href="/dashboard" className="text-stone-300 hover:text-stone-100">
           Dashboard

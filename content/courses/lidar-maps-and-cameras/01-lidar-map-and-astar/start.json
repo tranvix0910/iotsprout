@@ -1,0 +1,569 @@
+{
+  "version": 1,
+  "board": "arduino-mega",
+  "parts": [
+    {
+      "id": "mega",
+      "type": "arduino-mega",
+      "x": 0,
+      "y": 260,
+      "rotation": 0,
+      "props": {}
+    },
+    {
+      "id": "l298n1",
+      "type": "l298n",
+      "x": 330,
+      "y": 0,
+      "rotation": 0,
+      "props": {
+        "enaJumper": false,
+        "enbJumper": false
+      }
+    },
+    {
+      "id": "lidar1",
+      "type": "rplidar-a1",
+      "x": 560,
+      "y": 40,
+      "rotation": 0,
+      "props": {}
+    },
+    {
+      "id": "encL",
+      "type": "wheel-encoder",
+      "x": 560,
+      "y": 260,
+      "rotation": 0,
+      "props": {}
+    },
+    {
+      "id": "encR",
+      "type": "wheel-encoder",
+      "x": 560,
+      "y": 330,
+      "rotation": 0,
+      "props": {}
+    }
+  ],
+  "wires": [
+    {
+      "id": "w1",
+      "from": {
+        "part": "l298n1",
+        "pin": "ENA"
+      },
+      "to": {
+        "part": "mega",
+        "pin": "9"
+      },
+      "color": "green",
+      "points": []
+    },
+    {
+      "id": "w2",
+      "from": {
+        "part": "l298n1",
+        "pin": "IN1"
+      },
+      "to": {
+        "part": "mega",
+        "pin": "8"
+      },
+      "color": "blue",
+      "points": []
+    },
+    {
+      "id": "w3",
+      "from": {
+        "part": "l298n1",
+        "pin": "IN2"
+      },
+      "to": {
+        "part": "mega",
+        "pin": "13"
+      },
+      "color": "orange",
+      "points": []
+    },
+    {
+      "id": "w4",
+      "from": {
+        "part": "l298n1",
+        "pin": "IN3"
+      },
+      "to": {
+        "part": "mega",
+        "pin": "5"
+      },
+      "color": "yellow",
+      "points": []
+    },
+    {
+      "id": "w5",
+      "from": {
+        "part": "l298n1",
+        "pin": "IN4"
+      },
+      "to": {
+        "part": "mega",
+        "pin": "4"
+      },
+      "color": "white",
+      "points": []
+    },
+    {
+      "id": "w6",
+      "from": {
+        "part": "l298n1",
+        "pin": "ENB"
+      },
+      "to": {
+        "part": "mega",
+        "pin": "10"
+      },
+      "color": "purple",
+      "points": []
+    },
+    {
+      "id": "w7",
+      "from": {
+        "part": "l298n1",
+        "pin": "12V"
+      },
+      "to": {
+        "part": "mega",
+        "pin": "VIN"
+      },
+      "color": "red",
+      "points": []
+    },
+    {
+      "id": "w8",
+      "from": {
+        "part": "l298n1",
+        "pin": "GND"
+      },
+      "to": {
+        "part": "mega",
+        "pin": "GND.2"
+      },
+      "color": "black",
+      "points": []
+    },
+    {
+      "id": "w9",
+      "from": {
+        "part": "lidar1",
+        "pin": "VCC"
+      },
+      "to": {
+        "part": "mega",
+        "pin": "5V"
+      },
+      "color": "red",
+      "points": []
+    },
+    {
+      "id": "w10",
+      "from": {
+        "part": "lidar1",
+        "pin": "GND"
+      },
+      "to": {
+        "part": "mega",
+        "pin": "GND.3"
+      },
+      "color": "black",
+      "points": []
+    },
+    {
+      "id": "w11",
+      "from": {
+        "part": "lidar1",
+        "pin": "TX"
+      },
+      "to": {
+        "part": "mega",
+        "pin": "19"
+      },
+      "color": "yellow",
+      "points": []
+    },
+    {
+      "id": "w12",
+      "from": {
+        "part": "lidar1",
+        "pin": "RX"
+      },
+      "to": {
+        "part": "mega",
+        "pin": "18"
+      },
+      "color": "blue",
+      "points": []
+    },
+    {
+      "id": "w13",
+      "from": {
+        "part": "encL",
+        "pin": "VCC"
+      },
+      "to": {
+        "part": "mega",
+        "pin": "5V.1"
+      },
+      "color": "red",
+      "points": []
+    },
+    {
+      "id": "w14",
+      "from": {
+        "part": "encL",
+        "pin": "GND"
+      },
+      "to": {
+        "part": "mega",
+        "pin": "GND.1"
+      },
+      "color": "black",
+      "points": []
+    },
+    {
+      "id": "w15",
+      "from": {
+        "part": "encL",
+        "pin": "A"
+      },
+      "to": {
+        "part": "mega",
+        "pin": "2"
+      },
+      "color": "yellow",
+      "points": []
+    },
+    {
+      "id": "w16",
+      "from": {
+        "part": "encL",
+        "pin": "B"
+      },
+      "to": {
+        "part": "mega",
+        "pin": "6"
+      },
+      "color": "white",
+      "points": []
+    },
+    {
+      "id": "w17",
+      "from": {
+        "part": "encR",
+        "pin": "VCC"
+      },
+      "to": {
+        "part": "mega",
+        "pin": "5V.2"
+      },
+      "color": "red",
+      "points": []
+    },
+    {
+      "id": "w18",
+      "from": {
+        "part": "encR",
+        "pin": "GND"
+      },
+      "to": {
+        "part": "mega",
+        "pin": "GND.4"
+      },
+      "color": "black",
+      "points": []
+    },
+    {
+      "id": "w19",
+      "from": {
+        "part": "encR",
+        "pin": "A"
+      },
+      "to": {
+        "part": "mega",
+        "pin": "3"
+      },
+      "color": "yellow",
+      "points": []
+    },
+    {
+      "id": "w20",
+      "from": {
+        "part": "encR",
+        "pin": "B"
+      },
+      "to": {
+        "part": "mega",
+        "pin": "7"
+      },
+      "color": "white",
+      "points": []
+    }
+  ],
+  "code": "// Lidar mapping and path planning (A8) on the Mega: an RPLIDAR A1 on Serial1 (TX to D19,\n// RX from D18), wheel encoders on D2/D6 and D3/D7, the L298N as in every 2WD car.\n//   1. Scan: decode the lidar's 5-byte samples (angle, distance).\n//   2. Map: each beam marks the cells it passes through as free and the cell it hits as\n//      occupied, in an occupancy grid of log-odds (one signed byte per cell).\n//   3. Plan: A* finds the shortest path over free cells from the robot to the goal.\n//   4. Drive: follow the path's waypoints with odometry, and correct the heading by matching\n//      each new scan against the walls already on the map (a simple SLAM).\nconst int ENA = 9, IN1 = 8, IN2 = 13, IN3 = 5, IN4 = 4, ENB = 10;\nvoid drive(int left, int right) {\n  left = constrain(left, -255, 255);\n  right = constrain(right, -255, 255);\n  digitalWrite(IN1, left >= 0 ? HIGH : LOW);\n  digitalWrite(IN2, left >= 0 ? LOW : HIGH);\n  digitalWrite(IN3, right >= 0 ? HIGH : LOW);\n  digitalWrite(IN4, right >= 0 ? LOW : HIGH);\n  analogWrite(ENA, abs(left));\n  analogWrite(ENB, abs(right));\n}\n\n// ---------- Encoders: 20 slots, 40 counts a turn on a 65 mm wheel ----------\nconst int ENC_LA = 2, ENC_LB = 6, ENC_RA = 3, ENC_RB = 7;\nvolatile long ticksL = 0, ticksR = 0;\nvoid countLeft() { ticksL += digitalRead(ENC_LA) == digitalRead(ENC_LB) ? -1 : 1; }\nvoid countRight() { ticksR += digitalRead(ENC_RA) == digitalRead(ENC_RB) ? -1 : 1; }\nconst float M_PER_TICK = 3.14159 * 0.065 / 40;\nconst float TRACK = 0.15;  // wheel track, m: the wheels sit 75 mm either side of the centre\n\n// ---------- Pose (x east, z south, m; theta counter-clockwise from +x, rad) ----------\nfloat px = -1.5, pz = 1, theta = 0;\nlong lastL = 0, lastR = 0;\nvoid odometry() {\n  noInterrupts();\n  long l = ticksL, r = ticksR;\n  interrupts();\n  float dl = (l - lastL) * M_PER_TICK, dr = (r - lastR) * M_PER_TICK;\n  lastL = l;\n  lastR = r;\n  float d = (dl + dr) / 2, dth = (dr - dl) / TRACK;\n  // Counter-clockwise seen from above turns +x toward -z.\n  px += d * cos(theta + dth / 2);\n  pz -= d * sin(theta + dth / 2);\n  theta += dth;\n}\n\n// ---------- The occupancy grid ----------\nconst int COLS = 44, ROWS = 34;\nconst float CELL = 0.1, OX = -2.2, OZ = -1.7;\nint8_t grid[ROWS][COLS];   // log-odds: > 0 occupied, < 0 free, 0 unknown\nconst int8_t HIT = 12, MISS = -3, LIMIT = 100;\ninline int col(float x) { return (int)floor((x - OX) / CELL); }\ninline int row(float z) { return (int)floor((z - OZ) / CELL); }\ninline bool inside(int c, int r) { return c >= 0 && c < COLS && r >= 0 && r < ROWS; }\nvoid bump(int c, int r, int8_t by) {\n  if (!inside(c, r)) return;\n  int v = grid[r][c] + by;\n  grid[r][c] = constrain(v, -LIMIT, LIMIT);\n}\n\n// One beam from the robot: free cells along it (Bresenham's line), occupied at the end.\nvoid beam(float bearing, float range) {\n  bool hit = range > 0.15 && range < 3.5;\n  float len = hit ? range : 3.5;\n  // RPLIDAR angles run clockwise seen from above, so a bearing turns the heading clockwise.\n  float a = theta - bearing;\n  int c0 = col(px), r0 = row(pz);\n  int c1 = col(px + len * cos(a)), r1 = row(pz - len * sin(a));\n  int dc = abs(c1 - c0), dr = -abs(r1 - r0), sc = c0 < c1 ? 1 : -1, sr = r0 < r1 ? 1 : -1;\n  int err = dc + dr;\n  while (!(c0 == c1 && r0 == r1)) {\n    bump(c0, r0, MISS);\n    int e2 = 2 * err;\n    if (e2 >= dr) { err += dr; c0 += sc; }\n    if (e2 <= dc) { err += dc; r0 += sr; }\n  }\n  if (hit) bump(c1, r1, HIT);\n}\n\n// ---------- RPLIDAR A1: start a scan, decode 5-byte samples ----------\nbyte sample[5];\nint got = 0;\nbool started = false;\n// One revolution's beams, every 3 degrees: kept for scan matching before they go on the map.\nuint16_t ranges[120];  // mm\nint turns = 0;\n\nvoid lidarStart() {\n  Serial1.begin(115200);\n  delay(10);\n  Serial1.write(0xA5);\n  Serial1.write(0x20);  // SCAN\n}\n\n// Returns true at the end of each full revolution.\nbool lidarRead() {\n  bool done = false;\n  while (Serial1.available()) {\n    byte b = Serial1.read();\n    if (!started) {\n      // The 7-byte response descriptor: A5 5A 05 00 00 40 81.\n      static byte d[7];\n      static int n = 0;\n      d[n < 7 ? n : 6] = b;\n      n++;\n      if (n == 7 && d[0] == 0xA5 && d[1] == 0x5A) started = true;\n      continue;\n    }\n    sample[got++] = b;\n    if (got < 5) continue;\n    got = 0;\n    bool s = sample[0] & 1, ns = (sample[0] >> 1) & 1;\n    if (s == ns || !(sample[1] & 1)) {\n      // Out of step (a byte was lost): slide the window one byte and try again.\n      for (int i = 0; i < 4; i++) sample[i] = sample[i + 1];\n      got = 4;\n      continue;\n    }\n    float angle = ((sample[1] >> 1) | (sample[2] << 7)) / 64.0;\n    float dist = (sample[3] | (sample[4] << 8)) / 4000.0;  // m\n    if (s) done = true;  // the start flag: a new revolution begins\n    int k = ((int)(angle / 3)) % 120;\n    ranges[k] = dist * 1000;\n  }\n  return done;\n}\n\n// ---------- Simple SLAM: correct the pose by matching the scan to the map ----------\n// Odometry drifts (wheels slip when the car spins on the spot), and a pose error smears every\n// wall it maps. So before a scan goes on the map, try small shifts of the pose and keep the\n// one whose beam endpoints land on the most occupied cells: first the heading, then x and z.\n// This is scan-to-map matching, the core of SLAM, done by brute force on a small search.\nint matchScore(float th, float x, float z) {\n  int score = 0;\n  // Beam k is at bearing 3k degrees clockwise, so its world angle is th - 3k degrees. Turn a\n  // unit vector by -6 degrees per beam (every other beam) instead of calling cos and sin.\n  float c = cos(th), s = sin(th);\n  const float C6 = 0.994522, S6 = -0.104528;\n  for (int k = 0; k < 120; k += 2) {\n    float r = ranges[k] / 1000.0;\n    if (r > 0.15 && r < 3.5) {\n      int cc = col(x + r * c), rr = row(z - r * s);\n      if (inside(cc, rr) && grid[rr][cc] > 20) score++;\n    }\n    float c2 = c * C6 - s * S6;\n    s = c * S6 + s * C6;\n    c = c2;\n  }\n  return score;\n}\n\n// Searches a small window round the odometry pose, heading first (its error moves far walls\n// the most), then position. A shift must beat the unshifted pose by a clear margin, so equal\n// scores (a long corridor fits anywhere along it) leave the odometry alone.\nvoid correctPose() {\n  int base = matchScore(theta, px, pz);\n  int best = base;\n  float bt = theta;\n  for (int i = -4; i <= 4; i++) {\n    if (!i) continue;\n    int sc = matchScore(theta + i * 0.02, px, pz);\n    if (sc > best || (sc == best && abs(i) < abs(round((bt - theta) / 0.02)))) {\n      best = sc;\n      bt = theta + i * 0.02;\n    }\n  }\n  if (best >= base + 3 && best * 4 >= base * 5) theta = bt;\n  base = matchScore(theta, px, pz);\n  best = base;\n  float bx = px, bz = pz;\n  for (int i = -2; i <= 2; i++)\n    for (int j = -2; j <= 2; j++) {\n      if (!i && !j) continue;\n      int sc = matchScore(theta, px + i * 0.03, pz + j * 0.03);\n      if (sc > best) {\n        best = sc;\n        bx = px + i * 0.03;\n        bz = pz + j * 0.03;\n      }\n    }\n  if (best >= base + 3 && best * 4 >= base * 5) {\n    px = bx;\n    pz = bz;\n  }\n}\n\nvoid mapScan() {\n  for (int k = 0; k < 120; k++) beam(radians(k * 3), ranges[k] / 1000.0);\n}\n\n// ---------- A* on the grid ----------\nconst float GOAL_X = 1.5, GOAL_Z = -1;\n// Each cell is \"blocked\" when it, or a cell within the robot's radius, is occupied: plan for\n// the robot's centre so its body clears the walls.\nbool blocked(int c, int r) {\n  if (!inside(c, r)) return true;\n  const int R = 2;\n  for (int dr = -R; dr <= R; dr++)\n    for (int dc = -R; dc <= R; dc++)\n      if (inside(c + dc, r + dr) && grid[r + dr][c + dc] > 20) return true;\n  return false;\n}\n\nuint16_t cost[ROWS][COLS];   // g: cost from the start, in tenths of a cell\n// One byte per cell: bit 7 set when the cell is closed (done), bits 0-3 the direction we came\n// from (0-7), 15 for none. Packing both keeps the planner inside the Mega's 8 KB of RAM.\nuint8_t node[ROWS][COLS];\nconst uint8_t NONE = 15, CLOSED = 0x80;\ninline int8_t fromOf(int c, int r) { uint8_t k = node[r][c] & 15; return k == NONE ? -1 : k; }\nconst int8_t DC[8] = {1, 1, 0, -1, -1, -1, 0, 1}, DR[8] = {0, 1, 1, 1, 0, -1, -1, -1};\nconst uint8_t STEP[8] = {10, 14, 10, 14, 10, 14, 10, 14};  // straight 1, diagonal 1.4\nconst int MAX_OPEN = 220;\nuint16_t openList[MAX_OPEN];\nint nOpen = 0;\nint8_t pathC[64], pathR[64];\nint pathLen = 0, pathAt = 0;\n\nuint16_t h(int c, int r, int gc, int gr) {\n  // Octile distance: the exact cost on an empty 8-connected grid, so A* stays optimal.\n  int dx = abs(c - gc), dy = abs(r - gr);\n  return 1 * (10 * max(dx, dy) + 4 * min(dx, dy));\n}\n\nbool astar() {\n  int sc = col(px), sr = row(pz), gc = col(GOAL_X), gr = row(GOAL_Z);\n  for (int r = 0; r < ROWS; r++)\n    for (int c = 0; c < COLS; c++) {\n      cost[r][c] = 65535;\n      node[r][c] = NONE;\n    }\n  cost[sr][sc] = 0;\n  // The open list: cells reached but not yet expanded, as row * COLS + col. Picking the lowest\n  // f = g + h is a scan of the list (a heap would be faster, but this is short and clear).\n  nOpen = 0;\n  openList[nOpen++] = sr * COLS + sc;\n  while (true) {\n    if (nOpen == 0) return false;  // no way through\n    int bi = 0;\n    uint32_t bf = 0xFFFFFFFF;\n    for (int i = 0; i < nOpen; i++) {\n      int c = openList[i] % COLS, r = openList[i] / COLS;\n      uint32_t f = (uint32_t)cost[r][c] + h(c, r, gc, gr);\n      if (f < bf) { bf = f; bi = i; }\n    }\n    int bc = openList[bi] % COLS, br = openList[bi] / COLS;\n    openList[bi] = openList[--nOpen];\n    if (node[br][bc] & CLOSED) continue;\n    if (bc == gc && br == gr) break;\n    node[br][bc] |= CLOSED;\n    for (int k = 0; k < 8; k++) {\n      int nc = bc + DC[k], nr = br + DR[k];\n      if (blocked(nc, nr) && !(nc == gc && nr == gr)) continue;\n      // No corner cutting: a diagonal step needs both side cells free.\n      if (k % 2 && (blocked(bc + DC[k], br) || blocked(bc, br + DR[k]))) continue;\n      uint16_t g = cost[br][bc] + STEP[k];\n      if (g < cost[nr][nc]) {\n        cost[nr][nc] = g;\n        node[nr][nc] = (node[nr][nc] & CLOSED) | k;\n        if (nOpen < MAX_OPEN) openList[nOpen++] = nr * COLS + nc;\n      }\n    }\n  }\n  // Walk back from the goal, keeping the cells where the direction changes (the waypoints),\n  // then reverse them so the path runs from the robot to the goal.\n  pathLen = 0;\n  int c = gc, r = gr, last = -2;\n  while (fromOf(c, r) >= 0 && pathLen < 64) {\n    int k = fromOf(c, r);\n    if (k != last) {\n      pathC[pathLen] = c;\n      pathR[pathLen] = r;\n      pathLen++;\n      last = k;\n    }\n    c -= DC[k];\n    r -= DR[k];\n  }\n  for (int i = 0; i < pathLen / 2; i++) {\n    int j = pathLen - 1 - i, tc = pathC[i], tr = pathR[i];\n    pathC[i] = pathC[j];\n    pathR[i] = pathR[j];\n    pathC[j] = tc;\n    pathR[j] = tr;\n  }\n  pathAt = 0;\n  return pathLen > 0;\n}\n\n// ---------- Main loop ----------\nunsigned long lastPlan = 0;\nbool arrived = false;\nbool spinning = false;  // turning on the spot this loop\n\nvoid setup() {\n  Serial.begin(115200);\n  int outs[] = {ENA, IN1, IN2, IN3, IN4, ENB};\n  for (int p : outs) pinMode(p, OUTPUT);\n  int ins[] = {ENC_LA, ENC_LB, ENC_RA, ENC_RB};\n  for (int p : ins) pinMode(p, INPUT);\n  attachInterrupt(digitalPinToInterrupt(ENC_LA), countLeft, CHANGE);\n  attachInterrupt(digitalPinToInterrupt(ENC_RA), countRight, CHANGE);\n  lidarStart();\n  Serial.println(\"mapping\");\n}\n\nvoid loop() {\n  odometry();\n  if (lidarRead()) {\n    turns++;\n    // A scan taken while spinning on the spot is smeared (the head turns 5.5 times a second,\n    // the car up to twice): leave it off the map.\n    if (!spinning) {\n      if (turns > 10) correctPose();\n      mapScan();\n    }\n    // Replan on the fresh map every second. Stop first: the motors would keep their last\n    // command while the Mega plans.\n    if (turns > 3 && millis() - lastPlan > 1000 && !arrived) {\n      drive(0, 0);\n      lastPlan = millis();\n      bool ok = false;  // Step 4: plan with astar() on the map\n      // Waypoints the robot is already at are behind it: skip them.\n      while (ok && pathAt < pathLen - 1 &&\n             sqrt(sq(OX + (pathC[pathAt] + 0.5) * CELL - px) + sq(OZ + (pathR[pathAt] + 0.5) * CELL - pz)) < 0.2)\n        pathAt++;\n      Serial.print(\"path \");\n      Serial.println(ok ? pathLen : -1);\n    }\n  }\n  static unsigned long dbg = 0;\n  if (millis() - dbg > 1000) {\n    dbg = millis();\n    Serial.print(\"pose \");\n    Serial.print(px, 2);\n    Serial.print(\" \");\n    Serial.print(pz, 2);\n    Serial.print(\" \");\n    Serial.print(degrees(theta), 0);\n    Serial.print(\" wp \");\n    Serial.print(pathAt);\n    Serial.print(\" \");\n    Serial.print(OX + (pathC[pathAt] + 0.5) * CELL, 2);\n    Serial.print(\" \");\n    Serial.println(OZ + (pathR[pathAt] + 0.5) * CELL, 2);\n  }\n  if (turns <= 3 || pathLen == 0 || arrived) {\n    spinning = false;\n    drive(0, 0);  // look around before moving: the first revolutions build the map\n    return;\n  }\n  // Follow the waypoints: turn toward the next one, drive when roughly facing it.\n  float tx = OX + (pathC[pathAt] + 0.5) * CELL, tz = OZ + (pathR[pathAt] + 0.5) * CELL;\n  float dx = tx - px, dz = tz - pz;\n  float dist = sqrt(dx * dx + dz * dz);\n  if (dist < 0.08) {\n    if (pathAt < pathLen - 1) pathAt++;\n    else if (sqrt(sq(GOAL_X - px) + sq(GOAL_Z - pz)) < 0.12) {\n      arrived = true;\n      drive(0, 0);\n      Serial.println(\"goal\");\n    }\n    return;\n  }\n  while (theta > PI) theta -= 2 * PI;\n  while (theta < -PI) theta += 2 * PI;\n  float err = atan2(-dz, dx) - theta;\n  while (err > PI) err -= 2 * PI;\n  while (err < -PI) err += 2 * PI;\n  // Far off the heading: turn on the spot, gently. Roughly facing it: drive and steer.\n  spinning = abs(err) > 0.4;\n  if (spinning) {\n    int t = err > 0 ? 90 : -90;\n    drive(-t, t);\n  } else {\n    int turn = err * 200;\n    drive(135 - turn, 135 + turn);\n  }\n}\n",
+  "robot": {
+    "version": 2,
+    "name": "2WD car with a 360° lidar",
+    "bodies": [
+      {
+        "id": "chassis",
+        "at": [0, 0, 0],
+        "parts": [
+          {
+            "id": "plate",
+            "part": "chassis-2wd",
+            "at": [0, 0, 0],
+            "rot": [0, 0, 0]
+          },
+          {
+            "id": "motorL",
+            "part": "motor-tt",
+            "at": [0.04, -0.0128, -0.045],
+            "rot": [0, 0, 0],
+            "link": {
+              "motor": "m1",
+              "driver": "l298n1",
+              "channel": "A"
+            }
+          },
+          {
+            "id": "motorR",
+            "part": "motor-tt",
+            "at": [0.04, -0.0128, 0.045],
+            "rot": [180, 0, 0],
+            "link": {
+              "motor": "m2",
+              "driver": "l298n1",
+              "channel": "B"
+            }
+          },
+          {
+            "id": "caster",
+            "part": "caster-ball",
+            "at": [-0.075, -0.0233, 0],
+            "rot": [0, 0, 0]
+          },
+          {
+            "id": "pack",
+            "part": "battery-aa-4",
+            "at": [-0.045, 0.009, 0],
+            "rot": [0, 0, 0]
+          },
+          {
+            "id": "uno",
+            "part": "board-uno",
+            "at": [0.03, 0.0015, 0],
+            "rot": [0, 0, 0]
+          },
+          {
+            "id": "post1",
+            "part": "mount-standoff",
+            "at": [0.02, 0.012, -0.03],
+            "rot": [0, 0, 0]
+          },
+          {
+            "id": "post2",
+            "part": "mount-standoff",
+            "at": [0.02, 0.012, 0.03],
+            "rot": [0, 0, 0]
+          },
+          {
+            "id": "lidar",
+            "part": "sensor-lidar-360",
+            "at": [0.02, 0.045, 0],
+            "rot": [0, 0, 0],
+            "link": {
+              "sensor": "lidar1"
+            }
+          },
+          {
+            "id": "encLMount",
+            "part": "sensor-encoder",
+            "at": [0.0515, -0.0128, -0.058],
+            "rot": [0, 0, 0]
+          },
+          {
+            "id": "encRMount",
+            "part": "sensor-encoder",
+            "at": [0.0515, -0.0128, 0.058],
+            "rot": [0, 0, 0]
+          }
+        ],
+        "custom": [],
+        "fixedRotation": false
+      },
+      {
+        "id": "left",
+        "at": [0.0515, -0.0128, -0.075],
+        "parts": [
+          {
+            "id": "wheelL",
+            "part": "wheel-65",
+            "at": [0, 0, 0],
+            "rot": [0, 0, 0]
+          }
+        ],
+        "custom": [],
+        "fixedRotation": false
+      },
+      {
+        "id": "right",
+        "at": [0.0515, -0.0128, 0.075],
+        "parts": [
+          {
+            "id": "wheelR",
+            "part": "wheel-65",
+            "at": [0, 0, 0],
+            "rot": [0, 0, 0]
+          }
+        ],
+        "custom": [],
+        "fixedRotation": false
+      }
+    ],
+    "joints": [
+      {
+        "id": "left",
+        "type": "revolute",
+        "parent": "chassis",
+        "child": "left",
+        "anchor": [0.0515, -0.0128, -0.075],
+        "axis": [0, 0, -1],
+        "drive": {
+          "motor": "motorL",
+          "input": "l298n1:A"
+        }
+      },
+      {
+        "id": "right",
+        "type": "revolute",
+        "parent": "chassis",
+        "child": "right",
+        "anchor": [0.0515, -0.0128, 0.075],
+        "axis": [0, 0, -1],
+        "drive": {
+          "motor": "motorR",
+          "input": "l298n1:B"
+        }
+      }
+    ],
+    "fixed": false,
+    "tools": [],
+    "belts": [],
+    "launchers": [],
+    "suction": [],
+    "cables": [],
+    "muscles": [],
+    "sensors": [
+      {
+        "part": "lidar1",
+        "kind": "lidar",
+        "position": [0.02, 0.06, 0],
+        "yaw": 0,
+        "pitch": 0,
+        "noise": 0
+      },
+      {
+        "part": "encL",
+        "kind": "encoder",
+        "position": [0, 0, 0],
+        "yaw": 0,
+        "pitch": 0,
+        "wheel": "left",
+        "noise": 1
+      },
+      {
+        "part": "encR",
+        "kind": "encoder",
+        "position": [0, 0, 0],
+        "yaw": 0,
+        "pitch": 0,
+        "wheel": "right",
+        "noise": 1
+      }
+    ],
+    "battery": {
+      "part": "pack"
+    }
+  },
+  "world": {
+    "version": 1,
+    "name": "Room to map",
+    "floor": {
+      "kind": "flat",
+      "size": [5, 4],
+      "color": "#e7e5e4",
+      "friction": 0.8
+    },
+    "walls": [
+      {
+        "from": [-2, -1.5],
+        "to": [2, -1.5],
+        "height": 0.25,
+        "thickness": 0.04,
+        "color": "#d6c7a1"
+      },
+      {
+        "from": [2, -1.5],
+        "to": [2, 1.5],
+        "height": 0.25,
+        "thickness": 0.04,
+        "color": "#d6c7a1"
+      },
+      {
+        "from": [2, 1.5],
+        "to": [-2, 1.5],
+        "height": 0.25,
+        "thickness": 0.04,
+        "color": "#d6c7a1"
+      },
+      {
+        "from": [-2, 1.5],
+        "to": [-2, -1.5],
+        "height": 0.25,
+        "thickness": 0.04,
+        "color": "#d6c7a1"
+      },
+      {
+        "from": [0, -1.5],
+        "to": [0, 0.5],
+        "height": 0.25,
+        "thickness": 0.04,
+        "color": "#d6c7a1"
+      }
+    ],
+    "obstacles": [
+      {
+        "shape": "box",
+        "size": [0.6, 0.3, 0.6],
+        "position": [-1, 0.15, -0.7],
+        "color": "#8b5e3c"
+      },
+      {
+        "shape": "box",
+        "size": [0.5, 0.3, 0.5],
+        "position": [1, 0.15, 0.25],
+        "color": "#8b5e3c"
+      }
+    ],
+    "spawn": {
+      "position": [-1.5, 1],
+      "heading": 0
+    },
+    "goals": [
+      {
+        "id": "goal",
+        "center": [1.5, -1],
+        "radius": 0.15
+      }
+    ]
+  }
+}

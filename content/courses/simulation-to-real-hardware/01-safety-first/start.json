@@ -1,0 +1,149 @@
+{
+  "version": 1,
+  "board": "arduino-uno",
+  "parts": [
+    {
+      "id": "uno",
+      "type": "arduino-uno",
+      "x": 60,
+      "y": 260,
+      "rotation": 0,
+      "props": {}
+    },
+    {
+      "id": "r1",
+      "type": "resistor",
+      "x": 190,
+      "y": 175,
+      "rotation": 0,
+      "props": {
+        "resistance": 220
+      }
+    },
+    {
+      "id": "led1",
+      "type": "led",
+      "x": 210,
+      "y": 80,
+      "rotation": 0,
+      "props": {
+        "color": "blue"
+      }
+    },
+    {
+      "id": "arm",
+      "type": "slide-switch",
+      "x": 330,
+      "y": 90,
+      "rotation": 0,
+      "props": {
+        "position": 0
+      }
+    },
+    {
+      "id": "beat",
+      "type": "pushbutton",
+      "x": 430,
+      "y": 120,
+      "rotation": 0,
+      "props": {
+        "color": "green",
+        "pressed": false
+      }
+    }
+  ],
+  "wires": [
+    {
+      "id": "w12",
+      "from": {
+        "part": "uno",
+        "pin": "9"
+      },
+      "to": {
+        "part": "r1",
+        "pin": "1"
+      },
+      "color": "green",
+      "points": []
+    },
+    {
+      "id": "w13",
+      "from": {
+        "part": "r1",
+        "pin": "2"
+      },
+      "to": {
+        "part": "led1",
+        "pin": "A"
+      },
+      "color": "green",
+      "points": []
+    },
+    {
+      "id": "w14",
+      "from": {
+        "part": "led1",
+        "pin": "C"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "GND.1"
+      },
+      "color": "black",
+      "points": []
+    },
+    {
+      "id": "w15",
+      "from": {
+        "part": "uno",
+        "pin": "2"
+      },
+      "to": {
+        "part": "arm",
+        "pin": "2"
+      },
+      "color": "green",
+      "points": []
+    },
+    {
+      "id": "w16",
+      "from": {
+        "part": "arm",
+        "pin": "3"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "GND.1"
+      },
+      "color": "black",
+      "points": []
+    },
+    {
+      "id": "w17",
+      "from": {
+        "part": "uno",
+        "pin": "3"
+      },
+      "to": {
+        "part": "beat",
+        "pin": "1.l"
+      },
+      "color": "green",
+      "points": []
+    },
+    {
+      "id": "w18",
+      "from": {
+        "part": "beat",
+        "pin": "2.r"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "GND.2"
+      },
+      "color": "black",
+      "points": []
+    }
+  ],
+  "code": "// Safety first on a real robot: an arming switch, a failsafe that stops the motors when the\n// control signal goes quiet, and a soft start that ramps the PWM instead of jumping.\n//\n// D2: arming switch (to GND when armed). D3: \"heartbeat\" from the controller (a button here).\n// D9: motor PWM, shown by the LED on D9. D13: built-in LED, on while armed.\n\nconst int ARM_SWITCH = 2, HEARTBEAT = 3, MOTOR = 9, ARMED_LED = 13;\nconst unsigned long FAILSAFE_MS = 300;  // no heartbeat for this long: stop\nconst int TARGET_PWM = 200;\nconst int RAMP_PER_MS = 1;              // soft start: 200 PWM steps take 200 ms\n\nunsigned long lastBeat = 0;\nbool seenBeat = false;  // no heartbeat yet: not alive, whatever millis() says\nint lastBeatLevel = HIGH;\nint pwm = 0;\nbool failsafe = false;\n\nvoid setup() {\n  Serial.begin(115200);\n  pinMode(ARM_SWITCH, INPUT_PULLUP);\n  pinMode(HEARTBEAT, INPUT_PULLUP);\n  pinMode(MOTOR, OUTPUT);\n  pinMode(ARMED_LED, OUTPUT);\n  analogWrite(MOTOR, 0);  // motors off before anything else\n  Serial.println(\"disarmed\");\n}\n\nvoid loop() {\n  bool armed = digitalRead(ARM_SWITCH) == LOW;\n  int beat = digitalRead(HEARTBEAT);\n  if (beat != lastBeatLevel) {  // every change of the heartbeat line counts as a sign of life\n    lastBeatLevel = beat;\n    lastBeat = millis();\n    seenBeat = true;\n  }\n  bool alive = true;  // TODO step 3: alive only while heartbeats keep coming\n\n  int want = armed && alive ? TARGET_PWM : 0;\n  if (armed && !alive && !failsafe) Serial.println(\"failsafe: no heartbeat\");\n  failsafe = armed && !alive;\n\n  // Ramp up slowly, but cut to zero at once: stopping must never wait.\n  if (want == 0) pwm = 0;\n  else if (pwm < want) pwm = min(want, pwm + RAMP_PER_MS);\n  analogWrite(MOTOR, pwm);\n  digitalWrite(ARMED_LED, armed);\n  delay(1);\n}\n"
+}

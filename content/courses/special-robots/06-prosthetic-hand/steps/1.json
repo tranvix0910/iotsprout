@@ -1,0 +1,12 @@
+{
+  "runMs": 10,
+  "rules": [
+    {
+      "type": "partConnected",
+      "part": "fsr1",
+      "pin": "OUT",
+      "toNet": "uno:A1",
+      "label": "The FSR's output goes to A1"
+    }
+  ]
+}

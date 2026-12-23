@@ -2,11 +2,13 @@
  * Reads and validates course content under content/courses (layout in content/courses/README.md).
  * Every loader throws an error naming the file and every problem, so a broken lesson fails tests.
  */
+import { lessonDiagrams } from "./blocks";
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { Checkpoints, PARTS, Project } from "@iotsprout/circuit";
+import { Checkpoints, PARTS, Project as CircuitProject } from "@iotsprout/circuit";
+import { robotProjectFields } from "@iotsprout/world/spec";
 import { parse as parseYaml } from "yaml";
 import { z } from "zod";
 
@@ -15,6 +17,10 @@ export const COURSES_DIR = join(
   dirname(fileURLToPath(import.meta.url)),
   "../../../content/courses",
 );
+
+/** A lesson project: a circuit, plus a robot and its sandbox on robot lessons (T15.12). */
+export const Project = CircuitProject.safeExtend(robotProjectFields);
+export type Project = z.output<typeof Project>;
 
 const Slug = z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "use lowercase words joined by -");
 const Level = z.enum(["beginner", "intermediate", "advanced"]);
@@ -219,6 +225,7 @@ const IMAGE_TYPES: Record<string, string> = {
   webp: "image/webp",
 };
 export const MAX_IMAGE_BYTES = 300_000;
+export { lessonDiagrams, parseDiagram, DiagramError, type Diagram } from "./blocks";
 /** ` ```simulator ` followed by one line naming a project of the lesson. */
 export const SIMULATOR_BLOCK = /^```simulator\n([^\n]*)\n```$/gm;
 const IMAGE_REF = /!\[[^\]]*\]\(([^)\s]*)[^)]*\)/g;
@@ -237,6 +244,12 @@ function readEmbeds(
   const file = join(dir, "lesson.md");
   const embeds: Embeds = { simulators: {}, images: {} };
   for (const text of texts) {
+    // Block diagrams are drawn in the browser; check them here so a broken one fails the tests.
+    try {
+      lessonDiagrams(text);
+    } catch (e) {
+      throw new Error(`${file}: ${(e as Error).message}`, { cause: e });
+    }
     for (const [, raw] of text.matchAll(SIMULATOR_BLOCK)) {
       const name = raw!.trim();
       const project = projects[name];

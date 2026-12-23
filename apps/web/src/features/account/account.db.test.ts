@@ -75,6 +75,13 @@ async function seed(u: U, other: U) {
   const copy = await startAssignment(db, u.id, a!.id);
   await submitAssignment(db, u.id, a!.id, copy!);
   await db.insert(schema.dashboards).values({ userId: u.id, widgets: [{ kind: "text" }] });
+  await db.insert(schema.competitionRuns).values({
+    userId: u.id,
+    competition: "sumo",
+    timeMs: 1234,
+    code: "void loop(){}",
+    codeHash: "h",
+  });
   await db
     .insert(schema.reports)
     .values({ reporterId: u.id, projectId: theirs!.id, reason: "spam" });
@@ -160,6 +167,9 @@ describe.skipIf(!DB_URL)("account (database)", () => {
     ]);
     expect(data.assignmentSubmissions).toHaveLength(1);
     expect(data.reportsYouSent).toHaveLength(1);
+    expect(data.competitionRuns).toEqual([
+      expect.objectContaining({ competition: "sumo", timeMs: 1234 }),
+    ]);
     expect(data.deviceDashboard).toMatchObject({ widgets: [{ kind: "text" }] });
     expect(data.auditLogAboutYou.map((a: { action: string }) => a.action).sort()).toEqual([
       "user.role",
@@ -197,6 +207,10 @@ describe.skipIf(!DB_URL)("account (database)", () => {
       certificates: await db.select().from(t.certificates).where(eq(t.certificates.userId, u.id)),
       classes: await db.select().from(t.classes).where(eq(t.classes.teacherId, u.id)),
       dashboards: await db.select().from(t.dashboards).where(eq(t.dashboards.userId, u.id)),
+      competitionRuns: await db
+        .select()
+        .from(t.competitionRuns)
+        .where(eq(t.competitionRuns.userId, u.id)),
       classMembers: await db.select().from(t.classMembers).where(eq(t.classMembers.userId, u.id)),
       assignmentSubmissions: await db
         .select()
@@ -259,6 +273,7 @@ describe.skipIf(!DB_URL)("account (database)", () => {
       "certificates",
       "class_members",
       "classes",
+      "competition_runs",
       "dashboards",
       "progress",
       "projects",

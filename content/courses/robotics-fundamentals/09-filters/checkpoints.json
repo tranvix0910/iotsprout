@@ -1,0 +1,20 @@
+{
+  "runMs": 3000,
+  "rules": [
+    {
+      "type": "serialContains",
+      "text": "gyro only 25.0",
+      "label": "The gyro alone drifts to 25°"
+    },
+    {
+      "type": "serialContains",
+      "text": "complementary 20.3",
+      "label": "The complementary filter reads 20.3°"
+    },
+    {
+      "type": "serialContains",
+      "text": "mean error raw 2.86 complementary 0.28",
+      "label": "The complementary filter is 10 times closer than the raw accelerometer"
+    }
+  ]
+}

@@ -12,6 +12,7 @@ export default function PlaygroundPage() {
   return (
     <div className="flex h-dvh flex-col">
       <SiteHeader title="Playground" />
+      <h1 className="sr-only">Playground</h1>
       <PlaygroundClient />
     </div>
   );

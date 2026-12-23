@@ -1,0 +1,730 @@
+{
+  "about": "Stopping at the first tag it reads: the AGV stops at the depot, right where it started.",
+  "expect": "fail",
+  "failing": ["The AGV stops at station B", "The AGV reads station A's tag on the way"],
+  "reasonIncludes": [],
+  "project": {
+    "version": 1,
+    "board": "arduino-uno",
+    "parts": [
+      {
+        "id": "uno",
+        "type": "arduino-uno",
+        "x": 0,
+        "y": 200,
+        "rotation": 0,
+        "props": {}
+      },
+      {
+        "id": "l298n1",
+        "type": "l298n",
+        "x": 230,
+        "y": 0,
+        "rotation": 0,
+        "props": {
+          "enaJumper": false,
+          "enbJumper": false
+        }
+      },
+      {
+        "id": "qtr1",
+        "type": "qtr-8",
+        "x": 440,
+        "y": 20,
+        "rotation": 0,
+        "props": {
+          "kind": "rc"
+        }
+      },
+      {
+        "id": "rfid1",
+        "type": "mfrc522",
+        "x": 440,
+        "y": 120,
+        "rotation": 0,
+        "props": {}
+      }
+    ],
+    "wires": [
+      {
+        "id": "w1",
+        "from": {
+          "part": "l298n1",
+          "pin": "ENA"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "9"
+        },
+        "color": "green",
+        "points": []
+      },
+      {
+        "id": "w2",
+        "from": {
+          "part": "l298n1",
+          "pin": "IN1"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "8"
+        },
+        "color": "blue",
+        "points": []
+      },
+      {
+        "id": "w3",
+        "from": {
+          "part": "l298n1",
+          "pin": "IN2"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "7"
+        },
+        "color": "orange",
+        "points": []
+      },
+      {
+        "id": "w4",
+        "from": {
+          "part": "l298n1",
+          "pin": "IN3"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "5"
+        },
+        "color": "yellow",
+        "points": []
+      },
+      {
+        "id": "w5",
+        "from": {
+          "part": "l298n1",
+          "pin": "IN4"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "4"
+        },
+        "color": "white",
+        "points": []
+      },
+      {
+        "id": "w6",
+        "from": {
+          "part": "l298n1",
+          "pin": "ENB"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "3"
+        },
+        "color": "purple",
+        "points": []
+      },
+      {
+        "id": "w7",
+        "from": {
+          "part": "l298n1",
+          "pin": "12V"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "VIN"
+        },
+        "color": "red",
+        "points": []
+      },
+      {
+        "id": "w8",
+        "from": {
+          "part": "l298n1",
+          "pin": "GND"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "GND.2"
+        },
+        "color": "black",
+        "points": []
+      },
+      {
+        "id": "w9",
+        "from": {
+          "part": "qtr1",
+          "pin": "VCC"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "5V"
+        },
+        "color": "red",
+        "points": []
+      },
+      {
+        "id": "w10",
+        "from": {
+          "part": "qtr1",
+          "pin": "GND"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "GND.1"
+        },
+        "color": "black",
+        "points": []
+      },
+      {
+        "id": "w11",
+        "from": {
+          "part": "qtr1",
+          "pin": "1"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "2"
+        },
+        "color": "green",
+        "points": []
+      },
+      {
+        "id": "w12",
+        "from": {
+          "part": "qtr1",
+          "pin": "2"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "A0"
+        },
+        "color": "green",
+        "points": []
+      },
+      {
+        "id": "w13",
+        "from": {
+          "part": "qtr1",
+          "pin": "3"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "A1"
+        },
+        "color": "green",
+        "points": []
+      },
+      {
+        "id": "w14",
+        "from": {
+          "part": "qtr1",
+          "pin": "4"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "A2"
+        },
+        "color": "green",
+        "points": []
+      },
+      {
+        "id": "w15",
+        "from": {
+          "part": "qtr1",
+          "pin": "5"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "A3"
+        },
+        "color": "green",
+        "points": []
+      },
+      {
+        "id": "w16",
+        "from": {
+          "part": "qtr1",
+          "pin": "6"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "6"
+        },
+        "color": "green",
+        "points": []
+      },
+      {
+        "id": "w17",
+        "from": {
+          "part": "qtr1",
+          "pin": "7"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "A4"
+        },
+        "color": "green",
+        "points": []
+      },
+      {
+        "id": "w18",
+        "from": {
+          "part": "qtr1",
+          "pin": "8"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "A5"
+        },
+        "color": "green",
+        "points": []
+      },
+      {
+        "id": "w19",
+        "from": {
+          "part": "rfid1",
+          "pin": "SDA"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "10"
+        },
+        "color": "orange",
+        "points": []
+      },
+      {
+        "id": "w20",
+        "from": {
+          "part": "rfid1",
+          "pin": "SCK"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "13"
+        },
+        "color": "blue",
+        "points": []
+      },
+      {
+        "id": "w21",
+        "from": {
+          "part": "rfid1",
+          "pin": "MOSI"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "11"
+        },
+        "color": "green",
+        "points": []
+      },
+      {
+        "id": "w22",
+        "from": {
+          "part": "rfid1",
+          "pin": "MISO"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "12"
+        },
+        "color": "yellow",
+        "points": []
+      },
+      {
+        "id": "w23",
+        "from": {
+          "part": "rfid1",
+          "pin": "GND"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "GND.3"
+        },
+        "color": "black",
+        "points": []
+      },
+      {
+        "id": "w24",
+        "from": {
+          "part": "rfid1",
+          "pin": "3.3V"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "3.3V"
+        },
+        "color": "red",
+        "points": []
+      }
+    ],
+    "code": "// Warehouse AGV, part 2: follow the aisle and stop at station B, whose floor tag is B2B2B2B2. QTR-8RC eyes 1-8 (left to right) on D2, A0, A1, A2, A3, D6, A4, A5; the RC522 on SPI\n// (SDA 10, SCK 13, MOSI 11, MISO 12) with its RST pin left unconnected.\n// A QTR-8RC eye: charge its capacitor HIGH, switch to input, and time how long it takes to\n// fall: fast over white (much reflected light), slow over the black line.\n#include <SPI.h>\n#include <MFRC522.h>\nconst int ENA = 9, IN1 = 8, IN2 = 7, IN3 = 5, IN4 = 4, ENB = 3;  // L298N\n\nvoid drive(int left, int right) {\n  left = constrain(left, -255, 255);\n  right = constrain(right, -255, 255);\n  digitalWrite(IN1, left >= 0 ? HIGH : LOW);\n  digitalWrite(IN2, left >= 0 ? LOW : HIGH);\n  digitalWrite(IN3, right >= 0 ? HIGH : LOW);\n  digitalWrite(IN4, right >= 0 ? LOW : HIGH);\n  analogWrite(ENA, abs(left));\n  analogWrite(ENB, abs(right));\n}\n\nvoid motorPins() {\n  int outs[] = {ENA, IN1, IN2, IN3, IN4, ENB};\n  for (int p : outs) pinMode(p, OUTPUT);\n}\n\nconst int QTR[8] = {2, A0, A1, A2, A3, 6, A4, A5};\nMFRC522 rfid(10, 255);  // SDA on 10, no reset pin\nconst int BASE = 140;\nconst float KP = 0.06, KD = 0.4;\nlong lastError = 0;\nconst byte STATION_B[4] = {0xB2, 0xB2, 0xB2, 0xB2};\nbool arrived = false;\n\n// Each eye's fall time, us, capped at 3000 (Pololu: white ~100 us, black ~2500 us).\nvoid readQtr(unsigned int t[8]) {\n  for (int i = 0; i < 8; i++) {\n    pinMode(QTR[i], OUTPUT);\n    digitalWrite(QTR[i], HIGH);\n  }\n  delayMicroseconds(10);\n  for (int i = 0; i < 8; i++) {\n    pinMode(QTR[i], INPUT);\n    t[i] = 3000;\n  }\n  unsigned long start = micros();\n  int left = 8;\n  while (left && micros() - start < 3000)\n    for (int i = 0; i < 8; i++)\n      if (t[i] == 3000 && digitalRead(QTR[i]) == LOW) {\n        t[i] = micros() - start;\n        left--;\n      }\n}\n\nvoid setup() {\n  Serial.begin(115200);\n  motorPins();\n  SPI.begin();\n  rfid.PCD_Init();\n  Serial.println(\"AGV ready\");\n}\n\nvoid loop() {\n  if (arrived) {\n    drive(0, 0);\n    return;\n  }\n  unsigned int t[8];\n  readQtr(t);\n  // Line position 0 (left eye) ... 7000 (right eye), weighted by how dark each eye sees.\n  long sum = 0, weight = 0;\n  for (int i = 0; i < 8; i++)\n    if (t[i] > 800) {\n      sum += (long)i * 1000 * t[i];\n      weight += t[i];\n    }\n  long error = weight ? sum / weight - 3500 : (lastError < 0 ? -3500 : 3500);\n  float turn = KP * error + KD * (error - lastError);\n  lastError = error;\n  drive(BASE + turn, BASE - turn);\n\n  if (rfid.PICC_IsNewCardPresent() && rfid.PICC_ReadCardSerial()) {\n    Serial.print(\"TAG \");\n    for (byte i = 0; i < rfid.uid.size; i++) {\n      if (rfid.uid.uidByte[i] < 0x10) Serial.print('0');\n      Serial.print(rfid.uid.uidByte[i], HEX);\n    }\n    Serial.println();\n    if (true) {\n      arrived = true;\n      drive(0, 0);\n      Serial.println(\"at station B\");\n    }\n    rfid.PICC_HaltA();\n  }\n}\n",
+    "robot": {
+      "version": 2,
+      "name": "Warehouse AGV",
+      "bodies": [
+        {
+          "id": "chassis",
+          "at": [0, 0, 0],
+          "parts": [
+            {
+              "id": "plate",
+              "part": "chassis-4wd",
+              "at": [0, 0, 0],
+              "rot": [0, 0, 0]
+            },
+            {
+              "id": "motor-fl",
+              "part": "motor-jga25",
+              "at": [0.0865, -0.0128, -0.03],
+              "rot": [0, 90, 0],
+              "link": {
+                "motor": "m-fl",
+                "driver": "l298n1",
+                "channel": "A"
+              }
+            },
+            {
+              "id": "motor-fr",
+              "part": "motor-jga25",
+              "at": [0.0865, -0.0128, 0.03],
+              "rot": [0, -90, 0],
+              "link": {
+                "motor": "m-fr",
+                "driver": "l298n1",
+                "channel": "B"
+              }
+            },
+            {
+              "id": "motor-rl",
+              "part": "motor-jga25",
+              "at": [-0.0635, -0.0128, -0.03],
+              "rot": [0, 90, 0],
+              "link": {
+                "motor": "m-rl",
+                "driver": "l298n1",
+                "channel": "A"
+              }
+            },
+            {
+              "id": "motor-rr",
+              "part": "motor-jga25",
+              "at": [-0.0635, -0.0128, 0.03],
+              "rot": [0, -90, 0],
+              "link": {
+                "motor": "m-rr",
+                "driver": "l298n1",
+                "channel": "B"
+              }
+            },
+            {
+              "id": "pack",
+              "part": "battery-lipo-3s-2200",
+              "at": [0, 0.0475, 0],
+              "rot": [0, 0, 0]
+            },
+            {
+              "id": "uno",
+              "part": "board-uno",
+              "at": [0.01, 0.0385, 0],
+              "rot": [0, 0, 0]
+            },
+            {
+              "id": "qtrMount",
+              "part": "sensor-qtr8",
+              "at": [0.13, -0.006, 0],
+              "rot": [0, 0, 0],
+              "link": {
+                "sensor": "qtr1"
+              }
+            },
+            {
+              "id": "rfidMount",
+              "part": "sensor-rfid",
+              "at": [0.04, -0.005, 0],
+              "rot": [0, 0, 0],
+              "link": {
+                "sensor": "rfid1"
+              }
+            }
+          ],
+          "custom": [],
+          "fixedRotation": false
+        },
+        {
+          "id": "fl",
+          "at": [0.0865, -0.0128, -0.0835],
+          "parts": [
+            {
+              "id": "wheel-fl",
+              "part": "wheel-65",
+              "at": [0, 0, 0],
+              "rot": [0, 0, 0]
+            }
+          ],
+          "custom": [],
+          "fixedRotation": false
+        },
+        {
+          "id": "fr",
+          "at": [0.0865, -0.0128, 0.0835],
+          "parts": [
+            {
+              "id": "wheel-fr",
+              "part": "wheel-65",
+              "at": [0, 0, 0],
+              "rot": [0, 0, 0]
+            }
+          ],
+          "custom": [],
+          "fixedRotation": false
+        },
+        {
+          "id": "rl",
+          "at": [-0.0635, -0.0128, -0.0835],
+          "parts": [
+            {
+              "id": "wheel-rl",
+              "part": "wheel-65",
+              "at": [0, 0, 0],
+              "rot": [0, 0, 0]
+            }
+          ],
+          "custom": [],
+          "fixedRotation": false
+        },
+        {
+          "id": "rr",
+          "at": [-0.0635, -0.0128, 0.0835],
+          "parts": [
+            {
+              "id": "wheel-rr",
+              "part": "wheel-65",
+              "at": [0, 0, 0],
+              "rot": [0, 0, 0]
+            }
+          ],
+          "custom": [],
+          "fixedRotation": false
+        }
+      ],
+      "joints": [
+        {
+          "id": "fl",
+          "type": "revolute",
+          "parent": "chassis",
+          "child": "fl",
+          "anchor": [0.0865, -0.0128, -0.0835],
+          "axis": [0, 0, -1],
+          "drive": {
+            "motor": "motor-fl",
+            "input": "l298n1:A"
+          }
+        },
+        {
+          "id": "fr",
+          "type": "revolute",
+          "parent": "chassis",
+          "child": "fr",
+          "anchor": [0.0865, -0.0128, 0.0835],
+          "axis": [0, 0, -1],
+          "drive": {
+            "motor": "motor-fr",
+            "input": "l298n1:B"
+          }
+        },
+        {
+          "id": "rl",
+          "type": "revolute",
+          "parent": "chassis",
+          "child": "rl",
+          "anchor": [-0.0635, -0.0128, -0.0835],
+          "axis": [0, 0, -1],
+          "drive": {
+            "motor": "motor-rl",
+            "input": "l298n1:A"
+          }
+        },
+        {
+          "id": "rr",
+          "type": "revolute",
+          "parent": "chassis",
+          "child": "rr",
+          "anchor": [-0.0635, -0.0128, 0.0835],
+          "axis": [0, 0, -1],
+          "drive": {
+            "motor": "motor-rr",
+            "input": "l298n1:B"
+          }
+        }
+      ],
+      "fixed": false,
+      "tools": [],
+      "belts": [],
+      "launchers": [],
+      "suction": [],
+      "cables": [],
+      "muscles": [],
+      "sensors": [
+        {
+          "part": "qtr1",
+          "kind": "line",
+          "position": [0.13, -0.008, 0],
+          "yaw": 0,
+          "pitch": -90,
+          "noise": 1
+        },
+        {
+          "part": "rfid1",
+          "kind": "rfid",
+          "position": [0.04, -0.008, 0],
+          "yaw": 0,
+          "pitch": -90,
+          "noise": 1
+        }
+      ],
+      "battery": {
+        "part": "pack"
+      }
+    },
+    "world": {
+      "version": 1,
+      "name": "Warehouse",
+      "floor": {
+        "kind": "flat",
+        "size": [4, 3],
+        "color": "#d4d4d8",
+        "lines": [
+          {
+            "points": [
+              [1.2, 0.8999999999999999],
+              [1.2585270966048385, 0.894235584120969],
+              [1.3148050297095268, 0.877163859753386],
+              [1.3666710699058806, 0.8494408836907635],
+              [1.4121320343559642, 0.8121320343559641],
+              [1.4494408836907635, 0.7666710699058806],
+              [1.477163859753386, 0.7148050297095269],
+              [1.4942355841209691, 0.6585270966048384],
+              [1.5, 0.6],
+              [1.5, -0.6],
+              [1.4942355841209691, -0.6585270966048384],
+              [1.477163859753386, -0.7148050297095269],
+              [1.4494408836907635, -0.7666710699058806],
+              [1.4121320343559642, -0.8121320343559641],
+              [1.3666710699058806, -0.8494408836907635],
+              [1.3148050297095268, -0.877163859753386],
+              [1.2585270966048385, -0.894235584120969],
+              [1.2, -0.8999999999999999],
+              [-1.2, -0.8999999999999999],
+              [-1.2585270966048383, -0.894235584120969],
+              [-1.3148050297095268, -0.877163859753386],
+              [-1.3666710699058806, -0.8494408836907635],
+              [-1.4121320343559642, -0.8121320343559643],
+              [-1.4494408836907635, -0.7666710699058806],
+              [-1.477163859753386, -0.714805029709527],
+              [-1.4942355841209691, -0.6585270966048385],
+              [-1.5, -0.6],
+              [-1.5, 0.6],
+              [-1.4942355841209691, 0.6585270966048385],
+              [-1.477163859753386, 0.714805029709527],
+              [-1.4494408836907635, 0.7666710699058806],
+              [-1.4121320343559642, 0.8121320343559643],
+              [-1.3666710699058806, 0.8494408836907635],
+              [-1.3148050297095268, 0.877163859753386],
+              [-1.2585270966048383, 0.894235584120969],
+              [-1.2, 0.8999999999999999]
+            ],
+            "closed": true
+          }
+        ]
+      },
+      "walls": [
+        {
+          "from": [-2, -1.5],
+          "to": [2, -1.5],
+          "height": 0.3,
+          "thickness": 0.02,
+          "color": "#71717a"
+        },
+        {
+          "from": [2, -1.5],
+          "to": [2, 1.5],
+          "height": 0.3,
+          "thickness": 0.02,
+          "color": "#71717a"
+        },
+        {
+          "from": [2, 1.5],
+          "to": [-2, 1.5],
+          "height": 0.3,
+          "thickness": 0.02,
+          "color": "#71717a"
+        },
+        {
+          "from": [-2, 1.5],
+          "to": [-2, -1.5],
+          "height": 0.3,
+          "thickness": 0.02,
+          "color": "#71717a"
+        }
+      ],
+      "obstacles": [
+        {
+          "shape": "box",
+          "size": [1.4, 0.4, 0.3],
+          "position": [0, 0.2, -0.25],
+          "color": "#a16207"
+        },
+        {
+          "shape": "box",
+          "size": [1.4, 0.4, 0.3],
+          "position": [0, 0.2, 0.25],
+          "color": "#a16207"
+        }
+      ],
+      "tags": [
+        {
+          "uid": "D0D0D0D0",
+          "position": [-0.9, 0.8999999999999999]
+        },
+        {
+          "uid": "A1A1A1A1",
+          "position": [0.6, 0.8999999999999999]
+        },
+        {
+          "uid": "B2B2B2B2",
+          "position": [1.5, 0]
+        },
+        {
+          "uid": "C3C3C3C3",
+          "position": [0, -0.8999999999999999]
+        }
+      ],
+      "spawn": {
+        "position": [-1.1, 0.8999999999999999],
+        "heading": 0
+      },
+      "goals": [
+        {
+          "id": "A",
+          "center": [0.6, 0.8999999999999999],
+          "radius": 0.12,
+          "color": "#2563eb"
+        },
+        {
+          "id": "B",
+          "center": [1.5, 0],
+          "radius": 0.12,
+          "color": "#2563eb"
+        },
+        {
+          "id": "C",
+          "center": [0, -0.8999999999999999],
+          "radius": 0.12,
+          "color": "#2563eb"
+        }
+      ]
+    }
+  }
+}

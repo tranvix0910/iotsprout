@@ -1,10 +1,16 @@
-import { existsSync, readdirSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { checkCircuit, type Checkpoints, type Project } from "@iotsprout/circuit";
-import { boardState, grade, type GradeResult } from "@iotsprout/grader";
+import { checkCircuit, needsWorld, type Checkpoints, type Project } from "@iotsprout/circuit";
+import { boardState, grade as gradeCircuit, type GradeResult } from "@iotsprout/grader";
+import { prepareWorld, worldSandbox } from "@iotsprout/grader/world";
 import { AvrRunner, loadHex } from "@iotsprout/sim-core";
 import { describe, expect, it } from "vitest";
-import { courseSlugs, loadCourse, type Lesson } from "./index";
+import { courseSlugs, lessonDiagrams, loadCourse, type Lesson } from "./index";
+
+await prepareWorld();
+/** Grades like grade.worker: robot lessons in their 3D sandbox. */
+const grade = (project: Project, hex: string, cp: Checkpoints) =>
+  gradeCircuit(project, hex, cp, needsWorld(cp) ? { sandbox: worldSandbox } : {});
 
 const failed = (r: GradeResult) => r.results.filter((x) => !x.passed);
 const show = (r: GradeResult) => failed(r).map((x) => `${x.description}: ${x.reason}`);
@@ -29,12 +35,16 @@ function hexOf(lesson: Lesson, key: string) {
 /** Rules a step checks must all be in the lesson's final checkpoints, or be about wiring. */
 const labels = (cp: Checkpoints) => cp.rules.map((r) => r.label);
 
+/** A `switch (state)` or PID gains (KP, K_D, ANGLE_KP…) in a sketch. */
+const FEEDBACK_OR_STATES = /switch \(state\)|\bK_?[PID]\b|_K[PID]\b/;
+
 for (const slug of courseSlugs()) {
   const { course, lessons } = loadCourse(slug);
 
   // Each lesson test runs firmware in the simulator for a few simulated seconds: about 1 s
-  // locally, but over 5 s on a busy CI runner, so allow more than vitest's default.
-  describe(`course ${slug}`, { timeout: 30_000 }, () => {
+  // locally, but over 5 s on a busy CI runner. Robot lessons run up to 30 s of physics in
+  // lockstep, and graded world runs (the micromouse maze) take over 30 s on shared CI runners.
+  describe(`course ${slug}`, { timeout: 120_000 }, () => {
     it("lists every lesson folder exactly once", () => {
       const dirs = readdirSync(join(lessons[0]!.dir, ".."), { withFileTypes: true })
         .filter((d) => d.isDirectory())
@@ -55,7 +65,7 @@ for (const slug of courseSlugs()) {
 
         it("lists the parts its solution uses", () => {
           const used = new Set(
-            lesson.solution.parts.map((p) => p.type).filter((t) => t !== "arduino-uno"),
+            lesson.solution.parts.map((p) => p.type).filter((t) => t !== lesson.solution.board),
           );
           expect([...used].sort()).toEqual([...lesson.meta.parts].sort());
         });
@@ -115,6 +125,13 @@ for (const slug of courseSlugs()) {
           });
         }
 
+        // A robot lesson whose solution runs a state machine or a feedback loop draws it.
+        if ("robot" in lesson.solution && FEEDBACK_OR_STATES.test(lesson.solution.code))
+          it("draws its state machine or control loop as a block diagram", () => {
+            const md = readFileSync(join(lesson.dir, "lesson.md"), "utf8");
+            expect(lessonDiagrams(md).length).toBeGreaterThan(0);
+          });
+
         it("names a step file only for steps that exist", () => {
           const dir = join(lesson.dir, "steps");
           const files = existsSync(dir) ? readdirSync(dir) : [];
@@ -137,8 +154,13 @@ describe.runIf(COMPILER_URL)("solutions compiled by the live compiler", () => {
       it(`${slug}/${lesson.meta.slug} compiles and passes`, async () => {
         const res = await fetch(`${COMPILER_URL}/compile`, {
           method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ code: lesson.solution.code, board: "arduino:avr:uno" }),
+          // A fresh connection: after a long grade the server has closed the kept-alive one.
+          headers: { "content-type": "application/json", connection: "close" },
+          body: JSON.stringify({
+            code: lesson.solution.code,
+            board:
+              lesson.solution.board === "arduino-mega" ? "arduino:avr:mega" : "arduino:avr:uno",
+          }),
         });
         const out = (await res.json()) as { ok: boolean; hex: string; log: string };
         expect(out.ok, out.log).toBe(true);

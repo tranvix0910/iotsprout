@@ -1,0 +1,73 @@
+{
+  "world": {
+    "version": 1,
+    "name": "Walking floor",
+    "floor": {
+      "kind": "flat",
+      "size": [4, 3]
+    },
+    "walls": [
+      {
+        "from": [-1.95, -1.45],
+        "to": [1.95, -1.45],
+        "height": 0.15,
+        "thickness": 0.02
+      },
+      {
+        "from": [1.95, -1.45],
+        "to": [1.95, 1.45],
+        "height": 0.15,
+        "thickness": 0.02
+      },
+      {
+        "from": [1.95, 1.45],
+        "to": [-1.95, 1.45],
+        "height": 0.15,
+        "thickness": 0.02
+      },
+      {
+        "from": [-1.95, 1.45],
+        "to": [-1.95, -1.45],
+        "height": 0.15,
+        "thickness": 0.02
+      }
+    ],
+    "spawn": {
+      "position": [-0.5, 0],
+      "heading": 0
+    },
+    "goals": [
+      {
+        "id": "finish",
+        "center": [-0.15000000000000002, 0],
+        "radius": 0.15
+      }
+    ]
+  },
+  "runMs": 40000,
+  "rules": [
+    {
+      "type": "partConnected",
+      "part": "servo10",
+      "pin": "PWM",
+      "toNet": "pca1:PWM9",
+      "label": "The right ankle roll servo goes to PCA9685 output 9"
+    },
+    {
+      "type": "serialContains",
+      "text": "on one foot",
+      "label": "The robot balances on its right foot"
+    },
+    {
+      "type": "maxTilt",
+      "maxDeg": 15,
+      "label": "The body never tilts more than 15° (it does not fall)"
+    },
+    {
+      "type": "withinTime",
+      "zone": "finish",
+      "maxMs": 40000,
+      "label": "It walks 20 cm forward, into the green zone, within 40 s"
+    }
+  ]
+}

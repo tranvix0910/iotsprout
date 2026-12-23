@@ -29,7 +29,19 @@ export { ARDUINO_PINS, adcChannelOf, pinOf, type ArduinoPin, type PortName } fro
 export { Scheduler, type SchedulerOptions, type Steppable } from "./runtime/Scheduler";
 export { SimulationHost } from "./runtime/SimulationHost";
 export { SimulatorClient, type SimulatorEvents } from "./runtime/SimulatorClient";
-export type { FromWorker, ModelSpec, NetOp, PinChange, SimPin, ToWorker } from "./runtime/protocol";
+export type {
+  FromWorker,
+  ModelSpec,
+  NetOp,
+  PhysicsBody,
+  PhysicsFactory,
+  PhysicsSession,
+  PhysicsTelemetry,
+  PinChange,
+  ReplayResult,
+  SimPin,
+  ToWorker,
+} from "./runtime/protocol";
 export {
   SIM_BOARDS,
   createEngine,
@@ -64,6 +76,7 @@ export { SoundSensor } from "./devices/soundSensor";
 export {
   DEVICE_MODELS,
   attachModel,
+  attachedParts,
   type ModelBinding,
   type ModelInputValue,
   type ModelInstance,
@@ -79,6 +92,11 @@ export { Max7219, Max7219Chip, type Max7219Pins } from "./devices/max7219";
 export { MifareClassic1k, Mfrc522, crcA, parseUid } from "./devices/mfrc522";
 export { TM1637_PULSE, Tm1637 } from "./devices/tm1637";
 export { L293d, type DriverOutput, type L293dBridgePins } from "./devices/l293d";
+export { DriveMeters, LatchedPins, motorDrive } from "./devices/hbridge";
+export { Tb6612, tb6612Outputs, type Tb6612Channel } from "./devices/tb6612";
+export { PCA9685_I2C_ADDRESS, PCA9685_OSC_HZ, Pca9685 } from "./devices/pca9685";
+export { PulseMeter, ServoSignal } from "./devices/pulse";
+export { ESC_ARM_MS, ESC_CAL_MS, ESC_FAILSAFE_MS, Esc, type EscState } from "./devices/esc";
 export {
   EPAPER_BUSY_MS,
   EPAPER_CODE,
@@ -133,6 +151,7 @@ export {
   type MqttTransport,
 } from "./net/mqttBridge";
 export { LoopbackNetwork, type LoopbackMessage } from "./net/LoopbackNetwork";
+export { NetworkMux } from "./net/NetworkMux";
 export { topicMatches, validFilter, validTopic } from "./net/topics";
 export {
   Esp32Client,
@@ -141,3 +160,49 @@ export {
   type Esp32Pin,
   type SocketLike,
 } from "./esp32/Esp32Client";
+export { VL53L0X_I2C_ADDRESS, Vl53l0x, gaussian } from "./devices/vl53l0x";
+export { VL53L1X_I2C_ADDRESS, Vl53l1x } from "./devices/vl53l1x";
+export {
+  EARTH_FIELD,
+  HMC5883L_I2C_ADDRESS,
+  Hmc5883l,
+  QMC5883L_I2C_ADDRESS,
+  Qmc5883l,
+  fieldForHeading,
+} from "./devices/compass";
+export {
+  MS5837_I2C_ADDRESS,
+  Ms5837,
+  SEA_LEVEL_MBAR,
+  crc4,
+  ms5837Compensate,
+  pressureAtDepth,
+} from "./devices/ms5837";
+export { INA219_I2C_ADDRESS, Ina219 } from "./devices/ina219";
+export { EmgSensor, Fsr } from "./devices/bioSensors";
+export { TCS34725_I2C_ADDRESS, Tcs34725, hexColor } from "./devices/tcs34725";
+export {
+  ANEMOMETER_KMH_PER_HZ,
+  IrObstacleSensor,
+  LimitSwitch,
+  QTR_PITCH_M,
+  QtrArray,
+  TouchPanel,
+  WheelEncoder,
+  WindSensor,
+  qtrAnalogVolts,
+  qtrDecayMicros,
+  windVaneVolts,
+} from "./devices/robotSensors";
+export {
+  PPM_FRAME_US,
+  RcReceiver,
+  SBUS_BAUD,
+  sbusFrame,
+  sbusMicros,
+  sbusValue,
+} from "./devices/rcReceiver";
+export { LIDAR_CMD, Lidar, descriptor, parseSamples, scanSample } from "./devices/lidar";
+export { UartRx, UartTx } from "./devices/uart";
+export { partDevice, roomRange } from "./devices/models";
+export type { ModelRunner } from "./devices/runner";

@@ -1,0 +1,43 @@
+{
+  "runMs": 10000,
+  "world": {
+    "version": 1,
+    "name": "Ballbot floor",
+    "floor": {
+      "kind": "flat",
+      "size": [8, 8]
+    },
+    "goals": [
+      {
+        "id": "spot",
+        "center": [0, 0],
+        "radius": 1
+      }
+    ],
+    "spawn": {
+      "position": [0, 0],
+      "heading": 0
+    }
+  },
+  "rules": [
+    {
+      "type": "partConnected",
+      "part": "imu1",
+      "pin": "SDA",
+      "toNet": "uno:A4",
+      "label": "The MPU6050's SDA goes to A4"
+    },
+    {
+      "type": "maxTilt",
+      "maxDeg": 10,
+      "fromMs": 300,
+      "label": "The ballbot stays upright (under 10°)"
+    },
+    {
+      "type": "reachZone",
+      "zone": "spot",
+      "stay": true,
+      "label": "The ballbot stays within 1 m of where it started"
+    }
+  ]
+}

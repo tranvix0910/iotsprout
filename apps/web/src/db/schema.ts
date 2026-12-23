@@ -324,3 +324,27 @@ export const dashboards = pgTable("dashboards", {
   widgets: jsonb("widgets").$type<unknown[]>().notNull().default([]),
   updatedAt: timestamp("updated_at", { mode: "date" }).notNull().defaultNow(),
 });
+
+/**
+ * A learner's best accepted run in a competition (T15.25): the server re-ran their sketch in
+ * the official arena and every rule passed. One row per user and competition, replaced only by
+ * a faster run. `codeHash` (sha256 of the code) lets the same sketch be re-checked.
+ */
+export const competitionRuns = pgTable(
+  "competition_runs",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    competition: text("competition").notNull(),
+    /** Simulated time, ms; lower is better. */
+    timeMs: integer("time_ms").notNull(),
+    code: text("code").notNull(),
+    codeHash: text("code_hash").notNull(),
+    submittedAt: timestamp("submitted_at", { mode: "date" }).notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.userId, t.competition] }),
+    index("competition_runs_rank_idx").on(t.competition, t.timeMs, t.submittedAt),
+  ],
+);

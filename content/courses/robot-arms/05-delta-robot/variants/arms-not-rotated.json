@@ -1,0 +1,540 @@
+{
+  "about": "Solves every arm as if it pointed along +x (phi = 0): all three servos get the same angle, so the effector only moves up and down.",
+  "expect": "fail",
+  "failing": ["The effector traces the 30 mm circle"],
+  "reasonIncludes": [],
+  "warnings": [],
+  "project": {
+    "version": 1,
+    "board": "arduino-uno",
+    "parts": [
+      {
+        "id": "uno",
+        "type": "arduino-uno",
+        "x": 0,
+        "y": 200,
+        "rotation": 0,
+        "props": {}
+      },
+      {
+        "id": "servo1",
+        "type": "servo",
+        "x": 330,
+        "y": -120,
+        "rotation": 0,
+        "props": {}
+      },
+      {
+        "id": "servo2",
+        "type": "servo",
+        "x": 520,
+        "y": -120,
+        "rotation": 0,
+        "props": {}
+      },
+      {
+        "id": "servo3",
+        "type": "servo",
+        "x": 710,
+        "y": -120,
+        "rotation": 0,
+        "props": {}
+      }
+    ],
+    "wires": [
+      {
+        "id": "w1",
+        "from": {
+          "part": "servo1",
+          "pin": "PWM"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "3"
+        },
+        "color": "green",
+        "points": []
+      },
+      {
+        "id": "w2",
+        "from": {
+          "part": "servo1",
+          "pin": "V+"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "5V"
+        },
+        "color": "red",
+        "points": []
+      },
+      {
+        "id": "w3",
+        "from": {
+          "part": "servo1",
+          "pin": "GND"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "GND.1"
+        },
+        "color": "black",
+        "points": []
+      },
+      {
+        "id": "w4",
+        "from": {
+          "part": "servo2",
+          "pin": "PWM"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "5"
+        },
+        "color": "green",
+        "points": []
+      },
+      {
+        "id": "w5",
+        "from": {
+          "part": "servo2",
+          "pin": "V+"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "5V"
+        },
+        "color": "red",
+        "points": []
+      },
+      {
+        "id": "w6",
+        "from": {
+          "part": "servo2",
+          "pin": "GND"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "GND.1"
+        },
+        "color": "black",
+        "points": []
+      },
+      {
+        "id": "w7",
+        "from": {
+          "part": "servo3",
+          "pin": "PWM"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "6"
+        },
+        "color": "green",
+        "points": []
+      },
+      {
+        "id": "w8",
+        "from": {
+          "part": "servo3",
+          "pin": "V+"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "5V"
+        },
+        "color": "red",
+        "points": []
+      },
+      {
+        "id": "w9",
+        "from": {
+          "part": "servo3",
+          "pin": "GND"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "GND.1"
+        },
+        "color": "black",
+        "points": []
+      }
+    ],
+    "code": "// Delta robot: move the effector around a 30 mm circle.\n// Three MG996R arms on D3, D5, D6, 120 degrees apart (90 = arm level, higher = arm down).\n// Base radius 70, effector radius 30, upper arm 80, lower rod 180, all in mm; the hinges are\n// 340 mm above the floor.\n#include <Servo.h>\n\nconst float BASE = 70, EFF = 30, UPPER = 80, LOWER = 180, HEIGHT = 340;\nServo arm[3];\n\n// Inverse kinematics of one arm at angle phi around the vertical axis: the arm angle (down\n// from level) that puts its elbow LOWER mm from the effector's joint.\nfloat armAngle(float phi, float x, float y, float z) {\n  float u = x * cos(phi) - z * sin(phi) + EFF - BASE;  // outward from the hinge\n  float w = x * sin(phi) + z * cos(phi);               // along the hinge\n  float h = HEIGHT - y;                                // down from the hinge\n  float A = 2 * UPPER * u, B = 2 * UPPER * h;\n  float C = UPPER * UPPER + u * u + h * h + w * w - LOWER * LOWER;\n  float R = sqrt(A * A + B * B);\n  return atan2(B, A) - acos(constrain(C / R, -1, 1));  // the elbow-out branch\n}\n\nvoid moveTo(float x, float y, float z) {\n  for (int i = 0; i < 3; i++)\n    arm[i].write(90 + degrees(armAngle(0, x, y, z)));\n}\n\nvoid setup() {\n  Serial.begin(115200);\n  arm[0].attach(3);\n  arm[1].attach(5);\n  arm[2].attach(6);\n  moveTo(30, 170, 0);\n  delay(1000);\n  for (int a = 0; a <= 360; a += 10) {\n    float r = radians(a);\n    moveTo(30 * cos(r), 170, -30 * sin(r));\n    delay(60);\n  }\n  Serial.println(\"circle done\");\n}\n\nvoid loop() {}\n",
+    "robot": {
+      "version": 2,
+      "name": "Delta robot",
+      "bodies": [
+        {
+          "id": "frame",
+          "at": [0, 0, 0],
+          "parts": [
+            {
+              "id": "uno",
+              "part": "board-uno",
+              "at": [-0.15, 0.002, 0],
+              "rot": [0, 0, 0]
+            }
+          ],
+          "custom": [
+            {
+              "shape": "box",
+              "size": [0.3, 0.01, 0.3],
+              "at": [0, 0.005, 0],
+              "rot": [0, 0, 0],
+              "color": "#2c3e50",
+              "collide": true,
+              "weight": 1,
+              "displace": 1,
+              "mass": 0.7289999999999999
+            },
+            {
+              "shape": "box",
+              "size": [0.02, 0.34, 0.02],
+              "at": [0.06500000000000002, 0.17, -0.11258330249197702],
+              "rot": [0, 0, 0],
+              "color": "#b8bec6",
+              "collide": true,
+              "weight": 1,
+              "displace": 1,
+              "mass": 0.11016000000000002
+            },
+            {
+              "shape": "box",
+              "size": [0.02, 0.34, 0.02],
+              "at": [-0.13, 0.17, -1.5920408388915593e-17],
+              "rot": [0, 0, 0],
+              "color": "#b8bec6",
+              "collide": true,
+              "weight": 1,
+              "displace": 1,
+              "mass": 0.11016000000000002
+            },
+            {
+              "shape": "box",
+              "size": [0.02, 0.34, 0.02],
+              "at": [0.06499999999999992, 0.17, 0.11258330249197708],
+              "rot": [0, 0, 0],
+              "color": "#b8bec6",
+              "collide": true,
+              "weight": 1,
+              "displace": 1,
+              "mass": 0.11016000000000002
+            },
+            {
+              "shape": "box",
+              "size": [0.28, 0.008, 0.28],
+              "at": [0, 0.36000000000000004, 0],
+              "rot": [0, 0, 0],
+              "color": "#7f8c8d",
+              "collide": true,
+              "weight": 1,
+              "displace": 1,
+              "mass": 0.5080320000000002
+            }
+          ],
+          "fixedRotation": false
+        },
+        {
+          "id": "effector",
+          "at": [0, 0.20583592135001266, 0],
+          "parts": [
+            {
+              "id": "effector",
+              "part": "effector-delta",
+              "at": [0, 0, 0],
+              "rot": [0, 0, 0]
+            },
+            {
+              "id": "pointer",
+              "part": "head-laser",
+              "at": [0, -0.04, 0],
+              "rot": [0, 0, 0]
+            }
+          ],
+          "custom": [
+            {
+              "shape": "sphere",
+              "radius": 0.006,
+              "at": [0, -0.008, 0],
+              "rot": [0, 0, 0],
+              "color": "#e74c3c",
+              "collide": true,
+              "weight": 1,
+              "displace": 1,
+              "mass": 0.002
+            }
+          ],
+          "fixedRotation": true
+        },
+        {
+          "id": "arm1",
+          "at": [0.07, 0.34, 0],
+          "parts": [
+            {
+              "id": "servo-1",
+              "part": "servo-mg996r",
+              "at": [0, 0.02, 0],
+              "rot": [0, 0, 0],
+              "link": {
+                "motor": "servo1"
+              }
+            }
+          ],
+          "custom": [
+            {
+              "shape": "box",
+              "size": [0.08, 0.006, 0.012],
+              "at": [0.04, 0, 0],
+              "rot": [0, 0, 0],
+              "color": "#2c3e50",
+              "collide": true,
+              "weight": 1,
+              "displace": 1,
+              "mass": 0.02
+            }
+          ],
+          "fixedRotation": false
+        },
+        {
+          "id": "rod1",
+          "at": [0.15000000000000002, 0.34, 0],
+          "parts": [],
+          "custom": [
+            {
+              "shape": "cylinder",
+              "radius": 0.003,
+              "height": 0.18,
+              "at": [-0.06000000000000001, -0.06708203932499368, 0],
+              "rot": [0, 0, -41.81031489577862],
+              "color": "#34495e",
+              "collide": true,
+              "weight": 1,
+              "displace": 1,
+              "mass": 0.008
+            }
+          ],
+          "fixedRotation": false
+        },
+        {
+          "id": "arm2",
+          "at": [-0.03499999999999999, 0.34, -0.06062177826491071],
+          "parts": [
+            {
+              "id": "servo-2",
+              "part": "servo-mg996r",
+              "at": [0, 0.02, 0],
+              "rot": [0, 120, 0],
+              "link": {
+                "motor": "servo2"
+              }
+            }
+          ],
+          "custom": [
+            {
+              "shape": "box",
+              "size": [0.08, 0.006, 0.012],
+              "at": [-0.01999999999999999, 0, -0.034641016151377546],
+              "rot": [0, 120, 0],
+              "color": "#2c3e50",
+              "collide": true,
+              "weight": 1,
+              "displace": 1,
+              "mass": 0.02
+            }
+          ],
+          "fixedRotation": false
+        },
+        {
+          "id": "rod2",
+          "at": [-0.07499999999999998, 0.34, -0.1299038105676658],
+          "parts": [],
+          "custom": [
+            {
+              "shape": "cylinder",
+              "radius": 0.003,
+              "height": 0.18,
+              "at": [0.029999999999999995, -0.06708203932499368, 0.051961524227066326],
+              "rot": [0, 120, -41.81031489577862],
+              "color": "#34495e",
+              "collide": true,
+              "weight": 1,
+              "displace": 1,
+              "mass": 0.008
+            }
+          ],
+          "fixedRotation": false
+        },
+        {
+          "id": "arm3",
+          "at": [-0.03500000000000003, 0.34, 0.0606217782649107],
+          "parts": [
+            {
+              "id": "servo-3",
+              "part": "servo-mg996r",
+              "at": [0, 0.02, 0],
+              "rot": [0, 240, 0],
+              "link": {
+                "motor": "servo3"
+              }
+            }
+          ],
+          "custom": [
+            {
+              "shape": "box",
+              "size": [0.08, 0.006, 0.012],
+              "at": [-0.020000000000000018, 0, 0.03464101615137754],
+              "rot": [0, 240, 0],
+              "color": "#2c3e50",
+              "collide": true,
+              "weight": 1,
+              "displace": 1,
+              "mass": 0.02
+            }
+          ],
+          "fixedRotation": false
+        },
+        {
+          "id": "rod3",
+          "at": [-0.07500000000000008, 0.34, 0.12990381056766578],
+          "parts": [],
+          "custom": [
+            {
+              "shape": "cylinder",
+              "radius": 0.003,
+              "height": 0.18,
+              "at": [0.030000000000000034, -0.06708203932499368, -0.05196152422706632],
+              "rot": [0, 240, -41.81031489577862],
+              "color": "#34495e",
+              "collide": true,
+              "weight": 1,
+              "displace": 1,
+              "mass": 0.008
+            }
+          ],
+          "fixedRotation": false
+        }
+      ],
+      "joints": [
+        {
+          "id": "arm1",
+          "type": "revolute",
+          "parent": "frame",
+          "child": "arm1",
+          "anchor": [0.07, 0.34, 0],
+          "axis": [0, 0, -1],
+          "limits": [-60, 90],
+          "drive": {
+            "motor": "servo-1",
+            "input": "servo1"
+          }
+        },
+        {
+          "id": "elbow1",
+          "type": "ball",
+          "parent": "arm1",
+          "child": "rod1",
+          "anchor": [0.15000000000000002, 0.34, 0],
+          "axis": [0, 0, 1]
+        },
+        {
+          "id": "wrist1",
+          "type": "ball",
+          "parent": "rod1",
+          "child": "effector",
+          "anchor": [0.03, 0.20583592135001266, 0],
+          "axis": [0, 0, 1],
+          "loop": true
+        },
+        {
+          "id": "arm2",
+          "type": "revolute",
+          "parent": "frame",
+          "child": "arm2",
+          "anchor": [-0.03499999999999999, 0.34, -0.06062177826491071],
+          "axis": [-0.8660254037844387, 0, 0.4999999999999998],
+          "limits": [-60, 90],
+          "drive": {
+            "motor": "servo-2",
+            "input": "servo2"
+          }
+        },
+        {
+          "id": "elbow2",
+          "type": "ball",
+          "parent": "arm2",
+          "child": "rod2",
+          "anchor": [-0.07499999999999998, 0.34, -0.1299038105676658],
+          "axis": [0, 0, 1]
+        },
+        {
+          "id": "wrist2",
+          "type": "ball",
+          "parent": "rod2",
+          "child": "effector",
+          "anchor": [-0.014999999999999993, 0.20583592135001266, -0.02598076211353316],
+          "axis": [0, 0, 1],
+          "loop": true
+        },
+        {
+          "id": "arm3",
+          "type": "revolute",
+          "parent": "frame",
+          "child": "arm3",
+          "anchor": [-0.03500000000000003, 0.34, 0.0606217782649107],
+          "axis": [0.8660254037844385, 0, 0.5000000000000004],
+          "limits": [-60, 90],
+          "drive": {
+            "motor": "servo-3",
+            "input": "servo3"
+          }
+        },
+        {
+          "id": "elbow3",
+          "type": "ball",
+          "parent": "arm3",
+          "child": "rod3",
+          "anchor": [-0.07500000000000008, 0.34, 0.12990381056766578],
+          "axis": [0, 0, 1]
+        },
+        {
+          "id": "wrist3",
+          "type": "ball",
+          "parent": "rod3",
+          "child": "effector",
+          "anchor": [-0.015000000000000013, 0.20583592135001266, 0.025980762113533153],
+          "axis": [0, 0, 1],
+          "loop": true
+        }
+      ],
+      "fixed": true,
+      "tools": [
+        {
+          "part": "pointer",
+          "threshold": 0.1,
+          "on": "above",
+          "range": 0.5
+        }
+      ],
+      "belts": [],
+      "launchers": [],
+      "suction": [],
+      "cables": [],
+      "muscles": [],
+      "sensors": []
+    },
+    "world": {
+      "version": 1,
+      "name": "Delta workspace",
+      "floor": {
+        "kind": "flat",
+        "size": [1.6, 1.2],
+        "color": "#d6d3d1"
+      },
+      "spawn": {
+        "position": [0, 0],
+        "heading": 0
+      }
+    }
+  }
+}

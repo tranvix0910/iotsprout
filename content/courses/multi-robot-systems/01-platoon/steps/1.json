@@ -1,0 +1,12 @@
+{
+  "runMs": 10,
+  "rules": [
+    {
+      "type": "partConnected",
+      "part": "sonar1",
+      "pin": "ECHO",
+      "toNet": "uno:12",
+      "label": "The sonar's ECHO goes to D12"
+    }
+  ]
+}

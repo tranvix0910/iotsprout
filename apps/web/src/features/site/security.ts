@@ -40,7 +40,9 @@ export function contentSecurityPolicy(env: Env): string {
   const directives = [
     "default-src 'self'",
     // Next streams prerendered pages with inline scripts; React needs eval only in development.
-    `script-src ${list("'self'", "'unsafe-inline'", dev && "'unsafe-eval'", plausible)}`,
+    // 'wasm-unsafe-eval' lets the robot worker compile Rapier's WebAssembly; it allows only
+    // WebAssembly compilation, not JavaScript eval.
+    `script-src ${list("'self'", "'unsafe-inline'", "'wasm-unsafe-eval'", dev && "'unsafe-eval'", plausible)}`,
     // Monaco and the part web components set inline styles.
     "style-src 'self' 'unsafe-inline'",
     // Profile avatars can be the sign-in provider's picture (GitHub or Google).

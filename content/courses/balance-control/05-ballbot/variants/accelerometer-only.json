@@ -1,0 +1,463 @@
+{
+  "about": "ALPHA = 0: only the accelerometer's angle. Every push of the wheels shows up in it as a lean, the loop reacts to its own pushes and the robot shakes itself off the ball.",
+  "expect": "fail",
+  "failing": ["The ballbot stays upright (under 10°)"],
+  "reasonIncludes": ["tilted"],
+  "warnings": [],
+  "project": {
+    "version": 1,
+    "board": "arduino-uno",
+    "parts": [
+      {
+        "id": "uno",
+        "type": "arduino-uno",
+        "x": 0,
+        "y": 220,
+        "rotation": 0,
+        "props": {}
+      },
+      {
+        "id": "drv1",
+        "type": "l298n",
+        "x": 230,
+        "y": 0,
+        "rotation": 0,
+        "props": {
+          "enaJumper": false,
+          "enbJumper": false
+        }
+      },
+      {
+        "id": "drv2",
+        "type": "l298n",
+        "x": 480,
+        "y": 0,
+        "rotation": 0,
+        "props": {
+          "enaJumper": false,
+          "enbJumper": true
+        }
+      },
+      {
+        "id": "imu1",
+        "type": "mpu6050",
+        "x": 480,
+        "y": 240,
+        "rotation": 0,
+        "props": {}
+      }
+    ],
+    "wires": [
+      {
+        "id": "w1",
+        "from": {
+          "part": "drv1",
+          "pin": "ENA"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "9"
+        },
+        "color": "green",
+        "points": []
+      },
+      {
+        "id": "w2",
+        "from": {
+          "part": "drv1",
+          "pin": "IN1"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "8"
+        },
+        "color": "blue",
+        "points": []
+      },
+      {
+        "id": "w3",
+        "from": {
+          "part": "drv1",
+          "pin": "IN2"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "7"
+        },
+        "color": "orange",
+        "points": []
+      },
+      {
+        "id": "w4",
+        "from": {
+          "part": "drv1",
+          "pin": "IN3"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "5"
+        },
+        "color": "yellow",
+        "points": []
+      },
+      {
+        "id": "w5",
+        "from": {
+          "part": "drv1",
+          "pin": "IN4"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "4"
+        },
+        "color": "white",
+        "points": []
+      },
+      {
+        "id": "w6",
+        "from": {
+          "part": "drv1",
+          "pin": "ENB"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "3"
+        },
+        "color": "purple",
+        "points": []
+      },
+      {
+        "id": "w7",
+        "from": {
+          "part": "drv1",
+          "pin": "12V"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "VIN"
+        },
+        "color": "red",
+        "points": []
+      },
+      {
+        "id": "w8",
+        "from": {
+          "part": "drv1",
+          "pin": "GND"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "GND.1"
+        },
+        "color": "black",
+        "points": []
+      },
+      {
+        "id": "w9",
+        "from": {
+          "part": "drv2",
+          "pin": "ENA"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "10"
+        },
+        "color": "green",
+        "points": []
+      },
+      {
+        "id": "w10",
+        "from": {
+          "part": "drv2",
+          "pin": "IN1"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "12"
+        },
+        "color": "blue",
+        "points": []
+      },
+      {
+        "id": "w11",
+        "from": {
+          "part": "drv2",
+          "pin": "IN2"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "13"
+        },
+        "color": "orange",
+        "points": []
+      },
+      {
+        "id": "w12",
+        "from": {
+          "part": "drv2",
+          "pin": "12V"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "VIN"
+        },
+        "color": "red",
+        "points": []
+      },
+      {
+        "id": "w13",
+        "from": {
+          "part": "drv2",
+          "pin": "GND"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "GND.2"
+        },
+        "color": "black",
+        "points": []
+      },
+      {
+        "id": "w14",
+        "from": {
+          "part": "imu1",
+          "pin": "VCC"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "5V"
+        },
+        "color": "red",
+        "points": []
+      },
+      {
+        "id": "w15",
+        "from": {
+          "part": "imu1",
+          "pin": "GND"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "GND.2"
+        },
+        "color": "black",
+        "points": []
+      },
+      {
+        "id": "w16",
+        "from": {
+          "part": "imu1",
+          "pin": "SDA"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "A4"
+        },
+        "color": "blue",
+        "points": []
+      },
+      {
+        "id": "w17",
+        "from": {
+          "part": "imu1",
+          "pin": "SCL"
+        },
+        "to": {
+          "part": "uno",
+          "pin": "A5"
+        },
+        "color": "yellow",
+        "points": []
+      }
+    ],
+    "code": "// Ballbot: a robot balancing on one ball. Three omni wheels press on the top of the ball, 120\n// degrees apart, and roll it in any direction under the body, like the kiwi drive rolls the\n// floor. Each wheel pushes only along its rim, so two lean loops (forward and sideways) are\n// mixed into the three wheel speeds.\n#include <Wire.h>\n\nconst byte MPU = 0x68;\n// Two L298Ns: drv1 runs wheels 1 (A) and 2 (B), drv2 wheel 3 (A). Wheel 1 is at the front.\nstruct Wheel { int en, in1, in2; };\nWheel W1 = {9, 8, 7}, W2 = {3, 5, 4}, W3 = {10, 12, 13};\n\n// Gains in PWM per degree of lean, per degree per second, and the \"lean back\" loop (KV) on\n// how hard the wheels have been driving, which keeps the ball from running away.\nfloat KP = 36, KD = 2.7, KV = 2;\nconst float ALPHA = 0;  // complementary filter\nconst unsigned long DT_US = 5000;  // 200 Hz\n\nfloat pitch = 0, roll = 0;   // lean forward and lean right, degrees\nfloat biasX = 0, biasY = 0;  // gyro biases, degrees per second\nfloat driveX = 0, driveZ = 0;  // the forward and sideways drive, smoothed\nunsigned long last = 0;\n\nint16_t read16() { return Wire.read() << 8 | Wire.read(); }\n\n// Lean angles from the accelerometer and their rates from the gyro, degrees and degrees/s.\nvoid readImu(float &accPitch, float &accRoll, float &pitchRate, float &rollRate) {\n  Wire.beginTransmission(MPU);\n  Wire.write(0x3B);\n  Wire.endTransmission(false);\n  Wire.requestFrom(MPU, (byte)14);\n  int16_t ax = read16(), ay = read16(), az = read16();\n  read16();  // temperature\n  int16_t gx = read16(), gy = read16();\n  read16();  // gyro z\n  // Leaning forward tips the chip's X axis down: gravity shows up as a negative ax.\n  accPitch = atan2(-(float)ax, (float)az) * 180 / PI;\n  accRoll = atan2((float)ay, (float)az) * 180 / PI;\n  pitchRate = gy / 131.0;\n  rollRate = gx / 131.0;\n}\n\nvoid wheel(Wheel w, float speed) {\n  int s = constrain((int)speed, -255, 255);\n  digitalWrite(w.in1, s >= 0 ? HIGH : LOW);\n  digitalWrite(w.in2, s >= 0 ? LOW : HIGH);\n  analogWrite(w.en, abs(s));\n}\n\nvoid setup() {\n  Serial.begin(115200);\n  Wheel all[] = {W1, W2, W3};\n  for (Wheel w : all) {\n    pinMode(w.en, OUTPUT);\n    pinMode(w.in1, OUTPUT);\n    pinMode(w.in2, OUTPUT);\n  }\n  Wire.begin();\n  Wire.setClock(400000);\n  Wire.beginTransmission(MPU);\n  Wire.write(0x6B);\n  Wire.write(0);  // wake up\n  Wire.endTransmission();\n  float a, b, rx, ry, sx = 0, sy = 0;\n  for (int i = 0; i < 50; i++) {\n    readImu(a, b, ry, rx);\n    sx += rx;\n    sy += ry;\n    delay(1);\n  }\n  biasX = sx / 50;\n  biasY = sy / 50;\n  readImu(pitch, roll, ry, rx);\n  last = micros();\n}\n\nvoid loop() {\n  if (micros() - last < DT_US) return;\n  last += DT_US;\n  float dt = DT_US / 1e6;\n\n  float accPitch, accRoll, pitchRate, rollRate;\n  readImu(accPitch, accRoll, pitchRate, rollRate);\n  pitchRate -= biasY;\n  rollRate -= biasX;\n  pitch = ALPHA * (pitch + pitchRate * dt) + (1 - ALPHA) * accPitch;\n  roll = ALPHA * (roll + rollRate * dt) + (1 - ALPHA) * accRoll;\n\n  // Leaning forward: roll the ball forward (drive the top of the ball backward) to get it back\n  // under the body. dx and dz are the ball's wanted roll forward and to the right.\n  float dx = -(KP * pitch + KD * pitchRate) + KV * driveX;\n  float dz = -(KP * roll + KD * rollRate) + KV * driveZ;\n  driveX += 0.02 * (dx - driveX);\n  driveZ += 0.02 * (dz - driveZ);\n\n  // Each wheel turns the ball about its own axle: the share of (dx, dz) along that axle.\n  wheel(W1, -0.707 * dz);\n  wheel(W2, 0.354 * dz - 0.612 * dx);\n  wheel(W3, 0.354 * dz + 0.612 * dx);\n\n  static int n = 0;\n  if (++n % 40 == 0) {\n    Serial.print(\"pitch \");\n    Serial.print(pitch, 2);\n    Serial.print(\" roll \");\n    Serial.println(roll, 2);\n  }\n}\n",
+    "robot": {
+      "version": 2,
+      "name": "Ballbot",
+      "bodies": [
+        {
+          "id": "deck",
+          "at": [0, 0.135, 0],
+          "parts": [
+            {
+              "id": "plate",
+              "part": "chassis-round",
+              "at": [0, 0, 0],
+              "rot": [0, 0, 0]
+            },
+            {
+              "id": "motor-w1",
+              "part": "motor-jga25",
+              "at": [0.06842, 0.02, 0],
+              "rot": [0, 0, 0]
+            },
+            {
+              "id": "motor-w2",
+              "part": "motor-jga25",
+              "at": [-0.03421, 0.02, -0.05925],
+              "rot": [0, 120, 0]
+            },
+            {
+              "id": "motor-w3",
+              "part": "motor-jga25",
+              "at": [-0.03421, 0.02, 0.05925],
+              "rot": [0, 240, 0]
+            },
+            {
+              "id": "uno",
+              "part": "board-uno",
+              "at": [0, 0.0105, 0],
+              "rot": [0, 0, 0]
+            },
+            {
+              "id": "imu",
+              "part": "module-mpu6050",
+              "at": [0, 0.03, 0],
+              "rot": [0, 0, 0]
+            },
+            {
+              "id": "pack",
+              "part": "battery-lipo-3s-2200",
+              "at": [0, 0.24, 0],
+              "rot": [0, 0, 0]
+            }
+          ],
+          "custom": [
+            {
+              "shape": "box",
+              "size": [0.012, 0.22, 0.012],
+              "at": [0, 0.12, 0],
+              "rot": [0, 0, 0],
+              "color": "#2c3e50",
+              "collide": true,
+              "weight": 1,
+              "mass": 0.03
+            }
+          ]
+        },
+        {
+          "id": "w1",
+          "at": [0.09122, 0.09122, 0],
+          "parts": [
+            {
+              "id": "wheel-w1",
+              "part": "wheel-omni-58",
+              "at": [0, 0, 0],
+              "rot": [-90, -45.00026, 0]
+            }
+          ],
+          "custom": []
+        },
+        {
+          "id": "w2",
+          "at": [-0.04561, 0.09122, -0.079],
+          "parts": [
+            {
+              "id": "wheel-w2",
+              "part": "wheel-omni-58",
+              "at": [0, 0, 0],
+              "rot": [-49.10685, 20.7046, 0]
+            }
+          ],
+          "custom": []
+        },
+        {
+          "id": "w3",
+          "at": [-0.04561, 0.09122, 0.079],
+          "parts": [
+            {
+              "id": "wheel-w3",
+              "part": "wheel-omni-58",
+              "at": [0, 0, 0],
+              "rot": [-130.89315, 20.7046, 0]
+            }
+          ],
+          "custom": []
+        },
+        {
+          "id": "ball",
+          "at": [0, 0, 0],
+          "parts": [
+            {
+              "id": "sphere",
+              "part": "ball-ballbot",
+              "at": [0, 0, 0],
+              "rot": [0, 0, 0]
+            }
+          ],
+          "custom": []
+        }
+      ],
+      "joints": [
+        {
+          "id": "w1",
+          "type": "revolute",
+          "parent": "deck",
+          "child": "w1",
+          "anchor": [0.09122, 0.09122, 0],
+          "axis": [-0.70711, 0.70711, 0],
+          "drive": {
+            "motor": "motor-w1",
+            "input": "drv1:A"
+          }
+        },
+        {
+          "id": "w2",
+          "type": "revolute",
+          "parent": "deck",
+          "child": "w2",
+          "anchor": [-0.04561, 0.09122, -0.079],
+          "axis": [0.35355, 0.70711, 0.61237],
+          "drive": {
+            "motor": "motor-w2",
+            "input": "drv1:B"
+          }
+        },
+        {
+          "id": "w3",
+          "type": "revolute",
+          "parent": "deck",
+          "child": "w3",
+          "anchor": [-0.04561, 0.09122, 0.079],
+          "axis": [0.35355, 0.70711, -0.61237],
+          "drive": {
+            "motor": "motor-w3",
+            "input": "drv2:A"
+          }
+        }
+      ],
+      "sensors": [
+        {
+          "part": "imu1",
+          "kind": "imu",
+          "position": [0, 0.03, 0],
+          "yaw": 0,
+          "pitch": 0,
+          "noise": 1
+        }
+      ],
+      "battery": {
+        "part": "pack"
+      }
+    },
+    "world": {
+      "version": 1,
+      "name": "Ballbot floor",
+      "floor": {
+        "kind": "flat",
+        "size": [8, 8]
+      },
+      "goals": [
+        {
+          "id": "spot",
+          "center": [0, 0],
+          "radius": 1
+        }
+      ],
+      "spawn": {
+        "position": [0, 0],
+        "heading": 0
+      }
+    }
+  }
+}

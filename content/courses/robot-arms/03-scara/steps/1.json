@@ -1,0 +1,19 @@
+{
+  "runMs": 10,
+  "rules": [
+    {
+      "type": "partConnected",
+      "part": "drvZ",
+      "pin": "STEP",
+      "toNet": "uno:2",
+      "label": "The Z driver's STEP goes to D2"
+    },
+    {
+      "type": "partConnected",
+      "part": "drvZ",
+      "pin": "DIR",
+      "toNet": "uno:4",
+      "label": "The Z driver's DIR goes to D4"
+    }
+  ]
+}

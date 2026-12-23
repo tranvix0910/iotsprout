@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import type { FromWorker } from "./protocol";
-import { SimulationHost } from "./SimulationHost";
+import type { FromWorker, PhysicsFactory } from "./protocol";
+import { SimulationHost, STEP_LIMIT_MS } from "./SimulationHost";
 
 const hex = (name: string) =>
   readFileSync(new URL(`../../test/fixtures/${name}.hex`, import.meta.url), "utf8");
@@ -294,5 +294,45 @@ describe("SimulationHost on the Leonardo, Micro, Pro Mini, ATtiny85, Pico W and 
     expect(pinsOf(sent, "D15").at(-1)?.high).toBe(false);
     const reading = Number(serialOf(sent).trim().split(/\r?\n/).at(-1));
     expect(Math.abs(reading - 512)).toBeLessThanOrEqual(3);
+  });
+});
+
+describe("SimulationHost physics step limit", () => {
+  it("stops a sandbox whose physics step takes far longer than real time", async () => {
+    const sent: FromWorker[] = [];
+    let t = 0;
+    const queue: (() => void)[] = [];
+    let steps = 0;
+    let freed = false;
+    const physics: PhysicsFactory = {
+      init: async () => {},
+      create: () => ({
+        bodies: [],
+        step: () => {
+          steps++;
+          if (steps === 5) t += STEP_LIMIT_MS + 50; // the fifth step hangs
+        },
+        poses: () => new Float32Array(),
+        setInput: () => {},
+        free: () => void (freed = true),
+      }),
+    };
+    const h = new SimulationHost(
+      (m) => sent.push(m),
+      { now: () => t, schedule: (fn) => queue.push(fn) },
+      physics,
+    );
+    h.handle({ type: "load", hex: hex("blink") });
+    h.handle({ type: "robot", robot: {}, world: {} });
+    await h.robotReady;
+    for (let i = 0; i < 20; i++) {
+      t += 16;
+      queue.shift()?.();
+    }
+    expect(steps).toBe(5);
+    expect(freed).toBe(true);
+    expect(sent.find((m) => m.type === "error")).toMatchObject({
+      message: expect.stringMatching(/physics step took \d+ ms/),
+    });
   });
 });

@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "board": "arduino-uno",
+  "parts": [
+    {
+      "id": "uno",
+      "type": "arduino-uno",
+      "x": 60,
+      "y": 260,
+      "rotation": 0,
+      "props": {}
+    }
+  ],
+  "wires": [],
+  "code": "// Rotations and quaternions: build a quaternion from an axis and an angle, rotate a vector with\n// it and combine two rotations.\n\nstruct Quat { float w, x, y, z; };\nstruct Vec { float x, y, z; };\n\n// A rotation of `deg` degrees about the unit axis (ax, ay, az). Quaternions use HALF the angle.\nQuat fromAxisAngle(float ax, float ay, float az, float deg) {\n  float half = radians(deg) / 2;\n  float s = sin(half);\n  return {cos(half), ax * s, ay * s, az * s};\n}\n\n// The Hamilton product a * b: first rotate by b, then by a.\nQuat mul(Quat a, Quat b) {\n  return {\n    a.w * b.w - a.x * b.x - a.y * b.y - a.z * b.z,\n    a.w * b.x + a.x * b.w + a.y * b.z - a.z * b.y,\n    a.w * b.y - a.x * b.z + a.y * b.w + a.z * b.x,\n    a.w * b.z + a.x * b.y - a.y * b.x + a.z * b.w,\n  };\n}\n\n// v' = q v q*, with v written as the quaternion (0, v).\nVec rotate(Quat q, Vec v) {\n  Quat p = {0, v.x, v.y, v.z};\n  Quat conj = {q.w, -q.x, -q.y, -q.z};\n  Quat r = mul(mul(q, p), conj);\n  return {r.x, r.y, r.z};\n}\n\n// Yaw (rotation about z) of a quaternion, in degrees.\nfloat yawDeg(Quat q) {\n  return degrees(atan2(2 * (q.w * q.z + q.x * q.y), 1 - 2 * (q.y * q.y + q.z * q.z)));\n}\n\n// Rounding leaves tiny values like -0.0000001, which would print as \"-0.00\".\nfloat clean(float v) { return fabs(v) < 0.0005 ? 0 : v; }\n\nvoid printVec(const char *label, Vec v) {\n  Serial.print(label);\n  Serial.print(clean(v.x), 2);\n  Serial.print(\" \");\n  Serial.print(clean(v.y), 2);\n  Serial.print(\" \");\n  Serial.println(clean(v.z), 2);\n}\n\nvoid setup() {\n  Serial.begin(115200);\n  Quat yaw90 = fromAxisAngle(0, 0, 1, 90);\n  Serial.print(\"q \");\n  Serial.print(clean(yaw90.w), 3);\n  Serial.print(\" \");\n  Serial.print(clean(yaw90.x), 3);\n  Serial.print(\" \");\n  Serial.print(clean(yaw90.y), 3);\n  Serial.print(\" \");\n  Serial.println(clean(yaw90.z), 3);\n\n  printVec(\"rotated \", rotate(yaw90, {1, 0, 0}));\n\n  // Two turns about the same axis add up: 30 degrees, then 60 degrees.\n  Quat both = mul(fromAxisAngle(0, 0, 1, 60), fromAxisAngle(0, 0, 1, 30));\n  Serial.print(\"yaw \");\n  Serial.println(yawDeg(both), 1);\n\n  // About different axes the order matters.\n  Quat z90 = fromAxisAngle(0, 0, 1, 90), x90 = fromAxisAngle(1, 0, 0, 90);\n  printVec(\"z then x \", rotate(mul(x90, z90), {1, 0, 0}));\n  printVec(\"x then z \", rotate(mul(z90, x90), {1, 0, 0}));\n}\n\nvoid loop() {}\n"
+}

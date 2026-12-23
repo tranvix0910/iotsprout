@@ -1,0 +1,25 @@
+{
+  "runMs": 16000,
+  "rules": [
+    {
+      "type": "holdAltitude",
+      "altitude": 1.015,
+      "tolerance": 0.1,
+      "fromMs": 5000,
+      "toMs": 7900,
+      "label": "The hexa hovers at 1 m before the failure"
+    },
+    {
+      "type": "maxTilt",
+      "maxDeg": 20,
+      "label": "It never tilts more than 20°"
+    },
+    {
+      "type": "holdAltitude",
+      "altitude": 0.115,
+      "tolerance": 0.03,
+      "fromMs": 13000,
+      "label": "It is down on its skids, upright, by 13 s"
+    }
+  ]
+}

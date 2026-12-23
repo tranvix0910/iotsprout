@@ -1,0 +1,714 @@
+{
+  "version": 1,
+  "board": "arduino-uno",
+  "parts": [
+    {
+      "id": "uno",
+      "type": "arduino-uno",
+      "x": 0,
+      "y": 200,
+      "rotation": 0,
+      "props": {}
+    },
+    {
+      "id": "drvX",
+      "type": "a4988",
+      "x": 330,
+      "y": -60,
+      "rotation": 0,
+      "props": {
+        "stepsPerRev": 200
+      }
+    },
+    {
+      "id": "drvY",
+      "type": "a4988",
+      "x": 520,
+      "y": -60,
+      "rotation": 0,
+      "props": {
+        "stepsPerRev": 200
+      }
+    },
+    {
+      "id": "drvZ",
+      "type": "a4988",
+      "x": 710,
+      "y": -60,
+      "rotation": 0,
+      "props": {
+        "stepsPerRev": 200
+      }
+    },
+    {
+      "id": "drvE",
+      "type": "a4988",
+      "x": 900,
+      "y": -60,
+      "rotation": 0,
+      "props": {
+        "stepsPerRev": 200
+      }
+    }
+  ],
+  "wires": [
+    {
+      "id": "w1",
+      "from": {
+        "part": "drvX",
+        "pin": "STEP"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "2"
+      },
+      "color": "green",
+      "points": []
+    },
+    {
+      "id": "w2",
+      "from": {
+        "part": "drvX",
+        "pin": "DIR"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "5"
+      },
+      "color": "blue",
+      "points": []
+    },
+    {
+      "id": "w3",
+      "from": {
+        "part": "drvX",
+        "pin": "VDD"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "5V"
+      },
+      "color": "red",
+      "points": []
+    },
+    {
+      "id": "w4",
+      "from": {
+        "part": "drvX",
+        "pin": "VMOT"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "VIN"
+      },
+      "color": "red",
+      "points": []
+    },
+    {
+      "id": "w5",
+      "from": {
+        "part": "drvX",
+        "pin": "GND.1"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "GND.2"
+      },
+      "color": "black",
+      "points": []
+    },
+    {
+      "id": "w6",
+      "from": {
+        "part": "drvX",
+        "pin": "GND.2"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "GND.3"
+      },
+      "color": "black",
+      "points": []
+    },
+    {
+      "id": "w7",
+      "from": {
+        "part": "drvX",
+        "pin": "SLP"
+      },
+      "to": {
+        "part": "drvX",
+        "pin": "RST"
+      },
+      "color": "white",
+      "points": []
+    },
+    {
+      "id": "w8",
+      "from": {
+        "part": "drvY",
+        "pin": "STEP"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "3"
+      },
+      "color": "green",
+      "points": []
+    },
+    {
+      "id": "w9",
+      "from": {
+        "part": "drvY",
+        "pin": "DIR"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "6"
+      },
+      "color": "blue",
+      "points": []
+    },
+    {
+      "id": "w10",
+      "from": {
+        "part": "drvY",
+        "pin": "VDD"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "5V"
+      },
+      "color": "red",
+      "points": []
+    },
+    {
+      "id": "w11",
+      "from": {
+        "part": "drvY",
+        "pin": "VMOT"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "VIN"
+      },
+      "color": "red",
+      "points": []
+    },
+    {
+      "id": "w12",
+      "from": {
+        "part": "drvY",
+        "pin": "GND.1"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "GND.2"
+      },
+      "color": "black",
+      "points": []
+    },
+    {
+      "id": "w13",
+      "from": {
+        "part": "drvY",
+        "pin": "GND.2"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "GND.3"
+      },
+      "color": "black",
+      "points": []
+    },
+    {
+      "id": "w14",
+      "from": {
+        "part": "drvY",
+        "pin": "SLP"
+      },
+      "to": {
+        "part": "drvY",
+        "pin": "RST"
+      },
+      "color": "white",
+      "points": []
+    },
+    {
+      "id": "w15",
+      "from": {
+        "part": "drvZ",
+        "pin": "STEP"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "4"
+      },
+      "color": "green",
+      "points": []
+    },
+    {
+      "id": "w16",
+      "from": {
+        "part": "drvZ",
+        "pin": "DIR"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "7"
+      },
+      "color": "blue",
+      "points": []
+    },
+    {
+      "id": "w17",
+      "from": {
+        "part": "drvZ",
+        "pin": "VDD"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "5V"
+      },
+      "color": "red",
+      "points": []
+    },
+    {
+      "id": "w18",
+      "from": {
+        "part": "drvZ",
+        "pin": "VMOT"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "VIN"
+      },
+      "color": "red",
+      "points": []
+    },
+    {
+      "id": "w19",
+      "from": {
+        "part": "drvZ",
+        "pin": "GND.1"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "GND.2"
+      },
+      "color": "black",
+      "points": []
+    },
+    {
+      "id": "w20",
+      "from": {
+        "part": "drvZ",
+        "pin": "GND.2"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "GND.3"
+      },
+      "color": "black",
+      "points": []
+    },
+    {
+      "id": "w21",
+      "from": {
+        "part": "drvZ",
+        "pin": "SLP"
+      },
+      "to": {
+        "part": "drvZ",
+        "pin": "RST"
+      },
+      "color": "white",
+      "points": []
+    },
+    {
+      "id": "w22",
+      "from": {
+        "part": "drvE",
+        "pin": "STEP"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "12"
+      },
+      "color": "green",
+      "points": []
+    },
+    {
+      "id": "w23",
+      "from": {
+        "part": "drvE",
+        "pin": "DIR"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "13"
+      },
+      "color": "blue",
+      "points": []
+    },
+    {
+      "id": "w24",
+      "from": {
+        "part": "drvE",
+        "pin": "VDD"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "5V"
+      },
+      "color": "red",
+      "points": []
+    },
+    {
+      "id": "w25",
+      "from": {
+        "part": "drvE",
+        "pin": "VMOT"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "VIN"
+      },
+      "color": "red",
+      "points": []
+    },
+    {
+      "id": "w26",
+      "from": {
+        "part": "drvE",
+        "pin": "GND.1"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "GND.2"
+      },
+      "color": "black",
+      "points": []
+    },
+    {
+      "id": "w27",
+      "from": {
+        "part": "drvE",
+        "pin": "GND.2"
+      },
+      "to": {
+        "part": "uno",
+        "pin": "GND.3"
+      },
+      "color": "black",
+      "points": []
+    },
+    {
+      "id": "w28",
+      "from": {
+        "part": "drvE",
+        "pin": "SLP"
+      },
+      "to": {
+        "part": "drvE",
+        "pin": "RST"
+      },
+      "color": "white",
+      "points": []
+    }
+  ],
+  "code": "// 3D printer: print a hollow 20 mm square tube, 5 layers of 0.2 mm.\n// X and Y belts (5 steps per mm), a Z lead screw (25 steps per mm, positive steps raise the\n// nozzle) and the extruder stepper: filament flows while it turns forward.\nconst int X_STEP = 2, X_DIR = 5, Y_STEP = 3, Y_DIR = 6, Z_STEP = 4, Z_DIR = 7;\nconst int E_STEP = 12, E_DIR = 13;\nconst float STEPS_PER_MM = 5.0;\nconst int LAYERS = 5, LAYER_Z_STEPS = 5;  // 0.2 mm = 5 steps of 0.04 mm\n// One extruder step per 4 XY steps (0.8 mm of line) lays a bead about 0.45 mm wide.\nconst int XY_STEPS_PER_E = 4;\n\n// Each A4988 takes one step on a rising edge of STEP, in the direction DIR gives.\n// delayMicroseconds() only waits up to 16383 us, so long waits go through delay().\nvoid wait(unsigned long us) {\n  if (us > 16000) delay(us / 1000);\n  else delayMicroseconds(us);\n}\n\nvoid pulse(int stepPin) {\n  digitalWrite(stepPin, HIGH);\n  delayMicroseconds(2);\n  digitalWrite(stepPin, LOW);\n}\n\n// Where each axis is, in steps from home.\nlong posX = 0, posY = 0;\n\n// Move both axes in a straight line to (x, y) in steps (Bresenham's line algorithm):\n// the longer axis steps every time, the shorter one when its error builds up past half.\nvoid lineTo(long x, long y, unsigned long usPerStep) {\n  long dx = abs(x - posX), dy = abs(y - posY);\n  digitalWrite(X_DIR, x >= posX ? HIGH : LOW);\n  digitalWrite(Y_DIR, y >= posY ? HIGH : LOW);\n  int sx = x >= posX ? 1 : -1, sy = y >= posY ? 1 : -1;\n  long n = max(dx, dy), err = n / 2;\n  for (long i = 0; i < n; i++) {\n    if (dx >= dy) {\n      pulse(X_STEP); posX += sx;\n      err -= dy;\n      if (err < 0) { pulse(Y_STEP); posY += sy; err += dx; }\n    } else {\n      pulse(Y_STEP); posY += sy;\n      err -= dx;\n      if (err < 0) { pulse(X_STEP); posX += sx; err += dy; }\n    }\n    wait(usPerStep);\n  }\n}\n\nlong count = 0;\n\n// Like lineTo, but feeds the extruder as the head moves.\nvoid printTo(float xmm, float ymm) {\n  long x = lround(xmm * STEPS_PER_MM), y = lround(ymm * STEPS_PER_MM);\n  long dx = abs(x - posX), dy = abs(y - posY);\n  digitalWrite(X_DIR, x >= posX ? HIGH : LOW);\n  digitalWrite(Y_DIR, y >= posY ? HIGH : LOW);\n  digitalWrite(E_DIR, HIGH);\n  int sx = x >= posX ? 1 : -1, sy = y >= posY ? 1 : -1;\n  long n = max(dx, dy), err = n / 2;\n  for (long i = 0; i < n; i++) {\n    if (dx >= dy) {\n      pulse(X_STEP); posX += sx; err -= dy;\n      if (err < 0) { pulse(Y_STEP); posY += sy; err += dx; }\n    } else {\n      pulse(Y_STEP); posY += sy; err -= dx;\n      if (err < 0) { pulse(X_STEP); posX += sx; err += dy; }\n    }\n    if (++count % XY_STEPS_PER_E == 0) pulse(E_STEP);\n    delayMicroseconds(4000);  // 50 mm/s\n  }\n}\n\nvoid layerUp() {\n  digitalWrite(Z_DIR, HIGH);\n  for (int i = 0; i < LAYER_Z_STEPS; i++) { pulse(Z_STEP); delay(2); }\n}\n\nvoid setup() {\n  Serial.begin(115200);\n  int outs[] = {X_STEP, X_DIR, Y_STEP, Y_DIR, Z_STEP, Z_DIR, E_STEP, E_DIR};\n  for (int p : outs) pinMode(p, OUTPUT);\n  // The square's corner at (40, 40): the middle of the 100 mm bed.\n  lineTo(40 * STEPS_PER_MM, 40 * STEPS_PER_MM, 1000);\n  for (int layer = 1; layer <= LAYERS; layer++) {\n    printTo(60, 40);\n    printTo(60, 60);\n    printTo(40, 60);\n    printTo(40, 40);\n    Serial.print(\"layer \");\n    Serial.println(layer);\n    layerUp();\n  }\n  Serial.println(\"done\");\n}\n\nvoid loop() {}\n",
+  "robot": {
+    "version": 2,
+    "name": "3D printer",
+    "bodies": [
+      {
+        "id": "frame",
+        "at": [0, 0, 0],
+        "parts": [
+          {
+            "id": "x-motor",
+            "part": "stepper-nema17",
+            "at": [-0.1, 0.1, 0.11],
+            "rot": [0, 0, 0],
+            "link": {
+              "driver": "drvX"
+            }
+          },
+          {
+            "id": "y-motor",
+            "part": "stepper-nema17",
+            "at": [-0.13, 0.035, -0.08],
+            "rot": [0, 0, 0],
+            "link": {
+              "driver": "drvY"
+            }
+          },
+          {
+            "id": "y-axis",
+            "part": "axis-belt-300",
+            "at": [-0.13, 0.012, -0.08],
+            "rot": [0, -90, 0]
+          },
+          {
+            "id": "uno",
+            "part": "board-uno",
+            "at": [-0.21000000000000002, 0.002, 0.05],
+            "rot": [0, 0, 0]
+          }
+        ],
+        "custom": [
+          {
+            "shape": "box",
+            "size": [0.33999999999999997, 0.02, 0.02],
+            "at": [0, 0.01, -0.1],
+            "rot": [0, 0, 0],
+            "color": "#b8bec6",
+            "collide": true,
+            "weight": 1,
+            "displace": 1,
+            "mass": 0.11016
+          },
+          {
+            "shape": "box",
+            "size": [0.33999999999999997, 0.02, 0.02],
+            "at": [0, 0.01, 0.1],
+            "rot": [0, 0, 0],
+            "color": "#b8bec6",
+            "collide": true,
+            "weight": 1,
+            "displace": 1,
+            "mass": 0.11016
+          },
+          {
+            "shape": "box",
+            "size": [0.02, 0.02, 0.22],
+            "at": [-0.13, 0.01, 0],
+            "rot": [0, 0, 0],
+            "color": "#b8bec6",
+            "collide": true,
+            "weight": 1,
+            "displace": 1,
+            "mass": 0.07128
+          },
+          {
+            "shape": "box",
+            "size": [0.02, 0.02, 0.22],
+            "at": [0.13, 0.01, 0],
+            "rot": [0, 0, 0],
+            "color": "#b8bec6",
+            "collide": true,
+            "weight": 1,
+            "displace": 1,
+            "mass": 0.07128
+          }
+        ],
+        "fixedRotation": false
+      },
+      {
+        "id": "y-gantry",
+        "at": [-0.05, 0.1, -0.05],
+        "parts": [
+          {
+            "id": "x-axis",
+            "part": "axis-plotter-200",
+            "at": [-0.02, 0, 0],
+            "rot": [0, 0, 0]
+          }
+        ],
+        "custom": [
+          {
+            "shape": "box",
+            "size": [0.02, 0.08, 0.02],
+            "at": [-0.06, -0.04, 0],
+            "rot": [0, 0, 0],
+            "color": "#b8bec6",
+            "collide": true,
+            "weight": 1,
+            "displace": 1,
+            "mass": 0.025920000000000002
+          },
+          {
+            "shape": "box",
+            "size": [0.02, 0.08, 0.02],
+            "at": [0.16, -0.04, 0],
+            "rot": [0, 0, 0],
+            "color": "#b8bec6",
+            "collide": true,
+            "weight": 1,
+            "displace": 1,
+            "mass": 0.025920000000000002
+          }
+        ],
+        "fixedRotation": false
+      },
+      {
+        "id": "x-carriage",
+        "at": [-0.05, 0.122, -0.05],
+        "parts": [
+          {
+            "id": "z-motor",
+            "part": "stepper-nema17",
+            "at": [0, 0.04, 0.03],
+            "rot": [0, 0, 0],
+            "link": {
+              "driver": "drvZ"
+            }
+          },
+          {
+            "id": "e-motor",
+            "part": "stepper-28byj48",
+            "at": [0.04, 0.01, 0.03],
+            "rot": [0, 0, 0],
+            "link": {
+              "driver": "drvE"
+            }
+          }
+        ],
+        "custom": [
+          {
+            "shape": "box",
+            "size": [0.05, 0.012, 0.06],
+            "at": [0, 0, 0],
+            "rot": [0, 0, 0],
+            "color": "#b8bec6",
+            "collide": true,
+            "weight": 1,
+            "displace": 1,
+            "mass": 0.029160000000000002
+          }
+        ],
+        "fixedRotation": false
+      },
+      {
+        "id": "head",
+        "at": [-0.05, 0.0482, -0.010000000000000002],
+        "parts": [
+          {
+            "id": "hotend",
+            "part": "head-hotend",
+            "at": [0, 0, 0],
+            "rot": [0, 0, 0]
+          }
+        ],
+        "custom": [],
+        "fixedRotation": false
+      },
+      {
+        "id": "extruder",
+        "at": [-0.010000000000000002, 0.152, -0.020000000000000004],
+        "parts": [],
+        "custom": [
+          {
+            "shape": "cylinder",
+            "radius": 0.005,
+            "height": 0.01,
+            "at": [0, 0, 0],
+            "rot": [0, 0, 0],
+            "color": "#c9a227",
+            "collide": true,
+            "weight": 1,
+            "displace": 1,
+            "mass": 0.005
+          }
+        ],
+        "fixedRotation": false
+      }
+    ],
+    "joints": [
+      {
+        "id": "y",
+        "type": "prismatic",
+        "parent": "frame",
+        "child": "y-gantry",
+        "anchor": [-0.05, 0.1, -0.05],
+        "axis": [0, 0, 1],
+        "limits": [-0.002, 0.10200000000000001],
+        "drive": {
+          "motor": "y-motor",
+          "input": "drvY",
+          "lead": 0.04
+        }
+      },
+      {
+        "id": "x",
+        "type": "prismatic",
+        "parent": "y-gantry",
+        "child": "x-carriage",
+        "anchor": [-0.05, 0.122, -0.05],
+        "axis": [1, 0, 0],
+        "limits": [-0.002, 0.10200000000000001],
+        "drive": {
+          "motor": "x-motor",
+          "input": "drvX",
+          "lead": 0.04
+        }
+      },
+      {
+        "id": "z",
+        "type": "prismatic",
+        "parent": "x-carriage",
+        "child": "head",
+        "anchor": [-0.05, 0.0482, -0.010000000000000002],
+        "axis": [0, 1, 0],
+        "limits": [-0.0001, 0.06],
+        "drive": {
+          "motor": "z-motor",
+          "input": "drvZ",
+          "lead": 0.008
+        }
+      },
+      {
+        "id": "e",
+        "type": "revolute",
+        "parent": "x-carriage",
+        "child": "extruder",
+        "anchor": [-0.010000000000000002, 0.152, -0.020000000000000004],
+        "axis": [0, 1, 0],
+        "drive": {
+          "motor": "e-motor",
+          "input": "drvE"
+        }
+      }
+    ],
+    "fixed": true,
+    "tools": [
+      {
+        "part": "hotend",
+        "input": "drvE",
+        "threshold": 0.1,
+        "on": "above"
+      }
+    ],
+    "belts": [],
+    "launchers": [],
+    "suction": [],
+    "cables": [],
+    "muscles": [],
+    "sensors": []
+  },
+  "world": {
+    "version": 1,
+    "name": "Build plate",
+    "floor": {
+      "kind": "flat",
+      "size": [1.6, 1.2],
+      "color": "#d6d3d1"
+    },
+    "spawn": {
+      "position": [0, 0],
+      "heading": 0
+    },
+    "sheets": [
+      {
+        "id": "plate",
+        "kind": "plate",
+        "center": [0, 0.04],
+        "size": [0.12, 0.12],
+        "top": 0.02,
+        "thickness": 0.004,
+        "color": "#30343b"
+      }
+    ]
+  }
+}

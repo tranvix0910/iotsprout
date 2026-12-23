@@ -173,7 +173,11 @@ describe("L293D motor driver", () => {
     expect(chip.outputs()).toEqual([1, 0, "z", "z"]);
     runner.runFor(100);
     expect(chip.sample()).toEqual([1, 0]);
-    expect(chip.angles[0]).toBeCloseTo(120 * 0.006 * 100, 6);
+    // Independent meters: a second reader sees the whole history, not just the last window.
+    const meter = chip.meter(0);
+    runner.runFor(30);
+    expect(chip.sample()).toEqual([1, 0]);
+    expect(meter()).toBe(1);
     const unpowered = new L293d(runner, [{ en: "high", inA: "high" }, {}], false);
     runner.runFor(50);
     expect(unpowered.sample()).toEqual([0, 0]);

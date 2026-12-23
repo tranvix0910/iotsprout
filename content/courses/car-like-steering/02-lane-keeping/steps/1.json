@@ -1,0 +1,33 @@
+{
+  "runMs": 10,
+  "rules": [
+    {
+      "type": "partConnected",
+      "part": "qtr1",
+      "pin": "VCC",
+      "toNet": "5V",
+      "label": "The QTR's VCC goes to 5V"
+    },
+    {
+      "type": "partConnected",
+      "part": "qtr1",
+      "pin": "GND",
+      "toNet": "GND",
+      "label": "The QTR's GND goes to GND"
+    },
+    {
+      "type": "partConnected",
+      "part": "qtr1",
+      "pin": "1",
+      "toNet": "uno:2",
+      "label": "QTR sensor 1 goes to D2"
+    },
+    {
+      "type": "partConnected",
+      "part": "qtr1",
+      "pin": "8",
+      "toNet": "uno:A3",
+      "label": "QTR sensor 8 goes to A3"
+    }
+  ]
+}

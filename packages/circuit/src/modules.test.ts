@@ -13,7 +13,7 @@ describe("modules drawn by IoTSprout", () => {
     for (const p of def.pins) expect(markup).toContain(`>${p.name}<`);
     expect(markup).not.toMatch(/<script|on[a-z]+=/i);
     // Live values the drawing reacts to are all declared, with their idle values.
-    const keys = [...markup.matchAll(/data-(?:show|hide|rotate|text|opacity)="([^"]+)"/g)].map(
+    const keys = [...markup.matchAll(/data-(?:show|hide|rotate|text|opacity|fill)="([^"]+)"/g)].map(
       (m) => m[1],
     );
     for (const key of keys) expect(Object.keys(def.live ?? {})).toContain(key);

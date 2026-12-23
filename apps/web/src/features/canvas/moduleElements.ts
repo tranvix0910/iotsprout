@@ -43,6 +43,12 @@ function render(root: HTMLElement, live: Live): void {
   }
   for (const el of root.querySelectorAll<SVGElement>("[data-text]"))
     el.textContent = String(live[el.dataset.text!] ?? "");
+  for (const el of root.querySelectorAll<SVGElement>("[data-fill]")) {
+    const v = String(live[el.dataset.fill!] ?? "");
+    // Only rgb() and #hex colours: the value comes from the simulation, not from markup.
+    if (/^(#[0-9a-f]{3,8}|rgb\(\s*\d{1,3},\s*\d{1,3},\s*\d{1,3}\s*\))$/i.test(v))
+      el.setAttribute("fill", v);
+  }
   for (const el of root.querySelectorAll<SVGElement>("[data-opacity]")) {
     const v = Number(live[el.dataset.opacity!] ?? 1);
     el.style.opacity = String(Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : 1);

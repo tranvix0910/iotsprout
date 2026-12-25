@@ -213,6 +213,8 @@ export function liveFrame(project: Project, tracker: PinTracker): LiveFrame {
       props[part.id] = { [prop]: !!board.outputs[pin as BoardPin] };
     } else if (part.type === "led-bar-graph")
       props[part.id] = { values: Array.from({ length: 10 }, (_, i) => (ch[i + 1] ? 1 : 0)) };
+    else if (def.analog?.meter)
+      props[part.id] = { reading: resolution.analogError ? "" : (s?.reading ?? 0) };
     // The resolver lights single-digit displays; multi-digit ones come from their device model.
     else if ((part.type === "7segment" || part.type === "7segment-cc") && !def.model)
       props[part.id] = { values: SEGMENTS.map((seg) => (ch[seg] ? 1 : 0)) };

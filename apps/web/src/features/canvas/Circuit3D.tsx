@@ -1,5 +1,14 @@
 "use client";
-import { partDef, pinPoint, type Part, type Project, type Wire } from "@iotsprout/circuit";
+import {
+  BAND_HEX,
+  meterText,
+  partDef,
+  pinPoint,
+  resistorBands,
+  type Part,
+  type Project,
+  type Wire,
+} from "@iotsprout/circuit";
 import { ContactShadows, Environment, Lightformer, OrbitControls } from "@react-three/drei";
 import { Canvas } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
@@ -13,7 +22,8 @@ import { wireColor } from "./colors";
  * (tools/blender/circuit.py, one /models/circuit/<type>.glb each) placed where it sits on the 2D
  * canvas, at 1 canvas px = 0.25 mm, so the layout, rotations and wires match the 2D view. Wires
  * arc between their pins through their bend points. While the sketch runs, LEDs and segments
- * light from the same live values the 2D canvas draws, and servo horns turn.
+ * light from the same live values the 2D canvas draws, servo horns turn and meters show their
+ * readings.
  */
 
 export const PX = 0.00025;
@@ -65,10 +75,25 @@ function instance(model: THREE.Object3D, tint?: string): THREE.Object3D {
       const own = m.clone();
       if (tint) own.color.set(tint);
       own.userData.base = own.color.clone();
+      own.userData.own = true;
       o.material = own;
     }
   });
   return copy;
+}
+
+/** Paints a resistor's three value bands for its resistance (the fourth is the 5 % gold one). */
+function paintBands(copy: THREE.Object3D, ohms: number) {
+  resistorBands(ohms)
+    .slice(0, 3)
+    .forEach((color, i) => {
+      const band = copy.getObjectByName(`band${i}`);
+      if (!(band instanceof THREE.Mesh)) return;
+      const own = (band.material as THREE.MeshStandardMaterial).clone();
+      own.color.set(BAND_HEX[color] ?? color);
+      own.userData.own = true;
+      band.material = own;
+    });
 }
 
 /** Where a part's model goes: its top-left corner at the canvas position, turned about its centre. */
@@ -124,26 +149,95 @@ function litOf(type: string, live: Record<string, unknown> | undefined, name: st
   return live.value || live.on || live.led ? 1 : 0;
 }
 
+/** What a part's screen shows in 3D, for models with a "readout" panel. */
+function readoutOf(part: Part, live: Record<string, unknown> | undefined): string {
+  const meter = partDef(part.type).analog?.meter;
+  if (meter) return meterText(live?.reading, meter);
+  return `${Number(part.props.voltage ?? 5).toFixed(2)} V`;
+}
+
+/** Lays a panel to write on over the model's "readout" mesh, if it has one. */
+function addReadout(model: THREE.Object3D, dark: boolean): ((text: string) => void) | undefined {
+  const at = model.getObjectByName("readout");
+  if (!at) return undefined;
+  model.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(at);
+  const size = box.getSize(new THREE.Vector3());
+  const canvas = document.createElement("canvas");
+  canvas.width = 512;
+  canvas.height = Math.round((512 * size.z) / size.x);
+  const map = new THREE.CanvasTexture(canvas);
+  map.colorSpace = THREE.SRGBColorSpace;
+  map.anisotropy = 8;
+  const panel = new THREE.Mesh(
+    new THREE.PlaneGeometry(size.x, size.z),
+    new THREE.MeshBasicMaterial({ map, toneMapped: false }),
+  );
+  panel.rotation.x = -Math.PI / 2;
+  box.getCenter(panel.position).setY(box.max.y + 0.00005);
+  model.add(panel);
+  let shown: string | undefined;
+  return (text) => {
+    const ctx = canvas.getContext("2d");
+    if (!ctx || text === shown) return;
+    shown = text;
+    ctx.fillStyle = dark ? "#0d1f15" : "#b9c8a6";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = dark ? "#5df08a" : "#1b2316";
+    ctx.font = `600 ${Math.round(canvas.height * 0.52)}px ui-monospace, Menlo, Consolas, monospace`;
+    ctx.textAlign = "right";
+    ctx.textBaseline = "middle";
+    ctx.fillText(text, canvas.width - 26, canvas.height * 0.54, canvas.width - 52);
+    map.needsUpdate = true;
+  };
+}
+
+/** Frees what addReadout() and instance() made for one placed part; the model itself is shared. */
+function disposeCopy(copy: THREE.Object3D) {
+  copy.traverse((o) => {
+    if (!(o instanceof THREE.Mesh)) return;
+    const m = o.material as THREE.MeshStandardMaterial | THREE.MeshBasicMaterial;
+    if (m instanceof THREE.MeshBasicMaterial) {
+      m.map?.dispose();
+      o.geometry.dispose();
+      m.dispose();
+    } else if (m.userData.own) m.dispose();
+  });
+}
+
 function PartModel({ part, live }: { part: Part; live: Record<string, unknown> | undefined }) {
   const group = useRef<THREE.Group>(null);
   const def = partDef(part.type);
   const t = partTransform(part, def.width, def.height);
+  const write = useRef<((text: string) => void) | undefined>(undefined);
+  const readout = readoutOf(part, live);
+  const latest = useRef(readout);
   useEffect(() => {
+    latest.current = readout;
+    write.current?.(readout);
+  }, [readout]);
+  useEffect(() => {
+    let copy: THREE.Object3D | undefined;
     let live_ = true;
     void circuitModel(part.type).then((m) => {
       const g = group.current;
       if (!m || !g || !live_) return;
       g.clear();
       const color = part.type === "led" ? LED_COLORS[String(part.props.color ?? "red")] : undefined;
-      const copy = instance(m, color);
+      copy = instance(m, color);
+      if (part.type === "resistor") paintBands(copy, Number(part.props.resistance ?? 220));
+      write.current = addReadout(copy, !def.analog?.meter);
+      write.current?.(latest.current);
       // Models have their top-left corner at the origin; centre them so rotation is about the middle.
       copy.position.set(-t.w / 2, 0, -t.d / 2);
       g.add(copy);
     });
     return () => {
       live_ = false;
+      write.current = undefined;
+      if (copy) disposeCopy(copy);
     };
-  }, [part.type, part.props.color, t.w, t.d]);
+  }, [part.type, part.props.color, part.props.resistance, def, t.w, t.d]);
   // Live state: glow and servo horn angle.
   useEffect(() => {
     const g = group.current;

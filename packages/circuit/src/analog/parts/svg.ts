@@ -55,6 +55,47 @@ export function formatSi(value: number, unit: string): string {
   return `${scaled}${prefix}${unit}`;
 }
 
+const PREFIX: Record<string, number> = {
+  G: 1e9,
+  M: 1e6,
+  k: 1e3,
+  K: 1e3,
+  "": 1,
+  m: 1e-3,
+  u: 1e-6,
+  µ: 1e-6,
+  μ: 1e-6,
+  n: 1e-9,
+  p: 1e-12,
+};
+
+/** "4.7k", "4k7", "100 nF" or "1e-7" as a number; undefined when it is not a value in `unit`. */
+export function parseSi(input: string, unit: string): number | undefined {
+  let s = input.trim().replace(",", ".").replace(/\s+/g, "");
+  if (unit && s.endsWith(unit)) s = s.slice(0, -unit.length);
+  // The markings printed on parts put the prefix where the decimal point goes: 4k7, 2n2.
+  const m =
+    /^([+-]?\d+)([GMkKmuµμnp])(\d+)$/.exec(s) ??
+    /^([+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?)([GMkKmuµμnp]?)$/.exec(s);
+  if (!m) return undefined;
+  const value = Number(m[3] === undefined ? m[1] : `${m[1]}.${m[3]}`) * PREFIX[m[2]!]!;
+  return Number.isFinite(value) ? Number(value.toPrecision(12)) : undefined;
+}
+
+/** What a meter's screen shows: dashes until the circuit runs, OL above 600 V or 10 A. */
+export function meterText(reading: unknown, unit: "V" | "A"): string {
+  if (typeof reading !== "number" || !Number.isFinite(reading)) return "----";
+  const abs = Math.abs(reading);
+  if (abs > (unit === "V" ? 600 : 10)) return "OL";
+  const show = (v: number, u: string) =>
+    `${v.toFixed(Math.abs(v) < 9.995 ? 2 : Math.abs(v) < 99.95 ? 1 : 0)} ${u}`;
+  if (unit === "V")
+    return abs < 5e-4 ? "0.00 V" : abs < 0.9995 ? show(reading * 1e3, "mV") : show(reading, "V");
+  if (abs < 5e-9) return "0.00 mA";
+  if (abs < 0.9995e-3) return show(reading * 1e6, "µA");
+  return abs < 0.9995 ? show(reading * 1e3, "mA") : show(reading, "A");
+}
+
 const BAND_COLORS = [
   "black",
   "brown",
@@ -67,7 +108,7 @@ const BAND_COLORS = [
   "grey",
   "white",
 ] as const;
-const BAND_HEX: Record<string, string> = {
+export const BAND_HEX: Record<string, string> = {
   black: "#1b1b1b",
   brown: "#7a4a24",
   red: "#d12a2a",
@@ -367,4 +408,49 @@ export function waveTrace(shape: string): string {
     pts.push(`${(12 + phase * 52).toFixed(1)},${(20 - unit * 9).toFixed(1)}`);
   }
   return `<polyline points="${pts.join(" ")}" fill="none" stroke="#5df08a" stroke-width="1.2"/>`;
+}
+
+/** Handheld meter, 80 × 120, with its two jacks at the bottom (x 25 and 55). */
+export function meterSvg(screen: string, unit: "V" | "A", accent: string): string {
+  const ticks = [-60, -30, 0, 30, 60]
+    .map((deg) => {
+      const a = (deg * Math.PI) / 180;
+      const at = (r: number) =>
+        [40 + r * Math.sin(a), 66 - r * Math.cos(a)].map((v) => v.toFixed(1)).join(",");
+      return `<path d="M${at(16)} L${at(19)}" stroke="#d8dde3" stroke-width="1"/>`;
+    })
+    .join("");
+  return svgDoc(
+    80,
+    120,
+    line(25, 100, 25, 120, "#d33", 2.4) +
+      line(55, 100, 55, 120, "#222", 2.4) +
+      `<rect x="1" y="1" width="78" height="112" rx="9" fill="${accent}" stroke="#8a5a06"/>` +
+      `<rect x="6" y="6" width="68" height="102" rx="6" fill="#2b2f34"/>` +
+      `<rect x="11" y="11" width="58" height="26" rx="2.5" fill="#b9c8a6" stroke="#14171a"/>` +
+      text(40, 28.5, screen, 11.5, "#1b2316") +
+      ticks +
+      `<circle cx="40" cy="66" r="14" fill="#15181b" stroke="#4a5058"/>` +
+      `<rect x="38.4" y="53" width="3.2" height="15" rx="1.4" fill="#e9edf1"/>` +
+      text(40, 76, unit, 8, accent) +
+      `<circle cx="25" cy="98" r="5.5" fill="#c62828"/><circle cx="25" cy="98" r="2.4" fill="#14171a"/>` +
+      `<circle cx="55" cy="98" r="5.5" fill="#0d0f11" stroke="#5a6068" stroke-width="0.8"/><circle cx="55" cy="98" r="2.4" fill="#3a4046"/>` +
+      text(25, 90, unit, 5.5, "#e9edf1") +
+      text(55, 90, "COM", 5.5, "#e9edf1"),
+  );
+}
+
+/** Bare PIN photodiode, 40 × 40: a dark die behind a clear window, legs at x 10 (A) and 30 (K). */
+export function photodiodeSvg(): string {
+  return svgDoc(
+    40,
+    40,
+    line(10, 24, 10, 40) +
+      line(30, 24, 30, 40) +
+      `<rect x="4" y="2" width="32" height="25" rx="2" fill="#2a2f36" stroke="#14171a"/>` +
+      `<rect x="10" y="5" width="20" height="16" rx="1" fill="#4a2f5e" stroke="#c9ced5" stroke-width="0.8"/>` +
+      `<path d="M31 2 V27" stroke="#d8dde3" stroke-width="1.6"/>` +
+      text(10, 26, "A", 4.5) +
+      text(26, 26, "K", 4.5),
+  );
 }

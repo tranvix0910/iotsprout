@@ -3,7 +3,7 @@ import { ANALOG_PART_DEFS } from "@iotsprout/circuit";
 /**
  * Web components for the analog parts (`iotsprout-analog-*` tags). Each draws its part's own
  * SVG from packages/circuit for the props in its `analogProps` property, so a capacitor shows
- * its value and the bench supply its voltage.
+ * its value, the bench supply its voltage and a meter its live reading.
  */
 export function defineAnalogElements(): void {
   for (const def of ANALOG_PART_DEFS) {
@@ -13,6 +13,7 @@ export function defineAnalogElements(): void {
       def.element,
       class extends HTMLElement {
         private props: Record<string, unknown> = {};
+        private live: unknown;
         private drawn: string | undefined;
 
         get analogProps(): Record<string, unknown> {
@@ -21,6 +22,12 @@ export function defineAnalogElements(): void {
 
         set analogProps(value: Record<string, unknown>) {
           this.props = value;
+          this.draw();
+        }
+
+        /** A meter's live value while the circuit runs; anything but a number shows dashes. */
+        set reading(value: unknown) {
+          this.live = value;
           this.draw();
         }
 
@@ -33,7 +40,7 @@ export function defineAnalogElements(): void {
         private draw() {
           // Markup built in packages/circuit from numbers and a fixed list of shapes, never
           // from free text in the project.
-          const markup = analog.svg({ ...analog.defaults, ...this.props });
+          const markup = analog.svg({ ...analog.defaults, ...this.props, reading: this.live });
           if (markup === this.drawn) return;
           this.drawn = markup;
           this.innerHTML = markup;

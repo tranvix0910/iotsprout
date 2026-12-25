@@ -291,3 +291,72 @@ describe("review fixes: errors", () => {
     expect(next.analog.A0).toBeCloseTo(5, 2);
   });
 });
+
+describe("meters", () => {
+  const reading = (r: Resolution, id: string) => r.parts[id]?.reading;
+  /** 5 V (or a pin) → ammeter → 1 kΩ → GND, with a voltmeter across the resistor. */
+  const measured = (from: string) =>
+    circuit(
+      [
+        { id: "am", type: "ammeter" },
+        { id: "vm", type: "voltmeter" },
+        { id: "r1", type: "resistor", props: { resistance: 1000 } },
+      ],
+      [`uno:${from} am:A`, "am:COM r1:1", "r1:2 uno:GND.1", "vm:V r1:1", "vm:COM uno:GND.1"],
+    );
+
+  it("read the voltage across and the current through a resistor", () => {
+    const r = resolve(measured("5V"), out({}));
+    expect(reading(r, "vm")).toBeCloseTo(5, 2);
+    expect(reading(r, "am")).toBeCloseTo(0.005, 5);
+  });
+
+  it("read negative with the leads swapped, and nothing with a lead loose", () => {
+    const bat = { id: "bat", type: "battery-9v" };
+    const vm = { id: "vm", type: "voltmeter" };
+    const swapped = circuit([bat, vm], ["bat:+ vm:COM", "bat:- vm:V"]);
+    expect(reading(resolve(swapped, out({})), "vm")).toBeCloseTo(-9, 2);
+    const loose = circuit([bat, vm], ["bat:+ vm:V"]);
+    expect(reading(resolve(loose, out({})), "vm")).toBeUndefined();
+  });
+
+  it("average a PWM pin over time while the LEDs still count it as on", () => {
+    const c = new AnalogCircuit(measured("9"));
+    c.modes({ outputs: ["D9"] }, 0);
+    // 25 % duty at 500 Hz for 1 s.
+    for (let ms = 0; ms < 1000; ms += 2) {
+      c.pin("D9", true, ms);
+      c.pin("D9", false, ms + 0.5);
+    }
+    const f = c.frame(1000, out({ D9: true }));
+    // The pin's 25 Ω driver drops 0.12 V of the 5 V.
+    expect(f.parts.vm!.reading).toBeCloseTo(0.25 * 5 * (1000 / 1025), 1);
+    expect(f.parts.am!.reading).toBeCloseTo((0.25 * 5) / 1025, 4);
+    expect(c.frame(1500, out({})).parts.vm!.reading).toBeCloseTo(0, 6);
+  });
+
+  it("average a signal generator to its DC offset", () => {
+    const p = circuit(
+      [
+        { id: "sg", type: "signal-generator", props: { frequency: 100, amplitude: 2, offset: 1 } },
+        { id: "vm", type: "voltmeter" },
+      ],
+      ["sg:OUT vm:V", "sg:GND vm:COM"],
+    );
+    const c = new AnalogCircuit(p);
+    expect(c.frame(400, out({})).parts.vm!.reading).toBeCloseTo(1, 1);
+  });
+
+  it("a photodiode in reverse bias passes 50 nA per lux", () => {
+    const p = (lux: number) =>
+      circuit(
+        [
+          { id: "pd", type: "photodiode", props: { lux } },
+          { id: "r1", type: "resistor", props: { resistance: 47000 } },
+        ],
+        ["uno:5V pd:K", "pd:A r1:1", "r1:2 uno:GND.1", "pd:A uno:A0"],
+      );
+    expect(resolve(p(1000), out({})).analog.A0).toBeCloseTo(2.35, 1);
+    expect(resolve(p(0), out({})).analog.A0).toBeCloseTo(0, 1);
+  });
+});

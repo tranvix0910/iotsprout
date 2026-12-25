@@ -47,6 +47,9 @@ const REQUIRED = [
   "battery-cr2032",
   "power-supply",
   "signal-generator",
+  "voltmeter",
+  "ammeter",
+  "photodiode",
 ];
 
 /** Places `def` with every pin on its own net, plus extra elements, and solves. */

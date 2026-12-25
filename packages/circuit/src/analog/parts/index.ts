@@ -6,4 +6,4 @@ export {
   type AnalogPinDef,
   type Props,
 } from "./types";
-export { formatSi, resistorBands } from "./svg";
+export { BAND_HEX, formatSi, meterText, parseSi, resistorBands } from "./svg";

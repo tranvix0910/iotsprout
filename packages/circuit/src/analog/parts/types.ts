@@ -21,6 +21,10 @@ export interface AnalogPartDef {
   /** In package order (pin 1 first) where the part has numbered pins. */
   pins: AnalogPinDef[];
   defaults?: Props;
+  /** Extra palette search words. */
+  keywords?: string;
+  /** Set on meters: they show the volts across their leads, or the amps through them. */
+  meter?: "V" | "A";
   /**
    * Values the properties panel offers for a prop, with the unit to show them in ("F", "V",
    * "" for words). The default is always one of them.

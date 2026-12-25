@@ -46,6 +46,8 @@ export interface PartState {
   channels?: Record<string, boolean>;
   /** Buzzer and servo: whether their signal pin is driven and their ground is connected. */
   active?: boolean;
+  /** Meters: volts across a voltmeter, amps through an ammeter. */
+  reading?: number;
 }
 
 export interface Resolution {

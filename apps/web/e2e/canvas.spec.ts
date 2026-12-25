@@ -167,7 +167,7 @@ test("dragging a wire slides its segment and keeps both ends on their pins", asy
 test("the properties panel edits resistor value and LED color", async ({ page }) => {
   await openPlayground(page);
   await page.locator('[data-part="r1"]').click();
-  await page.getByLabel("Resistance").selectOption("1000");
+  await page.getByLabel("Resistance", { exact: true }).selectOption("1000");
   await expect(page.locator('[data-part="r1"] wokwi-resistor')).toHaveJSProperty("value", "1000");
   await page.locator('[data-part="led1"]').click();
   await page.getByLabel("Color").selectOption("blue");

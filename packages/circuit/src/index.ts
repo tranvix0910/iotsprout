@@ -62,4 +62,12 @@ export {
 export { pinPoint, pluggedPins } from "./plugged";
 export { ANALOG_PART_DEFS, analogElement } from "./analog/register";
 export { AnalogCircuit, hasAnalogParts, solveAnalog, type AnalogFrame } from "./analog/project";
-export { analogPart, formatSi, type AnalogPartDef } from "./analog/parts";
+export {
+  BAND_HEX,
+  analogPart,
+  formatSi,
+  meterText,
+  parseSi,
+  resistorBands,
+  type AnalogPartDef,
+} from "./analog/parts";

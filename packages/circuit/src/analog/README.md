@@ -105,6 +105,11 @@ project, and `elements(id, props, net)`. `buildPart(def, id, props, node, connec
 the solver elements for a placed part and leaves out elements that touch an unconnected pin,
 so an unused half of an LM358 adds nothing.
 
+`voltmeter` (10 MΩ across its leads) and `ammeter` (10 mΩ in series) report `reading` in the
+frame's part state: the average over 200 ms of simulated time, so a PWM pin reads its average
+voltage. They measure DC only. `photodiode` is a bare BPW34: a diode with a light current of
+50 nA per lux (`lux`).
+
 Parts that differ only in value share a definition with a value prop: `resistor`
 (`resistance`), `capacitor-ceramic` and `capacitor-electrolytic` (`capacitance`), `inductor`
 (`inductance`), `power-supply` (`voltage`), `signal-generator` (`shape`, `frequency`,

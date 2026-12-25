@@ -1,6 +1,6 @@
 "use client";
-import { formatSi, partDef } from "@iotsprout/circuit";
-import { useId } from "react";
+import { formatSi, parseSi, partDef } from "@iotsprout/circuit";
+import { Fragment, useId, useState } from "react";
 import { useStore } from "zustand";
 import { WIRE_COLORS } from "./colors";
 import type { CanvasStore } from "./store";
@@ -79,13 +79,18 @@ export function PropertiesPanel({
             onChange={(e) => set("resistance", Number(e.target.value))}
             className={inputClass}
           >
-            {RESISTOR_VALUES.map((v) => (
-              <option key={v} value={v}>
-                {ohms(v)}
-              </option>
-            ))}
+            {[...new Set([Number(part.props.resistance ?? 220), ...RESISTOR_VALUES])]
+              .sort((a, b) => a - b)
+              .map((v) => (
+                <option key={v} value={v}>
+                  {ohms(v)}
+                </option>
+              ))}
           </select>
         </Field>
+      )}
+      {part.type === "resistor" && (
+        <ValueInput key={part.id} name="resistance" unit="Ω" set={(v) => set("resistance", v)} />
       )}
       {(part.type === "led" || part.type === "pushbutton") && (
         <Field label="Color" htmlFor={`${id}-c`}>
@@ -196,7 +201,7 @@ function AnalogPresets({
   part,
   set,
 }: {
-  part: { type: string; props: Record<string, string | number | boolean> };
+  part: { id: string; type: string; props: Record<string, string | number | boolean> };
   set(key: string, value: string | number | boolean): void;
 }) {
   const id = useId();
@@ -212,23 +217,66 @@ function AnalogPresets({
             ? values
             : [current, ...values];
         return (
-          <Field key={key} label={key[0]!.toUpperCase() + key.slice(1)} htmlFor={`${id}-${key}`}>
-            <select
-              id={`${id}-${key}`}
-              value={String(current)}
-              onChange={(e) => set(key, numeric ? Number(e.target.value) : e.target.value)}
-              className={inputClass}
-            >
-              {options.map((v) => (
-                <option key={String(v)} value={String(v)}>
-                  {typeof v === "number" ? formatSi(v, unit) : String(v)}
-                </option>
-              ))}
-            </select>
-          </Field>
+          <Fragment key={key}>
+            <Field label={key[0]!.toUpperCase() + key.slice(1)} htmlFor={`${id}-${key}`}>
+              <select
+                id={`${id}-${key}`}
+                value={String(current)}
+                onChange={(e) => set(key, numeric ? Number(e.target.value) : e.target.value)}
+                className={inputClass}
+              >
+                {options.map((v) => (
+                  <option key={String(v)} value={String(v)}>
+                    {typeof v === "number" ? formatSi(v, unit) : String(v)}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            {numeric && (
+              <ValueInput key={part.id} name={key} unit={unit} set={(v) => set(key, v)} />
+            )}
+          </Fragment>
         );
       })}
     </>
+  );
+}
+
+/** Types a value that is not in a picker, the way it is printed on parts: 4k7, 33n, 1.8. */
+function ValueInput({ name, unit, set }: { name: string; unit: string; set(value: number): void }) {
+  const id = useId();
+  const [bad, setBad] = useState(false);
+  // Only a voltage can be zero or negative (a generator's offset); the rest are sizes.
+  const parse = (text: string) => {
+    const v = parseSi(text, unit);
+    return v === undefined || (unit !== "V" && v <= 0) ? undefined : v;
+  };
+  return (
+    <Field label={`Other value for ${name}`} htmlFor={id}>
+      <input
+        id={id}
+        placeholder={`e.g. ${{ Ω: "4k7", F: "33n", H: "2m2", Hz: "440", V: "1.8" }[unit] ?? "1"}`}
+        aria-invalid={bad}
+        aria-describedby={bad ? `${id}-e` : undefined}
+        onChange={() => setBad(false)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") e.currentTarget.blur();
+        }}
+        onBlur={(e) => {
+          if (!e.target.value.trim()) return;
+          const v = parse(e.target.value);
+          if (v === undefined) return setBad(true);
+          e.target.value = "";
+          set(v);
+        }}
+        className={inputClass}
+      />
+      {bad && (
+        <p id={`${id}-e`} role="alert" className="text-red-400">
+          Not a value in {unit}. Try 4k7, 33n or 1.8.
+        </p>
+      )}
+    </Field>
   );
 }
 
@@ -272,6 +320,7 @@ export const SLIDERS: Record<string, Slider[]> = {
     ["temperature", "Temperature", -40, 85, 0.1, "°C"],
     ["pressure", "Pressure", 300, 1100, 0.25, "hPa"],
   ],
+  photodiode: [["lux", "Light", 0, 2000, 10, "lux"]],
   "photodiode-module": [["lux", "Light", 0, 2000, 10, "lux"]],
   dht11: [
     ["temperature", "Temperature", 0, 50, 1, "°C"],

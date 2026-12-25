@@ -35,7 +35,7 @@ test("an electrolytic capacitor's value is picked from presets and drawn", async
   await box.press("Enter");
   const cap = page.locator("[data-part]").last().locator("iotsprout-analog-capacitor-electrolytic");
   await expect(cap.locator("svg")).toContainText("100µF");
-  await page.getByLabel("Capacitance").selectOption({ label: "470µF" });
+  await page.getByLabel("Capacitance", { exact: true }).selectOption({ label: "470µF" });
   await expect(cap.locator("svg")).toContainText("470µF");
   expect(errors).toEqual([]);
 });
@@ -46,8 +46,8 @@ test("the pickers offer 22 kΩ and 1 MΩ resistors and a 22 pF ceramic capacitor
   const { errors } = await openPlayground(page);
   await page.locator('[data-part="r1"]').click();
   for (const label of ["22 kΩ", "1 MΩ"]) {
-    await page.getByLabel("Resistance").selectOption({ label });
-    await expect(page.getByLabel("Resistance")).toHaveValue(
+    await page.getByLabel("Resistance", { exact: true }).selectOption({ label });
+    await expect(page.getByLabel("Resistance", { exact: true })).toHaveValue(
       label === "22 kΩ" ? "22000" : "1000000",
     );
   }
@@ -56,7 +56,7 @@ test("the pickers offer 22 kΩ and 1 MΩ resistors and a 22 pF ceramic capacitor
   await box.fill("capacitor-ceramic");
   await box.press("Enter");
   const cap = page.locator("[data-part]").last().locator("iotsprout-analog-capacitor-ceramic");
-  await page.getByLabel("Capacitance").selectOption({ label: "22pF" });
+  await page.getByLabel("Capacitance", { exact: true }).selectOption({ label: "22pF" });
   await expect(cap.locator("svg")).toContainText("22pF");
   expect(errors).toEqual([]);
 });
@@ -79,6 +79,23 @@ const project = (parts: unknown[], wires: [string, string][], code: string) => (
   parts: [part("uno", "arduino-uno", 20, 20), ...parts],
   wires: wires.map(([a, b], i) => wire(`w${i}`, a, b)),
   code,
+});
+
+test("a value that is not in the picker can be typed, as 33n or 4k7", async ({ page }) => {
+  const { errors } = await openPlayground(page);
+  await page.locator('[data-part="r1"]').click();
+  const other = page.getByLabel("Other value for resistance");
+  await other.fill("5k6");
+  await other.press("Enter");
+  await expect(page.getByLabel("Resistance", { exact: true })).toHaveValue("5600");
+  await other.fill("abc");
+  await other.press("Enter");
+  await expect(page.getByRole("alert").filter({ hasText: "Not a value" })).toBeVisible();
+  await expect(page.getByLabel("Resistance", { exact: true })).toHaveValue("5600");
+  await other.fill("-5");
+  await other.press("Enter");
+  await expect(page.getByRole("alert").filter({ hasText: "Not a value" })).toBeVisible();
+  expect(errors).toEqual([]);
 });
 
 test("the circuit check shows an analog part the solver cannot use", async ({ page }) => {
@@ -176,6 +193,43 @@ void loop() {
       });
     });
     expect(seen).toEqual(["false/false", "true/true"]);
+    expect(errors).toEqual([]);
+  });
+
+  test("meters read a PWM pin's average voltage and current, and blank when stopped", async ({
+    page,
+  }) => {
+    const errors = await runProject(
+      page,
+      "meters",
+      project(
+        [
+          part("am", "ammeter", 400, 40),
+          part("vm", "voltmeter", 520, 40),
+          part("r1", "resistor", 400, 260, { resistance: 1000 }),
+        ],
+        [
+          ["uno:9", "am:A"],
+          ["am:COM", "r1:1"],
+          ["r1:2", "uno:GND.1"],
+          ["vm:V", "r1:1"],
+          ["vm:COM", "uno:GND.1"],
+        ],
+        `void setup() {
+  analogWrite(9, 128);
+}
+
+void loop() {}
+`,
+      ),
+    );
+    const volts = page.locator('[data-part="vm"] iotsprout-analog-voltmeter svg');
+    const amps = page.locator('[data-part="am"] iotsprout-analog-ammeter svg');
+    // 50 % of 5 V, less the pin's 25 Ω: 2.44 V and 2.44 mA.
+    await expect(volts).toContainText(/2\.4\d V/);
+    await expect(amps).toContainText(/2\.4\d mA/);
+    await page.getByRole("button", { name: "Stop" }).click();
+    await expect(volts).toContainText("----");
     expect(errors).toEqual([]);
   });
 
@@ -318,7 +372,7 @@ void loop() {
     await settled(512);
     // While running: 5 V × 22 k / (10 k + 22 k) = 3.4375 V, and 3.4375 × 1024 / 5 = 704.
     await page.locator('[data-part="r2"]').click();
-    await page.getByLabel("Resistance").selectOption({ label: "22 kΩ" });
+    await page.getByLabel("Resistance", { exact: true }).selectOption({ label: "22 kΩ" });
     await settled(704);
     expect(errors).toEqual([]);
   });

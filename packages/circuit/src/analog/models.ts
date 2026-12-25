@@ -41,6 +41,13 @@ export const LEDS: Record<string, DiodeParams> = {
   purple: diodeFromPoints(2.65, 0.001, 3.2, 0.02),
 };
 
+/**
+ * BPW34 PIN photodiode: 50 µA at 1 klx (VR = 5 V, illuminant A) and an open-circuit voltage of
+ * 350 mV at that light, which gives Is = 50 µA / e^(0.35 V / VT).
+ */
+export const PHOTODIODE_AMPS_PER_LUX = 50e-9;
+export const PHOTODIODE: DiodeParams = { is: 6.6e-11, n: 1 };
+
 /** An LED counts as lit above this forward current (a 5 mm LED is visible from about 0.5 mA). */
 export const LED_LIT_AMPS = 0.5e-3;
 

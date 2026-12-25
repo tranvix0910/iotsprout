@@ -5,6 +5,7 @@ import {
   capacitor,
   diode,
   inductor,
+  isource,
   mosfet,
   opamp,
   optocoupler,
@@ -19,6 +20,8 @@ import {
   MOSFETS,
   OPAMPS,
   OPTOCOUPLERS,
+  PHOTODIODE,
+  PHOTODIODE_AMPS_PER_LUX,
   REGULATORS,
   type BatteryModel,
   type BjtModel,
@@ -40,7 +43,10 @@ import {
   dipSvg,
   electrolyticSvg,
   inductorSvg,
+  meterSvg,
+  meterText,
   opampSymbolSvg,
+  photodiodeSvg,
   resistorSvg,
   text,
   to220Svg,
@@ -401,6 +407,54 @@ const signalGenerator: AnalogPartDef = {
   },
 };
 
+/** Input resistance of a digital voltmeter, Ω. */
+export const VOLTMETER_OHMS = 10e6;
+/** Shunt and lead resistance of an ammeter on its amps range, Ω. */
+const AMMETER_OHMS = 0.01;
+
+const meterPart = (
+  meter: "V" | "A",
+  type: string,
+  label: string,
+  keywords: string,
+  accent: string,
+  elements: AnalogPartDef["elements"],
+): AnalogPartDef => ({
+  type,
+  label,
+  keywords,
+  group: "power",
+  width: 80,
+  height: 120,
+  pins: [
+    { name: meter, x: 25, y: 120 },
+    { name: "COM", x: 55, y: 120 },
+  ],
+  meter,
+  svg: (p) => meterSvg(meterText(p.reading, meter), meter, accent),
+  elements,
+});
+
+/** A bare photodiode: its light current flows out of the anode, so it is used in reverse bias. */
+const photodiode: AnalogPartDef = {
+  type: "photodiode",
+  label: "Photodiode",
+  keywords: "light lux bpw34 pin",
+  group: "semiconductors",
+  width: 40,
+  height: 40,
+  pins: [
+    { name: "A", x: 10, y: 40 },
+    { name: "K", x: 30, y: 40 },
+  ],
+  defaults: { lux: 300 },
+  svg: photodiodeSvg,
+  elements: (id, p, n) => [
+    diode(id, n("A"), n("K"), PHOTODIODE),
+    isource(`${id}:light`, n("K"), n("A"), Math.max(0, num(p.lux, 300)) * PHOTODIODE_AMPS_PER_LUX),
+  ],
+};
+
 export const ANALOG_PARTS: readonly AnalogPartDef[] = [
   resistorPart,
   ceramicPart,
@@ -464,6 +518,25 @@ export const ANALOG_PARTS: readonly AnalogPartDef[] = [
   ),
   powerSupply,
   signalGenerator,
+  meterPart(
+    "V",
+    "voltmeter",
+    "Voltmeter",
+    "multimeter meter measure volts",
+    "#e0a21b",
+    (id, _p, n) => [resistor(id, n("V"), n("COM"), VOLTMETER_OHMS)],
+  ),
+  // A 0 V source, whose current the solver finds directly; its + is COM, so that current into A
+  // reads positive.
+  meterPart(
+    "A",
+    "ammeter",
+    "Ammeter",
+    "multimeter meter measure amps current",
+    "#2f8fd6",
+    (id, _p, n) => [vsource(id, n("COM"), n("A"), 0, AMMETER_OHMS)],
+  ),
+  photodiode,
 ];
 
 const BY_TYPE = new Map(ANALOG_PARTS.map((p) => [p.type, p]));

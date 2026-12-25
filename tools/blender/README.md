@@ -34,7 +34,7 @@ Keep every model inside its part's catalog box (within a few millimetres), or `c
 
 ## Circuit parts
 
-`circuit.py` builds a model for each of the 176 parts in the Circuit tab (`packages/circuit`), for its 3D view. A model keeps its part's canvas footprint and pin positions at 1 px = 0.25 mm, so it sits exactly where the 2D drawing does and wires meet its legs. LEDs, segments and bar graphs carry `glow*` materials that the web app lights; servo horns, knobs and dials are named objects it turns.
+`circuit.py` builds a model for each of the 179 parts in the Circuit tab (`packages/circuit`), for its 3D view. A model keeps its part's canvas footprint and pin positions at 1 px = 0.25 mm, so it sits exactly where the 2D drawing does and wires meet its legs. LEDs, segments and bar graphs carry `glow*` materials that the web app lights; servo horns, knobs and dials are named objects it turns. It also paints a resistor's `band0`-`band2` for its value and writes on `readout` screens (the meters and the power supply). Everything else is merged by material, one draw call each. `pcb.py` adds the printed markings and the board detail: traces, pin names, mounting holes and small parts, placed only where the board is empty.
 
 ```bash
 pnpm --filter @iotsprout/circuit models:build

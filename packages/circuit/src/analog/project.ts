@@ -18,13 +18,14 @@ import { diode, mcuPin, resistor, vsource } from "./factories";
 import type { McuPin } from "./mcu";
 import { ATMEGA328P, readDigital, type McuPinSpec } from "./mcu";
 import { LEDS, LED_LIT_AMPS } from "./models";
+import { VOLTMETER_OHMS } from "./parts/catalog";
 import { buildPart } from "./parts/types";
 import type { Solution } from "./solver";
 import { Circuit, Transient, solveDc } from "./solver";
 
 /** What the analog solve says about the project at one moment. */
 export interface AnalogFrame {
-  /** LEDs lit by current (and loads with a signal), by part id. */
+  /** LEDs lit by current, loads with a signal and meter readings, by part id. */
   parts: Record<string, PartState>;
   /** Digital level each board input pin in the circuit reads. */
   inputs: Partial<Record<BoardPin, boolean>>;
@@ -77,6 +78,20 @@ function pinSpec(engine: string): McuPinSpec {
   };
 }
 
+/** A meter averages its input over this long before it updates its screen, ms, as a real one does. */
+const METER_MS = 200;
+
+interface MeterProbe {
+  part: string;
+  element: string;
+  unit: "V" | "A";
+  /** Sum of reading × time in the present window, and its length, ms. */
+  sum: number;
+  ms: number;
+  /** Average of the last full window. */
+  shown?: number;
+}
+
 interface LedProbe {
   part: string;
   channel?: string;
@@ -92,6 +107,10 @@ export class AnalogCircuit {
   private readonly pins = new Map<BoardPin, { pin: McuPin; net: string }>();
   private readonly logicOutputs = new Map<string, McuPin>();
   private readonly leds: LedProbe[] = [];
+  private readonly meters: MeterProbe[] = [];
+  /** DC points of a circuit without reactive parts, by pin levels, for averaging PWM. */
+  private readonly points = new Map<string, Solution>();
+  private meteredMs: number;
   private readonly loads: { part: string; signal: string; ground: string }[] = [];
   private spec: McuPinSpec = ATMEGA328P;
   private outputs = new Set<string>();
@@ -115,6 +134,7 @@ export class AnalogCircuit {
    */
   constructor(project: Project, startMs = 0) {
     this.restartMs = startMs;
+    this.meteredMs = startMs;
     const net = buildNetlist(project, isClosed);
     const grounds = groundNets(project, net);
     const name = (part: string, pin: string) => {
@@ -170,6 +190,14 @@ export class AnalogCircuit {
         analogParts++;
         if (def.analog.type === "signal-generator") reactive = true;
         for (const e of buildPart(def.analog, part.id, part.props, node)) {
+          if (def.analog.meter)
+            this.meters.push({
+              part: part.id,
+              element: e.id,
+              unit: def.analog.meter,
+              sum: 0,
+              ms: 0,
+            });
           if (e instanceof Capacitor || e instanceof Inductor) reactive = true;
           add(e);
         }
@@ -252,6 +280,7 @@ export class AnalogCircuit {
     this.advance(ms);
     this.outputs = new Set(modes.outputs);
     this.pullups = new Set(modes.pullups ?? []);
+    this.points.clear();
   }
 
   /** A board pin changed level at simulated time `ms`: the circuit runs up to it first. */
@@ -274,9 +303,48 @@ export class AnalogCircuit {
     }
   }
 
+  /** What a meter reads in one solution: volts across it, or amps through it. */
+  private raw(m: MeterProbe, sol: Solution): number {
+    return m.unit === "V" ? sol.i(m.element) * VOLTMETER_OHMS : sol.i(m.element);
+  }
+
+  /** Adds `ms` of one solution to each meter's average. */
+  private meter(sol: Solution, ms: number): void {
+    for (const m of this.meters) {
+      m.sum += this.raw(m, sol) * ms;
+      m.ms += ms;
+      if (m.ms < METER_MS) continue;
+      m.shown = m.sum / m.ms;
+      m.sum = m.ms = 0;
+    }
+  }
+
+  /** Meters in a circuit without reactive parts: the DC point of the pin levels held until `ms`. */
+  private meterDc(ms: number): void {
+    const held = ms - this.meteredMs;
+    if (!this.meters.length || held <= 0) return;
+    this.meteredMs = ms;
+    const key = [...this.pins.keys()]
+      .map((p) => (this.levels.get(p) ? 1 : 0))
+      .concat([...this.logicOutputs.keys()].map((k) => (this.driven[k] ? 1 : 0)))
+      .join("");
+    try {
+      let sol = this.points.get(key);
+      if (!sol) {
+        this.drive((p) => !!this.levels.get(p), this.driven);
+        sol = solveDc(this.circuit);
+        this.points.set(key, sol);
+      }
+      this.meter(sol, held);
+    } catch {
+      // The frame solves the same circuit and reports why it cannot be solved.
+    }
+  }
+
   /** Steps a reactive circuit up to simulated time `ms` with the pin levels as they are. */
   private advance(ms: number): void {
-    if (!this.active || !this.reactive || this.failure) return;
+    if (!this.active || this.failure) return;
+    if (!this.reactive) return this.meterDc(ms);
     this.drive((p) => !!this.levels.get(p), this.driven);
     try {
       if (!this.transient) {
@@ -291,7 +359,11 @@ export class AnalogCircuit {
         return;
       }
       const dt = Math.max(DT, gap / MAX_STEPS);
-      while (target - sim.time > 1e-9) this.last = sim.step(Math.min(dt, target - sim.time));
+      while (target - sim.time > 1e-9) {
+        const step = Math.min(dt, target - sim.time);
+        this.last = sim.step(step);
+        this.meter(this.last, step * 1000);
+      }
     } catch (e) {
       // Not sticky: the next step starts over from the DC operating point at `ms`.
       this.stepError ??= message(e);
@@ -318,7 +390,11 @@ export class AnalogCircuit {
           this.driven = board.driven ?? {};
           this.drive((p) => !!this.levels.get(p), this.driven);
           sol = this.last;
-        } else return this.dcFrame(board);
+        } else {
+          this.advance(ms);
+          this.driven = board.driven ?? {};
+          return this.dcFrame(board);
+        }
       } catch (e) {
         this.stepError ??= message(e);
       }
@@ -350,6 +426,8 @@ export class AnalogCircuit {
       if (led.channel) state.channels = { ...state.channels, [led.channel]: lit };
       else state.lit = lit;
     }
+    for (const m of this.meters)
+      (out.parts[m.part] ??= {}).reading = m.shown ?? (m.ms ? m.sum / m.ms : this.raw(m, sol));
     for (const load of this.loads)
       (out.parts[load.part] ??= {}).active =
         sol.v(load.signal) - sol.v(load.ground) > LOAD_ON_VOLTS;

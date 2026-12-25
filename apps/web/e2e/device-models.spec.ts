@@ -5,7 +5,7 @@
  * prints. The ILI9341, DS1307, microSD, rotary encoder and dialer, sound, heart beat, MPU6050
  * and HX711 are here, plus the parallel and 20x4 LCDs, 7-segment, NeoPixel matrix, single
  * NeoPixel, biaxial stepper, PIR, gas and flame sensors, e-paper sizes and models on the Pico
- * and Franzininho. Needs COMPILER_URL (see docs/SETUP.md).
+ * (I2C, 1-wire and PIO) and Franzininho. Needs COMPILER_URL (see docs/SETUP.md).
  */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -495,6 +495,67 @@ test.describe("device models without a starter example", () => {
     await page.locator('[data-part="dht"]').focus();
     await page.getByLabel(/^Temperature/).fill("33");
     await expect(serial).toContainText("T=33.0 H=70.0", { timeout: 15_000 });
+    expect(errors).toEqual([]);
+  });
+
+  test("PIO on the Pico: a NeoPixel ring, a servo and a buzzer", async ({ page }) => {
+    const code = `#include <Adafruit_NeoPixel.h>
+#include <Servo.h>
+Adafruit_NeoPixel ring(16, 2, NEO_GRB + NEO_KHZ800);
+Servo servo;
+void setup() {
+  ring.begin();
+  servo.attach(3, 544, 2400); // Arduino-Pico defaults to 1000-2000 us
+  servo.write(135);
+  tone(4, 440);
+}
+void loop() {
+  ring.setPixelColor(0, ring.Color(255, 0, 0));
+  ring.setPixelColor(15, ring.Color(0, 0, 255));
+  ring.show();
+  delay(100);
+}
+`;
+    const { errors } = await run(
+      page,
+      project(
+        code,
+        [
+          part("ring", "led-ring", 200, 20),
+          part("sv", "servo", 200, 260),
+          part("bz", "buzzer", 420, 20),
+        ],
+        [
+          "uno:GP2 ring:DIN",
+          "ring:VCC uno:VBUS",
+          "ring:GND uno:GND.1",
+          "uno:GP3 sv:PWM",
+          "sv:V+ uno:VBUS",
+          "sv:GND uno:GND.2",
+          "uno:GP4 bz:2",
+          "bz:1 uno:GND.3",
+        ],
+        "pi-pico",
+      ),
+    );
+    const fills = () =>
+      page
+        .locator('[data-part="ring"] wokwi-led-ring')
+        .evaluate((el) =>
+          [...el.shadowRoot!.querySelectorAll<SVGElement>("[class*=pixel], circle")]
+            .map((c) => c.style.fill)
+            .filter((f) => f && f !== "rgb(0, 0, 0)"),
+        );
+    await expect.poll(async () => new Set(await fills()).size, { timeout: 5000 }).toBe(2);
+    const read = (id: string, tag: string, name: string) =>
+      page
+        .locator(`[data-part="${id}"] ${tag}`)
+        .evaluate((el, n) => (el as unknown as Record<string, unknown>)[n], name);
+    await expect
+      .poll(async () => Math.round(Number(await read("sv", "wokwi-servo", "angle"))))
+      .toBeGreaterThan(132);
+    expect(Number(await read("sv", "wokwi-servo", "angle"))).toBeLessThan(138);
+    await expect.poll(() => read("bz", "wokwi-buzzer", "hasSignal")).toBe(true);
     expect(errors).toEqual([]);
   });
 

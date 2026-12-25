@@ -72,6 +72,23 @@ describe("device models on the RP2040 (Pico)", () => {
     expect(tft.rgb(5, 5)).toEqual({ r: 0, g: 0, b: 0 });
   });
 
+  it("a NeoPixel strip on GP2 shows the colours Adafruit_NeoPixel sends through PIO", () => {
+    const { engine } = run("rp2040", "pico/neopixel.bin");
+    const strip = attachModel(engine.models, "ws2812", {
+      pins: { DIN: "D2" },
+      props: { pixels: 4 },
+    })!.device as Ws2812Strip;
+    engine.runFor(15);
+    expect(strip.pixels).toEqual([
+      { r: 255, g: 0, b: 0 },
+      { r: 0, g: 255, b: 0 },
+      { r: 0, g: 0, b: 255 },
+      { r: 0x12, g: 0x34, b: 0x56 },
+    ]);
+    engine.runFor(30);
+    expect(strip.pixels[0]).toEqual({ r: 1, g: 2, b: 3 });
+  });
+
   it("clock events fire in order on the chip's clock and can be moved or cleared", () => {
     const { engine } = run("rp2040", "pico/blink.bin");
     const { cpu } = engine.models;

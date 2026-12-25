@@ -1,6 +1,7 @@
 import { ConsoleLogger, GPIOPinState, LogLevel, Simulator, USBCDC, type RP2040 } from "rp2040js";
 import { DutyMeter } from "../avr/pwm";
 import { FLASH_BASE, buildBootRom } from "./bootrom";
+import { clockPio } from "./pioClock";
 
 /** Pico GPIO names as printed on the board: GP0–GP28 (GP23–GP25 drive the power chip and LED). */
 export type PicoPin = `GP${number}`;
@@ -63,6 +64,7 @@ export class PicoRunner {
     this.chip = chip;
     // Unimplemented-register warnings are expected; only real errors are worth reporting.
     chip.logger = new ConsoleLogger(LogLevel.Error, true);
+    clockPio(chip);
     const rom = buildBootRom(() => (this.halted = true));
     chip.loadBootrom(rom.image);
     if (flashImage.length > PICO_FLASH_BYTES) throw new Error("Firmware exceeds 2 MB flash");

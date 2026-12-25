@@ -9,13 +9,31 @@ import {
   type Project,
   type Wire,
 } from "@iotsprout/circuit";
-import { ContactShadows, Environment, Lightformer, OrbitControls } from "@react-three/drei";
-import { Canvas } from "@react-three/fiber";
-import { useEffect, useMemo, useRef } from "react";
+import { ContactShadows, Environment, Lightformer, Line, OrbitControls } from "@react-three/drei";
+import { Canvas, type RootState } from "@react-three/fiber";
+import { useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
 import * as THREE from "three";
 import { DRACOLoader } from "three/examples/jsm/loaders/DRACOLoader.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import type { OrbitControls as Controls } from "three/examples/jsm/controls/OrbitControls.js";
+import { useStore } from "zustand";
+import { PART_MIME } from "./Canvas";
 import { wireColor } from "./colors";
+import { snap, type Point } from "./geometry";
+import { editSelection, isTyping, useUndoKeys } from "./keys";
+import type { CanvasStore } from "./store";
+import {
+  boundsOf,
+  cameraPosition,
+  dragTo,
+  FOV,
+  nearestPin,
+  partOnDesk,
+  pins3D,
+  PX,
+  turnArrow,
+  type Pin3D,
+} from "./view3d";
 
 /*
  * The circuit in 3D (the Circuit tab's 3D view). Every part is its Blender model
@@ -24,9 +42,10 @@ import { wireColor } from "./colors";
  * arc between their pins through their bend points. While the sketch runs, LEDs and segments
  * light from the same live values the 2D canvas draws, servo horns turn and meters show their
  * readings.
+ *
+ * Editing goes through the same store as the 2D canvas. Pointer events are caught before the
+ * camera controls see them: a press on a pin, a part or a wire is ours, any other turns the view.
  */
-
-export const PX = 0.00025;
 
 let loader: GLTFLoader | undefined;
 const cache = new Map<string, Promise<THREE.Object3D | undefined>>();
@@ -257,10 +276,17 @@ function PartModel({ part, live }: { part: Part; live: Record<string, unknown> |
       }
     });
   }, [live, part.type]);
-  return <group ref={group} position={[t.cx, 0, t.cz]} rotation={[0, t.angle, 0]} />;
+  return (
+    <group
+      ref={group}
+      userData={{ part: part.id }}
+      position={[t.cx, 0, t.cz]}
+      rotation={[0, t.angle, 0]}
+    />
+  );
 }
 
-function Wires({ project }: { project: Project }) {
+function Wires({ project, selected }: { project: Project; selected: string | undefined }) {
   const meshes = useMemo(() => {
     return project.wires.flatMap((w, i) => {
       const a = pinOf(project, w.from);
@@ -273,120 +299,473 @@ function Wires({ project }: { project: Project }) {
         false,
         "centripetal",
       );
-      const geo = new THREE.TubeGeometry(
-        curve,
-        Math.max(24, w.points.length * 12),
-        0.00045,
-        8,
-        false,
-      );
-      return [{ id: w.id, geo, color: wireColor(w.color) }];
+      const tube = (radius: number) =>
+        new THREE.TubeGeometry(curve, Math.max(24, w.points.length * 12), radius, 8, false);
+      return [{ id: w.id, geo: tube(0.00045), grip: tube(0.0012), color: wireColor(w.color) }];
     });
   }, [project]);
-  useEffect(() => () => meshes.forEach((m) => m.geo.dispose()), [meshes]);
+  useEffect(
+    () => () =>
+      meshes.forEach((m) => {
+        m.geo.dispose();
+        m.grip.dispose();
+      }),
+    [meshes],
+  );
   return (
     <>
       {meshes.map((m) => (
-        <mesh key={m.id} geometry={m.geo} castShadow>
-          <meshStandardMaterial color={m.color} roughness={0.45} />
-        </mesh>
+        <group key={m.id} userData={{ wire: m.id }}>
+          <mesh geometry={m.geo} castShadow>
+            <meshStandardMaterial color={m.color} roughness={0.45} />
+          </mesh>
+          {/* Wider than the wire, so it is easy to click; seen only around the selected wire. */}
+          <mesh geometry={m.grip}>
+            <meshBasicMaterial
+              color="#fbbf24"
+              transparent
+              opacity={m.id === selected ? 0.45 : 0}
+              depthWrite={false}
+            />
+          </mesh>
+        </group>
       ))}
     </>
   );
 }
 
+/** The top of a model above its first pin: a socket's opening, or a breadboard's surface. */
+function contactTop(type: string, model: THREE.Object3D): number {
+  const pin = partDef(type).pins[0];
+  if (!pin) return 0;
+  const down = new THREE.Raycaster(
+    new THREE.Vector3(pin.x * PX, 0.2, pin.y * PX),
+    new THREE.Vector3(0, -1, 0),
+  );
+  return down.intersectObject(model, true)[0]?.point.y ?? 0;
+}
+
+/** How high a part's contacts are: on top of a board's sockets and a breadboard, else the desk. */
+const contactHeight = (type: string, tops: Record<string, number>) =>
+  partDef(type).board || partDef(type).strips ? (tops[type] ?? 0) : 0.0008;
+
+/** The outline of a part's place on the desk. */
+function Outline({ part, color }: { part: Part; color: string }) {
+  const def = partDef(part.type);
+  const t = partTransform(part, def.width, def.height);
+  const [x, z] = [t.w / 2 + 0.001, t.d / 2 + 0.001];
+  return (
+    <Line
+      position={[t.cx, 0.0004, t.cz]}
+      rotation={[0, t.angle, 0]}
+      points={[
+        [-x, 0, -z],
+        [x, 0, -z],
+        [x, 0, z],
+        [-x, 0, z],
+        [-x, 0, -z],
+      ]}
+      color={color}
+      lineWidth={2}
+    />
+  );
+}
+
+/** Dots on pins: always the same size on screen, and drawn over the parts that hide them. */
+function PinDots({ pins, color, size }: { pins: Pin3D[]; color: string; size: number }) {
+  const geometry = useMemo(
+    () => new THREE.BufferGeometry().setFromPoints(pins.map((p) => p.at)),
+    [pins],
+  );
+  useEffect(() => () => geometry.dispose(), [geometry]);
+  return (
+    <points geometry={geometry} renderOrder={10} frustumCulled={false}>
+      <pointsMaterial
+        color={color}
+        size={size}
+        sizeAttenuation={false}
+        depthTest={false}
+        transparent
+      />
+    </points>
+  );
+}
+
+type Gesture = {
+  pointer: number;
+  /** Where the press was, in view pixels; it becomes a drag after CLICK_SLOP. */
+  from: Point;
+  moved: boolean;
+  pin?: Pin3D;
+  /** The part under the pointer: its place, and the point that was grabbed. */
+  part?: { id: string; at: Point; grab: THREE.Vector3 };
+};
+
+const CLICK_SLOP = 5;
+const samePin = (a: Pin3D | undefined, b: Pin3D | undefined) =>
+  a?.ref.part === b?.ref.part && a?.ref.pin === b?.ref.pin;
+
 export default function Circuit3D({
-  project,
+  store,
   live,
 }: {
-  project: Project;
+  store: CanvasStore;
   live: Record<string, Record<string, unknown>> | undefined;
 }) {
-  // Frame the camera on the parts.
-  const bounds = useMemo(() => {
-    let x0 = Infinity,
-      z0 = Infinity,
-      x1 = -Infinity,
-      z1 = -Infinity;
-    for (const p of project.parts) {
-      const d = partDef(p.type);
-      x0 = Math.min(x0, p.x);
-      z0 = Math.min(z0, p.y);
-      x1 = Math.max(x1, p.x + d.width);
-      z1 = Math.max(z1, p.y + d.height);
-    }
-    if (!Number.isFinite(x0)) return { cx: 0, cz: 0, size: 0.1 };
-    return {
-      cx: ((x0 + x1) / 2) * PX,
-      cz: ((z0 + z1) / 2) * PX,
-      size: Math.max(x1 - x0, z1 - z0) * PX,
+  const project = useStore(store, (s) => s.project);
+  const selection = useStore(store, (s) => s.selection);
+  const bounds = useMemo(() => boundsOf(project.parts), [project.parts]);
+  // The camera frames the parts once: following them would move the view during a drag.
+  const [home] = useState(bounds);
+
+  const box = useRef<HTMLDivElement>(null);
+  const three = useRef<RootState>(undefined);
+  const things = useRef<THREE.Group>(null);
+  const gesture = useRef<Gesture | undefined>(undefined);
+  const [pending, setPending] = useState<Pin3D>();
+  const [hoverPin, setHoverPin] = useState<Pin3D>();
+  const [hoverPart, setHoverPart] = useState<string>();
+  const [cursor, setCursor] = useState<THREE.Vector3>();
+
+  // The height of every board's and breadboard's top, once its model has loaded.
+  const [tops, setTops] = useState<Record<string, number>>({});
+  const tall = [...new Set(project.parts.map((p) => p.type))]
+    .filter((type) => partDef(type).board || partDef(type).strips)
+    .join();
+  useEffect(() => {
+    let on = true;
+    for (const type of tall.split(",").filter(Boolean))
+      void circuitModel(type).then((m) => {
+        if (m && on) setTops((t) => ({ ...t, [type]: contactTop(type, m) }));
+      });
+    return () => {
+      on = false;
     };
-  }, [project.parts]);
-  const dist = Math.max(0.1, bounds.size * 1.6);
+  }, [tall]);
+  const pins = useMemo(
+    () => pins3D(project.parts, (type) => contactHeight(type, tops)),
+    [project.parts, tops],
+  );
+  const pinOfRef = (ref: Pin3D | undefined) => pins.find((p) => samePin(p, ref));
+  const start = pinOfRef(pending);
+  const over = pinOfRef(hoverPin);
+
+  useUndoKeys(store);
+
+  const frame = (b: ReturnType<typeof boundsOf>) => {
+    const state = three.current?.get();
+    const controls = state?.controls as Controls | null | undefined;
+    if (!state || !controls) return;
+    state.camera.position.set(...cameraPosition(b, state.size.width / state.size.height));
+    controls.target.set(b.cx, 0, b.cz);
+    controls.update();
+  };
+  // Another project was opened: it starts with an empty history and its own wires.
+  useEffect(
+    () =>
+      store.subscribe((s, before) => {
+        if (s.project.wires === before.project.wires || s.past.length || s.future.length) return;
+        setPending(undefined);
+        frame(boundsOf(s.project.parts));
+      }),
+    [store],
+  );
+
+  const local = (e: { clientX: number; clientY: number }): Point => {
+    const r = box.current!.getBoundingClientRect();
+    return [e.clientX - r.left, e.clientY - r.top];
+  };
+  const rayAt = ([sx, sy]: Point) => {
+    const { camera, size } = three.current!.get();
+    const ray = new THREE.Raycaster();
+    ray.setFromCamera(
+      new THREE.Vector2((sx / size.width) * 2 - 1, 1 - (sy / size.height) * 2),
+      camera,
+    );
+    return ray;
+  };
+  /** The point under the pointer on a level plane; undefined above the horizon. */
+  const onPlane = (p: Point, height = 0) =>
+    rayAt(p).ray.intersectPlane(
+      new THREE.Plane(new THREE.Vector3(0, 1, 0), -height),
+      new THREE.Vector3(),
+    ) ?? undefined;
+  const thingAt = (p: Point): { part?: string; wire?: string; at: THREE.Vector3 } | undefined => {
+    const hit = things.current && rayAt(p).intersectObject(things.current, true)[0];
+    let o: THREE.Object3D | null = hit ? hit.object : null;
+    while (o && !o.userData.part && !o.userData.wire) o = o.parent;
+    if (hit && o) return { part: o.userData.part, wire: o.userData.wire, at: hit.point };
+    const at = onPlane(p);
+    const part = at && partOnDesk(store.getState().project.parts, at);
+    return part && { part: part.id, at };
+  };
+
+  /** What is under the pointer. A pin catches from further away beside a part than on its body. */
+  const find = (p: Point, touch: boolean) => {
+    const { camera, size } = three.current!.get();
+    const thing = thingAt(p);
+    const reach = (touch ? 18 : 9) * (thing?.part ? 0.6 : 1);
+    return { thing, pin: nearestPin(pins, camera, size.width, size.height, p, reach) };
+  };
+
+  const onPointerDown = (e: PointerEvent) => {
+    if (!three.current || !(e.target instanceof HTMLCanvasElement)) return;
+    box.current!.focus({ preventScroll: true });
+    if (gesture.current) {
+      // A second finger while the first one holds a part.
+      if (gesture.current.pin || gesture.current.part) e.stopPropagation();
+      else gesture.current.moved = true;
+      return;
+    }
+    const from = local(e);
+    // Other buttons only turn or move the view, so they never count as a click.
+    const g: Gesture = { pointer: e.pointerId, from, moved: e.button !== 0 };
+    gesture.current = g;
+    if (e.button !== 0) return;
+    const { pin, thing } = find(from, e.pointerType === "touch");
+    g.pin = pin;
+    const id = thing?.part ?? (thing?.wire ? undefined : g.pin?.ref.part);
+    const part = id && store.getState().project.parts.find((p) => p.id === id);
+    if (part) g.part = { id: part.id, at: [part.x, part.y], grab: thing?.at ?? g.pin!.at.clone() };
+    if (!g.pin && thing?.wire) store.getState().select({ kind: "wire", id: thing.wire });
+    if (!g.pin && !thing) return; // the camera's
+    if (!g.pin && !g.part) g.moved = true; // a wire: selected, and that is all
+    e.stopPropagation();
+    box.current!.setPointerCapture(e.pointerId);
+    if (!g.pin && part) store.getState().select({ kind: "part", id: part.id });
+  };
+
+  const onPointerMove = (e: PointerEvent) => {
+    if (!three.current) return;
+    const p = local(e);
+    const g = gesture.current;
+    if (g && g.pointer === e.pointerId) {
+      if (!g.moved && Math.hypot(p[0] - g.from[0], p[1] - g.from[1]) > CLICK_SLOP) {
+        g.moved = true;
+        setHoverPin(undefined);
+        if (g.part) store.getState().select({ kind: "part", id: g.part.id });
+      }
+      if (g.moved && g.part) {
+        const to = onPlane(p, g.part.grab.y);
+        if (to)
+          store
+            .getState()
+            .movePart(
+              g.part.id,
+              ...dragTo(g.part.at, g.part.grab, to),
+              `3d:${e.pointerId}:${g.from}`,
+            );
+      }
+      return;
+    }
+    if (g || e.pointerType === "touch") return;
+    const { pin, thing } = find(p, false);
+    setHoverPin((old) => (samePin(old, pin) ? old : pin));
+    setHoverPart(pin?.ref.part ?? thing?.part);
+    box.current!.style.cursor = pin ? "crosshair" : thing ? (thing.part ? "move" : "pointer") : "";
+    if (pending) setCursor(pin?.at ?? onPlane(p));
+  };
+
+  const onPointerUp = (e: PointerEvent) => {
+    const g = gesture.current;
+    if (!g || g.pointer !== e.pointerId) return;
+    gesture.current = undefined;
+    if (g.moved || e.type === "pointercancel") return;
+    if (g.pin) {
+      if (pending) {
+        store.getState().addWire(pending.ref, g.pin.ref);
+        setPending(undefined);
+      } else setPending(g.pin);
+      setCursor(undefined);
+    } else if (pending)
+      setPending(undefined); // a phone has no Escape key
+    else if (!g.part) store.getState().select(null);
+  };
+
+  const onKeyDown = (e: React.KeyboardEvent) => {
+    if (isTyping(e.target) || e.metaKey || e.ctrlKey || e.altKey) return;
+    const controls = three.current?.get().controls as Controls | null | undefined;
+    if (e.key === "Escape") {
+      if (pending) setPending(undefined);
+      else store.getState().select(null);
+    } else if (e.key === "0") frame(bounds);
+    else if (!editSelection(store, e, (d) => turnArrow(d, controls?.getAzimuthalAngle() ?? 0)))
+      return;
+    e.preventDefault();
+  };
+
+  const onDrop = (e: React.DragEvent) => {
+    const type = e.dataTransfer.getData(PART_MIME);
+    const at = type && three.current ? onPlane(local(e)) : undefined;
+    if (!at) return;
+    e.preventDefault();
+    const def = partDef(type);
+    store
+      .getState()
+      .addPart(type, snap(at.x / PX - def.width / 2), snap(at.z / PX - def.height / 2));
+    box.current!.focus({ preventScroll: true });
+  };
+
+  const selectedPart =
+    selection?.kind === "part" ? project.parts.find((p) => p.id === selection.id) : undefined;
+  const hovered = project.parts.find((p) => p.id === hoverPart);
+  // Dots on the pins that matter now: every part's while a wire is drawn (a breadboard's holes
+  // are easy to see and too many to mark), else those of the part under the pointer.
+  const dots = useMemo(
+    () =>
+      pins.filter(({ ref }) => {
+        const part = project.parts.find((p) => p.id === ref.part)!;
+        if (partDef(part.type).strips) return false;
+        return pending ? true : ref.part === hoverPart || ref.part === selectedPart?.id;
+      }),
+    [pins, project.parts, pending, hoverPart, selectedPart?.id],
+  );
+  const step5cm = (m: number) => Math.round(m * 20) / 20;
+  const shade = [step5cm(bounds.cx), step5cm(bounds.cz), step5cm(bounds.size * 2 + 0.2)] as const;
+  const preview = start && (over?.at ?? cursor);
+
   return (
-    <Canvas
-      data-testid="circuit-3d"
-      shadows
-      dpr={[1, 2]}
-      gl={{ antialias: true, toneMapping: THREE.ACESFilmicToneMapping }}
-      camera={{
-        position: [bounds.cx, dist * 0.8, bounds.cz + dist * 0.75],
-        fov: 40,
-        near: 0.002,
-        far: 20,
-      }}
-    >
-      <color attach="background" args={["#1c1917"]} />
-      <hemisphereLight args={["#ffffff", "#57534e", 0.5]} />
-      <directionalLight
-        position={[bounds.cx + 0.3, 0.6, bounds.cz + 0.2]}
-        intensity={1.3}
-        castShadow
-        shadow-mapSize={[2048, 2048]}
-        shadow-bias={-0.0002}
-        shadow-camera-left={-bounds.size}
-        shadow-camera-right={bounds.size}
-        shadow-camera-top={bounds.size}
-        shadow-camera-bottom={-bounds.size}
-      />
-      <Environment resolution={256} frames={1}>
-        <Lightformer form="rect" intensity={3} position={[0, 5, -4]} scale={[10, 4, 1]} />
-        <Lightformer
-          form="rect"
-          intensity={1.5}
-          position={[-5, 2, 1]}
-          rotation-y={Math.PI / 2}
-          scale={[6, 3, 1]}
-        />
-        <Lightformer
-          form="rect"
-          intensity={1}
-          position={[5, 1.5, 2]}
-          rotation-y={-Math.PI / 2}
-          scale={[6, 2, 1]}
-        />
-      </Environment>
-      {/* The desk: a dark mat under the circuit. */}
-      <mesh rotation-x={-Math.PI / 2} position={[bounds.cx, -0.0006, bounds.cz]} receiveShadow>
-        <planeGeometry args={[bounds.size * 3 + 0.2, bounds.size * 3 + 0.2]} />
-        <meshStandardMaterial color="#26302b" roughness={0.9} />
-      </mesh>
-      <ContactShadows
-        position={[bounds.cx, -0.0004, bounds.cz]}
-        scale={bounds.size * 2 + 0.1}
-        blur={2.5}
-        opacity={0.5}
-        far={0.05}
-      />
-      {project.parts.map((p) => (
-        <PartModel key={p.id} part={p} live={live?.[p.id]} />
-      ))}
-      <Wires project={project} />
-      <OrbitControls
-        makeDefault
-        target={[bounds.cx, 0, bounds.cz]}
-        maxPolarAngle={Math.PI / 2.05}
-      />
-    </Canvas>
+    <div className="relative h-full w-full">
+      <div
+        ref={box}
+        data-testid="circuit-3d"
+        tabIndex={0}
+        role="application"
+        aria-label="Circuit in 3D"
+        aria-describedby="circuit-3d-help"
+        className="h-full w-full touch-none outline-none select-none focus-visible:ring-2 focus-visible:ring-sprout focus-visible:ring-inset"
+        onKeyDown={onKeyDown}
+        onPointerDownCapture={onPointerDown}
+        onPointerMoveCapture={onPointerMove}
+        onPointerUpCapture={onPointerUp}
+        onPointerCancelCapture={onPointerUp}
+        onPointerLeave={() => {
+          setHoverPin(undefined);
+          setHoverPart(undefined);
+        }}
+        onDragOver={(e) => {
+          if (e.dataTransfer.types.includes(PART_MIME)) e.preventDefault();
+        }}
+        onDrop={onDrop}
+      >
+        <Canvas
+          shadows
+          dpr={[1, 2]}
+          gl={{ antialias: true, toneMapping: THREE.ACESFilmicToneMapping }}
+          camera={{ fov: FOV, near: 0.002, far: 20 }}
+          onCreated={(state) => {
+            three.current = state;
+            const { width, height } = state.size;
+            state.camera.position.set(...cameraPosition(home, width / height));
+          }}
+        >
+          <color attach="background" args={["#1c1917"]} />
+          <hemisphereLight args={["#ffffff", "#57534e", 0.5]} />
+          <directionalLight
+            position={[bounds.cx + 0.3, 0.6, bounds.cz + 0.2]}
+            intensity={1.3}
+            castShadow
+            shadow-mapSize={[2048, 2048]}
+            shadow-bias={-0.0002}
+            shadow-camera-left={-bounds.size}
+            shadow-camera-right={bounds.size}
+            shadow-camera-top={bounds.size}
+            shadow-camera-bottom={-bounds.size}
+          />
+          <Environment resolution={256} frames={1}>
+            <Lightformer form="rect" intensity={3} position={[0, 5, -4]} scale={[10, 4, 1]} />
+            <Lightformer
+              form="rect"
+              intensity={1.5}
+              position={[-5, 2, 1]}
+              rotation-y={Math.PI / 2}
+              scale={[6, 3, 1]}
+            />
+            <Lightformer
+              form="rect"
+              intensity={1}
+              position={[5, 1.5, 2]}
+              rotation-y={-Math.PI / 2}
+              scale={[6, 2, 1]}
+            />
+          </Environment>
+          {/* The desk: a dark mat under the circuit. */}
+          <mesh rotation-x={-Math.PI / 2} position={[bounds.cx, -0.0006, bounds.cz]} receiveShadow>
+            <planeGeometry args={[bounds.size * 3 + 0.2, bounds.size * 3 + 0.2]} />
+            <meshStandardMaterial color="#26302b" roughness={0.9} />
+          </mesh>
+          {/* Its camera keeps the size it was made with, so a new area needs a new one. The area
+              changes in 5 cm steps: not for every step of a drag. */}
+          <ContactShadows
+            key={shade.join()}
+            position={[shade[0], -0.0004, shade[1]]}
+            scale={shade[2]}
+            blur={2.5}
+            opacity={0.5}
+            far={0.05}
+          />
+          <group ref={things}>
+            {project.parts.map((p) => (
+              <PartModel key={p.id} part={p} live={live?.[p.id]} />
+            ))}
+            <Wires
+              project={project}
+              selected={selection?.kind === "wire" ? selection.id : undefined}
+            />
+          </group>
+          {hovered && hovered !== selectedPart && <Outline part={hovered} color="#a8a29e" />}
+          {selectedPart && <Outline part={selectedPart} color="#fbbf24" />}
+          <PinDots pins={dots} color="#fde68a" size={5} />
+          {over && <PinDots pins={[over]} color="#fbbf24" size={13} />}
+          {start && <PinDots pins={[start]} color="#fbbf24" size={13} />}
+          {preview && (
+            <Line
+              points={new THREE.CatmullRomCurve3([
+                start.at,
+                start.at
+                  .clone()
+                  .lerp(preview, 0.5)
+                  .setY(Math.max(start.at.y, preview.y) + 0.008),
+                preview,
+              ]).getPoints(24)}
+              color="#fde68a"
+              lineWidth={2}
+              dashed
+              dashSize={0.002}
+              gapSize={0.0015}
+            />
+          )}
+          <OrbitControls
+            makeDefault
+            target={[home.cx, 0, home.cz]}
+            maxPolarAngle={Math.PI / 2.05}
+          />
+        </Canvas>
+      </div>
+      <button
+        type="button"
+        onClick={() => frame(bounds)}
+        className="absolute right-3 bottom-3 rounded-md bg-stone-900/90 px-3 py-1.5 text-sm text-stone-100 hover:bg-stone-700 focus-visible:ring-2 focus-visible:ring-sprout focus-visible:outline-none"
+      >
+        Reset view
+      </button>
+      <p
+        data-testid="circuit-3d-hint"
+        className="pointer-events-none absolute bottom-3 left-3 max-w-[calc(100%-9rem)] rounded-md bg-stone-900/90 px-3 py-1 text-xs text-stone-300"
+      >
+        {over && (
+          <span className="mr-2 font-mono text-signal">
+            {over.ref.part} {over.ref.pin}
+          </span>
+        )}
+        {pending
+          ? "Click another pin to finish the wire, or anywhere else to cancel."
+          : "Drag a part to move it. Click two pins to wire them."}
+      </p>
+      <p id="circuit-3d-help" className="sr-only">
+        With a part selected, arrow keys move it, R rotates it and Delete removes it. Ctrl or Cmd
+        with Z undoes. The 2D view has every part, pin and wire in keyboard order.
+      </p>
+    </div>
   );
 }

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { CourseLevel } from "@/components/pixel";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 import { catalog, findCourse } from "@/features/lessons/catalog";
@@ -47,8 +48,8 @@ async function CourseView({ params }: { params: PageProps<"/courses/[course]">["
         </nav>
         <h1 className="text-3xl font-bold">{course.title}</h1>
         <p className="text-sm text-stone-400">
-          <span className="capitalize">{course.level}</span> · {entry.lessons.length} lessons ·
-          about {Math.round(entry.durationMinutes / 60)} hours
+          <CourseLevel level={course.level} /> · {entry.lessons.length} lessons · about{" "}
+          {Math.round(entry.durationMinutes / 60)} hours
         </p>
         <p className="text-lg text-stone-300">{course.summary}</p>
         <CourseLessons

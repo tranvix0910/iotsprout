@@ -1,8 +1,13 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
+import { CourseLevel, PixelIcon } from "@/components/pixel";
 import { SiteFooter } from "@/components/SiteFooter";
-import { MiniDemo } from "@/features/landing/MiniDemo";
+import { SiteHeader } from "@/components/SiteHeader";
+import { PixelDemo } from "@/features/landing/PixelDemo";
 import { catalog } from "@/features/lessons/catalog";
+import { courseSections } from "@/features/lessons/sections";
+import { ROBOT_TYPES } from "@/features/robot/site";
 
 export const metadata: Metadata = {
   title: { absolute: "IoTSprout: learn IoT by wiring, coding and simulating in your browser" },
@@ -11,50 +16,33 @@ export const metadata: Metadata = {
 
 const STEPS = [
   {
-    n: "01",
+    icon: "wire",
     verb: "Wire",
     body: "Drag an Arduino, LEDs, buttons and sensors onto the canvas and connect them pin to pin.",
     code: "uno.13 → r1 → led1.A",
   },
   {
-    n: "02",
+    icon: "code",
     verb: "Code",
     body: "Write a real Arduino sketch in a full editor with autocomplete and clear error messages.",
     code: "digitalWrite(LED, HIGH);",
   },
   {
-    n: "03",
+    icon: "run",
     verb: "Run",
     body: "Press Run. The sketch is compiled and runs on a simulated chip, cycle by cycle, in your browser.",
     code: "16 MHz · ATmega328P",
   },
-];
+] as const;
 
 export default function Home() {
   const courses = catalog();
-  const demoHex = courses
-    .flatMap((c) => c.lessons)
-    .find((l) => l.id === "arduino-basics/10-traffic-light")?.lesson.built.solution?.hex;
+  const [start, ...robotics] = courseSections(courses);
+  const robotCourses = robotics.flatMap((s) => s.courses).length;
 
   return (
     <>
-      <header className="mx-auto flex w-full max-w-6xl items-center gap-6 px-6 py-5">
-        <Link href="/" className="flex items-center gap-2 font-semibold text-stone-50">
-          <span aria-hidden="true" className="size-2.5 rounded-full bg-sprout" />
-          IoTSprout
-        </Link>
-        <nav aria-label="Main" className="ml-auto flex items-center gap-5 text-sm text-stone-300">
-          <Link href="/courses" className="hover:text-stone-50">
-            Courses
-          </Link>
-          <Link href="/playground" className="hover:text-stone-50">
-            Playground
-          </Link>
-          <Link href="/signin" className="hover:text-stone-50">
-            Sign in
-          </Link>
-        </nav>
-      </header>
+      <SiteHeader />
 
       <main className="flex-1">
         <section className="relative">
@@ -81,7 +69,7 @@ export default function Home() {
               <div className="mt-8 flex flex-wrap gap-3">
                 <Link
                   href="/courses/arduino-basics/01-blink"
-                  className="rounded-lg bg-sprout px-5 py-3 font-semibold text-ink transition-colors hover:bg-sprout-deep"
+                  className="pixel-button px-5 py-3 font-semibold"
                 >
                   Start lesson 1: Blink
                 </Link>
@@ -93,11 +81,7 @@ export default function Home() {
                 </Link>
               </div>
             </div>
-            {demoHex ? (
-              <MiniDemo hex={demoHex} />
-            ) : (
-              <p className="text-stone-400">The live demo is not built yet.</p>
-            )}
+            <PixelDemo />
           </div>
         </section>
 
@@ -108,8 +92,8 @@ export default function Home() {
             </h2>
             <ol className="mt-8 grid gap-px overflow-hidden rounded-xl border border-stone-800 bg-stone-800 md:grid-cols-3">
               {STEPS.map((s) => (
-                <li key={s.n} className="flex flex-col gap-3 bg-[#171412] p-6">
-                  <p className="font-mono text-xs text-stone-400">{s.n}</p>
+                <li key={s.verb} className="flex flex-col gap-3 bg-[#171412] p-6">
+                  <PixelIcon name={s.icon} scale={4} />
                   <h3 className="text-2xl font-bold text-stone-50">{s.verb}</h3>
                   <p className="leading-relaxed text-stone-300">{s.body}</p>
                   <p className="mt-auto pt-2 font-mono text-xs text-signal">{s.code}</p>
@@ -128,15 +112,15 @@ export default function Home() {
               All courses →
             </Link>
           </div>
-          {courses.map(({ course, lessons, durationMinutes }) => (
+          {start!.courses.map(({ course, lessons, durationMinutes }) => (
             <article
               key={course.slug}
               className="mt-8 grid gap-8 rounded-2xl border border-stone-800 p-6 sm:p-8 lg:grid-cols-[1fr_1.3fr]"
             >
               <div>
                 <p className="font-mono text-xs text-stone-400">
-                  <span className="capitalize">{course.level}</span> · {lessons.length} lessons ·
-                  about {Math.round(durationMinutes / 60)} hours
+                  <CourseLevel level={course.level} /> · {lessons.length} lessons · about{" "}
+                  {Math.round(durationMinutes / 60)} hours
                 </p>
                 <h3 className="mt-2 text-2xl font-bold text-stone-50">
                   <Link href={`/courses/${course.slug}`} className="hover:text-sprout">
@@ -146,12 +130,12 @@ export default function Home() {
                 <p className="mt-3 leading-relaxed text-stone-300">{course.summary}</p>
                 <Link
                   href={`/courses/${course.slug}/${lessons[0]!.slug}`}
-                  className="mt-6 inline-block rounded-lg bg-stone-100 px-4 py-2 text-sm font-semibold text-ink hover:bg-white"
+                  className="pixel-button mt-6 inline-block px-4 py-2 text-sm font-semibold [--pixel-edge:#a8a29e] [--pixel-face:#f5f5f4] [--pixel-hover:#fff]"
                 >
                   Start the course
                 </Link>
               </div>
-              <ol className="grid gap-x-6 sm:grid-cols-2">
+              <ol className="grid content-start gap-x-6 sm:grid-cols-2">
                 {lessons.map((l) => (
                   <li key={l.id} className="border-b border-stone-800/80">
                     <Link
@@ -170,7 +154,43 @@ export default function Home() {
           ))}
         </section>
 
-        <section className="mx-auto w-full max-w-6xl px-6 pb-24">
+        <section aria-labelledby="robotics" className="border-y border-stone-800 bg-[#171412]">
+          <div className="mx-auto grid w-full max-w-6xl gap-10 px-6 py-16 lg:grid-cols-[1fr_1.3fr] lg:items-center">
+            <div>
+              <h2 id="robotics" className="text-3xl font-bold tracking-tight text-stone-50">
+                Then make it move.
+              </h2>
+              <p className="mt-4 leading-relaxed text-stone-300">
+                Program cars, robot arms, walkers, boats and drones with the same Arduino code, and
+                watch them drive, balance and fly in a 3D physics simulator.
+              </p>
+              <p className="mt-3 text-sm text-stone-400">
+                {ROBOT_TYPES.length} robot types · {robotCourses} courses, beginner to advanced
+              </p>
+              <div className="mt-6 flex flex-wrap gap-3">
+                <Link href="/robotics/simulator" className="pixel-button px-4 py-2 font-semibold">
+                  Pick a robot to run
+                </Link>
+                <Link
+                  href="/robotics"
+                  className="rounded-lg border border-stone-600 px-4 py-2 font-medium text-stone-100 hover:border-stone-300"
+                >
+                  See the learning path
+                </Link>
+              </div>
+            </div>
+            <Image
+              src="/pictures/robot-dog.webp"
+              alt="A four-legged robot walking in the 3D simulator, with its path drawn behind it"
+              width={1280}
+              height={720}
+              unoptimized
+              className="w-full rounded-xl border border-stone-800"
+            />
+          </div>
+        </section>
+
+        <section className="mx-auto w-full max-w-6xl px-6 py-20">
           <div className="flex flex-col items-start gap-6 rounded-2xl bg-sprout px-8 py-10 text-ink sm:flex-row sm:items-center sm:justify-between">
             <div>
               <h2 className="text-3xl font-bold tracking-tight">Your LED is waiting.</h2>

@@ -37,7 +37,7 @@ test.describe("signed out", () => {
     await page.goto("/courses");
     await expect(page.getByRole("heading", { name: "Arduino Basics" })).toBeVisible();
     await expect(page.getByText(/beginner · 10 lessons/i)).toBeVisible();
-    await page.getByRole("link", { name: "Arduino Basics" }).click();
+    await page.getByRole("link", { name: "Arduino Basics", exact: true }).click();
     await expect(page).toHaveURL(/\/courses\/arduino-basics$/);
     await expect(page.getByTestId("lesson-list").getByRole("listitem")).toHaveCount(10);
     await expect(percent(page)).toHaveText("0% complete");
@@ -136,7 +136,7 @@ test.describe("signed out", () => {
     await page
       .getByTestId("lesson-intro")
       .filter({ visible: true })
-      .getByRole("link", { name: "Arduino Basics" })
+      .getByRole("link", { name: "Arduino Basics", exact: true })
       .click();
     await expect(page).toHaveURL(/\/courses\/arduino-basics$/);
     await expect(page.getByTestId("continue").filter({ visible: true })).toContainText(
@@ -195,7 +195,7 @@ async function signIn(page: Page, callback: string) {
     .toBe(true);
   const link = new URL(url!);
   await page.goto(link.pathname + link.search);
-  await expect(page.getByTestId("account-email")).toHaveText(email);
+  await expect(page.getByTestId("account-email").filter({ visible: true })).toHaveText(email);
 }
 
 test.describe("signed in", () => {

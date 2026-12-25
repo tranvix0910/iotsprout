@@ -56,7 +56,7 @@ async function signIn(page: Page, callback = "/projects") {
   // The link points at AUTH_URL or the request host; open it on this server.
   const link = new URL(url!);
   await page.goto(link.pathname + link.search);
-  await expect(page.getByTestId("account-email")).toHaveText(email);
+  await expect(page.getByTestId("account-email").filter({ visible: true })).toHaveText(email);
   return email;
 }
 

@@ -27,8 +27,8 @@ const nextConfig: NextConfig = {
     "/legal/**": ["../../content/legal/**/*"],
   },
   poweredByHeader: false,
-  // The dev badge sits bottom-left by default, on top of the lesson panel's Back button.
-  devIndicators: { position: "top-right" },
+  // Every corner has a control under the dev badge (menu, Back, Send); errors still show.
+  devIndicators: false,
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders(process.env) }];
   },

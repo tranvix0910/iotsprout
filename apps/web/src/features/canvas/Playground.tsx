@@ -3,6 +3,7 @@ import dynamic from "next/dynamic";
 import { BOARD_IDS, checkCircuit, partDef, type BoardId, type Project } from "@iotsprout/circuit";
 import { usesNetwork } from "@iotsprout/sim-core";
 import {
+  useCallback,
   useEffect,
   useImperativeHandle,
   useMemo,
@@ -11,6 +12,7 @@ import {
   type ReactNode,
   type Ref,
 } from "react";
+import { flushSync } from "react-dom";
 import { useStore } from "zustand";
 import { CodeEditor, type CodeEditorHandle } from "../editor/CodeEditor";
 import { compileSketch } from "../editor/compile";
@@ -67,6 +69,9 @@ void loop() {
   // runs over and over
 }
 `;
+
+/** Below `lg` one of these fills the screen under the run bar; wider screens show them together. */
+type Pane = "circuit" | "parts" | "code" | "output";
 
 type Tab = "serial" | "plotter" | "problems" | "network";
 
@@ -138,14 +143,14 @@ export default function Playground() {
       }
       toolbar={
         <>
-          <label htmlFor="example" className="text-stone-300">
+          <label htmlFor="example" className="text-stone-300 max-md:sr-only">
             Example
           </label>
           <select
             id="example"
             value={exampleId}
             onChange={(e) => void pick(e.target.value)}
-            className="rounded-md border border-stone-600 bg-stone-900 px-2 py-1 text-stone-100"
+            className="min-w-0 max-w-full max-md:basis-full rounded-md border border-stone-600 bg-stone-900 px-2 py-1 text-stone-100"
           >
             {exampleId === "" && <option value="">Choose an example…</option>}
             {EXAMPLES.map((e) => (
@@ -165,7 +170,7 @@ export default function Playground() {
           </select>
         </>
       }
-      info={example && <span className="text-stone-400">{example.summary}</span>}
+      info={example && <span className="text-stone-400 max-lg:hidden">{example.summary}</span>}
       initialView={query.get("view") === "sandbox" ? "sandbox" : undefined}
     />
   );
@@ -220,6 +225,8 @@ export function Workbench({
   const [compileError, setCompileError] = useState<string>();
   const [compileLog, setCompileLog] = useState("");
   const [tab, setTab] = useState<Tab>("serial");
+  const [pane, setPane] = useState<Pane>("circuit");
+  const showCircuit = useCallback(() => setPane("circuit"), []);
   const sandbox = robotOf(project);
   // Stable across renders: the transmitter restarts its 20 ms send loop when this changes.
   const receivers = useMemo(
@@ -310,6 +317,7 @@ export function Workbench({
         result.message ?? (n ? `${n} compile ${n === 1 ? "error" : "errors"}` : "Compile failed"),
       );
       setTab("problems");
+      setPane("output");
       return;
     }
     await sim.start(result, { network: usesNetwork(code) });
@@ -346,16 +354,16 @@ export function Workbench({
       <aside
         ref={partsPanel}
         aria-label="Parts"
-        className={`flex shrink-0 flex-col gap-4 overflow-y-auto border-b border-stone-800 p-3 lg:w-[var(--size,15rem)] lg:overflow-hidden lg:border-b-0 ${partsHidden ? "lg:hidden" : ""}`}
+        className={`flex shrink-0 flex-col gap-4 overflow-y-auto border-stone-800 p-3 max-lg:order-last max-lg:min-h-[50vh] max-lg:flex-1 max-lg:basis-0 lg:w-[var(--size,15rem)] lg:overflow-hidden ${partsHidden ? "lg:hidden" : ""} ${pane === "parts" ? "" : "max-lg:hidden"}`}
       >
-        <div className="flex items-center justify-between">
+        <div className="hidden items-center justify-between lg:flex">
           <h2 className="text-sm font-semibold text-stone-300">Parts</h2>
-          <span className="hidden lg:inline">
-            <CollapseButton label="Parts" onClick={() => setPartsHidden(true)} />
-          </span>
+          <CollapseButton label="Parts" onClick={() => setPartsHidden(true)} />
         </div>
-        {ready && <Palette store={store} />}
-        <div className="flex shrink-0 flex-col gap-3 lg:mt-auto">
+        {ready && <Palette store={store} onAdd={showCircuit} />}
+        <div
+          className={`flex shrink-0 flex-col gap-3 lg:mt-auto ${selection ? "max-lg:order-first" : ""}`}
+        >
           <SidePanel title="Properties" openWhen={selection} testId="properties-panel">
             <PropertiesPanel
               store={store}
@@ -403,7 +411,9 @@ export function Workbench({
         onCollapse={() => setPartsHidden(true)}
       />
 
-      <main className="flex min-h-0 min-w-0 flex-1 flex-col">
+      <main
+        className={`flex min-h-0 min-w-0 flex-col ${pane === "parts" ? "lg:flex-1" : "flex-1"}`}
+      >
         {header}
         <div className="flex flex-wrap items-center gap-3 border-b border-stone-800 px-4 py-2 text-sm">
           {toolbar}
@@ -413,7 +423,7 @@ export function Workbench({
             </span>
           ) : (
             <>
-              <label htmlFor="board" className="text-stone-300">
+              <label htmlFor="board" className="text-stone-300 max-md:sr-only">
                 Board
               </label>
               <select
@@ -472,9 +482,42 @@ export function Workbench({
             </span>
           )}
         </div>
+        <div
+          role="group"
+          aria-label="Show"
+          className="grid grid-cols-4 gap-1 border-b border-stone-800 p-1 text-sm lg:hidden"
+        >
+          {(
+            [
+              ["circuit", sandbox ? "Workspace" : "Circuit", 0],
+              ["parts", "Parts", warnings.length],
+              ["code", "Code", 0],
+              ["output", "Output", problems.length],
+            ] as const
+          ).map(([id, label, badge]) => (
+            <button
+              key={id}
+              type="button"
+              aria-pressed={pane === id}
+              onClick={() => setPane(id)}
+              className={`rounded-md py-2 focus-visible:ring-2 focus-visible:ring-sprout focus-visible:outline-none ${pane === id ? "bg-stone-800 text-stone-50" : "text-stone-400 hover:text-stone-200"}`}
+            >
+              {label}
+              {badge > 0 && (
+                <span className="ml-1 rounded-full bg-sprout/20 px-1.5 text-xs text-signal">
+                  {badge}
+                </span>
+              )}
+            </button>
+          ))}
+        </div>
 
-        <div className="flex min-h-0 flex-1 flex-col xl:flex-row">
-          <div className="flex min-h-[50vh] min-w-0 flex-1 flex-col xl:min-h-0">
+        <div
+          className={`flex min-h-0 flex-1 flex-col xl:flex-row ${pane === "parts" ? "max-lg:hidden" : ""}`}
+        >
+          <div
+            className={`flex min-h-[50vh] min-w-0 flex-1 flex-col xl:min-h-0 ${pane === "circuit" ? "" : "max-lg:hidden"}`}
+          >
             {sandbox && (
               <div
                 role="tablist"
@@ -542,6 +585,15 @@ export function Workbench({
                   </button>
                 ))}
               </div>
+              {selection && circuitView === "2d" && (
+                <button
+                  type="button"
+                  onClick={() => setPane("parts")}
+                  className="absolute top-2 right-2 z-10 rounded-md border border-stone-700 bg-stone-900/90 px-2.5 py-1 text-xs text-stone-100 focus-visible:ring-2 focus-visible:ring-sprout focus-visible:outline-none lg:hidden"
+                >
+                  Properties
+                </button>
+              )}
               {!ready ? (
                 <p className="p-4 text-stone-400">Loading parts…</p>
               ) : circuitView === "3d" ? (
@@ -621,13 +673,15 @@ export function Workbench({
           <section
             ref={codePanel}
             aria-label="Code"
-            className={`flex min-h-0 shrink-0 flex-col border-t border-stone-800 xl:w-[var(--size,44%)] xl:border-t-0 ${codeHidden ? "xl:hidden" : ""}`}
+            className={`flex min-h-0 shrink-0 flex-col border-stone-800 max-lg:min-h-[50vh] max-lg:flex-1 lg:border-t xl:w-[var(--size,44%)] xl:border-t-0 ${codeHidden ? "xl:hidden" : ""} ${pane === "code" || pane === "output" ? "" : "max-lg:hidden"}`}
           >
             <div className="hidden items-center justify-between border-b border-stone-800 px-3 py-1 text-xs text-stone-400 xl:flex">
               <span className="font-semibold text-stone-300">Code</span>
               <CollapseButton label="Code" side="right" onClick={() => setCodeHidden(true)} />
             </div>
-            <div className="h-[45vh] min-h-0 xl:h-auto xl:flex-1">
+            <div
+              className={`min-h-0 max-lg:flex-1 lg:h-[45vh] xl:h-auto xl:flex-1 ${pane === "code" ? "" : "max-lg:hidden"}`}
+            >
               <CodeEditor value={code} onChange={onCode} problems={problems} ref={editor} />
             </div>
             <Splitter
@@ -643,7 +697,7 @@ export function Workbench({
             />
             <div
               ref={outputPanel}
-              className={`flex min-h-0 flex-col border-t border-stone-800 xl:border-t-0 ${outputHidden ? "xl:h-auto" : "h-72 xl:h-[var(--size,40%)]"}`}
+              className={`flex min-h-0 flex-col border-stone-800 max-lg:flex-1 lg:border-t xl:border-t-0 ${outputHidden ? "lg:h-72 xl:h-auto" : "lg:h-72 xl:h-[var(--size,40%)]"} ${pane === "output" ? "" : "max-lg:hidden"}`}
             >
               <div className="flex items-center gap-1 px-2 pt-2 text-sm">
                 <div
@@ -720,7 +774,10 @@ export function Workbench({
                     problems={problems}
                     message={compileError}
                     log={compileLog}
-                    onPick={(p) => editor.current?.reveal(p.line, p.column)}
+                    onPick={(p) => {
+                      flushSync(() => setPane("code")); // the editor must be on screen to scroll
+                      editor.current?.reveal(p.line, p.column);
+                    }}
                   />
                 )}
               </div>

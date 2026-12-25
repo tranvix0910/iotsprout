@@ -133,3 +133,31 @@ test("the serial monitor streams, sends input and clears; the plotter draws numb
     .toBeGreaterThan(5);
   expect(errors).toEqual([]);
 });
+
+test.describe("on a phone", () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test("the circuit comes first; parts, code and output are one tap away", async ({ page }) => {
+    const { canvas, errors } = await openPlayground(page);
+    const show = (name: string) =>
+      page.getByRole("group", { name: "Show" }).getByRole("button", { name }).click();
+    await expect(page.getByRole("button", { name: "Run", exact: true })).toBeInViewport();
+    await expect(canvas).toBeInViewport({ ratio: 0.9 });
+    await expect(page.getByLabel("Search parts")).toBeHidden();
+
+    // Adding a part goes back to the circuit, where it can be opened again for its properties.
+    await show("Parts");
+    await expect(canvas).toBeHidden();
+    await page.locator('[data-palette="buzzer"]').click();
+    await expect(page.locator('[data-part^="buzzer"]')).toBeVisible();
+    await page.getByRole("button", { name: "Properties", exact: true }).click();
+    await expect(page.getByRole("heading", { name: /Buzzer/ })).toBeInViewport();
+
+    await show("Code");
+    await expect(page.getByTestId("code-editor")).toBeInViewport({ ratio: 0.9 });
+    await show("Output");
+    await expect(page.getByTestId("serial")).toBeInViewport();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+    expect(errors).toEqual([]);
+  });
+});

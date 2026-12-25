@@ -337,9 +337,13 @@ export class AvrRunner<Pin extends string = ArduinoPin> {
   /** Execute for the given simulated time. */
   runFor(ms: number): void {
     const end = this.cpu.cycles + Math.round((ms / 1000) * CLOCK_HZ);
-    while (this.cpu.cycles < end) {
-      avrInstruction(this.cpu);
-      this.cpu.tick();
+    // Locals: this loop runs 16 million times per simulated second, and an imported name is a
+    // getter call each time under Vitest.
+    const cpu = this.cpu;
+    const step = avrInstruction;
+    while (cpu.cycles < end) {
+      step(cpu);
+      cpu.tick();
     }
   }
 }

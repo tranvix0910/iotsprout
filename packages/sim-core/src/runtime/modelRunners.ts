@@ -24,9 +24,6 @@ const RP2040_BUSES: Record<Rp2040Board, ModelRunner["board"]["buses"]> = {
  * Device models on an RP2040 board. Model time runs in 16 MHz cycles on the chip's own clock
  * (alarms), so the sketch sleeping in WFI wakes for them. Analog volts are on the models' 0–5 V
  * scale, read as a fraction of the 3.3 V full scale, like the page's dividers (engines.ts).
- *
- * shortcut: PIO is not stepped in simulated time (rp2040js runs it on setTimeout), so models fed
- * by PIO (Adafruit NeoPixel on the RP2040) see nothing; clock PIO in runFor if a lesson needs it.
  */
 export function rp2040ModelRunner(
   runner: PicoRunner,

@@ -28,8 +28,7 @@ is in [TASKS.md](TASKS.md).
   (T14.2); modules and sensors in three batches (T14.3: e-paper, 4-pin OLED, BMP280,
   photodiode, GPS, DS3231, A4988, L293D, relay modules).
 - **T13.7 limits that remain:** device models run on the RP2040 boards and the ATtiny85, but
-  PIO-fed models (Adafruit NeoPixel on the RP2040) see nothing and the ATtiny85 has no I2C or
-  SPI bus model.
+  the ATtiny85 has no I2C or SPI bus model.
 
 ## Partial, and why
 

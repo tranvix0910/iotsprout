@@ -229,7 +229,6 @@ The platform runs end to end locally, but there is no public deployment yet. Kno
 
 - Robots run on the AVR and RP2040 boards, not on the ESP32.
 - Wi-Fi is not emulated. MQTT lessons use a simulated network module on AVR boards.
-- On RP2040 boards, parts driven through PIO, such as NeoPixels, do not light up.
 
 ## Contributing
 

@@ -77,3 +77,6 @@ limit switch, encoder, QTR-8RC timing), `rc_ppm` (interrupt-timed PPM), `wind` (
 anemometer), and on the Mega `mega/rc_sbus` (SBUS on Serial1 at 100000 8E2) and `mega/lidar`
 (RPLIDAR A1 on Serial1). `sonar_cm` and `mpu_tilt` drive the sandbox bridge tests in
 `packages/world/src/sensors/bridge.test.ts` (T15.3).
+
+Pico sketches that use PIO: `pico/neopixel` (Adafruit NeoPixel) drives `modelRunners.test.ts` and
+`pico/servo_tone` (Servo and `tone()`) drives `rp2040/PicoRunner.test.ts`.

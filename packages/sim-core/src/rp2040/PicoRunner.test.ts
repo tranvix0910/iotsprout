@@ -41,6 +41,29 @@ describe("Raspberry Pi Pico running Arduino-Pico firmware", () => {
     expect(usb()).toBe("Hello, Pico!\r\nHI PICO");
   });
 
+  it("times Servo and tone() pulses, which Arduino-Pico makes with PIO", () => {
+    const runner = runPicoFixture("servo_tone");
+    const rose: Record<string, number> = {};
+    const pulses: Record<string, number[]> = { GP3: [], GP4: [] };
+    const periods: number[] = [];
+    runner.onPin((pin, high) => {
+      const us = runner.millis * 1000;
+      if (high) {
+        if (pin === "GP4" && rose.GP4) periods.push(us - rose.GP4);
+        rose[pin] = us;
+      } else if (rose[pin]) pulses[pin]?.push(us - rose[pin]);
+    });
+    runner.runFor(400);
+    // tone(4, 1000) for 200 ms, then silence.
+    expect(periods.length).toBeGreaterThan(190);
+    expect(periods.length).toBeLessThan(205);
+    for (const us of periods) expect(us).toBeCloseTo(1000, 0);
+    // 90° then 180° of a 1000–2000 µs servo, 50 times a second.
+    expect(pulses.GP3!.length).toBeGreaterThan(17);
+    expect(pulses.GP3![0]).toBeCloseTo(1500, 0);
+    expect(pulses.GP3!.at(-1)).toBeCloseTo(2000, 0);
+  });
+
   it("runs float and double maths through the boot ROM tables", () => {
     const runner = runPicoFixture("float_math");
     const out = collectPicoSerial(runner, "uart0");

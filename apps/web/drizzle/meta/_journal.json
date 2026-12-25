@@ -43,6 +43,13 @@
       "when": 1797744006685,
       "tag": "0005_competitions",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798167828573,
+      "tag": "0006_mqtt_token_version",
+      "breakpoints": true
     }
   ]
 }

@@ -190,6 +190,7 @@ services:
       dockerfile: services/mqtt/Dockerfile
     environment:
       MQTT_AUTH_SECRET: *mqtt-secret
+      MQTT_CHECK_URL: http://web:3000/api/mqtt/check
       MQTT_TLS_CERT: /certs/cert.pem
       MQTT_TLS_KEY: /certs/key.pem
     volumes: [mqtt-certs:/certs:ro]

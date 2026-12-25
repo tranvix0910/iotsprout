@@ -18,6 +18,7 @@ The broker learners' simulated sketches, dashboards and real boards connect to. 
 | `MQTT_TLS_PORT`    |          | `8883`    | MQTT over TLS                                        |
 | `MQTT_WS_PORT`     |          | `8080`    | MQTT over WebSocket (`/mqtt`); `/health` returns 200 |
 | `MQTT_TCP_PORT`    |          | off       | Plain MQTT, no encryption                            |
+| `MQTT_CHECK_URL`   |          | off       | The web app's `/api/mqtt/check`, see "Revocation"    |
 | `MQTT_HOST`        |          | `0.0.0.0` | Interface to listen on                               |
 
 The broker refuses to start without `MQTT_AUTH_SECRET`. The WebSocket listener has no TLS
@@ -36,6 +37,7 @@ using `MQTT_AUTH_SECRET`:
 - `sub`: the user id. 1 to 64 characters from `A-Z a-z 0-9 _ -` (it becomes a topic level).
 - `exp`: expiry in seconds since the epoch. Required. Keep it short (minutes to hours) and
   issue a new token when the client reconnects.
+- `ver`: only in board tokens. The user's token version when it was issued.
 - Other claims are ignored.
 
 Clients send the token as the MQTT **password**. The username is required by MQTT 3.1.1
@@ -57,6 +59,19 @@ session.
 Rejected connections get CONNACK return code 4 (bad username or password). A publish
 outside the user's prefix closes the connection (MQTT 3.1.1 has no way to refuse a single
 publish); a subscription outside it gets SUBACK return code `0x80`.
+
+## Revocation
+
+With `MQTT_CHECK_URL` set, the broker posts each client's token to the web app when it connects
+and then once a minute. A token is refused, and a connected client cut off, when:
+
+- it is a board token and the user pressed "Revoke all board credentials" on the dashboard
+  (`DELETE /api/mqtt/token` raises the user's token version);
+- the user was suspended or deleted;
+- it expired while the client was connected.
+
+If the web app cannot be reached, new clients get return code 3 (server unavailable) and should
+retry; connected ones stay. Without `MQTT_CHECK_URL` a token works until it expires.
 
 ## Running
 

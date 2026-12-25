@@ -92,7 +92,7 @@ Report a vulnerability through a private GitHub security advisory on this reposi
 | Sign-in emails          | 3 per address per 10 minutes                      | `auth.ts`                          |
 | Project search lookups  | 60 per visitor per minute, then site results only | `app/api/search/route.ts`          |
 | ESP32 sessions          | 4 at once, 10 min each, 2 min idle                | esp32-sim `MAX_SESSIONS`, timeouts |
-| MQTT                    | per-user topic prefix, token expiry               | `services/mqtt`                    |
+| MQTT                    | per-user topic prefix, token expiry, revocation   | `services/mqtt`                    |
 
 - [x] **The per-visitor compile limit cannot be dodged with a forged header.** Caddy is
       the edge and trusts no proxy, so it replaces any client `X-Forwarded-For`; the web

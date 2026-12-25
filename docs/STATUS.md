@@ -33,12 +33,12 @@ is in [TASKS.md](TASKS.md).
 
 ## Partial, and why
 
-| Task                 | State                                                                                                                                                                  |
-| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| T6.2 Authentication  | Email magic links work and are tested. GitHub and Google sign-in are wired but untested against real OAuth apps, which only the owner can register.                    |
-| T9.5 Infrastructure  | Dockerfiles, `deploy/compose.yml` and `deploy/terraform` are done and verified locally. Applying them needs a hosting account, DNS and the owner's review.             |
-| T9.6 Deploy pipeline | `deploy.yml` and `preview.yml` are built and validated in CI, but skip every job until `DEPLOY_ENABLED` / `PREVIEW_ENABLED` and the environment secrets are set.       |
-| T11.1 MQTT broker    | The Aedes broker with TLS and per-user topic tokens is built and tested; it waits for a person's review. A device token cannot be revoked before it expires (30 days). |
+| Task                 | State                                                                                                                                                            |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| T6.2 Authentication  | Email magic links work and are tested. GitHub and Google sign-in are wired but untested against real OAuth apps, which only the owner can register.              |
+| T9.5 Infrastructure  | Dockerfiles, `deploy/compose.yml` and `deploy/terraform` are done and verified locally. Applying them needs a hosting account, DNS and the owner's review.       |
+| T9.6 Deploy pipeline | `deploy.yml` and `preview.yml` are built and validated in CI, but skip every job until `DEPLOY_ENABLED` / `PREVIEW_ENABLED` and the environment secrets are set. |
+| T11.1 MQTT broker    | The Aedes broker with TLS and per-user topic tokens is built and tested; board tokens can be revoked from the dashboard. It waits for a person's review.         |
 
 ## Owner to-do list
 

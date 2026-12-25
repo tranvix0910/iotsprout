@@ -1,6 +1,7 @@
 // Entry point: reads config from env vars and starts the listeners.
 import { readFileSync } from "node:fs";
 import { createBroker } from "./broker.ts";
+import { httpCheck } from "./check.ts";
 import { closeAll, listenAll } from "./servers.ts";
 
 const env = process.env;
@@ -15,7 +16,11 @@ if (!secret) {
   process.exit(1);
 }
 
-const broker = await createBroker({ secret });
+const checkUrl = env.MQTT_CHECK_URL;
+if (!checkUrl)
+  console.warn("MQTT_CHECK_URL is not set; tokens cannot be revoked before they expire.");
+
+const broker = await createBroker({ secret, check: checkUrl ? httpCheck(checkUrl) : undefined });
 const servers = await listenAll(broker, {
   host: env.MQTT_HOST,
   tcpPort: port("MQTT_TCP_PORT"),

@@ -5,7 +5,16 @@ on:
   pull_request:
 
 jobs:
+  # The required check on main: passes only when both jobs it stands for passed.
   web-and-packages:
+    needs: [packages, courses]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - run: test "${{ needs.packages.result }} ${{ needs.courses.result }}" = "success success"
+
+  # Everything but the course tests, which the courses job runs.
+  packages:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -20,8 +29,25 @@ jobs:
       - run: pnpm test:scripts
       - run: pnpm lint
       - run: pnpm typecheck
-      - run: pnpm test
+      - run: pnpm -r --filter '!@iotsprout/content' test
       - run: pnpm build
+
+  # Every lesson's solution, start project and variants, graded in the simulator.
+  courses:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @iotsprout/content exec vitest run --shard=${{ matrix.shard }}/4
 
   # Browser tests for the circuit canvas (desktop Chrome and a touch tablet profile).
   web-e2e:
@@ -70,7 +96,7 @@ jobs:
           docker run -d --name compiler --network sandbox --network-alias compiler \
             --read-only --tmpfs /tmp:size=256m --cap-drop ALL \
             --security-opt no-new-privileges:true --pids-limit 128 --memory 1g --cpus 1 \
-            -e RATE_LIMIT_PER_MIN=100 iotsprout-compiler
+            -e RATE_LIMIT_PER_MIN=500 -e QUEUE_TIMEOUT_S=300 iotsprout-compiler
           docker run -d --name gateway --network edge -p 127.0.0.1:8010:8000 \
             --read-only --cap-drop ALL \
             alpine/socat:1.8.0.3 TCP-LISTEN:8000,fork,reuseaddr TCP:compiler:8000
@@ -91,7 +117,7 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - name: Arduino Basics solutions compile and pass their checkpoints
-        run: pnpm --filter @iotsprout/content exec vitest run src/courses.test.ts -t "live compiler"
+        run: pnpm --filter @iotsprout/content exec vitest run src/courses -t "live compiler"
         env:
           COMPILER_URL: http://127.0.0.1:8010
 
@@ -185,6 +211,11 @@ jobs:
   # compile and behave, and the browser tests that press Run (skipped in web-e2e) pass.
   playground-run-loop:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # "unit" is the firmware tests; the numbers are the browser tests in three parts.
+        shard: [unit, 1, 2, 3]
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -208,21 +239,25 @@ jobs:
           for i in $(seq 1 30); do curl -sf http://127.0.0.1:8010/health && exit 0; sleep 1; done
           docker logs compiler; exit 1
       - run: pnpm install --frozen-lockfile
-      - run: pnpm --filter @iotsprout/web exec playwright install --with-deps chromium
-      - run: pnpm --filter @iotsprout/web exec vitest run src/features/examples
+      - if: matrix.shard == 'unit'
+        run: pnpm --filter @iotsprout/web exec vitest run src/features/examples
         env:
           COMPILER_URL: http://127.0.0.1:8010
       - name: Robot firmware-plus-physics tests (robot *.compile.test.ts skip without a compiler)
+        if: matrix.shard == 'unit'
         run: pnpm --filter @iotsprout/web exec vitest run src/features/robot
         env:
           COMPILER_URL: http://127.0.0.1:8010
-      - run: pnpm --filter @iotsprout/web test:e2e
+      - if: matrix.shard != 'unit'
+        run: pnpm --filter @iotsprout/web exec playwright install --with-deps chromium
+      - if: matrix.shard != 'unit'
+        run: pnpm --filter @iotsprout/web test:e2e --shard=${{ matrix.shard }}/3
         env:
           COMPILER_URL: http://127.0.0.1:8010
       - if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: playground-traces
+          name: playground-traces-${{ matrix.shard }}
           path: apps/web/test-results/
           retention-days: 7
 

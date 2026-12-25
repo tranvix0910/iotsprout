@@ -371,7 +371,7 @@ Rules that apply to every task:
 - [x] **T9.2 First course content: "Arduino Basics" (10 lessons)** ([#64](https://github.com/tranvix0910/iotsprout/issues/64))
   - Lessons: Blink, Digital output, Push button, Fade with PWM, Serial monitor, Potentiometer, Light sensor, Buzzer melody, Servo, Final project traffic light.
   - Done when: every lesson has steps, a starting project, a checkpoint and a solution, and passes its own checkpoint test in CI. Size: L (content-heavy)
-  - Result: `content/courses/arduino-basics/01-blink` to `10-traffic-light`, each with `lesson.md` (steps), `start.json`, `solution.json`, `checkpoints.json` and wrong and right `variants`. CI checks them twice: `courses.test.ts` grades the committed HEX files, and the `compiler-integration` job compiles every solution with the real compiler and grades the result.
+  - Result: `content/courses/arduino-basics/01-blink` to `10-traffic-light`, each with `lesson.md` (steps), `start.json`, `solution.json`, `checkpoints.json` and wrong and right `variants`. CI checks them twice: `packages/content/src/courses` grades the committed HEX files, and the `compiler-integration` job compiles every solution with the real compiler and grades the result.
 
 - [x] **T9.3 SEO and social** ([#65](https://github.com/tranvix0910/iotsprout/issues/65))
   - Done when: per-page titles and descriptions, sitemap, robots.txt and Open Graph images exist. Size: S

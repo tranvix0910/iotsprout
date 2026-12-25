@@ -585,7 +585,7 @@ export function Workbench({
                   </button>
                 ))}
               </div>
-              {selection && circuitView === "2d" && (
+              {selection && (
                 <button
                   type="button"
                   onClick={() => setPane("parts")}
@@ -597,7 +597,7 @@ export function Workbench({
               {!ready ? (
                 <p className="p-4 text-stone-400">Loading parts…</p>
               ) : circuitView === "3d" ? (
-                <Circuit3D project={project} live={sim.live} />
+                <Circuit3D store={store} live={sim.live} />
               ) : (
                 <Canvas
                   store={store}

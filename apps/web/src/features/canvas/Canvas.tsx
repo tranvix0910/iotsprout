@@ -17,6 +17,7 @@ import {
   type Point,
   type Viewport,
 } from "./geometry";
+import { ARROWS, editSelection, isTyping, useUndoKeys } from "./keys";
 import type { LiveProps } from "./live";
 import { PartView, type PartInput } from "./PartView";
 import { routeWires } from "./router";
@@ -45,13 +46,6 @@ type Gesture =
   | { kind: "drag"; id: string; start: Point; x: number; y: number; key: string }
   | { kind: "wire"; id: string; path: Point[]; seg: number; start: Point; key: string }
   | { kind: "pinch"; dist: number; mid: Point };
-
-const isTyping = (t: EventTarget | null) =>
-  t instanceof HTMLElement &&
-  (t.isContentEditable ||
-    /^(INPUT|SELECT|TEXTAREA)$/.test(t.tagName) ||
-    // The code editor has its own undo.
-    !!t.closest(".monaco-editor"));
 
 export function Canvas({
   store,
@@ -110,19 +104,7 @@ export function Canvas({
     return () => el.removeEventListener("wheel", wheel);
   }, [local]);
 
-  // Undo and redo work wherever focus is, except while typing in a field.
-  useEffect(() => {
-    const key = (e: KeyboardEvent) => {
-      if (isTyping(e.target) || !(e.metaKey || e.ctrlKey)) return;
-      const k = e.key.toLowerCase();
-      if (k === "z" && !e.shiftKey) store.getState().undo();
-      else if ((k === "z" && e.shiftKey) || k === "y") store.getState().redo();
-      else return;
-      e.preventDefault();
-    };
-    window.addEventListener("keydown", key);
-    return () => window.removeEventListener("keydown", key);
-  }, [store]);
+  useUndoKeys(store);
 
   const zoomCenter = (factor: number) => {
     const r = box.current!.getBoundingClientRect();
@@ -138,24 +120,13 @@ export function Canvas({
     const focusedWire = target.closest("[data-wire]")?.getAttribute("data-wire");
     if (focusedPart) s.select({ kind: "part", id: focusedPart });
     else if (focusedWire) s.select({ kind: "wire", id: focusedWire });
-    const sel = store.getState().selection;
-    const part = sel?.kind === "part" ? s.project.parts.find((p) => p.id === sel.id) : undefined;
-    const arrows: Record<string, Point> = {
-      ArrowLeft: [-1, 0],
-      ArrowRight: [1, 0],
-      ArrowUp: [0, -1],
-      ArrowDown: [0, 1],
-    };
-    const dir = arrows[e.key];
-    if (dir) {
+    const dir = ARROWS[e.key];
+    if (editSelection(store, e)) {
+      // done
+    } else if (dir) {
       const step = GRID * (e.shiftKey ? 5 : 1);
-      if (part) {
-        const now = store.getState().project.parts.find((p) => p.id === part.id)!;
-        s.movePart(part.id, now.x + dir[0] * step, now.y + dir[1] * step);
-      } else setView((v) => ({ ...v, x: v.x - dir[0] * step * 4, y: v.y - dir[1] * step * 4 }));
-    } else if (e.key === "Delete" || e.key === "Backspace") s.deleteSelection();
-    else if ((e.key === "r" || e.key === "R") && part) s.rotatePart(part.id);
-    else if (e.key === "Escape") {
+      setView((v) => ({ ...v, x: v.x - dir[0] * step * 4, y: v.y - dir[1] * step * 4 }));
+    } else if (e.key === "Escape") {
       if (pending) setPending(null);
       else s.select(null);
     } else if (e.key === "+" || e.key === "=") zoomCenter(1.25);

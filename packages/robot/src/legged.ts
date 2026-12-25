@@ -537,3 +537,112 @@ export function jansenWalker(): RobotSpecInput {
     battery: { part: "pack" },
   };
 }
+
+/** Hip to knee and knee to ankle of the 10-DOF biped (L2), m. */
+export const BIPED_LEG = 0.06;
+
+/**
+ * L2, a 10-DOF biped on a PCA9685: a printed torso box holding the LiPo, an Uno and the
+ * PCA9685 on top, and two legs of five MG90S servos each. Per leg, in PCA9685 channel order
+ * (left leg 0–4, right leg 5–9): hip roll (about x), hip pitch (about z), knee (about z), ankle
+ * pitch (about z) and ankle roll (about x), then a flat foot plate. Hips are 50 mm apart, hip to
+ * knee and knee to ankle 60 mm, the sole 23.5 mm below the ankle axis.
+ *
+ * Signs, the same on both legs: pitch joints follow legIk (positive swings the foot forward, the
+ * knee bends with a negative angle); a positive roll turns the leg about +x, which moves the
+ * foot to the robot's left (−z) under the hip, so rolling both hips and counter-rolling both
+ * ankles by the same angle sways the body to its right over flat feet.
+ */
+const SERVO = process.env.SV ?? "servo-mg996r";
+export function biped10(): RobotSpecInput {
+  const hipY = -0.03;
+  const kneeY = hipY - BIPED_LEG;
+  const ankleY = kneeY - BIPED_LEG;
+  const bodyParts: Part[] = [
+    { id: "torso", part: "body-biped-otto" },
+    { id: "pack", part: "battery-lipo-2s-1000", rot: [0, 90, 0] },
+    { id: "uno", part: "board-uno", at: [0, 0.0225, 0], rot: [0, 90, 0] },
+    { id: "pca", part: "driver-pca9685", at: [0, 0.0345, 0], rot: [0, 90, 0] },
+  ];
+  const bodies: { id: string; at: V; parts: Part[] }[] = [];
+  const joints: RobotSpecInput["joints"] = [];
+  const x: V = [1, 0, 0],
+    z: V = [0, 0, 1];
+  (["l", "r"] as const).forEach((s, leg) => {
+    const side = s === "l" ? -1 : 1;
+    const zz = side * 0.035;
+    const servo = (n: string, at: V, rot: V): Part => ({
+      id: `${s}-${n}-servo`,
+      part: SERVO,
+      at,
+      rot,
+    });
+    // Roll servos lie along x (shaft forward), pitch servos sit outside the leg (shaft along z).
+    const pitchRot: V = [side > 0 ? 90 : -90, 0, 0];
+    bodyParts.push(servo("hip-roll", [-0.012, hipY + 0.006, zz], [0, 0, -90]));
+    bodies.push(
+      {
+        id: `${s}-hip`,
+        at: [0, hipY, zz],
+        parts: [servo("hip-pitch", [0, 0, side * 0.014], pitchRot)],
+      },
+      {
+        id: `${s}-thigh`,
+        at: [0, hipY, zz],
+        parts: [
+          { id: `${s}-thigh`, part: "leg-segment" },
+          servo("knee", [0, -BIPED_LEG, side * 0.014], pitchRot),
+        ],
+      },
+      {
+        id: `${s}-shin`,
+        at: [0, kneeY, zz],
+        parts: [
+          { id: `${s}-shin`, part: "leg-segment" },
+          servo("ankle-pitch", [0, -BIPED_LEG, side * 0.014], pitchRot),
+        ],
+      },
+      {
+        id: `${s}-ankle`,
+        at: [0, ankleY, zz],
+        parts: [servo("ankle-roll", [-0.012, 0, 0], [0, 0, -90])],
+      },
+      {
+        id: `${s}-foot`,
+        at: [0, ankleY, zz],
+        parts: [{ id: `${s}-foot`, part: "foot-biped-servo", at: [0.01, -0.022, 0] }],
+      },
+    );
+    const j = (
+      n: string,
+      parent: string,
+      child: string,
+      y: number,
+      axis: V,
+      limits: [number, number],
+      ch: number,
+    ) =>
+      joints.push({
+        id: `${s}-${n}`,
+        type: "revolute",
+        parent,
+        child,
+        anchor: [0, y, zz],
+        axis,
+        limits,
+        drive: { motor: `${s}-${n}-servo`, input: pca(5 * leg + ch) },
+      });
+    j("hip-roll", "torso", `${s}-hip`, hipY, x, [-35, 35], 0);
+    j("hip-pitch", `${s}-hip`, `${s}-thigh`, hipY, z, [-90, 90], 1);
+    j("knee", `${s}-thigh`, `${s}-shin`, kneeY, z, [-120, 10], 2);
+    j("ankle-pitch", `${s}-shin`, `${s}-ankle`, ankleY, z, [-60, 60], 3);
+    j("ankle-roll", `${s}-ankle`, `${s}-foot`, ankleY, x, [-35, 35], 4);
+  });
+  return {
+    version: ROBOT_SPEC_VERSION,
+    name: "10-DOF biped",
+    bodies: [{ id: "torso", parts: bodyParts }, ...bodies],
+    joints,
+    battery: { part: "pack" },
+  };
+}

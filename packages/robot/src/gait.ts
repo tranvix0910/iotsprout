@@ -191,3 +191,64 @@ export function gaitTableAt(table: readonly (readonly number[])[], t: number): n
     b = table[(i + 1) % n]!;
   return a.map((v, k) => v + f * (b[k]! - v));
 }
+
+/**
+ * The 10-DOF biped's (L2) statically stable walk, as key poses [left foot dx, left lift,
+ * right foot dx, right lift, sway roll] (metres from below the hip, degrees). Before a foot
+ * lifts, all four roll joints turn by the sway, which moves the body sideways over the other
+ * foot (positive sways right, onto the right foot); while both feet are down the body slides
+ * forward by BIPED_GAIT.step. START runs once from standing; CYCLE repeats (two steps).
+ */
+export const BIPED_GAIT = { step: 0.03, lift: 0.02, sway: 17, height: 0.11, rowS: 0.4 };
+
+function bipedRows() {
+  const { step: S, lift: F, sway: R } = BIPED_GAIT;
+  // Legs straight (the build pose: lift −10 mm reaches 120 mm), then a slow squat.
+  const D = BIPED_GAIT.height - 2 * 0.06;
+  const start = [
+    [0, D, 0, D, 0],
+    [0, 0, 0, 0, 0],
+    [0, 0, 0, 0, 0],
+    [0, 0, 0, 0, -R],
+    [0, 0, 0, 0, -R],
+    [0, 0, 0, F, -R],
+  ];
+  const cycle = [
+    [0, 0, S, F, -R], // right foot swung forward, raised
+    [0, 0, S, 0, -R], // right foot down
+    [-S, 0, 0, 0, R], // sway onto the right foot, body forward
+    [-S, F, 0, 0, R], // lift the left foot
+    [S, F, 0, 0, R], // swing it forward
+    [S, 0, 0, 0, R], // left foot down
+    [0, 0, -S, 0, -R], // sway onto the left foot, body forward
+    [0, 0, -S, F, -R], // lift the right foot
+  ];
+  return { start, cycle };
+}
+
+/** The key pose number k of the walk: START, then CYCLE forever. */
+export function bipedRow(k: number): number[] {
+  const { start, cycle } = bipedRows();
+  return k < start.length ? start[k]! : cycle[(k - start.length) % cycle.length]!;
+}
+
+/**
+ * The 10 servo angles (degrees from 90, PCA9685 channel order of `biped10()`) at time t s of
+ * the walk: key poses BIPED_GAIT.rowS apart, eased with a half cosine, then each leg solved
+ * with legIk (hip to ankle 60 + 60 mm) and the ankle pitch keeping the foot flat.
+ */
+export function bipedPoseAt(t: number): number[] {
+  const u = Math.max(0, t) / BIPED_GAIT.rowS;
+  const k = Math.floor(u);
+  const f = (1 - Math.cos(Math.PI * (u - k))) / 2;
+  const a = bipedRow(k),
+    b = bipedRow(k + 1);
+  const p = a.map((v, i) => v + f * (b[i]! - v));
+  return [...bipedLeg(p[0]!, p[1]!, p[4]!), ...bipedLeg(p[2]!, p[3]!, p[4]!)];
+}
+
+/** One leg's [hip roll, hip pitch, knee, ankle pitch, ankle roll] for a foot target and sway. */
+export function bipedLeg(dx: number, lift: number, roll: number): number[] {
+  const [hip, knee] = legIk(0.06, 0.06, dx, -BIPED_GAIT.height + lift);
+  return [roll, hip, knee, -(hip + knee), -roll];
+}

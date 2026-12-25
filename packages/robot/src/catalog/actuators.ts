@@ -324,6 +324,16 @@ export const STRUCTURE: MechPart[] = [
     friction: 0.9,
   }),
   definePart({
+    id: "foot-biped-servo",
+    name: "Servo biped foot plate (aluminium)",
+    category: "structure",
+    mass: 0.02,
+    geometry: [extrude(plate(0.09, 0.055, 0.008), 0.003, [0, 0, 0], { color: ALU })],
+    snaps: [snap("ankle", [0, 0.0015, 0], [0, 1, 0], "horn")],
+    source: "Aluminium foot plate of 10–17 DOF servo humanoid kits, about 90 × 55 mm, rubber sole",
+    friction: 0.9,
+  }),
+  definePart({
     id: "leg-biped-otto",
     name: "Otto biped leg (holds the ankle servo)",
     category: "structure",

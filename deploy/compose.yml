@@ -134,6 +134,8 @@ services:
     image: ${IMAGE_PREFIX}/mqtt:${IMAGE_TAG}
     environment:
       MQTT_AUTH_SECRET: ${MQTT_AUTH_SECRET:?set MQTT_AUTH_SECRET}
+      # Lets the broker refuse revoked tokens and suspended users.
+      MQTT_CHECK_URL: http://web:3000/api/mqtt/check
       # MQTT over TLS for real boards is published directly; browsers use wss:// through
       # Caddy (/mqtt). Put a certificate for SITE_HOST in ./mqtt-certs (docs/DEPLOY.md).
       MQTT_TLS_CERT: /certs/cert.pem

@@ -2,12 +2,14 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 
 /**
  * Broker tokens: a JWT (RFC 7519) signed with HS256 and the shared MQTT_AUTH_SECRET.
- * Required claims: `sub` (the user id) and `exp` (seconds since the epoch).
+ * Required claims: `sub` (the user id) and `exp` (seconds since the epoch). Board tokens also
+ * carry `ver`, the user's token version when it was issued; raising the version revokes them.
  * See README.md for how clients send it.
  */
 export interface TokenClaims {
   sub: string;
   exp: number;
+  ver?: number;
 }
 
 /** User ids become a topic level, so they must not contain `/`, `+`, `#` or NUL. */
@@ -28,6 +30,11 @@ export function signToken(claims: TokenClaims, secret: string): string {
 
 /** Returns the user id, or null when the token is malformed, forged or expired. */
 export function verifyToken(token: string, secret: string, nowMs = Date.now()): string | null {
+  return readToken(token, secret, nowMs)?.sub ?? null;
+}
+
+/** Returns the claims, or null when the token is malformed, forged or expired. */
+export function readToken(token: string, secret: string, nowMs = Date.now()): TokenClaims | null {
   const parts = token.split(".");
   if (parts.length !== 3) return null;
   const [header, payload, sig] = parts as [string, string, string];
@@ -41,7 +48,8 @@ export function verifyToken(token: string, secret: string, nowMs = Date.now()): 
     const c = JSON.parse(Buffer.from(payload, "base64url").toString("utf8"));
     if (typeof c?.sub !== "string" || !USER_ID.test(c.sub)) return null;
     if (typeof c.exp !== "number" || c.exp * 1000 <= nowMs) return null;
-    return c.sub;
+    if (c.ver !== undefined && !Number.isInteger(c.ver)) return null;
+    return { sub: c.sub, exp: c.exp, ver: c.ver };
   } catch {
     return null;
   }

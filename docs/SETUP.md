@@ -250,7 +250,8 @@ you work on those.
    must use the same secret to issue tokens.
 2. Get a TLS certificate for the broker's host name. For local work, make a self-signed one
    (command in `services/mqtt/README.md`).
-3. Build and run the image as shown in `services/mqtt/README.md`.
+3. Build and run the image as shown in `services/mqtt/README.md`, with `MQTT_CHECK_URL` set to
+   the web app's `/api/mqtt/check` so revoked tokens are refused. Both compose files set it.
 
 Details, including the token format clients use: [services/mqtt/README.md](../services/mqtt/README.md).
 
@@ -268,9 +269,11 @@ accounts (`DATABASE_URL`, `AUTH_SECRET`, a sign-in method) and these variables:
 
 Without them, or for signed-out visitors, the playground's Network tab and the dashboard
 still work: messages go through an in-page broker and never leave the browser. Browser tokens
-last one hour; the board credentials on the dashboard last 30 days.
+last one hour; the board credentials on the dashboard last 30 days
+and can be revoked there.
 
-Run `pnpm db:migrate` after pulling: the dashboard layout is stored in the `dashboards` table.
+Run `pnpm db:migrate` after pulling: the dashboard layout is stored in the `dashboards` table,
+and the board token version in `users`.
 
 The browser test `apps/web/e2e/iot.spec.ts` runs a sketch and a dashboard through a real
 broker when the variables above, the compiler and accounts are all set (the `iot-broker`

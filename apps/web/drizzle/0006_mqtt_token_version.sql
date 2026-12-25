@@ -1,0 +1,1 @@
+ALTER TABLE "users" ADD COLUMN "mqtt_token_version" integer DEFAULT 0 NOT NULL;

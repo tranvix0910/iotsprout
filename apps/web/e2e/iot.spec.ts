@@ -6,9 +6,11 @@
  * - With COMPILER_URL, DATABASE_URL, AUTH_SECRET, AUTH_EMAIL_OUTBOX, MQTT_AUTH_SECRET and
  *   MQTT_WS_URL (a running broker, see services/mqtt/README.md): the sketch and a dashboard
  *   in another tab switch the LED through the real broker, and the layout is saved per user.
+ *   The broker needs MQTT_CHECK_URL (this server's /api/mqtt/check) for the revocation step.
  */
 import { readFile } from "node:fs/promises";
 import { expect, test, type Page } from "@playwright/test";
+import mqtt from "mqtt";
 
 const outbox = process.env.AUTH_EMAIL_OUTBOX;
 const accounts = !!(process.env.DATABASE_URL && process.env.AUTH_SECRET && outbox);
@@ -123,6 +125,18 @@ async function signIn(page: Page, callback: string) {
   await expect(page.getByTestId("account-email")).toHaveText(email);
 }
 
+/** Connects the way a board does, with the password from the dashboard. */
+async function boardConnects(password: string): Promise<boolean> {
+  const opts = { username: "token", password, reconnectPeriod: 0 };
+  const client = mqtt.connect(process.env.MQTT_WS_URL!, opts);
+  const ok = await new Promise<boolean>((resolve) => {
+    client.once("connect", () => resolve(true));
+    client.once("error", () => resolve(false));
+  });
+  client.end(true);
+  return ok;
+}
+
 test.describe("through the real broker", () => {
   test.skip(!broker || !compiler, "needs a broker, accounts and the compiler (see the top)");
   test.setTimeout(120_000);
@@ -179,6 +193,15 @@ test.describe("through the real broker", () => {
     await page2.getByRole("button", { name: "Show board credentials" }).click();
     await expect(page2.getByTestId("device-username")).toHaveText("token");
     await expect(page2.getByTestId("device-prefix")).toHaveText(/^u\/[A-Za-z0-9_-]+\/$/);
+
+    // Revoking them locks the board out but leaves the learner's open pages connected.
+    const password = await page2.getByTestId("device-password").innerText();
+    expect(await boardConnects(password)).toBe(true);
+    page2.once("dialog", (d) => void d.accept());
+    await page2.getByRole("button", { name: "Revoke all board credentials" }).click();
+    await expect(page2.getByText("Connected boards are cut off within a minute.")).toBeVisible();
+    expect(await boardConnects(password)).toBe(false);
+    await expect(dash.getByTestId("link-state")).toContainText("Connected to the broker");
 
     await sim.getByRole("button", { name: "Stop", exact: true }).click();
     expect([...errors, ...dashErrors, ...errors2]).toEqual([]);

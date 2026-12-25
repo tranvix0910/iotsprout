@@ -40,6 +40,8 @@ export const users = pgTable(
     handle: text("handle").unique(),
     /** Set while an admin has suspended the account: no sign-in, no public content. */
     suspendedAt: timestamp("suspended_at", { mode: "date" }),
+    /** Board tokens for the MQTT broker carry this; raising it revokes the ones already issued. */
+    mqttTokenVersion: integer("mqtt_token_version").notNull().default(0),
     /** The public profile is off until the learner turns it on; then each section can be hidden. */
     /** "picture" shows `image` (from GitHub or Google); "initials" draws the first letters. */
     avatar: text("avatar", { enum: ["initials", "picture"] })

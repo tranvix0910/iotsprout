@@ -30,6 +30,8 @@ export const WARM_ROUTES = [
   "/api/progress",
   "/api/search?q=servo",
   "/api/dashboard",
+  "/api/mqtt/token",
+  "/api/mqtt/check",
   "/api/me/settings",
 ];
 

@@ -331,7 +331,8 @@ jobs:
           openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj /CN=localhost \
             -addext subjectAltName=IP:127.0.0.1 -keyout key.pem -out cert.pem
           docker run -d --name mqtt --read-only --cap-drop ALL \
-            -p 127.0.0.1:8883:8883 -p 127.0.0.1:8080:8080 \
+            --network host -e MQTT_HOST=127.0.0.1 \
+            -e MQTT_CHECK_URL=http://127.0.0.1:3150/api/mqtt/check \
             -e MQTT_AUTH_SECRET -e MQTT_TLS_CERT="$(cat cert.pem)" -e MQTT_TLS_KEY="$(cat key.pem)" \
             iotsprout-mqtt
           docker network create --internal sandbox

@@ -38,6 +38,7 @@ from recipes import (  # noqa: E402
     WHITE,
     Kit,
     q_axis,
+    q_mul,
 )
 
 PX = 0.00025  # metres per canvas pixel
@@ -101,6 +102,13 @@ class C:
     def legs_to_pins(self, top, round_=True, color=SILVER):
         for p in self.part["pins"]:
             self.leg(p["x"], p["y"], top, round_=round_, color=color)
+
+    def lead(self, x0, z0, x1, z1, y, color=SILVER):
+        """A lead lying flat at height `y` from (x0, z0) to a pin at (x1, z1), then down through the board."""
+        dx, dz = (x1 - x0) * PX, (z1 - z0) * PX
+        rot = q_mul(q_axis((0, 1, 0), -math.atan2(dz, dx)), ALONG_X)
+        self.k.cyl(0.00025, math.hypot(dx, dz) + 0.0005, ((x0 + x1) / 2 * PX, y, (z0 + z1) / 2 * PX), color, "metal", rot=rot, segs=8, bevel=0)
+        self.leg(x1, z1, y, color=color)
 
     def pcb(self, color, t=0.0016, x=0, z=0, w=None, d=None, y0=0.0):
         w = self.part["width"] if w is None else w
@@ -311,9 +319,9 @@ def r_to92(c, part, label_color="#16181b"):
     k = c.k
     y0 = 0.004
     # A TO-92: a half cylinder with a flat face toward -z.
-    pts = [(0.0024 * math.cos(a), 0.0024 * math.sin(a) * 0.9) for a in [math.pi * i / 16 for i in range(17)]]
-    pts = [(x, -0.0008 + y) for x, y in pts]
-    k.slab([(x, -y) for x, y in pts], 0.0048, (cx, y0 + 0.0024, z), label_color, "plastic", rot=q_axis((1, 0, 0), -math.pi / 2), bevel=0.0002)
+    r = max(0.0024, (max(xs) - min(xs)) / 2 + 0.0005)
+    pts = [(r * math.cos(a), r * math.sin(a) * 0.9 - 0.0008) for a in [math.pi * i / 16 for i in range(17)]]
+    k.slab(pts, 0.0048, (cx, y0 + 0.0024, z), label_color, "plastic", bevel=0.0002)
     for p in pins:
         c.leg(p["x"], p["y"], y0, round_=False)
 
@@ -358,7 +366,7 @@ def r_dip(c, part, n_side, label="", color="#16181b"):
     h = 0.0033
     c.box(x0, z0 + 6, x1 - x0, (z1 - z0) - 12, h, color, "plastic", y0=y0, bevel=0.0004)
     # The notch at pin 1's end.
-    k.cyl(0.0008, h * 1.01, (x0 * PX, y0 + h / 2, (z0 + z1) / 2 * PX), "#0a0a0a", "plastic", segs=16, bevel=0)
+    k.cyl(0.0007, 0.0001, (x0 * PX + 0.0011, y0 + h, (z0 + z1) / 2 * PX), "#0a0a0a", "plastic", segs=16, bevel=0)
     k.cyl(0.0004, 0.0001, ((x0 + 6) * PX, y0 + h, (z1 - 9) * PX), "#3a3d42", "plastic", segs=12, bevel=0)
     for p in pins:
         side = -1 if p["y"] == z0 else 1
@@ -389,7 +397,7 @@ def r_logic_gate(c, part):
         k.slab([(cx * PX + x * PX, cz * PX + z * PX) for x, z in pts], 0.00005, (0, top, 0), WHITE, "plastic", bevel=0)
     elif kind == "not":
         k.slab([(cx * PX + x * PX, cz * PX + z * PX) for x, z in ((-8, -7), (8, 0), (-8, 7))], 0.00005, (0, top, 0), WHITE, "plastic", bevel=0)
-    else:
+    elif kind.endswith("flipflop"):
         c.box(cx - 10, cz - 10, 20, 20, 0.00005, WHITE, y0=top, bevel=0)
     if kind in ("nand", "nor", "xnor", "not"):
         k.torus(2 * PX, 0.6 * PX, ((cx + 12) * PX, top, cz * PX), WHITE, segs=12)
@@ -545,7 +553,7 @@ def r_dialer(c, part):
         a = math.radians(-60 + i * 28)
         k.cyl(R * 0.1, 0.0022, (cx + R * 0.7 * math.cos(a), 0.0072, cz + R * 0.7 * math.sin(a)), "#1c1c1e", "plastic", segs=20, bevel=0)
     for p in part["pins"]:
-        c.leg(p["x"], p["y"], 0.001)
+        c.lead(p["x"], cz / PX + R / PX * 0.95, p["x"], p["y"], 0.001)
 
 
 def r_limit_switch(c, part):
@@ -555,7 +563,7 @@ def r_limit_switch(c, part):
     k.box((0.012, 0.0003, 0.0025), ((w / 2 + 6) * PX, 0.0068, (d / 2 - 5) * PX), SILVER, "metal", rot=q_axis((0, 0, 1), 0.15), bevel=0)
     c.box(w / 2 - 30, d / 2 - 9, 6, 6, 0.0004, "#e53935", y0=0.006, bevel=0)
     for p in part["pins"]:
-        c.leg(p["x"], p["y"], 0.001, round_=False)
+        c.lead(12, min(p["y"], d - 14), p["x"], p["y"], 0.0015)
 
 
 # ---------------------------------------------------------------------------------------------
@@ -570,17 +578,22 @@ def r_buzzer(c, part):
     k.cyl(0.006, 0.0095, (cx, 0.0005 + 0.00475, cz), "#1c1c1e", "gloss", segs=48)
     k.cyl(0.0012, 0.0002, (cx, 0.0101, cz), "#0a0a0a", "plastic", segs=16, bevel=0)
     k.box((0.0045, 0.00005, 0.0015), (cx, 0.01005, cz + 0.003), WHITE, "plastic", bevel=0)
-    for p in part["pins"]:
-        c.leg(p["x"], min(p["y"], part["height"]), 0.0005)
+    for p, color in zip(part["pins"], ("#1c1c1e", "#d32f2f")):
+        c.lead(p["x"], 50, p["x"], p["y"], 0.0012, color)
 
 
 def r_neopixel(c, part):
     k = c.k
     w, d = part["width"], part["height"]
-    c.box(0, 0, w, d, 0.0016, "#f2f2f2", "plastic", bevel=0.0003)
-    o = k.cyl(1.6 * 0.001, 0.0002, (w / 2 * PX, 0.0017, d / 2 * PX), "#fafafa", "acrylic", segs=24, bevel=0)
+    c.box(0, 0, w, d, 0.0016, "#e4e4e0", "plastic", bevel=0.0003)
+    mid = (w / 2 * PX, d / 2 * PX)
+    k.cyl(0.0020, 0.0001, (mid[0], 0.00162, mid[1]), "#8d939b", "metal", segs=32, bevel=0)
+    o = k.cyl(0.0018, 0.0002, (mid[0], 0.0017, mid[1]), "#f3e9b8", "acrylic", segs=32, bevel=0)
     o.name = "glow"
     glow_mat(o)
+    k.box((0.0007, 0.00006, 0.0007), (mid[0] - 0.0004, 0.00182, mid[1]), "#1c1c1e", "plastic", bevel=0)
+    for p in part["pins"]:
+        k.box((0.0007, 0.0007, 0.001), (p["x"] * PX, 0.00035, p["y"] * PX), GOLD, "brass", bevel=0)
 
 
 def r_led_bar(c, part):
@@ -614,8 +627,8 @@ def r_led_ring(c, part):
 def r_relay(c, part):
     k = c.k
     w, d = part["width"], part["height"]
-    c.box(3, 3, w - 6, d - 6, 0.0095, "#2f6fd6", "gloss", y0=0.0005, bevel=0.0006)
-    c.label(10, 10, w - 20, d - 20, 0.01, "#f5f5f5")
+    c.box(3, 3, w - 6, d - 6, 0.0095, "#f2a93b", "gloss", y0=0.0005, bevel=0.0006)
+    c.label(10, 10, w - 20, d - 20, 0.01, "#6b4a12")
     for p in part["pins"]:
         c.leg(p["x"], p["y"], 0.0005, round_=False)
 
@@ -668,7 +681,7 @@ def r_coin_cell(c, part):
     k.cyl(0.005, 0.0032, (w / 2 * PX, 0.0016, d / 2 * PX), "#d0d4da", "metal", segs=40)
     k.box((0.004, 0.00005, 0.002), (w / 2 * PX, 0.0032, d / 2 * PX), "#8d939b", "metal", bevel=0)
     for p in part["pins"]:
-        c.leg(p["x"], p["y"], 0.0005, round_=False)
+        c.lead(p["x"], d * 0.75, p["x"], p["y"], 0.0014)
 
 
 def r_bench_box(c, part, accent):
@@ -713,7 +726,7 @@ def r_servo(c, part):
     c.box(0, d / 2 - 12, 6, 24, 0.0025, BLACK, "plastic", bevel=0.0003)
 
 
-def r_stepper(c, part, double=False):
+def r_stepper(c, part):
     k = c.k
     w, d = part["width"], part["height"]
     cx, cz = w / 2 * PX, (d / 2 - 20) * PX
@@ -723,10 +736,27 @@ def r_stepper(c, part, double=False):
         k.box((s * 0.99, 0.004, s * 0.99), (cx, 0.006 + i * 0.006, cz), "#3b3f45", "brushed", bevel=0.0008)
     shaft = k.cyl(0.0025, 0.024, (cx, 0.052, cz), SILVER, "metal", segs=16)
     shaft.name = "horn"
-    if double:
-        k.cyl(0.0025, 0.012, (cx, -0.006, cz), SILVER, "metal", segs=16)
+    for p, color in zip(part["pins"], ("#1e5bd6", "#d32f2f", "#2e7d4f", "#1c1c1e")):
+        c.lead(p["x"], cz / PX + 80, p["x"], p["y"], 0.004, color)
+
+
+def r_biaxial_stepper(c, part):
+    """A VID28-style gauge motor: a flat oval gearbox with two concentric shafts, pins on its left."""
+    k = c.k
+    x0, x1, z0, z1 = 48, 162, 30, 255  # the 2D drawing's outline, px
+    cx, cz, r = (x0 + x1) / 2, (z0 + z1) / 2, (x1 - x0) / 2
+    half = (z1 - z0) / 2 - r
+    arc = [math.pi * i / 16 for i in range(17)]
+    pts = [(r * math.cos(a) * PX, (half + r * math.sin(a)) * PX) for a in arc]
+    pts += [(-x, -z) for x, z in pts]
+    k.slab(pts, 0.008, (cx * PX, 0.004, cz * PX), "#3b3f45", "plastic", bevel=0.0008)
+    k.slab([(x * 0.86, z * 0.93) for x, z in pts], 0.0006, (cx * PX, 0.0082, cz * PX), "#55595f", "plastic", bevel=0.0002)
+    shaft_z = 107
+    k.cyl(0.003, 0.0015, (cx * PX, 0.0092, shaft_z * PX), "#facc15", "gloss", segs=24)
+    k.cyl(0.002, 0.004, (cx * PX, 0.0105, shaft_z * PX), SILVER, "metal", segs=20)
+    k.cyl(0.0008, 0.007, (cx * PX, 0.012, shaft_z * PX), "#8d939b", "metal", segs=16)
     for p in part["pins"]:
-        c.leg(p["x"], p["y"], 0.001, color="#b87333")
+        c.lead(x0 + 8, p["y"], p["x"], p["y"], 0.002)
 
 
 # ---------------------------------------------------------------------------------------------
@@ -746,11 +776,11 @@ def r_board_mcu(c, part):
         "arduino-uno": "#1f78b4",
         "arduino-leonardo": "#1f78b4",
         "arduino-mega": "#1f78b4",
-        "arduino-nano": "#1f78b4",
-        "arduino-micro": "#1c4e8a",
+        "arduino-nano": "#14808a",
+        "arduino-micro": "#14707a",
         "arduino-pro-mini": "#1f78b4",
         "nano-rp2040-connect": "#0d5e6b",
-        "franzininho": "#e67e22",
+        "franzininho": "#1f8a3b",
         "pi-pico": "#1d7a44",
         "pi-pico-w": "#1d7a44",
         "esp32-devkit-v1": "#1c1c1e",
@@ -816,20 +846,13 @@ def r_display_lcd(c, part):
     k = c.k
     w, d = part["width"], part["height"]
     top = c.pcb("#1f6b3a")
-    big = part["type"].startswith("lcd2004")
     c.box(10, 18, w - 20, d - 46, 0.007, "#111111", "plastic", y0=top, bevel=0.0006)
-    scr = c.box(22, 26, w - 44, d - 62, 0.0002, "#5ea12b" if not big else "#2b6fd6", "gloss", y0=top + 0.007, bevel=0)
+    scr = c.box(22, 26, w - 44, d - 62, 0.0002, "#5ea12b", "gloss", y0=top + 0.007, bevel=0)
     scr.name = "screen"
     for x in (6, w - 6):
         for z in (6, d - 6):
             c.cyl(x, z, 0.0014, 0.0001, "#e9e5da", y0=top, segs=12, bevel=0)
-    if part["type"].endswith("-i2c"):
-        c.box(-40, 20, 40, 70, 0.0016, "#1f1f1f", "pcb", y0=-0.004, bevel=0.0003)
-        c.chip(-34, 40, 20, 20, 0.0012, -0.0024)
-        c.box(-30, 70, 20, 14, 0.004, "#1d4f91", "plastic", y0=-0.0024, bevel=0.0005)
-        c.header_pins(top, length=0.006)
-    else:
-        c.header_pins(top, length=0.006)
+    c.header_pins(top, length=0.006)
 
 
 def r_display_oled(c, part):
@@ -859,6 +882,19 @@ def r_display_epaper(c, part):
     c.header_pins(top, length=0.006)
 
 
+def segment_bars(cx, cz, sw, sh):
+    """The seven bars of one digit as (x, z, w, d) px; each half is `sh` tall."""
+    return {
+        "A": (cx - sw / 2, cz - sh - 1.5, sw, 3),
+        "G": (cx - sw / 2, cz - 1.5, sw, 3),
+        "D": (cx - sw / 2, cz + sh - 1.5, sw, 3),
+        "F": (cx - sw / 2 - 2, cz - sh, 3, sh),
+        "B": (cx + sw / 2 - 1, cz - sh, 3, sh),
+        "E": (cx - sw / 2 - 2, cz, 3, sh),
+        "C": (cx + sw / 2 - 1, cz, 3, sh),
+    }
+
+
 def r_seven_segment(c, part):
     k = c.k
     w, d = part["width"], part["height"]
@@ -870,16 +906,7 @@ def r_seven_segment(c, part):
         dw = (w - 12) / digits
         cx, cz = ox + dw / 2, d / 2
         sw, sh = dw * 0.55, (d - 30) / 2
-        bars = {
-            "A": (cx - sw / 2, cz - sh - 1.5, sw, 3),
-            "G": (cx - sw / 2, cz - 1.5, sw, 3),
-            "D": (cx - sw / 2, cz + sh - 1.5, sw, 3),
-            "F": (cx - sw / 2 - 2, cz - sh, 3, sh),
-            "B": (cx + sw / 2 - 1, cz - sh, 3, sh),
-            "E": (cx - sw / 2 - 2, cz, 3, sh),
-            "C": (cx + sw / 2 - 1, cz, 3, sh),
-        }
-        for name, (x, z, bw, bd) in bars.items():
+        for name, (x, z, bw, bd) in segment_bars(cx, cz, sw, sh).items():
             o = c.box(x, z, bw, bd, 0.0002, "#3a0a0a", "gloss", y0=0.0088, bevel=0)
             o.name = f"glow_{dg}_{name}"
             glow_mat(o)
@@ -919,10 +946,13 @@ def r_tm1637(c, part):
     w, d = part["width"], part["height"]
     top = c.pcb("#1d4f91")
     c.box(10, 6, w - 40, d - 16, 0.007, "#1a1a1a", "plastic", y0=top, bevel=0.0005)
+    dw = (w - 44) / 4
+    cz = 6 + (d - 16) / 2
     for dg in range(4):
-        x = 16 + dg * (w - 52) / 4
-        for z in (d * 0.25, d * 0.5, d * 0.75):
-            c.box(x + 6, z - 1.5, (w - 52) / 4 - 12, 3, 0.0002, "#3a0a0a", "gloss", y0=top + 0.007, bevel=0)
+        for x, z, bw, bd in segment_bars(12 + (dg + 0.5) * dw, cz, dw * 0.55, (d - 34) / 2).values():
+            c.box(x, z, bw, bd, 0.0002, "#5a1212", "gloss", y0=top + 0.007, bevel=0)
+    for z in (cz - 9, cz + 9):
+        c.cyl(12 + 2 * dw, z, 0.0004, 0.0002, "#5a1212", "gloss", y0=top + 0.007, segs=12, bevel=0)
     c.header_pins(top, length=0.006)
 
 
@@ -951,7 +981,7 @@ def r_dht(c, part):
         for col in range(3):
             c.box(10 + col * (w - 20) / 3, 8 + r * d * 0.13, (w - 20) / 3 - 4, d * 0.09, 0.0002, "#2a2a2a", y0=0.0083, bevel=0)
     for p in part["pins"]:
-        c.leg(p["x"], p["y"], 0.0008, round_=False)
+        c.lead(p["x"], d * 0.75, p["x"], p["y"], 0.002)
 
 
 def r_ds18b20(c, part):
@@ -1047,7 +1077,7 @@ def f_part(kind):
             for i in range(3):
                 a = 2 * math.pi * i / 3
                 k.sphere(0.003, ((w / 2) * PX + 0.012 * math.cos(a), top + 0.03, (d / 2) * PX + 0.012 * math.sin(a)), "#f2f2f2", "plastic", segs=16)
-                k.cyl(0.0006, 0.012, ((w / 2) * PX + 0.006 * math.cos(a), top + 0.03, (d / 2) * PX + 0.006 * math.sin(a)), SILVER, "metal", rot=q_axis((0, 1, 0), -a + math.pi / 2), segs=8)
+                k.cyl(0.0006, 0.012, ((w / 2) * PX + 0.006 * math.cos(a), top + 0.03, (d / 2) * PX + 0.006 * math.sin(a)), SILVER, "metal", rot=q_mul(q_axis((0, 1, 0), -a), ALONG_X), segs=8)
         elif kind == "encoder":
             k.cyl(0.012, 0.0012, (w * 0.35 * PX, top + 0.008, d / 2 * PX), "#1a1a1a", "plastic", rot=ALONG_Z, segs=40)
             c.box(w * 0.6, d / 2 - 8, 14, 16, 0.009, "#1a1a1a", "plastic", y0=top, bevel=0.0005)
@@ -1176,7 +1206,7 @@ RECIPES = {
     "dc-motor": r_dc_motor,
     "servo": r_servo,
     "stepper-motor": r_stepper,
-    "biaxial-stepper": lambda c, p: r_stepper(c, p, double=True),
+    "biaxial-stepper": r_biaxial_stepper,
     "lcd1602": r_display_lcd,
     "lcd1602-i2c": r_display_lcd,
     "lcd2004": r_display_lcd,

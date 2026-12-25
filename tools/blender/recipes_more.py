@@ -202,6 +202,8 @@ def r_chassis_bike(k, part):
     k.box(deck["size"], deck["at"], "#f2c94c", "acrylic", bevel=0.0008)
     # A saddle at the rear and the head-tube bearing cups.
     k.capsule(0.006, 0.02, (-0.085, 0.074, 0), BLACK, "rubber", rot=ALONG_X)
+    # A gusset joins the top tube to the head tube.
+    k.capsule(0.005, 0.03, (0.095, 0.0735, 0), "#c0392b", "gloss", rot=q_mul(q_axis((0, 0, 1), 0.23), ALONG_X))
     for y in (0.071, 0.083):
         k.cyl(0.0075, 0.002, (0.11, y, 0), SILVER, "metal", segs=20)
 
@@ -898,17 +900,16 @@ def r_wing(k, part):
 
 def r_wing_flying(k, part):
     for prim in part["primitives"]:
-        pts = prim["points"]
-        side = 1 if any(z > 0 for _, z in pts) else -1
+        (le0, _), (le1, tip), (te1, _), (te0, _) = prim["points"]
         st = []
         for i in range(9):
             tt = i / 8
-            z = side * 0.4 * tt
-            le = 0.12 - 0.14 * tt
-            te = -0.08 - 0.04 * tt
-            st.append((z, (le + te) / 2, le - te, prim["height"] * (1 - 0.5 * tt), 0.0))
+            le = le0 + (le1 - le0) * tt
+            te = te0 + (te1 - te0) * tt
+            st.append((tip * tt, (le + te) / 2, le - te, prim["height"] * (1 - 0.5 * tt), 0.0))
         wing_z(k, st, "#8e9aa3", "foam")
-        k.slab([(-0.1, 0.0), (-0.12, 0.0), (-0.12, 0.05), (-0.105, 0.04)], 0.002, (0, 0.006, side * 0.4), "#2c3e50", "foam", rot=q_axis((1, 0, 0), -math.pi / 2))
+        fin = [(te1 + x, y) for x, y in ((0.02, 0.0), (0.0, 0.0), (0.0, 0.05), (0.015, 0.04))]
+        k.slab(fin, 0.002, (0, 0.006, tip - math.copysign(0.001, tip)), "#2c3e50", "foam", rot=q_axis((1, 0, 0), -math.pi / 2))
     k.box((0.07, 0.012, 0.04), (0.02, 0.006, 0), "#2c3e50", "foam", bevel=0.004)
 
 
@@ -1149,7 +1150,7 @@ def r_thruster(k, part):
     k.tube(R, R * 0.86, L * 0.6, (-L * 0.2, 0, 0), "#1d1d1f", "plastic", rot=duct["rot"], segs=48)
     k.torus(R * 0.93, R * 0.07, (-L * 0.5 + R * 0.07, 0, 0), "#1d1d1f", "plastic", rot=q_axis((0, 0, 1), math.pi / 2), segs=48)
     k.cyl(pod["radius"], pod["height"], pod["at"], "#2c3e50", "metal", rot=pod["rot"], segs=32)
-    k.cyl(pod["radius"] * 0.9, L * 0.18, (L * 0.41, 0, 0), "#2c3e50", "metal", rot=ALONG_X, segs=32, r2=pod["radius"] * 0.3)
+    k.cyl(pod["radius"] * 0.9, L * 0.18, (pod["height"] / 2 + L * 0.085, 0, 0), "#2c3e50", "metal", rot=q_axis((0, 0, 1), -math.pi / 2), segs=32, r2=pod["radius"] * 0.3)
     for i in range(3):
         a = 2 * math.pi * i / 3
         k.box((0.02, R * 0.78, 0.002), (-L * 0.32, 0, 0), "#1d1d1f", "plastic", rot=q_axis((1, 0, 0), a), bevel=0)
@@ -1486,17 +1487,28 @@ def r_heli_motor(k, part):
 
 
 def r_wire_gear(k, part):
-    """Wire landing gear: a mounting plate, bent piano-wire legs and axles, from the primitives."""
-    for i, q in enumerate(part["primitives"]):
-        if i == 0:
-            k.box(tuple(q["size"]), q["at"], "#3a3a3c", "metal", bevel=0.0008)
-        elif q["shape"] == "box":
-            sx, sy, sz = q["size"]
-            w = min(sx, sz) * 0.35
-            k.box((w, sy, w), q["at"], SILVER, "metal", rot=tuple(q["rot"]), bevel=w * 0.45)
-        else:
+    """Wire landing gear: a mounting plate, piano-wire legs down to the axles, and the axles."""
+    prims = part["primitives"]
+    k.box(tuple(prims[0]["size"]), prims[0]["at"], "#3a3a3c", "metal", bevel=0.0008)
+    for q in prims[1:]:
+        if q["shape"] == "cylinder":
             k.cyl(q["radius"], q["height"], q["at"], SILVER, "metal", rot=tuple(q["rot"]), segs=12)
             k.cyl(q["radius"] * 2.2, 0.002, q["at"], "#c9a227", "brass", rot=tuple(q["rot"]), segs=12)
+    axles = [q for q in prims[1:] if q["shape"] == "cylinder" and abs(q["at"][2]) > 0.05]
+    for q in axles:
+        # The catalog's leg boxes stop short of both ends (see its note on mass), so the drawn leg
+        # runs from the plate to the axle's inner end instead.
+        side = math.copysign(1, q["at"][2])
+        top = Vector((0, prims[0]["at"][1], side * 0.015))
+        end = Vector((q["at"][0], q["at"][1], q["at"][2] - side * q["height"] / 2))
+        d = end - top
+        k.capsule(0.0022, d.length, tuple((top + end) / 2), SILVER, "metal", rot=q_axis((1, 0, 0), math.atan2(d.z, d.y)))
+    if not axles:
+        for q in prims[1:]:
+            if q["shape"] == "box":
+                sx, sy, sz = q["size"]
+                w = min(sx, sz) * 0.35
+                k.box((w, sy, w), q["at"], SILVER, "metal", rot=tuple(q["rot"]), bevel=w * 0.45)
 
 
 def r_skid(k, part):

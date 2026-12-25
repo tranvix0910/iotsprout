@@ -698,7 +698,7 @@ def r_lipo(k, part):
     sx, sy, sz = prim["size"]
     k.box((sx, sy, sz), prim["at"], "#26323a", "gloss", bevel=min(sy * 0.35, 0.004))
     k.box((sx * 0.62, 0.0003, sz * 0.8), (sx * 0.05, sy / 2 + 0.0001, 0), "#f39c12", "plastic", bevel=0)
-    k.box((sx * 0.25, 0.0003, sz * 0.8), (-sx * 0.3, sy / 2 + 0.0001, 0), "#ecf0f1", "plastic", bevel=0)
+    k.box((sx * 0.16, 0.0003, sz * 0.8), (-sx * 0.34, sy / 2 + 0.0001, 0), "#ecf0f1", "plastic", bevel=0)
     # XT60-style connector on short leads and a white balance plug.
     k.box((0.0045, min(0.008, sy * 0.8), min(0.016, sz * 0.45)), (-sx / 2 - 0.0016, 0, -sz * 0.15), "#f1c40f", "plastic", bevel=0.0008)
     k.box((0.003, min(0.003, sy * 0.4), min(0.008, sz * 0.3)), (-sx / 2 - 0.0012, 0, sz * 0.3), WHITE, "plastic", bevel=0.0004)
@@ -806,9 +806,9 @@ def r_chassis_rover(k, part):
     k.box((sx, sy * 0.7, sz), (0, -sy * 0.15, 0), "#d8dade", "brushed", bevel=0.004)
     k.box((sx * 0.94, sy * 0.3, sz * 0.94), (0, sy * 0.35, 0), "#c8a84a", "foam", bevel=0.006)
     # Solar panel on top.
-    k.box((sx * 0.6, 0.003, sz * 0.7), (-sx * 0.1, sy / 2 - 0.0015, 0), "#18304d", "gloss", bevel=0.0008)
+    k.box((sx * 0.6, 0.003, sz * 0.7), (-sx * 0.1, sy / 2 - 0.0009, 0), "#18304d", "gloss", bevel=0.0008)
     for i in range(5):
-        k.box((0.0008, 0.0002, sz * 0.7), (-sx * 0.1 - sx * 0.24 + i * sx * 0.12, sy / 2 + 0.0001, 0), SILVER, "metal", bevel=0)
+        k.box((0.0008, 0.0002, sz * 0.7), (-sx * 0.1 - sx * 0.24 + i * sx * 0.12, sy / 2 + 0.0007, 0), SILVER, "metal", bevel=0)
 
 
 def r_body_legged(k, part):

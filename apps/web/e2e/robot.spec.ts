@@ -168,7 +168,7 @@ test.describe("robotics pages", () => {
   test("the main navigation links to the robotics hub and its learning path", async ({ page }) => {
     await page.goto("/courses");
     await page
-      .getByRole("navigation", { name: "Account" })
+      .getByRole("navigation", { name: "Main" })
       .getByRole("link", { name: "Robotics" })
       .click();
     await expect(page).toHaveURL(/\/robotics$/);

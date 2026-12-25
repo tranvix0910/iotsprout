@@ -52,7 +52,14 @@ export function filterParts(query: string, parts: PartDef[] = PLACEABLE): PartDe
  * Enter adds the highlighted part.
  */
 // memo: the playground re-renders on every serial line and sim frame; ~200 part previews must not.
-export const Palette = memo(function Palette({ store }: { store: CanvasStore }) {
+export const Palette = memo(function Palette({
+  store,
+  onAdd,
+}: {
+  store: CanvasStore;
+  /** After a part is added; keep it stable, the palette is memoised. */
+  onAdd?(): void;
+}) {
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
   const id = useId();
@@ -63,6 +70,7 @@ export const Palette = memo(function Palette({ store }: { store: CanvasStore }) 
   const add = (type: string) => {
     const n = store.getState().project.parts.length;
     store.getState().addPart(type, 320 + (n % 5) * 20, 40 + (n % 5) * 20);
+    onAdd?.();
   };
 
   const move = (to: number) => {
@@ -90,7 +98,7 @@ export const Palette = memo(function Palette({ store }: { store: CanvasStore }) 
   };
 
   return (
-    <div className="flex min-h-0 flex-col gap-2 lg:flex-1">
+    <div className="flex min-h-64 flex-1 flex-col gap-2 lg:min-h-0">
       <label htmlFor={`${id}-q`} className="sr-only">
         Search parts
       </label>
@@ -119,7 +127,7 @@ export const Palette = memo(function Palette({ store }: { store: CanvasStore }) 
         id={`${id}-list`}
         role="listbox"
         aria-label="Parts"
-        className="flex max-h-[28rem] flex-col gap-3 overflow-y-auto pr-1 lg:max-h-none lg:min-h-0 lg:flex-1"
+        className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto pr-1"
       >
         {sections(results).map(([group, heading]) => {
           const parts = results.filter((d) => d.group === group);

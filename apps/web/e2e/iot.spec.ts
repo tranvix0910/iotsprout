@@ -122,7 +122,7 @@ async function signIn(page: Page, callback: string) {
     .toBe(true);
   const link = new URL(url!);
   await page.goto(link.pathname + link.search);
-  await expect(page.getByTestId("account-email")).toHaveText(email);
+  await expect(page.getByTestId("account-email").filter({ visible: true })).toHaveText(email);
 }
 
 /** Connects the way a board does, with the password from the dashboard. */

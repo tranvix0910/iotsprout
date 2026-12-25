@@ -45,6 +45,7 @@ ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=3000 HOSTNAME=0.0.0.0
 WORKDIR /app
 COPY --from=build --chown=node /repo/apps/web/.next/standalone ./
 COPY --from=build --chown=node /repo/apps/web/.next/static ./apps/web/.next/static
+COPY --from=build --chown=node /repo/apps/web/public ./apps/web/public
 COPY --from=build --chown=node /migrate ./migrate
 ENV MIGRATIONS_DIR=/app/migrate/drizzle
 USER node

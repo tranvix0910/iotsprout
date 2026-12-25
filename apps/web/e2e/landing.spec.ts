@@ -1,8 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-test("landing page runs the traffic-light demo and the button lets people cross", async ({
-  page,
-}) => {
+test("landing page plays the pixel scene, and Pause stops it", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
@@ -15,23 +13,31 @@ test("landing page runs the traffic-light demo and the button lets people cross"
   );
   await expect(page.getByRole("link", { name: "Traffic light" }).first()).toBeVisible();
 
-  const demo = page.getByTestId("mini-demo");
-  await expect(demo).toHaveAttribute("data-state", "running", { timeout: 15_000 });
-  const lamp = (name: string) => demo.locator(`[data-lamp="${name}"]`);
-  await expect(lamp("green")).toHaveAttribute("data-on", "true");
-
-  const button = demo.getByRole("button", { name: "Press to cross" });
-  await button.dispatchEvent("pointerdown", { pointerId: 1 });
-  await expect(lamp("yellow")).toHaveAttribute("data-on", "true", { timeout: 5_000 });
-  await button.dispatchEvent("pointerup", { pointerId: 1 });
-  await expect(lamp("green")).toHaveAttribute("data-on", "false");
-  await expect(lamp("red")).toHaveAttribute("data-on", "true", { timeout: 5_000 });
-  await expect(lamp("green")).toHaveAttribute("data-on", "true", { timeout: 10_000 });
+  const demo = page.getByTestId("pixel-demo");
+  const time = () => demo.getAttribute("data-time");
+  const first = await time();
+  await expect.poll(time).not.toBe(first);
+  await demo.getByRole("button", { name: "Pause the animation" }).click();
+  const paused = await time();
+  await page.waitForTimeout(300);
+  expect(await time()).toBe(paused);
+  await demo.getByRole("button", { name: "Play the animation" }).click();
+  await expect.poll(time).not.toBe(paused);
 
   const footer = page.getByRole("navigation", { name: "Footer" });
   for (const name of ["Privacy", "Terms", "Third-party notices"])
     await expect(footer.getByRole("link", { name })).toBeVisible();
   expect(errors).toEqual([]);
+});
+
+test("the pixel scene stands still for people who prefer less motion", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  const demo = page.getByTestId("pixel-demo");
+  await expect(demo.getByRole("button", { name: "Play the animation" })).toBeVisible();
+  const still = await demo.getAttribute("data-time");
+  await page.waitForTimeout(500);
+  await expect(demo).toHaveAttribute("data-time", still!);
 });
 
 test("legal pages render with their license anchors", async ({ page }) => {

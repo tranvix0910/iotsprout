@@ -35,7 +35,10 @@ ENV NEXT_TELEMETRY_DISABLED=1 SITE_URL=$SITE_URL DEPLOY_ENV=$DEPLOY_ENV \
     NEXT_PUBLIC_PLAUSIBLE_DOMAIN=$NEXT_PUBLIC_PLAUSIBLE_DOMAIN \
     NEXT_PUBLIC_PLAUSIBLE_SRC=$NEXT_PUBLIC_PLAUSIBLE_SRC \
     NEXT_PUBLIC_SENTRY_DSN=$NEXT_PUBLIC_SENTRY_DSN
-RUN MQTT_WS_URL=$MQTT_WS_URL ESP32_SIM_URL=$ESP32_SIM_URL pnpm --filter @iotsprout/web build
+# The deployment id adds ?dpl= to asset URLs. A worker runs under the CSP cached with its script, and
+# Turbopack's worker script keeps its name across builds, so without it browsers keep the old CSP.
+RUN NEXT_DEPLOYMENT_ID=$(date +%s) MQTT_WS_URL=$MQTT_WS_URL ESP32_SIM_URL=$ESP32_SIM_URL \
+      pnpm --filter @iotsprout/web build
 # The migration runner (packages/migrate) with only its own dependencies, from the lockfile.
 RUN pnpm --filter @iotsprout/migrate deploy --prod --legacy --ignore-scripts /migrate \
  && cp -r apps/web/drizzle /migrate/drizzle

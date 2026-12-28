@@ -10,7 +10,7 @@ import {
   type Wire,
 } from "@iotsprout/circuit";
 import { ContactShadows, Environment, Lightformer, Line, OrbitControls } from "@react-three/drei";
-import { Canvas, type RootState } from "@react-three/fiber";
+import { Canvas, useThree, type RootState } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
 import * as THREE from "three";
 import { DRACOLoader } from "three/examples/jsm/loaders/DRACOLoader.js";
@@ -226,6 +226,8 @@ function disposeCopy(copy: THREE.Object3D) {
 
 function PartModel({ part, live }: { part: Part; live: Record<string, unknown> | undefined }) {
   const group = useRef<THREE.Group>(null);
+  // The scene is drawn only when React changes it, so changes made by hand ask for a new frame.
+  const invalidate = useThree((s) => s.invalidate);
   const def = partDef(part.type);
   const t = partTransform(part, def.width, def.height);
   const write = useRef<((text: string) => void) | undefined>(undefined);
@@ -234,7 +236,8 @@ function PartModel({ part, live }: { part: Part; live: Record<string, unknown> |
   useEffect(() => {
     latest.current = readout;
     write.current?.(readout);
-  }, [readout]);
+    invalidate();
+  }, [readout, invalidate]);
   useEffect(() => {
     let copy: THREE.Object3D | undefined;
     let live_ = true;
@@ -250,13 +253,14 @@ function PartModel({ part, live }: { part: Part; live: Record<string, unknown> |
       // Models have their top-left corner at the origin; centre them so rotation is about the middle.
       copy.position.set(-t.w / 2, 0, -t.d / 2);
       g.add(copy);
+      invalidate();
     });
     return () => {
       live_ = false;
       write.current = undefined;
       if (copy) disposeCopy(copy);
     };
-  }, [part.type, part.props.color, part.props.resistance, def, t.w, t.d]);
+  }, [part.type, part.props.color, part.props.resistance, def, t.w, t.d, invalidate]);
   // Live state: glow and servo horn angle.
   useEffect(() => {
     const g = group.current;
@@ -275,7 +279,8 @@ function PartModel({ part, live }: { part: Part; live: Record<string, unknown> |
         o.rotation.y = ((live.angle - 90) * Math.PI) / 180;
       }
     });
-  }, [live, part.type]);
+    invalidate();
+  }, [live, part.type, invalidate]);
   return (
     <group
       ref={group}
@@ -649,6 +654,7 @@ export default function Circuit3D({
         onDrop={onDrop}
       >
         <Canvas
+          frameloop="demand"
           shadows
           dpr={[1, 2]}
           gl={{ antialias: true, toneMapping: THREE.ACESFilmicToneMapping }}

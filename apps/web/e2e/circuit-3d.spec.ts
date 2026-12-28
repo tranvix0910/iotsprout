@@ -6,6 +6,9 @@ import { expect, test, type Page } from "@playwright/test";
 import * as THREE from "three";
 import { cameraPosition, FOV, PX, toScreen } from "../src/features/canvas/view3d";
 
+// Without a graphics card, as in CI, drawing the scene is slow.
+test.describe.configure({ timeout: 120_000 });
+
 type Rect = { x: number; y: number; w: number; h: number };
 
 const view = (page: Page, v: "2d" | "3d") => page.getByTestId(`circuit-view-${v}`).click();
@@ -72,7 +75,7 @@ async function hoverPin(
       if ((await hint(page).textContent())?.startsWith(name)) return;
     }
     throw new Error(`${name} not found`);
-  }).toPass({ timeout: 20_000 });
+  }).toPass({ timeout: 40_000 });
 }
 
 /** Moves the mouse onto a part, once the scene is up and says it can be moved. */
@@ -80,8 +83,8 @@ async function hoverPart(page: Page, [x, y]: [number, number]) {
   await expect(async () => {
     await page.mouse.move(x + 1, y);
     await page.mouse.move(x, y);
-    await expect(page.getByTestId("circuit-3d")).toHaveCSS("cursor", "move", { timeout: 200 });
-  }).toPass({ timeout: 20_000 });
+    await expect(page.getByTestId("circuit-3d")).toHaveCSS("cursor", "move", { timeout: 1000 });
+  }).toPass({ timeout: 40_000 });
 }
 
 test("wires, moves, turns and deletes parts in the 3D view", async ({ page }) => {

@@ -94,26 +94,35 @@ def test_timeout(client, tmp_path, monkeypatch):
     assert body["ok"] is False and "timed out" in body["log"]
 
 
-def test_build_files_are_removed_after_each_compile(client, tmp_path, monkeypatch):
-    args_file = tmp_path / "args.json"
+def test_build_files_are_removed_and_the_core_is_shared(client, tmp_path, monkeypatch):
+    # A fake arduino-cli that builds the core only when its cache has none, like the real one.
+    calls = tmp_path / "calls.jsonl"
     script = tmp_path / "fake-arduino-cli"
     script.write_text(
         f"#!{sys.executable}\n"
-        "import json, pathlib, sys\n"
-        f"pathlib.Path({str(args_file)!r}).write_text(json.dumps(sys.argv))\n"
-        "build = pathlib.Path(sys.argv[sys.argv.index('--build-path') + 1])\n"
-        "build.mkdir(parents=True)\n"
-        "(build / 'sketch.ino.elf').write_bytes(b'x' * 1000)\n"
-        "sys.exit(1)\n"
+        "import json, os, pathlib, sys\n"
+        "cache = pathlib.Path(os.environ['ARDUINO_BUILD_CACHE_PATH'])\n"
+        "core = cache / 'cores' / 'uno'\n"
+        "hit = (core / 'core.a').exists()\n"
+        f"open({str(calls)!r}, 'a').write(json.dumps([str(cache), sys.argv[-1], hit]) + '\\n')\n"
+        "core.mkdir(exist_ok=True)\n"
+        "(core / 'core.a').write_text('core')\n"
+        "(cache / 'sketches').mkdir()\n"
+        "code = pathlib.Path(sys.argv[-1], 'sketch.ino').read_text()\n"
+        "sys.exit('bad' in code)\n"
     )
     script.chmod(script.stat().st_mode | stat.S_IEXEC)
     monkeypatch.setattr(main, "ARDUINO_CLI", str(script))
-    client.post("/compile", json={"code": "x"})
-    args = json.loads(args_file.read_text())
-    build = Path(args[args.index("--build-path") + 1])
-    sketch = Path(args[-1])
-    assert build.parent == sketch.parent  # in the compile's own temporary directory
-    assert not build.exists()
+    monkeypatch.setattr(main, "CORES", tmp_path / "shared" / "cores")
+    for code in ("bad", "good", "again"):
+        client.post("/compile", json={"code": code})
+    runs = [json.loads(line) for line in calls.read_text().splitlines()]
+    # A failed compile may leave a half-written core, so only the good one is shared.
+    assert [hit for _, _, hit in runs] == [False, False, True]
+    for cache, sketch, _ in runs:
+        assert Path(cache).parent == Path(sketch).parent  # the compile's own directory
+        assert not Path(cache).exists()
+    assert (tmp_path / "shared" / "cores" / "uno" / "core.a").read_text() == "core"
 
 
 def running(pid: int) -> bool:

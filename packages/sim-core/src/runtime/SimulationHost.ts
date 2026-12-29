@@ -12,8 +12,13 @@ import type {
 } from "./protocol";
 import { Scheduler, type SchedulerOptions } from "./Scheduler";
 
-/** Wall-clock limit for one 1 ms physics step before the sandbox is stopped. */
+/**
+ * Wall-clock limits for a 1 ms physics step. A busy computer can delay any single step, so the
+ * sandbox stops only after several slow steps in a row, or after one that hangs.
+ */
 export const STEP_LIMIT_MS = 250;
+export const SLOW_STEPS = 3;
+export const STEP_HANG_MS = 2000;
 
 /** Device views go to the page at most this often, in simulated ms (10 frames a second). */
 const VIEW_MS = 100;
@@ -54,6 +59,8 @@ export class SimulationHost {
   private session: PhysicsSession | undefined;
   /** Fraction of a ms the scheduler asked for but lockstep has not run yet. */
   private owed = 0;
+  /** Physics steps in a row that took longer than STEP_LIMIT_MS. */
+  private slowSteps = 0;
   private lastPoses = -Infinity;
 
   constructor(
@@ -182,6 +189,7 @@ export class SimulationHost {
       return;
     }
     this.owed = 0;
+    this.slowSteps = 0;
     this.lastPoses = -Infinity;
     this.post({ type: "world", bodies: this.session.bodies.map((b) => ({ ...b })) });
     this.postPoses();
@@ -223,9 +231,10 @@ export class SimulationHost {
       session.step();
       const took = now() - t0;
       this.owed -= 1;
-      // One 1 ms step far over real time means the sandbox is too heavy for this machine (or
-      // built to hang it): stop it rather than freeze the worker, so Stop and Reset still work.
-      if (took > STEP_LIMIT_MS) {
+      this.slowSteps = took > STEP_LIMIT_MS ? this.slowSteps + 1 : 0;
+      // Steps far over real time mean the sandbox is too heavy for this machine (or built to
+      // hang it): stop it rather than freeze the worker, so Stop and Reset still work.
+      if (this.slowSteps >= SLOW_STEPS || took > STEP_HANG_MS) {
         this.scheduler?.pause();
         this.session = undefined;
         session.free();

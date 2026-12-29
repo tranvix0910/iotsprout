@@ -10,7 +10,7 @@ import {
   type Wire,
 } from "@iotsprout/circuit";
 import { ContactShadows, Environment, Lightformer, Line, OrbitControls } from "@react-three/drei";
-import { Canvas, type RootState } from "@react-three/fiber";
+import { Canvas, useThree, type RootState } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
 import * as THREE from "three";
 import { DRACOLoader } from "three/examples/jsm/loaders/DRACOLoader.js";
@@ -22,6 +22,7 @@ import { wireColor } from "./colors";
 import { snap, type Point } from "./geometry";
 import { editSelection, isTyping, useUndoKeys } from "./keys";
 import type { CanvasStore } from "./store";
+import { softwareGL } from "../robot/webgl";
 import {
   boundsOf,
   cameraPosition,
@@ -47,6 +48,10 @@ import {
  * camera controls see them: a press on a pin, a part or a wire is ours, any other turns the view.
  */
 
+let lightMode: boolean | undefined;
+/** Without a graphics card, shadows and reflections make every frame several times slower. */
+const isLight = () => (lightMode ??= softwareGL());
+
 let loader: GLTFLoader | undefined;
 const cache = new Map<string, Promise<THREE.Object3D | undefined>>();
 
@@ -64,7 +69,10 @@ function circuitModel(type: string): Promise<THREE.Object3D | undefined> {
       .loadAsync(`/models/circuit/${encodeURIComponent(type)}.glb`)
       .then((g) => {
         g.scene.traverse((o) => {
-          if (o instanceof THREE.Mesh) o.castShadow = o.receiveShadow = true;
+          if (!(o instanceof THREE.Mesh)) return;
+          o.castShadow = o.receiveShadow = true;
+          // Metal shows only what it reflects: black without the environment.
+          if (isLight()) (o.material as THREE.MeshStandardMaterial).metalness = 0;
         });
         return g.scene as THREE.Object3D;
       })
@@ -226,6 +234,8 @@ function disposeCopy(copy: THREE.Object3D) {
 
 function PartModel({ part, live }: { part: Part; live: Record<string, unknown> | undefined }) {
   const group = useRef<THREE.Group>(null);
+  // The scene is drawn only when React changes it, so changes made by hand ask for a new frame.
+  const invalidate = useThree((s) => s.invalidate);
   const def = partDef(part.type);
   const t = partTransform(part, def.width, def.height);
   const write = useRef<((text: string) => void) | undefined>(undefined);
@@ -234,7 +244,8 @@ function PartModel({ part, live }: { part: Part; live: Record<string, unknown> |
   useEffect(() => {
     latest.current = readout;
     write.current?.(readout);
-  }, [readout]);
+    invalidate();
+  }, [readout, invalidate]);
   useEffect(() => {
     let copy: THREE.Object3D | undefined;
     let live_ = true;
@@ -250,13 +261,14 @@ function PartModel({ part, live }: { part: Part; live: Record<string, unknown> |
       // Models have their top-left corner at the origin; centre them so rotation is about the middle.
       copy.position.set(-t.w / 2, 0, -t.d / 2);
       g.add(copy);
+      invalidate();
     });
     return () => {
       live_ = false;
       write.current = undefined;
       if (copy) disposeCopy(copy);
     };
-  }, [part.type, part.props.color, part.props.resistance, def, t.w, t.d]);
+  }, [part.type, part.props.color, part.props.resistance, def, t.w, t.d, invalidate]);
   // Live state: glow and servo horn angle.
   useEffect(() => {
     const g = group.current;
@@ -275,7 +287,8 @@ function PartModel({ part, live }: { part: Part; live: Record<string, unknown> |
         o.rotation.y = ((live.angle - 90) * Math.PI) / 180;
       }
     });
-  }, [live, part.type]);
+    invalidate();
+  }, [live, part.type, invalidate]);
   return (
     <group
       ref={group}
@@ -417,6 +430,7 @@ export default function Circuit3D({
   const bounds = useMemo(() => boundsOf(project.parts), [project.parts]);
   // The camera frames the parts once: following them would move the view during a drag.
   const [home] = useState(bounds);
+  const [light] = useState(isLight);
 
   const box = useRef<HTMLDivElement>(null);
   const three = useRef<RootState>(undefined);
@@ -649,9 +663,10 @@ export default function Circuit3D({
         onDrop={onDrop}
       >
         <Canvas
-          shadows
-          dpr={[1, 2]}
-          gl={{ antialias: true, toneMapping: THREE.ACESFilmicToneMapping }}
+          frameloop="demand"
+          shadows={!light}
+          dpr={light ? 1 : [1, 2]}
+          gl={{ antialias: !light, toneMapping: THREE.ACESFilmicToneMapping }}
           camera={{ fov: FOV, near: 0.002, far: 20 }}
           onCreated={(state) => {
             three.current = state;
@@ -660,11 +675,11 @@ export default function Circuit3D({
           }}
         >
           <color attach="background" args={["#1c1917"]} />
-          <hemisphereLight args={["#ffffff", "#57534e", 0.5]} />
+          <hemisphereLight args={["#ffffff", "#57534e", light ? 1.6 : 0.5]} />
           <directionalLight
             position={[bounds.cx + 0.3, 0.6, bounds.cz + 0.2]}
             intensity={1.3}
-            castShadow
+            castShadow={!light}
             shadow-mapSize={[2048, 2048]}
             shadow-bias={-0.0002}
             shadow-camera-left={-bounds.size}
@@ -672,23 +687,25 @@ export default function Circuit3D({
             shadow-camera-top={bounds.size}
             shadow-camera-bottom={-bounds.size}
           />
-          <Environment resolution={256} frames={1}>
-            <Lightformer form="rect" intensity={3} position={[0, 5, -4]} scale={[10, 4, 1]} />
-            <Lightformer
-              form="rect"
-              intensity={1.5}
-              position={[-5, 2, 1]}
-              rotation-y={Math.PI / 2}
-              scale={[6, 3, 1]}
-            />
-            <Lightformer
-              form="rect"
-              intensity={1}
-              position={[5, 1.5, 2]}
-              rotation-y={-Math.PI / 2}
-              scale={[6, 2, 1]}
-            />
-          </Environment>
+          {!light && (
+            <Environment resolution={256} frames={1}>
+              <Lightformer form="rect" intensity={3} position={[0, 5, -4]} scale={[10, 4, 1]} />
+              <Lightformer
+                form="rect"
+                intensity={1.5}
+                position={[-5, 2, 1]}
+                rotation-y={Math.PI / 2}
+                scale={[6, 3, 1]}
+              />
+              <Lightformer
+                form="rect"
+                intensity={1}
+                position={[5, 1.5, 2]}
+                rotation-y={-Math.PI / 2}
+                scale={[6, 2, 1]}
+              />
+            </Environment>
+          )}
           {/* The desk: a dark mat under the circuit. */}
           <mesh rotation-x={-Math.PI / 2} position={[bounds.cx, -0.0006, bounds.cz]} receiveShadow>
             <planeGeometry args={[bounds.size * 3 + 0.2, bounds.size * 3 + 0.2]} />
@@ -696,14 +713,16 @@ export default function Circuit3D({
           </mesh>
           {/* Its camera keeps the size it was made with, so a new area needs a new one. The area
               changes in 5 cm steps: not for every step of a drag. */}
-          <ContactShadows
-            key={shade.join()}
-            position={[shade[0], -0.0004, shade[1]]}
-            scale={shade[2]}
-            blur={2.5}
-            opacity={0.5}
-            far={0.05}
-          />
+          {!light && (
+            <ContactShadows
+              key={shade.join()}
+              position={[shade[0], -0.0004, shade[1]]}
+              scale={shade[2]}
+              blur={2.5}
+              opacity={0.5}
+              far={0.05}
+            />
+          )}
           <group ref={things}>
             {project.parts.map((p) => (
               <PartModel key={p.id} part={p} live={live?.[p.id]} />

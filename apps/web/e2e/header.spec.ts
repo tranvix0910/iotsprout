@@ -24,17 +24,24 @@ async function menuFits(page: Page, button: RegExp, menu: string) {
   const nav = page.getByRole("navigation", { name: menu });
   await expect(nav).toBeVisible();
   const width = page.viewportSize()!.width;
-  for (const link of await nav.getByRole("link").all()) {
-    const box = (await link.boundingBox())!;
-    expect(box.x, `${await link.textContent()}`).toBeGreaterThanOrEqual(0);
-    expect(box.x + box.width, `${await link.textContent()}`).toBeLessThanOrEqual(width);
-  }
+  // Tried again while the page is still loading: a link has no box while React replaces it.
+  await expect(async () => {
+    const links = await nav.getByRole("link").all();
+    expect(links.length).toBeGreaterThan(0);
+    for (const link of links) {
+      const box = (await link.boundingBox())!;
+      expect(box.x, `${await link.textContent()}`).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.width, `${await link.textContent()}`).toBeLessThanOrEqual(width);
+    }
+  }).toPass({ timeout: 10_000 });
   await page.keyboard.press("Escape");
   await expect(nav).toBeHidden();
 }
 
 async function fits(page: Page, path: string) {
   await page.goto(path);
+  // Until its content is there, a page may show a stand-in header that is replaced, menu and all.
+  await expect(page.getByRole("main")).toBeVisible();
   await menuFits(page, /^Menu$/, "Main");
   const { client, scroll } = await page.evaluate(() => ({
     client: document.documentElement.clientWidth,

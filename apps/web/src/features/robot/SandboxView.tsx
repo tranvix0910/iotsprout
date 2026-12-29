@@ -9,7 +9,7 @@ import type { RobotRun } from "./run";
 import { Telemetry } from "./Telemetry";
 import { TopDown2D } from "./TopDown2D";
 import { Transmitter } from "./Transmitter";
-import { SceneBoundary, hasWebGL } from "./webgl";
+import { SceneBoundary, hasWebGL, softwareGL } from "./webgl";
 import { competitionOf } from "../competitions/list";
 import { SubmitPanel } from "../competitions/SubmitPanel";
 
@@ -41,20 +41,6 @@ const OVERLAYS: [keyof Overlays, string][] = [
 ];
 
 const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-/** True when WebGL is drawn on the CPU (no GPU, or a blocked driver): the detailed view would
- * then take the CPU the simulation needs. */
-function softwareGL(): boolean {
-  try {
-    const gl = document.createElement("canvas").getContext("webgl");
-    const info = gl?.getExtension("WEBGL_debug_renderer_info");
-    const name = info ? String(gl!.getParameter(info.UNMASKED_RENDERER_WEBGL)) : "";
-    gl?.getExtension("WEBGL_lose_context")?.loseContext();
-    return /swiftshader|llvmpipe|softpipe|software/i.test(name);
-  } catch {
-    return false;
-  }
-}
 
 /** Slow machines and reduced-motion users start in the light mode. */
 const startLight = () => reducedMotion() || softwareGL();

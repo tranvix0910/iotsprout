@@ -7,6 +7,7 @@ capped CPU/RAM and a read-only root filesystem (see docker-compose.yml).
 
 import asyncio
 import base64
+import contextlib
 import hashlib
 import os
 import shutil
@@ -47,6 +48,11 @@ DEFAULT_BOARDS = [
 # Each compiler image sets the boards its cores support (the ESP32 image is separate, see
 # Dockerfile.esp32). Space-separated: board options use commas ("chip=85,clock=16pll").
 ALLOWED_BOARDS = set(os.environ.get("ALLOWED_BOARDS", "").split() or DEFAULT_BOARDS)
+# Compiled board cores, shared by all compiles (see core_cache).
+CORES = (
+    Path(os.environ.get("ARDUINO_BUILD_CACHE_PATH", f"{tempfile.gettempdir()}/arduino-cache"))
+    / "cores"
+)
 ESP32_BOARDS = {"esp32:esp32:esp32", "esp32:esp32:esp32s3", "esp32:esp32:esp32c3"}
 
 # ESP32 sketches get the simulation harness, which reports pin activity on UART1. The
@@ -150,11 +156,33 @@ def kill_group(pid: int) -> None:
         pass
 
 
+def core_cache(build_cache: Path) -> None:
+    """Fills a compile's own build cache with links to the shared cores. arduino-cli keeps every
+    build in its cache for 30 days, which would fill the /tmp tmpfs, and with --build-path it
+    does not cache cores at all; so each compile gets a cache that is removed with it."""
+    CORES.mkdir(parents=True, exist_ok=True)
+    (build_cache / "cores").mkdir(parents=True)
+    for core in CORES.iterdir():
+        (build_cache / "cores" / core.name).symlink_to(core)
+
+
+def share_cores(build_cache: Path) -> None:
+    """Moves newly built cores to the shared cache. A rename is atomic, so another compile never
+    reads a half-written core."""
+    for core in (build_cache / "cores").iterdir():
+        if not core.is_symlink():
+            # Another compile may have shared the same core first.
+            with contextlib.suppress(OSError):
+                core.rename(CORES / core.name)
+
+
 async def run_compile(req: CompileRequest) -> CompileResponse:
     timeout_s = PICO_TIMEOUT_S if req.board.startswith("rp2040:") else TIMEOUT_S
     with tempfile.TemporaryDirectory(prefix="sketch-") as tmp:
         sketch_dir = Path(tmp) / "sketch"
         out_dir = Path(tmp) / "out"
+        build_cache = Path(tmp) / "cache"
+        core_cache(build_cache)
         sketch_dir.mkdir()
         (sketch_dir / "sketch.ino").write_text(req.code, encoding="utf-8")
         esp32 = req.board in ESP32_BOARDS
@@ -173,12 +201,8 @@ async def run_compile(req: CompileRequest) -> CompileResponse:
             *extra,
             "--output-dir",
             str(out_dir),
-            # Inside the temporary directory, so it is removed with it. arduino-cli's default
-            # keeps every build under the build cache for 30 days, and with a new path per
-            # compile that fills the /tmp tmpfs. The core cache is still shared.
-            "--build-path",
-            str(Path(tmp) / "build"),
             str(sketch_dir),
+            env={**os.environ, "ARDUINO_BUILD_CACHE_PATH": str(build_cache)},
             stdout=asyncio.subprocess.PIPE,
             stderr=asyncio.subprocess.STDOUT,
             # Its own process group, so a timeout also stops the compilers it started.
@@ -191,6 +215,8 @@ async def run_compile(req: CompileRequest) -> CompileResponse:
             await proc.wait()
             return CompileResponse(ok=False, log=f"Compile timed out after {timeout_s:.0f}s")
 
+        if proc.returncode == 0:
+            share_cores(build_cache)
         log = out.decode(errors="replace").replace(tmp, "")
         if esp32:
             image = out_dir / "sketch.ino.merged.bin"

@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { FromWorker, PhysicsFactory } from "./protocol";
-import { SimulationHost, STEP_LIMIT_MS } from "./SimulationHost";
+import { SimulationHost, SLOW_STEPS, STEP_HANG_MS, STEP_LIMIT_MS } from "./SimulationHost";
 
 const hex = (name: string) =>
   readFileSync(new URL(`../../test/fixtures/${name}.hex`, import.meta.url), "utf8");
@@ -298,7 +298,8 @@ describe("SimulationHost on the Leonardo, Micro, Pro Mini, ATtiny85, Pico W and 
 });
 
 describe("SimulationHost physics step limit", () => {
-  it("stops a sandbox whose physics step takes far longer than real time", async () => {
+  /** Runs a sandbox where step n (from 1) takes `cost(n)` ms of wall-clock time. */
+  async function runSteps(cost: (n: number) => number) {
     const sent: FromWorker[] = [];
     let t = 0;
     const queue: (() => void)[] = [];
@@ -308,10 +309,7 @@ describe("SimulationHost physics step limit", () => {
       init: async () => {},
       create: () => ({
         bodies: [],
-        step: () => {
-          steps++;
-          if (steps === 5) t += STEP_LIMIT_MS + 50; // the fifth step hangs
-        },
+        step: () => void (t += cost(++steps)),
         poses: () => new Float32Array(),
         setInput: () => {},
         free: () => void (freed = true),
@@ -329,10 +327,29 @@ describe("SimulationHost physics step limit", () => {
       t += 16;
       queue.shift()?.();
     }
-    expect(steps).toBe(5);
-    expect(freed).toBe(true);
-    expect(sent.find((m) => m.type === "error")).toMatchObject({
+    return { steps, freed, error: sent.find((m) => m.type === "error") };
+  }
+  const slow = STEP_LIMIT_MS + 50;
+
+  it("stops a sandbox whose physics steps keep taking far longer than real time", async () => {
+    const r = await runSteps((n) => (n >= 5 ? slow : 0));
+    expect(r.steps).toBe(4 + SLOW_STEPS);
+    expect(r.freed).toBe(true);
+    expect(r.error).toMatchObject({
       message: expect.stringMatching(/physics step took \d+ ms/),
     });
+  });
+
+  it("stops at once when a single step hangs", async () => {
+    const r = await runSteps((n) => (n === 5 ? STEP_HANG_MS + 1 : 0));
+    expect(r.steps).toBe(5);
+    expect(r.error).toBeDefined();
+  });
+
+  it("keeps running when a busy computer delays single steps", async () => {
+    const r = await runSteps((n) => (n % SLOW_STEPS === 0 ? 0 : slow));
+    expect(r.steps).toBeGreaterThan(2 * SLOW_STEPS);
+    expect(r.freed).toBe(false);
+    expect(r.error).toBeUndefined();
   });
 });

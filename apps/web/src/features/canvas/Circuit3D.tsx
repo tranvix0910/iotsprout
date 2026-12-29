@@ -21,6 +21,8 @@ import { PART_MIME } from "./Canvas";
 import { wireColor } from "./colors";
 import { snap, type Point } from "./geometry";
 import { editSelection, isTyping, useUndoKeys } from "./keys";
+import { operation, poseControls, turnTo } from "./operate3d";
+import type { PartInput } from "./PartView";
 import type { CanvasStore } from "./store";
 import { softwareGL } from "../robot/webgl";
 import {
@@ -246,6 +248,13 @@ function PartModel({ part, live }: { part: Part; live: Record<string, unknown> |
     write.current?.(readout);
     invalidate();
   }, [readout, invalidate]);
+  // Buttons, knobs and switches: again once the model has loaded.
+  const placed = useRef(part);
+  useEffect(() => {
+    placed.current = part;
+    if (group.current) poseControls(group.current, part);
+    invalidate();
+  }, [part, invalidate]);
   useEffect(() => {
     let copy: THREE.Object3D | undefined;
     let live_ = true;
@@ -258,6 +267,7 @@ function PartModel({ part, live }: { part: Part; live: Record<string, unknown> |
       if (part.type === "resistor") paintBands(copy, Number(part.props.resistance ?? 220));
       write.current = addReadout(copy, !def.analog?.meter);
       write.current?.(latest.current);
+      poseControls(copy, placed.current);
       // Models have their top-left corner at the origin; centre them so rotation is about the middle.
       copy.position.set(-t.w / 2, 0, -t.d / 2);
       g.add(copy);
@@ -412,6 +422,8 @@ type Gesture = {
   pin?: Pin3D;
   /** The part under the pointer: its place, and the point that was grabbed. */
   part?: { id: string; at: Point; grab: THREE.Vector3 };
+  /** The button, knob or switch being operated, as it was at the press. */
+  operate?: { part: Part; input: PartInput; grab: THREE.Vector3 };
 };
 
 const CLICK_SLOP = 5;
@@ -420,10 +432,14 @@ const samePin = (a: Pin3D | undefined, b: Pin3D | undefined) =>
 
 export default function Circuit3D({
   store,
+  running = false,
   live,
+  onPartInput,
 }: {
   store: CanvasStore;
+  running?: boolean;
   live: Record<string, Record<string, unknown>> | undefined;
+  onPartInput?: (part: Part) => PartInput | undefined;
 }) {
   const project = useStore(store, (s) => s.project);
   const selection = useStore(store, (s) => s.selection);
@@ -463,6 +479,11 @@ export default function Circuit3D({
   const pinOfRef = (ref: Pin3D | undefined) => pins.find((p) => samePin(p, ref));
   const start = pinOfRef(pending);
   const over = pinOfRef(hoverPin);
+  // The knob in use: its value shows in the hint, as its mark is hard to see from behind.
+  const knob =
+    running && selection?.kind === "part"
+      ? project.parts.find((p) => p.id === selection.id && operation(p.type) === "turn")
+      : undefined;
 
   useUndoKeys(store);
 
@@ -504,11 +525,22 @@ export default function Circuit3D({
       new THREE.Plane(new THREE.Vector3(0, 1, 0), -height),
       new THREE.Vector3(),
     ) ?? undefined;
+  /** The part, if pressing it operates it: while the sketch runs, as on the 2D canvas. */
+  const operable = (id: string | undefined) =>
+    running && id
+      ? store.getState().project.parts.find((p) => p.id === id && operation(p.type))
+      : undefined;
+
   const thingAt = (p: Point): { part?: string; wire?: string; at: THREE.Vector3 } | undefined => {
-    const hit = things.current && rayAt(p).intersectObject(things.current, true)[0];
-    let o: THREE.Object3D | null = hit ? hit.object : null;
-    while (o && !o.userData.part && !o.userData.wire) o = o.parent;
-    if (hit && o) return { part: o.userData.part, wire: o.userData.wire, at: hit.point };
+    const hits = things.current ? rayAt(p).intersectObject(things.current, true) : [];
+    const found = hits.flatMap((hit) => {
+      let o: THREE.Object3D | null = hit.object;
+      while (o && !o.userData.part && !o.userData.wire) o = o.parent;
+      return o ? [{ part: o.userData.part, wire: o.userData.wire, at: hit.point }] : [];
+    });
+    // A wire in front of a button or a knob does not keep it from being used.
+    const first = found.find((t) => t.part) ?? found[0];
+    if (first) return operable(first.part) ? first : found[0];
     const at = onPlane(p);
     const part = at && partOnDesk(store.getState().project.parts, at);
     return part && { part: part.id, at };
@@ -527,7 +559,8 @@ export default function Circuit3D({
     box.current!.focus({ preventScroll: true });
     if (gesture.current) {
       // A second finger while the first one holds a part.
-      if (gesture.current.pin || gesture.current.part) e.stopPropagation();
+      if (gesture.current.pin || gesture.current.part || gesture.current.operate)
+        e.stopPropagation();
       else gesture.current.moved = true;
       return;
     }
@@ -537,6 +570,16 @@ export default function Circuit3D({
     gesture.current = g;
     if (e.button !== 0) return;
     const { pin, thing } = find(from, e.pointerType === "touch");
+    const control = pending ? undefined : operable(thing?.part);
+    const input = control && onPartInput?.(control);
+    if (control && input) {
+      g.operate = { part: control, input, grab: thing!.at };
+      e.stopPropagation();
+      box.current!.setPointerCapture(e.pointerId);
+      store.getState().select({ kind: "part", id: control.id });
+      if (operation(control.type) === "press") input.press?.(true);
+      return;
+    }
     g.pin = pin;
     const id = thing?.part ?? (thing?.wire ? undefined : g.pin?.ref.part);
     const part = id && store.getState().project.parts.find((p) => p.id === id);
@@ -554,6 +597,13 @@ export default function Circuit3D({
     const p = local(e);
     const g = gesture.current;
     if (g && g.pointer === e.pointerId) {
+      if (g.operate) {
+        const { part, input, grab } = g.operate;
+        const by = { dx: p[0] - g.from[0], dy: p[1] - g.from[1] };
+        if (operation(part.type) === "turn")
+          input.input?.(turnTo(part, by, grab, onPlane(p, grab.y)));
+        return;
+      }
       if (!g.moved && Math.hypot(p[0] - g.from[0], p[1] - g.from[1]) > CLICK_SLOP) {
         g.moved = true;
         setHoverPin(undefined);
@@ -573,10 +623,19 @@ export default function Circuit3D({
       return;
     }
     if (g || e.pointerType === "touch") return;
-    const { pin, thing } = find(p, false);
+    const found = find(p, false);
+    const thing = found.thing;
+    const control = pending ? undefined : operable(thing?.part);
+    const pin = control ? undefined : found.pin;
     setHoverPin((old) => (samePin(old, pin) ? old : pin));
     setHoverPart(pin?.ref.part ?? thing?.part);
-    box.current!.style.cursor = pin ? "crosshair" : thing ? (thing.part ? "move" : "pointer") : "";
+    box.current!.style.cursor = pin
+      ? "crosshair"
+      : thing
+        ? thing.part && !control
+          ? "move"
+          : "pointer"
+        : "";
     if (pending) setCursor(pin?.at ?? onPlane(p));
   };
 
@@ -584,6 +643,13 @@ export default function Circuit3D({
     const g = gesture.current;
     if (!g || g.pointer !== e.pointerId) return;
     gesture.current = undefined;
+    if (g.operate) {
+      const { part, input } = g.operate;
+      if (operation(part.type) === "press") input.press?.(false);
+      else if (operation(part.type) === "switch" && e.type !== "pointercancel")
+        input.input?.(part.props.position ? 0 : 1);
+      return;
+    }
     if (g.moved || e.type === "pointercancel") return;
     if (g.pin) {
       if (pending) {
@@ -777,13 +843,21 @@ export default function Circuit3D({
             {over.ref.part} {over.ref.pin}
           </span>
         )}
+        {knob && (
+          <span className="mr-2 font-mono text-signal">
+            {knob.id} {Number(knob.props.value ?? 0)}
+          </span>
+        )}
         {pending
           ? "Click another pin to finish the wire, or anywhere else to cancel."
-          : "Drag a part to move it. Click two pins to wire them."}
+          : running && project.parts.some((p) => operation(p.type))
+            ? "Press a button, or drag a knob to turn it."
+            : "Drag a part to move it. Click two pins to wire them."}
       </p>
       <p id="circuit-3d-help" className="sr-only">
         With a part selected, arrow keys move it, R rotates it and Delete removes it. Ctrl or Cmd
-        with Z undoes. The 2D view has every part, pin and wire in keyboard order.
+        with Z undoes. The 2D view has every part, pin and wire in keyboard order, and its buttons
+        and knobs work from the keyboard while the sketch runs.
       </p>
     </div>
   );

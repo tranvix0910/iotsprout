@@ -6,6 +6,9 @@ import { expect, test, type Page } from "@playwright/test";
 import * as THREE from "three";
 import { cameraPosition, FOV, PX, toScreen } from "../src/features/canvas/view3d";
 
+// Without a graphics card, as in CI, drawing the scene is slow.
+test.describe.configure({ timeout: 120_000 });
+
 type Rect = { x: number; y: number; w: number; h: number };
 
 const view = (page: Page, v: "2d" | "3d") => page.getByTestId(`circuit-view-${v}`).click();
@@ -34,8 +37,8 @@ const layout = (page: Page) =>
 async function open3D(page: Page, parts: Record<string, Rect>) {
   await view(page, "3d");
   const canvas = page.getByTestId("circuit-3d").locator("canvas");
-  await expect(canvas).toBeVisible();
-  await expect(hint(page)).toBeVisible();
+  await expect(canvas).toBeVisible({ timeout: 30_000 });
+  await expect(hint(page)).toBeVisible({ timeout: 30_000 });
   await page.waitForLoadState("networkidle"); // the part models
   // Not the canvas's own box: it only gets its size after its first frame.
   const box = (await page.getByTestId("circuit-3d").boundingBox())!;
@@ -72,7 +75,7 @@ async function hoverPin(
       if ((await hint(page).textContent())?.startsWith(name)) return;
     }
     throw new Error(`${name} not found`);
-  }).toPass({ timeout: 20_000 });
+  }).toPass({ timeout: 40_000 });
 }
 
 /** Moves the mouse onto a part, once the scene is up and says it can be moved. */
@@ -80,8 +83,8 @@ async function hoverPart(page: Page, [x, y]: [number, number]) {
   await expect(async () => {
     await page.mouse.move(x + 1, y);
     await page.mouse.move(x, y);
-    await expect(page.getByTestId("circuit-3d")).toHaveCSS("cursor", "move", { timeout: 200 });
-  }).toPass({ timeout: 20_000 });
+    await expect(page.getByTestId("circuit-3d")).toHaveCSS("cursor", "move", { timeout: 1000 });
+  }).toPass({ timeout: 40_000 });
 }
 
 test("wires, moves, turns and deletes parts in the 3D view", async ({ page }) => {
@@ -167,7 +170,9 @@ test("dragging the desk turns the view and leaves the circuit alone", async ({ p
   await page.mouse.down();
   await page.mouse.move(box.x + 260, box.y + box.height - 140, { steps: 8 });
   await page.mouse.up();
-  await expect.poll(async () => (await canvas.screenshot()).equals(still)).toBe(false);
+  await expect
+    .poll(async () => (await canvas.screenshot()).equals(still), { timeout: 30_000 })
+    .toBe(false);
   await view(page, "2d");
   expect(await layout(page)).toEqual(before);
 });

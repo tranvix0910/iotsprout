@@ -37,8 +37,8 @@ const layout = (page: Page) =>
 async function open3D(page: Page, parts: Record<string, Rect>) {
   await view(page, "3d");
   const canvas = page.getByTestId("circuit-3d").locator("canvas");
-  await expect(canvas).toBeVisible();
-  await expect(hint(page)).toBeVisible();
+  await expect(canvas).toBeVisible({ timeout: 30_000 });
+  await expect(hint(page)).toBeVisible({ timeout: 30_000 });
   await page.waitForLoadState("networkidle"); // the part models
   // Not the canvas's own box: it only gets its size after its first frame.
   const box = (await page.getByTestId("circuit-3d").boundingBox())!;
@@ -170,7 +170,9 @@ test("dragging the desk turns the view and leaves the circuit alone", async ({ p
   await page.mouse.down();
   await page.mouse.move(box.x + 260, box.y + box.height - 140, { steps: 8 });
   await page.mouse.up();
-  await expect.poll(async () => (await canvas.screenshot()).equals(still)).toBe(false);
+  await expect
+    .poll(async () => (await canvas.screenshot()).equals(still), { timeout: 30_000 })
+    .toBe(false);
   await view(page, "2d");
   expect(await layout(page)).toEqual(before);
 });

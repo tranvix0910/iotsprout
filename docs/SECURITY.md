@@ -121,8 +121,8 @@ itself). The container is the boundary.
       process group, so the gcc processes it started stop too; sketch size cap (64 KB), board
       allow-list, and a library allow-list installed at build time (`libraries.txt`); no
       library or core can be installed at run time because there is no network.
-- [x] Each compile builds inside its own temporary directory (`--build-path`), which is
-      removed afterwards; only the core cache is shared, so `/tmp` does not fill up.
+- [x] Each compile builds inside its own temporary directory, build cache included, which is
+      removed afterwards; only finished board cores are shared, so `/tmp` does not fill up.
 - [x] Python dependencies are installed from `uv.lock` with `--require-hashes`, the same
       versions pip-audit checked.
 - [x] The web app is the only client: `COMPILER_URL` is server-side, the browser never

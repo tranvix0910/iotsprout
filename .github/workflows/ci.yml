@@ -238,6 +238,12 @@ jobs:
           docker network connect sandbox gateway
           for i in $(seq 1 30); do curl -sf http://127.0.0.1:8010/health && exit 0; sleep 1; done
           docker logs compiler; exit 1
+      - name: Build the Pico core once, so tests that need it at the same time do not time out
+        if: matrix.shard != 'unit'
+        run: |
+          curl -sf --max-time 100 -H 'content-type: application/json' \
+            -d '{"board":"rp2040:rp2040:rpipico","code":"void setup(){} void loop(){}"}' \
+            http://127.0.0.1:8010/compile | grep -q '"ok":true'
       - run: pnpm install --frozen-lockfile
       - if: matrix.shard == 'unit'
         run: pnpm --filter @iotsprout/web exec vitest run src/features/examples

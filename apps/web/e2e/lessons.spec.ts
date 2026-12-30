@@ -400,3 +400,24 @@ test.describe("a robot lesson", () => {
     expect(errors).toEqual([]);
   });
 });
+
+test("a lesson opened again after going back keeps its code and editor", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.goto("/courses/arduino-basics");
+  const lesson = page.locator(`main a[href^="${BLINK}"]`).first();
+  const editor = page.locator(".monaco-editor").filter({ visible: true });
+  for (let visit = 0; visit < 3; visit++) {
+    await lesson.click();
+    await expect(editor.locator(".view-line").first()).toBeVisible({ timeout: 45_000 });
+    if (visit === 0) {
+      await editor.locator(".view-line").first().click();
+      await page.keyboard.press("ControlOrMeta+Home");
+      await page.keyboard.type("// my note ");
+    }
+    await expect(editor).toContainText("my note");
+    await page.goBack();
+    await expect(lesson).toBeVisible();
+  }
+  expect(errors).toEqual([]);
+});

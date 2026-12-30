@@ -48,7 +48,7 @@ export function ProjectList({ initial }: { initial: ListedProject[] }) {
     <div className="flex flex-col gap-4">
       <Link
         href="/playground"
-        className={`${button} self-start bg-sprout text-ink hover:bg-sprout-deep`}
+        className="pixel-button px-[13px] py-[5px] font-medium self-start text-sm"
       >
         New project
       </Link>

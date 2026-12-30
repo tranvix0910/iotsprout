@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { SiteFooter } from "@/components/SiteFooter";
+import { PixelIcon } from "@/components/pixel";
 import { SiteHeader } from "@/components/SiteHeader";
 import { findCourse } from "@/features/lessons/catalog";
 import {
@@ -37,10 +38,7 @@ export default function RoboticsPage() {
             project.
           </p>
           <div className="flex flex-wrap gap-3">
-            <Link
-              href="/robotics/catalog"
-              className="rounded-md bg-sprout px-4 py-2 font-medium text-ink hover:bg-sprout-deep"
-            >
+            <Link href="/robotics/catalog" className="pixel-button px-4 py-2 font-medium">
               Browse all robot types
             </Link>
             <Link
@@ -65,7 +63,8 @@ export default function RoboticsPage() {
           <ol className="flex flex-col gap-6">
             {LEVELS.map((l, i) => (
               <li key={l.level} className="rounded-lg border border-stone-800 p-5">
-                <h3 className="text-xl font-semibold">
+                <h3 className="flex items-center gap-3 text-xl font-semibold">
+                  <PixelIcon name={l.level} scale={3} />
                   {i + 1}. {l.title}
                 </h3>
                 <p className="mt-2 text-stone-300">{l.text}</p>

@@ -84,7 +84,7 @@ async function Methods({ searchParams }: { searchParams: PageProps<"/signin">["s
             placeholder="you@example.com"
             className="rounded-md border border-stone-600 bg-stone-950 px-3 py-2 text-stone-100 placeholder:text-stone-500 focus-visible:border-sprout focus-visible:ring-2 focus-visible:ring-sprout/40 focus-visible:outline-none"
           />
-          <button type="submit" className={`${button} bg-sprout text-ink hover:bg-sprout-deep`}>
+          <button type="submit" className="pixel-button px-[17px] py-[9px] font-medium">
             Email me a sign-in link
           </button>
         </form>

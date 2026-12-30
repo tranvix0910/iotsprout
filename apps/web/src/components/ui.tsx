@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 
 export const button =
   "rounded-md border border-stone-600 px-3 py-1 font-medium hover:border-stone-400 disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-sprout focus-visible:outline-none";
-export const primary = `${button} border-sprout bg-sprout text-ink hover:bg-sprout-deep`;
+export const primary = "pixel-button px-[13px] py-[5px] font-medium disabled:opacity-50";
 export const input =
   "rounded-md border border-stone-600 bg-stone-900 px-2 py-1 text-stone-100 focus-visible:ring-2 focus-visible:ring-sprout focus-visible:outline-none";
 

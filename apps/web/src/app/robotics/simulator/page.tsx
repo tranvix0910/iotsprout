@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { SiteFooter } from "@/components/SiteFooter";
+import { PixelIcon } from "@/components/pixel";
 import { SiteHeader } from "@/components/SiteHeader";
 import {
+  GROUP_ICONS,
   ROBOT_GROUPS,
   ROBOT_TYPES,
   robotHref,
@@ -61,7 +63,8 @@ export default function RobotSimulatorPage() {
             aria-labelledby={`sim-h-${group}`}
             className="flex flex-col gap-3"
           >
-            <h2 id={`sim-h-${group}`} className="text-2xl font-semibold">
+            <h2 id={`sim-h-${group}`} className="flex items-center gap-3 text-2xl font-semibold">
+              <PixelIcon name={GROUP_ICONS[group]} />
               {ROBOT_GROUPS[group].title}
             </h2>
             <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" data-testid={`sim-${group}`}>
@@ -83,7 +86,7 @@ export default function RobotSimulatorPage() {
                       {example ? (
                         <Link
                           href={sandboxHref(example)}
-                          className="rounded-md bg-sprout px-3 py-1.5 font-medium text-ink hover:bg-sprout-deep"
+                          className="pixel-button px-3 py-1.5 font-medium"
                         >
                           Run in 3D<span className="sr-only">: {r.name}</span>
                         </Link>

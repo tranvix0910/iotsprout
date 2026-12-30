@@ -449,7 +449,7 @@ export function Workbench({
             <button
               type="button"
               onClick={() => void run()}
-              className={`${buttonClass} bg-sprout text-ink hover:bg-sprout-deep`}
+              className="pixel-button px-[13px] py-[5px] font-medium"
             >
               Run
             </button>

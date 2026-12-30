@@ -1,8 +1,15 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { SiteFooter } from "@/components/SiteFooter";
+import { PixelIcon } from "@/components/pixel";
 import { SiteHeader } from "@/components/SiteHeader";
-import { ROBOT_GROUPS, robotHref, robotLevel, robotsByGroup } from "@/features/robot/site";
+import {
+  GROUP_ICONS,
+  ROBOT_GROUPS,
+  robotHref,
+  robotLevel,
+  robotsByGroup,
+} from "@/features/robot/site";
 
 export const metadata: Metadata = {
   title: "Robot catalog",
@@ -40,7 +47,8 @@ export default function RobotCatalogPage() {
             aria-labelledby={`h-${group}`}
             className="flex flex-col gap-3"
           >
-            <h2 id={`h-${group}`} className="text-2xl font-semibold">
+            <h2 id={`h-${group}`} className="flex items-center gap-3 text-2xl font-semibold">
+              <PixelIcon name={GROUP_ICONS[group]} />
               {ROBOT_GROUPS[group].title}
             </h2>
             <p className="text-stone-400">{ROBOT_GROUPS[group].blurb}</p>

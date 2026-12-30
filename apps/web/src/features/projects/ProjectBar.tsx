@@ -72,7 +72,7 @@ export function ProjectBar({
           type="button"
           onClick={() => void s.save()}
           disabled={s.busy}
-          className={`${button} bg-sprout text-ink hover:bg-sprout-deep`}
+          className="pixel-button px-[13px] py-[5px] font-medium disabled:opacity-50"
         >
           Save
         </button>

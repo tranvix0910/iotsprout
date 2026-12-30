@@ -50,7 +50,7 @@ export function NetworkPanel() {
         <button
           type="submit"
           disabled={!link}
-          className="h-8 rounded-md bg-sprout px-3 font-medium text-ink hover:bg-sprout-deep disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-signal focus-visible:outline-none"
+          className="pixel-button h-8 px-3 font-medium disabled:opacity-50"
         >
           Publish
         </button>

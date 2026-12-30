@@ -66,7 +66,7 @@ export function SubmitPanel({ competition, code }: { competition: Competition; c
           type="button"
           disabled={busy}
           onClick={() => void send()}
-          className="rounded-md bg-sprout px-3 py-1 font-medium text-ink hover:bg-sprout-deep disabled:opacity-50"
+          className="pixel-button px-3 py-1 font-medium disabled:opacity-50"
           data-testid="submit-run"
         >
           {busy ? "Checking your run…" : "Submit run"}

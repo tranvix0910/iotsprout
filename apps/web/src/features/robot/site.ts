@@ -1,4 +1,5 @@
 import { MECH_PARTS } from "@iotsprout/robot";
+import type { PixelIconName } from "@/components/pixel";
 import {
   ROBOT_COURSES,
   ROBOT_GROUPS,
@@ -13,6 +14,16 @@ import {
  * What the /robotics pages show, from the robot type data in @iotsprout/robot (plan section
  * 3). Plain data, no three.js: these pages stay as light as the rest of the site.
  */
+
+export const GROUP_ICONS: Record<RobotGroup, PixelIconName> = {
+  W: "car",
+  A: "route",
+  L: "walker",
+  R: "arm",
+  D: "drone",
+  S: "boat",
+  X: "gear",
+};
 
 export const LEVELS: { level: RobotLevel; title: string; text: string }[] = [
   {

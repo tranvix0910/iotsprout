@@ -234,3 +234,26 @@ test("the simulator page lists every robot type and opens a starter in the Sandb
   await expect(page.getByRole("tab", { name: "Sandbox" })).toHaveAttribute("aria-selected", "true");
   await expect(page.getByTestId("sandbox-idle")).toBeVisible({ timeout: 45_000 });
 });
+
+// Next keeps a left page mounted but hidden (cacheComponents), with its effects cleaned up.
+test("going back and opening another robot shows that robot", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.goto("/robotics/simulator");
+  const links = page.locator('main a[href*="view=sandbox"]');
+  const hrefs = await links.evaluateAll((all) => all.map((a) => a.getAttribute("href")!));
+  const [first, second] = [...new Set(hrefs)];
+  for (const href of [first!, second!, first!]) {
+    await page.locator(`main a[href="${href}"]`).first().click();
+    await expect(page.getByLabel("Example")).toHaveValue(
+      new URLSearchParams(href.split("?")[1]).get("example")!,
+      { timeout: 45_000 },
+    );
+    await expect(page.locator(".monaco-editor .view-line").first()).toBeVisible({
+      timeout: 45_000,
+    });
+    await page.goBack();
+    await expect(links.first()).toBeVisible();
+  }
+  expect(errors).toEqual([]);
+});

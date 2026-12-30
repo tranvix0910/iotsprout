@@ -43,6 +43,10 @@ export function CodeEditor({
     void loadMonaco().then((m) => live && setMonaco(m));
     return () => {
       live = false;
+      // Also runs when Next hides the page: <Editor> disposes its editor then, but would use it
+      // again when the page is shown, so it must be mounted anew.
+      ed.current = null;
+      setMonaco(undefined);
     };
   }, []);
 

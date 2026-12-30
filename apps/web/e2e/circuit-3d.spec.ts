@@ -1,9 +1,10 @@
 /**
  * Editing the circuit in its 3D view with a real mouse: wire two pins, move, turn and delete a
- * part, undo. The 2D view shows the same project, so it says where things are and what changed.
+ * part, undo, and operate a button and a knob while a sketch runs. The 2D view shows the same project, so it says where things are and what changed.
  */
 import { expect, test, type Page } from "@playwright/test";
 import * as THREE from "three";
+import { openPlayground, typeCode } from "./helpers";
 import { cameraPosition, FOV, PX, toScreen } from "../src/features/canvas/view3d";
 
 // Without a graphics card, as in CI, drawing the scene is slow.
@@ -79,11 +80,11 @@ async function hoverPin(
 }
 
 /** Moves the mouse onto a part, once the scene is up and says it can be moved. */
-async function hoverPart(page: Page, [x, y]: [number, number]) {
+async function hoverPart(page: Page, [x, y]: [number, number], cursor = "move") {
   await expect(async () => {
     await page.mouse.move(x + 1, y);
     await page.mouse.move(x, y);
-    await expect(page.getByTestId("circuit-3d")).toHaveCSS("cursor", "move", { timeout: 1000 });
+    await expect(page.getByTestId("circuit-3d")).toHaveCSS("cursor", cursor, { timeout: 1000 });
   }).toPass({ timeout: 40_000 });
 }
 
@@ -175,4 +176,58 @@ test("dragging the desk turns the view and leaves the circuit alone", async ({ p
     .toBe(false);
   await view(page, "2d");
   expect(await layout(page)).toEqual(before);
+});
+
+// Running compiles the sketch, so this needs the compiler (COMPILER_URL).
+test("while a sketch runs, a button is pressed and a knob is turned in 3D", async ({ page }) => {
+  test.skip(!process.env.COMPILER_URL, "needs COMPILER_URL (the compiler service)");
+  await openPlayground(page);
+  const run = async () => {
+    await page.getByRole("button", { name: "Run" }).click();
+    await expect(page.getByTestId("run-state")).toHaveText("Running", { timeout: 60_000 });
+  };
+  const middle = (r: Rect): [number, number] => [r.x + r.w / 2, r.y + r.h / 2];
+  const serial = page.getByTestId("serial");
+
+  await page.getByLabel("Example").selectOption("button");
+  await expect(page.locator('[data-part="btn1"]')).toBeVisible();
+  await typeCode(
+    page,
+    `void setup() { pinMode(2, INPUT_PULLUP); Serial.begin(9600); }
+bool was = true;
+void loop() {
+  bool up = digitalRead(2);
+  if (up != was) Serial.println(up ? "released" : "pressed");
+  was = up;
+}`,
+  );
+  let { parts } = await layout(page);
+  await run();
+  let at = await open3D(page, parts);
+  await expect(hint(page)).toContainText("Press a button");
+  await hoverPart(page, at(middle(parts.btn1!), 0.005), "pointer");
+  await page.mouse.down();
+  await expect(serial).toHaveText(/^\s*pressed\s*$/);
+  await page.mouse.up();
+  await expect(serial).toHaveText(/^\s*pressed\s*released\s*$/);
+  await page.getByRole("button", { name: "Stop" }).click();
+  await expect(hint(page)).toContainText("Drag a part to move it");
+  await view(page, "2d");
+  expect((await layout(page)).parts).toEqual(parts); // operated, not moved
+
+  page.once("dialog", (d) => d.accept()); // replaces the edited sketch
+  await page.getByLabel("Example").selectOption("potentiometer");
+  await expect(page.locator('[data-part="pot1"]')).toBeVisible();
+  ({ parts } = await layout(page));
+  await run();
+  at = await open3D(page, parts);
+  const [x, y] = at(middle(parts.pot1!), 0.004);
+  await hoverPart(page, [x, y], "pointer");
+  await page.mouse.down();
+  await page.mouse.move(x + 50, y, { steps: 3 });
+  await page.mouse.up();
+  await expect(hint(page)).toContainText("pot1 768");
+  await expect(serial).toContainText("768");
+  await view(page, "2d");
+  expect((await layout(page)).parts).toEqual(parts);
 });

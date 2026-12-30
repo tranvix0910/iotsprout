@@ -597,7 +597,12 @@ export function Workbench({
               {!ready ? (
                 <p className="p-4 text-stone-400">Loading parts…</p>
               ) : circuitView === "3d" ? (
-                <Circuit3D store={store} live={sim.live} />
+                <Circuit3D
+                  store={store}
+                  running={sim.running}
+                  live={sim.live}
+                  onPartInput={onPartInput}
+                />
               ) : (
                 <Canvas
                   store={store}

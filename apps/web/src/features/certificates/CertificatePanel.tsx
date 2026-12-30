@@ -95,7 +95,7 @@ export function CertificatePanel({ course, source }: { course: string; source: P
       <button
         type="submit"
         disabled={busy}
-        className="rounded-md bg-sprout px-3 py-1.5 font-medium text-ink hover:bg-sprout-deep focus-visible:ring-2 focus-visible:ring-signal focus-visible:outline-none disabled:opacity-60"
+        className="pixel-button px-3 py-1.5 font-medium disabled:opacity-60"
       >
         {busy ? "Issuing…" : "Get my certificate"}
       </button>

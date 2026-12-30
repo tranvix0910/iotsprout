@@ -99,7 +99,7 @@ function Board({
       <div className="flex flex-wrap gap-3 text-sm">
         <Link
           href={`/playground?example=${c.example}`}
-          className="rounded-md bg-sprout px-3 py-1.5 font-medium text-ink hover:bg-sprout-deep"
+          className="pixel-button px-3 py-1.5 font-medium"
           data-testid={`open-${c.id}`}
         >
           Open the starter

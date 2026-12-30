@@ -43,8 +43,11 @@ function lowContrast(page: Page) {
     };
     const bgOf = (el: Element | null): number[] => {
       for (; el; el = el.parentElement) {
-        const c = rgb(getComputedStyle(el).backgroundColor);
-        if (c[3]! > 0.9) return c.slice(0, 3);
+        // A pixel button paints its face on ::before.
+        for (const pseudo of ["::before", null]) {
+          const c = rgb(getComputedStyle(el, pseudo).backgroundColor);
+          if (c[3]! > 0.9) return c.slice(0, 3);
+        }
       }
       return [28, 25, 23]; // the page's stone-900 background
     };

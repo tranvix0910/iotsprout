@@ -37,7 +37,7 @@ export default function InlineSimulatorInner({ project, hex }: { project: Projec
           <button
             type="button"
             onClick={() => void sim.start({ hex })}
-            className={`${button} bg-sprout text-ink`}
+            className="pixel-button px-[13px] py-[5px] font-medium"
           >
             Run this example
           </button>

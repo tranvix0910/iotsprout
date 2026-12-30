@@ -8,6 +8,7 @@ import {
   type Widget,
   type WidgetKind,
 } from "./dashboard";
+import { PixelIcon } from "@/components/pixel";
 import { DeviceCredentials } from "./DeviceCredentials";
 import { WidgetView } from "./widgets";
 import { describeLink, useIotLink, useMessages } from "./useIotLink";
@@ -153,6 +154,7 @@ export default function Dashboard() {
             className="flex flex-col gap-2 rounded-lg border border-stone-800 bg-stone-900/60 p-4"
           >
             <div className="flex items-baseline gap-2">
+              <PixelIcon name={w.kind} className="self-center" />
               <h2 className="font-semibold text-stone-100">{w.title}</h2>
               <code className="truncate text-xs text-stone-400">{w.topic}</code>
             </div>
@@ -306,10 +308,7 @@ function AddWidget({ taken, onAdd }: { taken: string[]; onAdd(w: Widget): void }
           <input value={unit} onChange={(e) => setUnit(e.target.value)} className={field} />
         </label>
       )}
-      <button
-        type="submit"
-        className="h-9 rounded-md bg-sprout px-3 font-medium text-ink hover:bg-sprout-deep focus-visible:ring-2 focus-visible:ring-signal focus-visible:outline-none"
-      >
+      <button type="submit" className="pixel-button h-9 px-3 font-medium">
         Add widget
       </button>
       {problem && (

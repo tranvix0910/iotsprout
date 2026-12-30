@@ -124,7 +124,7 @@ async function RobotType({ params }: { params: PageProps<"/robotics/[robot]">["p
             <Link
               href={`/playground?example=${example}`}
               data-testid="open-starter"
-              className="mt-3 inline-block rounded-md bg-sprout px-4 py-2 font-medium text-ink hover:bg-sprout-deep"
+              className="mt-3 inline-block pixel-button px-4 py-2 font-medium"
             >
               {r.example ? "Open the starter project" : "Open the 2WD obstacle avoider"}
             </Link>

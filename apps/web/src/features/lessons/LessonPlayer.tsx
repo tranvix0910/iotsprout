@@ -279,8 +279,7 @@ export function LessonPlayer({
 
 const button =
   "self-start rounded-md border border-stone-600 px-3 py-1 font-medium text-stone-100 hover:border-stone-400 focus-visible:ring-2 focus-visible:ring-sprout focus-visible:outline-none";
-const primary =
-  "rounded-md bg-sprout px-3 py-1 font-medium text-ink hover:bg-sprout-deep focus-visible:ring-2 focus-visible:ring-signal focus-visible:outline-none";
+const primary = "pixel-button px-[13px] py-[5px] font-medium";
 
 /** The last step the learner may open: up to and including the first step whose checks have not passed. */
 export function reachable(steps: Pick<PlayerStep, "number" | "checks">[], done: Set<number>) {

@@ -66,7 +66,7 @@ export function CheckPanel({
           type="button"
           onClick={() => void run()}
           disabled={busy}
-          className="rounded-md bg-sprout px-3 py-1 font-medium text-ink hover:bg-sprout-deep focus-visible:ring-2 focus-visible:ring-signal focus-visible:outline-none disabled:opacity-60"
+          className="pixel-button px-3 py-1 font-medium disabled:opacity-60"
         >
           {busy ? "Checking…" : "Check my work"}
         </button>
